@@ -1,16 +1,17 @@
 /**
- * Splice™ v19.8 — Production Cloudflare Worker API, Cron Engine & Durable Workflows
+ * Splice™ v20.0 — Production Cloudflare Worker API, Cron Engine & Durable Workflows
  *
  * Hardened Safeguards & Automations:
  *  - F-050: Daily Cron — 7-Day Street-Address Auto-Purge, Rolling Pace Reset, Quiet-Week Auto-Close & 24h Stuck-in-Claimed Check
  *  - F-051: EscalationWorkflow — Adjustable Crisis/Pastor Timers (Zero PII, <10ms steps, D1 outcome saved)
  *  - F-052: Server-Side Keep-Separate Filter, Unconsented Proxy Isolation & Motorized Gear Gates
- *  - F-053: Atomic SQL Shift-Claim Lock, 1-Tap Hand-Off Cascade & Monthly Cap / Sabbath Guard
+ *  - F-053: Atomic SQL Shift-Claim Lock, 1-Tap Hand-Off Cascade & Monthly Cap / Sabbath Enforcement
  *  - F-054: Automated Long-Tail Care Anchors (Day 30/60/90/1-Yr) & 48-Hr Guest Clock + 30-Day Shield
  *  - F-055: PostHelpFollowUpWorkflow (24-Hr Loop Closure), Screening/Gear Nudges & Faith Shelf Watchdog
  *  - F-056: Same-Origin /api/* HMAC Sessions + CSRF Origin/Sec-Fetch-Site + session_version Revoke +
  *           Nov 25, 2026 FCC TCPA Sync STOP Confirmation, Category Opt-Outs & 10-Yr Suppression Lock
  *  - F-079: Mission Field Live Data Proxies (NWS, Census ACS, CDC PLACES, OSM Landmarks, H3) & Shepherd's Watch Drift Cron
+ *  - F-080: Self-Hosted R2 PMTiles / Overture GeoParquet Range Proxy, Offline County Storm Pack & Zero-PII Workers AI Spatial Copilot
  *  - Q-95:  50-State High-Water-Mark Server-Side Push Gate, Apr 2026 COPPA Under-13 Block,
  *           MNCDPA 2-Yr Zero-PII DSAR Receipts & RFC 9309 Public Onboarding Crawler
  *  - Chunk 2A/2B: Hardened .ics Calendar Parser, Giving-Stripped CSV Sanitizer, Signed HMAC Webhooks,
@@ -27,7 +28,7 @@ import {
   runPersonalBaselineDriftCheck
 } from './spatial-drift.js';
 
-const BUILD_VERSION = 'v19.8.2';
+const BUILD_VERSION = 'v20.0.0-4a';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -124,8 +125,9 @@ function securityHeaders(origin) {
   if (origin && ALLOWED_ORIGINS.includes(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Access-Control-Allow-Credentials'] = 'true';
-    headers['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, OPTIONS';
-    headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Turnstile-Token, X-Member-Id, If-Match, X-Splice-Signature, X-Splice-Timestamp';
+    headers['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, HEAD, OPTIONS';
+    headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Turnstile-Token, X-Member-Id, If-Match, Range, X-Splice-Signature, X-Splice-Timestamp';
+    headers['Access-Control-Expose-Headers'] = 'Accept-Ranges, Content-Range, Content-Length, ETag';
   }
   return headers;
 }
@@ -441,7 +443,7 @@ async function fetchAndSyncIcsCalendar(env, tenantId, rawUrl) {
 
   const resp = await fetch(target.href, {
     headers: {
-      'User-Agent': 'SpliceCalendarSync/19.8 (+https://www.splicetogether.com)',
+      'User-Agent': 'SpliceCalendarSync/20.0 (+https://www.splicetogether.com)',
       'Accept': 'text/calendar, text/plain'
     },
     redirect: 'follow',
@@ -550,7 +552,7 @@ async function handlePublicChurchCrawl(rawUrl) {
   const target = isPublicHttpsUrl(rawUrl);
   if (!target) return { ok: false, status: 400, error: 'invalid_public_https_url' };
 
-  const ua = 'SpliceBot/19.8 (+https://www.splicetogether.com; RFC9309 public church onboarding)';
+  const ua = 'SpliceBot/20.0 (+https://www.splicetogether.com; RFC9309 public church onboarding)';
   try {
     const robotsResp = await fetch(`${target.origin}/robots.txt`, {
       headers: { 'User-Agent': ua },
@@ -587,6 +589,189 @@ async function handlePublicChurchCrawl(rawUrl) {
       stateCode: stateMatch ? stateMatch[1] : ''
     }
   };
+}
+
+// ===== F-080 (v20.0): R2 PMTILES / OVERTURE RANGE PROXY, STORM PACK & SPATIAL COPILOT =====
+function parseHttpByteRange(rangeHeader, totalSize) {
+  if (!rangeHeader || !rangeHeader.startsWith('bytes=')) return null;
+  const [startStr, endStr] = rangeHeader.replace('bytes=', '').split(',')[0].trim().split('-');
+  if (startStr === '' && endStr !== '') {
+    const suffix = parseInt(endStr, 10);
+    if (!Number.isFinite(suffix) || suffix <= 0) return null;
+    const offset = Math.max(0, totalSize - suffix);
+    return { offset, length: totalSize - offset };
+  }
+  const offset = parseInt(startStr, 10);
+  const end = endStr ? Math.min(totalSize - 1, parseInt(endStr, 10)) : totalSize - 1;
+  if (!Number.isFinite(offset) || !Number.isFinite(end) || offset < 0 || end < offset || offset >= totalSize) {
+    return null;
+  }
+  return { offset, length: end - offset + 1 };
+}
+
+async function handleR2SpatialObject(request, env, objectKey, origin) {
+  if (!/^(tiles|overture|weather)\/[a-zA-Z0-9._/-]+$/.test(objectKey) || objectKey.includes('..')) {
+    return jsonResp({ error: 'invalid_spatial_key' }, 400, origin);
+  }
+  if (!env.SPLICE_SPATIAL_R2) {
+    return jsonResp({ error: 'spatial_r2_unbound', fallbackToOpenFreeMap: true }, 503, origin);
+  }
+
+  const head = await env.SPLICE_SPATIAL_R2.head(objectKey);
+  if (!head) {
+    return jsonResp({ error: 'spatial_pack_not_staged', objectKey, fallbackToOpenFreeMap: true }, 404, origin);
+  }
+
+  const contentType = objectKey.endsWith('.pmtiles')
+    ? 'application/vnd.pmtiles'
+    : (objectKey.endsWith('.parquet') ? 'application/vnd.apache.parquet' : 'application/json; charset=utf-8');
+
+  const baseHeaders = {
+    ...securityHeaders(origin),
+    'Content-Type': contentType,
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': 'public, max-age=86400',
+    'ETag': head.httpEtag || `"${head.etag || objectKey}"`
+  };
+
+  if (request.method === 'HEAD') {
+    return new Response(null, {
+      status: 200,
+      headers: { ...baseHeaders, 'Content-Length': String(head.size) }
+    });
+  }
+
+  const rangeHdr = request.headers.get('Range');
+  if (rangeHdr) {
+    const parsed = parseHttpByteRange(rangeHdr, head.size);
+    if (!parsed) {
+      return new Response(null, {
+        status: 416,
+        headers: { ...baseHeaders, 'Content-Range': `bytes */${head.size}` }
+      });
+    }
+    const obj = await env.SPLICE_SPATIAL_R2.get(objectKey, {
+      range: { offset: parsed.offset, length: parsed.length }
+    });
+    if (!obj) return jsonResp({ error: 'spatial_range_read_failed' }, 404, origin);
+    const endByte = parsed.offset + parsed.length - 1;
+    return new Response(obj.body, {
+      status: 206,
+      headers: {
+        ...baseHeaders,
+        'Content-Length': String(parsed.length),
+        'Content-Range': `bytes ${parsed.offset}-${endByte}/${head.size}`
+      }
+    });
+  }
+
+  const fullObj = await env.SPLICE_SPATIAL_R2.get(objectKey);
+  if (!fullObj) return jsonResp({ error: 'spatial_object_missing' }, 404, origin);
+  return new Response(fullObj.body, {
+    status: 200,
+    headers: { ...baseHeaders, 'Content-Length': String(head.size) }
+  });
+}
+
+function buildDeterministicSpatialBrief(corridors = [], stateCode = 'MN') {
+  const sorted = [...corridors].sort((a, b) => (Number(b.vulnScore) || 0) - (Number(a.vulnScore) || 0));
+  const top = sorted[0] || { id: 'hex_nw', name: 'Northwest Corridor', vulnScore: 72, helperBand: 'Under 5 — hidden' };
+  const second = sorted[1] || { id: 'hex_east', name: 'East Corridor', vulnScore: 58, helperBand: '5–9' };
+
+  return [
+    {
+      priority: 1,
+      corridorId: String(top.id || 'hex_nw').slice(0, 32),
+      corridorName: sanitizeCalendarText(top.name || 'Primary High-Need Area', 60),
+      templateId: 'ot_snow_blitz',
+      title: `Stage Neighbor Help Crew in ${sanitizeCalendarText(top.name || 'High-Need Area', 40)}`,
+      rationale: `Need score ${Number(top.vulnScore) || 70}/100 with banded helper readiness (${sanitizeCalendarText(top.helperBand || 'Under 5', 24)}). Pair 2 vetted drivers + Shed snowblowers.`
+    },
+    {
+      priority: 2,
+      corridorId: String(second.id || 'hex_east').slice(0, 32),
+      corridorName: sanitizeCalendarText(second.name || 'Secondary Corridor', 60),
+      templateId: 'ot_budget_cohort',
+      title: `Open a Low-Pressure Shared Table & Budget Check-In`,
+      rationale: `Moderate vulnerability (${Number(second.vulnScore) || 55}/100) responds best to warm relational tables and 20-minute Ask-a-Pro triage.`
+    },
+    {
+      priority: 3,
+      corridorId: 'hex_central',
+      corridorName: `${stateCode} Civic Landmarks`,
+      templateId: 'ot_school_bridge',
+      title: 'Refresh Zero-Name School & Senior Living Blessing Drops',
+      rationale: 'Pre-stage monthly staff encouragement and zero-name school supply kits ahead of winter weather advisories.'
+    }
+  ];
+}
+
+async function handleSpatialCopilot(request, env, origin) {
+  const body = await request.json().catch(() => ({}));
+  const stateCode = String(body.stateCode || 'MN').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2) || 'MN';
+  const rawCorridors = Array.isArray(body.corridors) ? body.corridors.slice(0, 12) : [];
+
+  // Strict Zero-PII Sanitization: strip everything except coarse k-banded metrics
+  const bandedSummary = rawCorridors.map(c => ({
+    id: sanitizeCalendarText(c.id || '', 24),
+    name: sanitizeCalendarText(c.name || 'Area', 48),
+    vulnScore: Math.max(0, Math.min(100, Number(c.vulnScore ?? c.vulnerabilityScore) || 0)),
+    helperBand: sanitizeCalendarText(String(c.helperBand || 'Under 5 — hidden'), 24),
+    demandBand: sanitizeCalendarText(String(c.careDemandBand || 'Under 11 — hidden'), 24),
+    isCareDesert: Boolean(c.isCareDesert),
+    stormExposure: Boolean(c.stormExposure)
+  }));
+
+  const fallbackPlan = buildDeterministicSpatialBrief(bandedSummary, stateCode);
+
+  if (!env.AI || typeof env.AI.run !== 'function' || !bandedSummary.length) {
+    return jsonResp({
+      ok: true,
+      source: 'deterministic_spatial_engine',
+      zeroPiiVerified: true,
+      recommendations: fallbackPlan
+    }, 200, origin);
+  }
+
+  try {
+    const prompt = [
+      'You are a church care logistics planner. Given ONLY these privacy-protected neighborhood bands (k>=5 helpers, k>=11 demand, zero personal data), output a valid JSON array of up to 3 action objects with keys: priority (1-3), corridorId, corridorName, templateId (one of ot_snow_blitz, ot_budget_cohort, ot_school_bridge, ot_coat_closet), title (max 65 chars), rationale (max 140 chars). Return JSON only.',
+      JSON.stringify({ stateCode, corridors: bandedSummary })
+    ].join('\n');
+
+    const aiOut = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+      prompt,
+      max_tokens: 420
+    });
+    const rawTxt = String(aiOut?.response || '').trim();
+    const jsonMatch = rawTxt.match(/\[[\s\S]*\]/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      if (Array.isArray(parsed) && parsed.length) {
+        const cleanRecs = parsed.slice(0, 3).map((r, idx) => ({
+          priority: idx + 1,
+          corridorId: sanitizeCalendarText(r.corridorId || fallbackPlan[idx]?.corridorId || 'hex_nw', 32),
+          corridorName: sanitizeCalendarText(r.corridorName || fallbackPlan[idx]?.corridorName || 'Area', 60),
+          templateId: sanitizeCalendarText(r.templateId || 'ot_snow_blitz', 32),
+          title: sanitizeCalendarText(r.title || fallbackPlan[idx]?.title || 'Stage Neighbor Care Crew', 75),
+          rationale: sanitizeCalendarText(r.rationale || fallbackPlan[idx]?.rationale || '', 160)
+        }));
+        return jsonResp({
+          ok: true,
+          source: 'workers_ai_spatial_copilot',
+          zeroPiiVerified: true,
+          recommendations: cleanRecs
+        }, 200, origin);
+      }
+    }
+  } catch { /* fall back cleanly to deterministic spatial brief */ }
+
+  return jsonResp({
+    ok: true,
+    source: 'deterministic_spatial_engine',
+    zeroPiiVerified: true,
+    recommendations: fallbackPlan
+  }, 200, origin);
 }
 
 async function getTenantConfigFromDb(env, tenantId) {
@@ -971,7 +1156,7 @@ export default {
     }
 
     const ip = request.headers.get('CF-Connecting-IP') || '127.0.0.1';
-    const isWrite = request.method !== 'GET';
+    const isWrite = request.method !== 'GET' && request.method !== 'HEAD';
     const allowed = await checkRateLimit(ip, isWrite ? 'write' : 'read', env);
     if (!allowed) {
       return jsonResp({ error: 'rate_limited', retryAfterSec: 60 }, 429, origin);
@@ -996,6 +1181,7 @@ export default {
         build: BUILD_VERSION,
         d1Connected: dbOk,
         kvConnected: Boolean(env.SPLICE_KV),
+        r2SpatialBound: Boolean(env.SPLICE_SPATIAL_R2),
         workflowsBound: Boolean(env.ESCALATION_WORKFLOW && env.FOLLOWUP_WORKFLOW),
         turnstileArmed: Boolean(env.TURNSTILE_SECRET),
         sessionSigned: Boolean(getSessionSecret(env)),
@@ -1589,7 +1775,80 @@ export default {
       return jsonResp({ tenantId, tasks: tasks || [], watchdog: watchdog || [] }, 200, origin);
     }
 
-    // 18. Mission Field Live Data Proxies & D1 Batched H3 K-Anonymity
+    // 18. Mission Field Live Data Proxies, R2 PMTiles / Overture / Storm Cache & Workers AI Spatial Copilot
+    if (url.pathname === '/api/spatial/manifest' && request.method === 'GET') {
+      const regionCode = (url.searchParams.get('region') || 'MN').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12) || 'MN';
+      let manifest = {
+        regionCode,
+        pmtilesUrl: `/api/spatial/tiles/tiles/${regionCode}/base.pmtiles`,
+        pmtilesEtag: `seed-v20-${regionCode.toLowerCase()}`,
+        overtureUrl: `/api/spatial/tiles/overture/${regionCode}/places.parquet`,
+        overtureRelease: '2026-11-18.0',
+        stormPackUrl: `/api/spatial/storm-pack?region=${regionCode}`,
+        r2Staged: false
+      };
+
+      if (env.DB) {
+        const row = await env.DB.prepare(
+          `SELECT region_code, pmtiles_key, pmtiles_etag, overture_key, overture_release, storm_pack_key, byte_size, updated_at
+           FROM spatial_pack_manifests WHERE region_code = ?`
+        ).bind(regionCode).first().catch(() => null);
+        if (row) {
+          manifest = {
+            regionCode: row.region_code,
+            pmtilesUrl: `/api/spatial/tiles/${row.pmtiles_key}`,
+            pmtilesEtag: row.pmtiles_etag || `seed-v20-${regionCode.toLowerCase()}`,
+            overtureUrl: row.overture_key ? `/api/spatial/tiles/${row.overture_key}` : null,
+            overtureRelease: row.overture_release || '2026-11-18.0',
+            stormPackUrl: `/api/spatial/storm-pack?region=${row.region_code}`,
+            byteSize: row.byte_size || 0,
+            updatedAt: row.updated_at || new Date().toISOString(),
+            r2Staged: Number(row.byte_size || 0) > 0
+          };
+        }
+      }
+      return jsonResp(manifest, 200, origin);
+    }
+
+    if (url.pathname.startsWith('/api/spatial/tiles/') && (request.method === 'GET' || request.method === 'HEAD')) {
+      const objectKey = url.pathname.replace('/api/spatial/tiles/', '');
+      return handleR2SpatialObject(request, env, objectKey, origin);
+    }
+
+    if (url.pathname === '/api/spatial/storm-pack' && request.method === 'GET') {
+      const regionCode = (url.searchParams.get('region') || 'MN').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2) || 'MN';
+      if (env.SPLICE_SPATIAL_R2) {
+        const obj = await env.SPLICE_SPATIAL_R2.get(`weather/${regionCode}/storm_pack.json`).catch(() => null);
+        if (obj) {
+          const raw = await obj.text();
+          return new Response(raw, {
+            status: 200,
+            headers: {
+              'Content-Type': 'application/json; charset=utf-8',
+              ...securityHeaders(origin),
+              'Cache-Control': 'public, max-age=1800'
+            }
+          });
+        }
+      }
+      return jsonResp({
+        regionCode,
+        cachedAt: new Date().toISOString(),
+        ttlHours: 72,
+        source: 'offline_county_storm_pack',
+        emergencyLines: ['911', '988', '211'],
+        warmingCenters: [
+          { id: 'wc_church', name: 'Church Fellowship Hall & Warming Commons', access: 'Step-Free Main Entrance · Backup Generator Ready' },
+          { id: 'wc_library', name: 'County Public Library & Civic Shelter Hub', access: 'Daytime Warming & Device Charging' }
+        ],
+        advisorySummary: `Offline County Storm Pack (${regionCode}) ready — 72h Roll Call & 48h Solo-Senior / Medical Power Check active.`
+      }, 200, origin);
+    }
+
+    if (url.pathname === '/api/gis/copilot' && request.method === 'POST') {
+      return handleSpatialCopilot(request, env, origin);
+    }
+
     if (url.pathname === '/api/gis/weather' && request.method === 'GET') {
       return handleGisWeather(request, env, (data, status) => jsonResp(data, status, origin));
     }

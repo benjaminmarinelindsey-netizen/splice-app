@@ -1,10 +1,10 @@
 /**
- * Splice™ v19.5 — Live Street Basemap (MapLibre GL JS + OpenFreeMap Vector Tiles)
- * Zero API keys, zero home pins, zero innerHTML, automatic offline schematic fallback.
+ * Splice™ v20.0 — Live Street Basemap (MapLibre GL JS + R2 PMTiles / OpenFreeMap + Spatial Copilot)
+ * Zero API keys, zero home pins, zero innerHTML, automatic offline schematic & storm-pack fallback.
  */
 
 import { el } from '../core/dom.js';
-import { getConfig } from '../core/state.js';
+import { getConfig, getActiveStateCode } from '../core/state.js';
 import { encodePlusCode } from '../core/bus.js';
 
 const MAPLIBRE_JS = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
@@ -109,8 +109,8 @@ function buildGeoJsonData(center, corridors, hubs, ringMiles, vulnFloor) {
 }
 
 /**
- * Mounts a live MapLibre GL JS Live Street map inside `hostEl`.
- * Returns a cleanup handle or falls back cleanly if offline.
+ * Mounts a live MapLibre GL JS Street map inside `hostEl`, enhanced with lazy-loaded
+ * v20.0 R2 PMTiles, Offline County Storm Cache & Zero-PII Spatial Copilot.
  */
 export function mountTacticalStreetMap({
   hostEl,
@@ -122,25 +122,55 @@ export function mountTacticalStreetMap({
   onFallback
 }) {
   const cfg = getConfig();
+  const stCode = getActiveStateCode();
   const centerLng = Number(cfg.churchLng) || -93.6650;
   const centerLat = Number(cfg.churchLat) || 45.2102;
   const center = [centerLng, centerLat];
 
   const statusPill = el('div', { class: 'tactical-map-badge', text: 'Loading live street basemap…' });
-  const canvasEl = el('div', { class: 'tactical-map-canvas', 'aria-label': 'Interactive Mission Field Street Map' });
-  hostEl.appendChild(statusPill);
+  const copilotBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-amber btn-sm',
+    text: '🧭 Spatial Copilot',
+    onClick: async () => {
+      const mod = await import('./l3-spatial-v20.js');
+      await mod.openSpatialCopilotSheet({ corridors, hubs });
+    }
+  });
+  const stormCacheBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-harbor btn-sm',
+    text: '❄️ Cache Offline Storm Pack',
+    onClick: async () => {
+      const mod = await import('./l3-spatial-v20.js');
+      await mod.openOfflineStormPackSheet(stCode);
+    }
+  });
+
+  const topStrip = el('div', { class: 'stack-row block-gap-sm' }, [statusPill, copilotBtn, stormCacheBtn]);
+  const canvasEl = el('div', { class: 'tactical-map-canvas', 'aria-label': 'Interactive Community Street Map' });
+  hostEl.appendChild(topStrip);
   hostEl.appendChild(canvasEl);
 
   let mapInstance = null;
   let destroyed = false;
 
-  ensureMapLibreLoaded()
-    .then(maplibregl => {
+  Promise.all([
+    ensureMapLibreLoaded(),
+    import('./l3-spatial-v20.js').catch(() => null)
+  ])
+    .then(async ([maplibregl, v20Mod]) => {
+      if (destroyed || !canvasEl.isConnected) return;
+
+      const resolved = v20Mod
+        ? await v20Mod.resolvePmtilesStyleOrFallback(maplibregl, OPENFREEMAP_STYLE, stCode)
+        : { style: OPENFREEMAP_STYLE, mode: 'openfreemap_active' };
+
       if (destroyed || !canvasEl.isConnected) return;
 
       mapInstance = new maplibregl.Map({
         container: canvasEl,
-        style: OPENFREEMAP_STYLE,
+        style: resolved.style,
         center,
         zoom: 11,
         attributionControl: true
@@ -150,7 +180,8 @@ export function mountTacticalStreetMap({
 
       mapInstance.on('load', () => {
         if (destroyed) return;
-        statusPill.textContent = 'Live Streets · Zero Private Home Pins (k≥5 Banded)';
+        const sourceTag = resolved.mode === 'r2_pmtiles_ready' ? 'R2 PMTiles + Overture' : 'Live Streets';
+        statusPill.textContent = `${sourceTag} · Zero Private Home Pins (k≥5 Banded)`;
 
         const geo = buildGeoJsonData(center, corridors, hubs, rings, vulnFloor);
 
@@ -191,7 +222,7 @@ export function mountTacticalStreetMap({
           paint: { 'line-color': '#0f172a', 'line-width': 1.5, 'line-opacity': 0.7 }
         });
 
-        // 3. Adopted Civic Hubs (6)
+        // 3. Adopted Civic Landmarks
         mapInstance.addSource('splice-hubs', { type: 'geojson', data: geo.hubs });
         mapInstance.addLayer({
           id: 'splice-hubs-dots',
@@ -212,8 +243,8 @@ export function mountTacticalStreetMap({
           if (!p) return;
           const node = el('div', { class: 'tactical-popup' }, [
             el('strong', { text: p.name }),
-            el('div', { text: `Need Index: ${p.vuln} · Plus Code: ${p.plusCode}` }),
-            el('div', { text: 'Privacy Shield: Banded corridor only (zero home pins).' })
+            el('div', { text: `Need Index: ${p.vuln} · Map Pin Code: ${p.plusCode}` }),
+            el('div', { text: 'Privacy Shield: Banded area only (zero home pins).' })
           ]);
           new maplibregl.Popup({ closeButton: true }).setLngLat(e.lngLat).setDOMContent(node).addTo(mapInstance);
         });
@@ -223,7 +254,7 @@ export function mountTacticalStreetMap({
           if (!p) return;
           const node = el('div', { class: 'tactical-popup' }, [
             el('strong', { text: p.name }),
-            el('div', { text: `${p.category} · Plus Code: ${p.plusCode}` })
+            el('div', { text: `${p.category} · Map Pin Code: ${p.plusCode}` })
           ]);
           new maplibregl.Popup({ closeButton: true }).setLngLat(e.lngLat).setDOMContent(node).addTo(mapInstance);
         });
@@ -231,12 +262,12 @@ export function mountTacticalStreetMap({
 
       mapInstance.on('error', () => {
         if (destroyed) return;
-        statusPill.textContent = 'Street tiles unavailable — switch to Offline Schematic anytime.';
+        statusPill.textContent = 'Street tiles unavailable — switch to Offline Area Map anytime.';
       });
     })
     .catch(() => {
       if (destroyed) return;
-      statusPill.textContent = 'Offline Mode — using local schematic & Plus Codes.';
+      statusPill.textContent = 'Offline Mode — using local area map & Offline Storm Pack.';
       canvasEl.remove();
       if (typeof onFallback === 'function') onFallback();
     });

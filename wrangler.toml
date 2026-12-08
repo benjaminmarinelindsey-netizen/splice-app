@@ -24,6 +24,10 @@ migrations_dir = "cloudflare/migrations"
 binding = "SPLICE_KV"
 id = "651d60a4a74c44d5b177b03786133e73"
 
+[[r2_buckets]]
+binding = "SPLICE_SPATIAL_R2"
+bucket_name = "splice-spatial-r2"
+
 [ai]
 binding = "AI"
 

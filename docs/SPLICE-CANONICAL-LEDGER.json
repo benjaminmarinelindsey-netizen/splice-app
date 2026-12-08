@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "19.8",
+  "schemaVersion": "20.0",
   "updatedAt": "2026-12-08",
   "laws": [
     "LAW-1: Zero silent removals of LIVE or QUEUED features, safeguards, languages, or workflows.",
@@ -81,8 +81,8 @@
     { "id": "F-077", "name": "7-Step Relational Discipleship, My Strengths & Interests (SHAPE), Stories of Faithfulness, Living Word Bridge, Weekly Pastor Care Summary & Small-Church Preset", "layer": "ALL", "release": "v19.4", "status": "LIVE", "file": "js/layers/l1-discipleship.js", "hook": "renderDiscipleshipAndShape" },
     { "id": "F-078", "name": "Branching & Chaining Role-Aware Interactive Spotlight Tours, Movable Tour Dock, data-tour Anchors & 500ms Long-Press Card Guides", "layer": "ALL", "release": "v19.6", "status": "LIVE", "file": "js/core/tours.js", "hook": "ROLE_TOUR_BRANCHES" },
     { "id": "F-079", "name": "Mission Field Phase 2 & Shepherd's Watch Backend: D1 H3 k>=5/k>=11 Batched Aggregation, Live NOAA/NWS & Census ACS Proxies, Rolling Pace Reset, Multi-Tenant Cron & iOS Foreground 409 Queue", "layer": "API", "release": "v19.6", "status": "LIVE", "file": "js/core/offline-queue.js", "hook": "enqueueOfflineAction" },
-    { "id": "F-080", "name": "Mission Field Phase 3: Self-Hosted MapLibre GL JS + Protomaps PMTiles on R2 + Overture GeoParquet/DuckDB-Wasm + Workers AI Spatial Copilot + Offline County Storm Cache", "layer": "L3/API", "release": "v20.0", "status": "QUEUED" },
-    { "id": "F-081", "name": "Mission Field Live Street Basemap (MapLibre GL JS + OpenFreeMap) with Collapsible Offline Schematic Fallback", "layer": "L3", "release": "v19.5", "status": "LIVE", "file": "js/layers/l3-maplibre-basemap.js", "hook": "mountTacticalStreetMap" },
+    { "id": "F-080", "name": "Mission Field Phase 3: Self-Hosted MapLibre GL JS + Protomaps PMTiles on R2 + Overture GeoParquet/DuckDB-Wasm + Workers AI Spatial Copilot + Offline County Storm Cache", "layer": "L3/API", "release": "v20.0", "status": "LIVE", "file": "js/layers/l3-spatial-v20.js", "hook": "openSpatialCopilotSheet", "navPath": "L3 > Mission Field Map" },
+    { "id": "F-081", "name": "Mission Field Live Street Basemap (MapLibre GL JS + R2 PMTiles / OpenFreeMap) with Collapsible Offline Area Map Fallback", "layer": "L3", "release": "v19.5", "status": "LIVE", "file": "js/layers/l3-maplibre-basemap.js", "hook": "mountTacticalStreetMap" },
     { "id": "F-082", "name": "Area Scouts & Corridor Scouting Engine (Corridor Lead Assignment & 1-Tap Verified Field Status Logging, Zero Home PII)", "layer": "L3", "release": "v19.5", "status": "LIVE", "file": "js/layers/l3-recon-leads.js", "hook": "renderReconPanel" },
     { "id": "F-083", "name": "3-Wave Relief Scheduler (0–72h, Days 4–21, Days 22–90), Relief Team Lead Pairing & 30-Sec Post-Wave Playbook Debriefs", "layer": "L3", "release": "v19.6", "status": "LIVE", "file": "js/layers/l3-wave-mentor.js", "hook": "renderWaveAndMentorPanel" },
 

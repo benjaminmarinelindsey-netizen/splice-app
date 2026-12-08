@@ -1,9 +1,9 @@
 -- ============================================================================
--- Splice™ v19.8 — Production Cloudflare D1 Schema (SQLite)
+-- Splice™ v20.0 — Production Cloudflare D1 Schema (SQLite)
 -- Zero-PII-by-Default · Multi-Tenant Isolation · Optimistic Concurrency
 -- 7-Day Address Auto-Purge · Keep-Separate · Burnout/Sabbath Enforcement
 -- IRS Pub. 3833 7-Year Benevolence Separation · FCC Nov 2026 TCPA Compliance
--- Hardened .ics Calendar Sync & Read-Only Church App Connectors
+-- Hardened .ics Calendar Sync, Connectors & R2 Spatial Pack Manifests
 -- ============================================================================
 
 PRAGMA foreign_keys = ON;
@@ -269,3 +269,15 @@ CREATE TABLE IF NOT EXISTS webhook_receipts (
 
 CREATE INDEX IF NOT EXISTS idx_webhook_receipts_expires
   ON webhook_receipts(expires_at);
+
+CREATE TABLE IF NOT EXISTS spatial_pack_manifests (
+  region_code TEXT PRIMARY KEY,
+  pack_kind TEXT NOT NULL DEFAULT 'state_bundle',
+  pmtiles_key TEXT NOT NULL,
+  pmtiles_etag TEXT,
+  overture_key TEXT,
+  overture_release TEXT,
+  storm_pack_key TEXT,
+  byte_size INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

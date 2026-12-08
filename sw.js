@@ -1,4 +1,4 @@
-const CACHE_NAME = 'splice-v19.8.0';
+const CACHE_NAME = 'splice-v20.0.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -46,6 +46,7 @@ const PRECACHE_URLS = [
   '/js/layers/l3-reach-engine.js',
   '/js/layers/l3-mission-field.js',
   '/js/layers/l3-maplibre-basemap.js',
+  '/js/layers/l3-spatial-v20.js',
   '/js/layers/l3-recon-leads.js',
   '/js/layers/l3-wave-mentor.js',
   '/js/layers/l3-shepherds-watch.js',
@@ -100,9 +101,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Leave cross-origin tiles (OpenFreeMap) untouched for standard browser caching & Referer compliance
   if (url.origin !== self.location.origin) return;
-  // Never cache /api/* or /go/* responses in Cache Storage
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/go/')) return;
 
   const isHtmlNav =
@@ -138,8 +137,6 @@ self.addEventListener('fetch', event => {
   );
 });
 
-// iOS Safari Web Push Compliance: 100% of filtering runs server-side in worker.js.
-// Every push event delivered here ALWAYS displays a visible notification so Safari never revokes permission.
 self.addEventListener('push', event => {
   let payload = { title: 'Splice™ Church Care', body: 'Open Splice to view your care update.', url: '/' };
   try {
