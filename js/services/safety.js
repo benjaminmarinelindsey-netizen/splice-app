@@ -28,7 +28,7 @@ const BREAK_GLASS_BLOCKED_LANES = new Set([
 const REGULATED_OR_SOLICITATION_PATTERNS = [
   { re: /\b(financial\s+advis|invest(ing|ment)|portfolio|insurance\s+sales|mlm|crypto|forex)\b/i, reason: 'commercial_solicitation' },
   { re: /\b(licensed\s+(plumb|electr|hvac|contract|counsel|therap)|medical\s+advice|prescrib)\b/i, reason: 'regulated_professional' },
-  { re: /\b((overnight\s+)?babysit(ting)?\s+at\s+my|overnight\s+(babysit|child)|in-?home\s+daycare)\b/i, reason: 'unsupervised_childcare' },
+  { re: /\b((overnight\s+)?overnight\\s+(babysit|child)|babysit(ting)?\\s+at\\s+my|overnight\s+(babysit|child)|in-?home\s+daycare)\b/i, reason: 'unsupervised_childcare' },
   { re: /\b(armed\s+security|concealed\s+carry|firearm|weapon|bodyguard)\b/i, reason: 'armed_security' }
 ];
 
