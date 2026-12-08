@@ -1,0 +1,183 @@
+[
+  {
+    "id": "fm_basics",
+    "icon": "🧭",
+    "category": "Start Here",
+    "readTime": "3 min",
+    "title": "45-Minute Common-Sense Care Crash Course",
+    "why": "Most church members want to help but freeze—or accidentally overwhelm a hurting family with clumsy questions, long visits, or unannounced drop-ins.",
+    "tags": ["general", "porch", "meals", "newborn", "senior", "other"],
+    "steps": [
+      "Text before coming and default to a 3-minute porch drop unless the family explicitly invites you inside.",
+      "Honor allergies, knock rules, and Low-Energy Day toggles every single time—never ring the bell during quiet hours.",
+      "Protect gossip walls: share only practical logistics inside Splice, never personal medical details or rumors in group texts.",
+      "Listen twice as much as you speak—avoid clichés like 'everything happens for a reason' or unsolicited medical/financial fixes.",
+      "Never promise church Care Fund money or professional counseling on the porch; route financial or heavy spiritual needs cleanly to Care Team or a Pastor.",
+      "Close the loop: tap Done in Splice (15 seconds) so Care Team knows the household is covered, then protect your own Sabbath."
+    ],
+    "whatToSay": "\"You don’t need to host me or reply—dinner is in the cooler on the porch. Praying for deep rest tonight.\"",
+    "neverDo": "Never take photos of someone’s house/porch for social media, never ask probing backstory questions, and never push past a closed door."
+  },
+  {
+    "id": "fm_501r",
+    "icon": "🧾",
+    "category": "Medical & Bills",
+    "readTime": "2 min",
+    "title": "How to Help a Family Apply for 501(r) Nonprofit Hospital Charity Care",
+    "why": "Every U.S. nonprofit hospital is required by federal law (IRC § 501(r)) to offer written Financial Assistance Policies (often wiping out 50–100% of bills for working families), yet most families never hear about it.",
+    "tags": ["expense", "layoff", "icu", "medical", "cancer"],
+    "steps": [
+      "Confirm the hospital is a 501(c)(3) nonprofit (most community and regional health systems are) and search '[Hospital Name] Financial Assistance Policy'.",
+      "Help the family call Billing and ask for two things: (1) an Itemized Bill with CPT codes, and (2) a 30-day collections hold while applying for Financial Assistance.",
+      "Gather standard proof-of-income documents (recent pay stubs, tax return, or unemployment letter) alongside the family at the kitchen table—never take originals home.",
+      "Submit the hospital’s charity-care form with a dated confirmation receipt or certified-mail proof before paying medical bills on a high-interest credit card.",
+      "If the remaining balance is still heavy, request a 0%-interest payment plan and check county 211 / MNsure / Medicaid retroactive coverage."
+    ],
+    "whatToSay": "\"We aren’t lawyers or billing pros, just an extra pair of calm hands to help you organize paperwork and ask the hospital for their charity-care policy.\"",
+    "neverDo": "Never give legal or tax advice, never copy/store SSNs or medical records in Splice, and never tell a family to ignore a court summons."
+  },
+  {
+    "id": "fm_funeral",
+    "icon": "🕊️",
+    "category": "Grief & Loss",
+    "readTime": "2 min",
+    "title": "How to Coordinate Funeral House-Sitting & Second-Wave Meals",
+    "why": "Grieving homes are flooded with casseroles on Day 2, targeted by burglars during publicized funeral hours, and then abruptly forgotten by Week 3.",
+    "tags": ["death_widow", "grief", "bereavement", "meals"],
+    "steps": [
+      "Assign 1 Funeral House-Sitter (a trusted, quiet church member) to stay inside the family’s home during the visitation and funeral service so the home is never empty.",
+      "Cap Week 1 on the Family Care Page to 3 meals max and immediately open Weeks 2, 3, and 4 (Second Wave) before the service even happens.",
+      "Use disposable foil pans with Splice’s Printable Top-9 Allergen & Reheating Label taped to the lid—never make a grieving spouse wash and track Pyrex dishes.",
+      "Stock paper plates, coffee, tissues, and trash bags on Day 1 so out-of-town relatives never leave a sink full of dishes.",
+      "Schedule quiet Day 30, Day 60, Day 90, and First Holiday check-ins in Ongoing Check-Ins (30–365 Days) so care continues after the crowd leaves."
+    ],
+    "whatToSay": "\"We already have someone watching the house during the service, and we paced your meal calendar out to next month so nothing spoils.\"",
+    "neverDo": "Never ask a grieving spouse 'let me know if you need anything' (make one specific offer instead) and never push major financial or house-selling decisions in the first 30 days."
+  },
+  {
+    "id": "fm_discharge",
+    "icon": "🏥",
+    "category": "Medical & Recovery",
+    "readTime": "2 min",
+    "title": "How to Build a 72-Hour Hospital Discharge Kit",
+    "why": "Hospital discharge is the most dangerous 72 hours for falls, missed prescriptions, and caregiver exhaustion—small prep before they arrive home prevents readmission.",
+    "tags": ["icu", "surgery", "newborn", "senior", "moving"],
+    "steps": [
+      "Before discharge day, ask the point person if recovery requires a first-floor bed, walker, shower bench, or portable ramp—check The Shed first.",
+      "Run the pharmacy prescription pickup *before* the patient gets home (with family consent/insurance card at pickup) so pain or recovery meds never wait until midnight.",
+      "Clear a 36-inch walking path from the entry door to the bed and bathroom—roll up loose throw rugs and check hallway nightlights.",
+      "Drop a 72-hour Porch Recovery Basket: easy-digest soup/broth, electrolyte drinks, stool softener/tissues if requested, phone charger with extra-long cord, and disposable plates.",
+      "Book a 2-hour caregiver relief slot on Day 2 so the tired spouse can sleep, shower, or step outside without worrying."
+    ],
+    "whatToSay": "\"Text us the discharge time—we’ll have the ramp checked, porch dinner set, and pharmacy run covered so you can just focus on getting inside safely.\"",
+    "neverDo": "Never administer medications, lift a post-op patient without clinical training, or alter medical devices—call the hospital nurse line or 911 for clinical questions."
+  },
+  {
+    "id": "fm_icu_bridge",
+    "icon": "📣",
+    "category": "Medical & Recovery",
+    "readTime": "2 min",
+    "title": "How to Set Up a 1-Post Family Update Bridge (ICU / Crisis)",
+    "why": "Answering 45 well-meaning 'any update?' texts in an ICU waiting room drains a family’s battery and emotional margin in hours.",
+    "tags": ["icu", "crisis", "death_widow", "cancer"],
+    "steps": [
+      "Ask the immediate family to name ONE trusted Spokesperson (a sibling, close friend, or Care Helper) to hold the communication gate.",
+      "Create a Family Care Page in Splice (with Address Shield active) or link their existing CaringBridge page as the single official update spot.",
+      "Help the family send one calm boundary text to friends and group chats: 'We are pausing individual texts to stay present—all updates and ways to help will post once daily here.'",
+      "Have the Spokesperson post one brief, family-approved evening update (no raw clinical numbers or photos without explicit permission).",
+      "Route all offers of food, pet walks, and childcare through the Care Page slots instead of the spouse’s text inbox."
+    ],
+    "whatToSay": "\"Give me one 30-second voice memo at 7 PM and I’ll post a short, approved update for everyone so you can put your phone on Do Not Disturb.\"",
+    "neverDo": "Never post hospital room numbers, test results, or ICU photos without explicit family approval—and never speculate on prognosis."
+  },
+  {
+    "id": "fm_abuse_crisis",
+    "icon": "🛡️",
+    "category": "Safety Red Lines",
+    "readTime": "2 min",
+    "title": "How to Respond to Abuse, Self-Harm, or Domestic Violence Without Freezing",
+    "why": "In the first 60 seconds of a disclosure, panic, disbelief, or well-meaning mediation can put a survivor or child in lethal danger.",
+    "tags": ["dv", "dv_crisis", "youth_sh", "crisis", "safety"],
+    "steps": [
+      "Stay physically calm, lower your voice, and say plainly: 'I believe you, I am glad you told me, and your safety comes first.'",
+      "If there is immediate violence, weapon, or overdose: step to physical safety and call 911 immediately.",
+      "If child or vulnerable-adult abuse is suspected: call 911 or county child/adult protection (MN MAARC: 1-844-880-1574) directly—NEVER wait for church staff permission.",
+      "If suicide or self-harm is disclosed: stay physically present, keep hazards away if safe, and dial/text 988 (or MN **CRISIS / 274747) together.",
+      "For domestic abuse: NEVER suggest couples counseling, NEVER confront the abuser, respect Do NOT Call/Text defaults, and connect with 1-800-799-7233 plus a commercial motel voucher or confidential shelter."
+    ],
+    "whatToSay": "\"You are not alone and this is not your fault. Let’s take one safe step right now—would you like me to sit with you while we call 988 or the 24/7 safety line?\"",
+    "neverDo": "Never promise secret confidentiality on suspected child/vulnerable-adult abuse, never place a DV survivor in a local member’s home, and never play amateur therapist."
+  },
+  {
+    "id": "fm_vouchers",
+    "icon": "💛",
+    "category": "Stewardship & Legal",
+    "readTime": "2 min",
+    "title": "How to Run IRS-Safe Closed-Loop Vouchers & Benevolence",
+    "why": "Well-intentioned cash handouts or staff gift cards can violate IRS 501(c)(3) rules, trigger surprise W-2 tax audits, and leave deacons exposed to gossip.",
+    "tags": ["expense", "layoff", "carefund", "vouchers", "motel"],
+    "steps": [
+      "Verify genuine household hardship calmly (shutoff notice, rent notice, or verified need) without asking about tithing history or church membership.",
+      "Always pay the vendor directly or issue a Closed-Loop Electronic Business Voucher (grocery, fuel, commercial motel, or auto shop)—never hand out untraceable cash or open-loop Visa cards.",
+      "Require Dual-Leader Approval from two unrelated Care Team/Elder leaders; if anyone is related to the recipient or owns the vendor/motel, log a 1-tap recusal.",
+      "Apply the 2026 IRS $2,000 W-9 Guard: track cumulative 2026 payments to unincorporated landlords or service mechanics; collect Form W-9 before reaching $2,000.",
+      "Enforce the Hard Employee Block: never issue church gift cards or benevolence vouchers to paid church staff (always taxable W-2 wages unless reviewed by a CPA under IRC § 139)."
+    ],
+    "whatToSay": "\"Our church keeps a Care Fund for seasons exactly like this—we pay the utility/motel directly so it’s clean, private, and zero strings attached.\"",
+    "neverDo": "Never accept tax-deductible donations earmarked for one named individual, and never tie benevolence decisions to attendance or giving."
+  },
+  {
+    "id": "fm_school_bridge",
+    "icon": "🏫",
+    "category": "Neighborhood Hubs",
+    "readTime": "2 min",
+    "title": "How to Launch a FERPA-Safe Private School Supply Bridge",
+    "why": "Public school social workers know which kids showed up in freezing weather without waterproof boots—but federal FERPA privacy laws forbid sharing student names with churches.",
+    "tags": ["hub_schools", "ot_coat_closet", "outreach", "school"],
+    "steps": [
+      "Email the local elementary or middle school principal and school social worker offering a zero-strings, zero-proselytizing winter/emergency supply bridge.",
+      "Propose the Zero-Name Code System: the social worker emails only an opaque code and size (e.g., 'Elem-14: Boys size 4 winter boots + 2 grocery cards').",
+      "Log the code in Splice’s Private School Supply Bridge—verify zero child names, family names, or home addresses ever appear anywhere.",
+      "Have a Care Team Supply Runner purchase or pull clean new items within 24–48 hours and drop them directly at the school front office labeled only with the code.",
+      "Check in once a month (especially August, October, and January) and bless the teacher lounge twice a year with zero strings attached."
+    ],
+    "whatToSay": "\"We want to make your job easier while respecting 100% student privacy. Just email us a code and a size—we’ll drop clean items at the front desk within 48 hours.\"",
+    "neverDo": "Never ask for a student’s name or family address, never request a photo-op with recipient families, and never attach church flyers inside emergency student gear."
+  },
+  {
+    "id": "fm_cpst_clinic",
+    "icon": "🚗",
+    "category": "Outreach & Safety",
+    "readTime": "2 min",
+    "title": "How to Partner With Fire/Police for a CPST Car-Seat Safety Clinic",
+    "why": "Nearly half of child car seats are installed incorrectly—yet churches should NEVER let uncertified volunteers inspect or install car seats due to severe child-injury liability.",
+    "tags": ["ot_car_seat", "hub_first_resp", "outreach"],
+    "steps": [
+      "Contact your local Fire Department, Police Community Liaison, or County Public Health 6 weeks out to invite certified CPST (Child Passenger Safety Technician) inspectors.",
+      "Divide roles clearly in writing: Certified CPST techs handle 100% of seat inspections and instruction; the church provides the parking lot, canopies, hospitality, and kids activity table.",
+      "Reserve 4–6 brand-new, unexpired convertible seats or boosters (from a grant or Care Fund) that the CPST tech can distribute if an expired or recalled seat arrives.",
+      "Set up clear drive-through cones, a shaded waiting area with coffee/snacks, and low-pressure Gospel Bridge Welcome QR cards on the hospitality table.",
+      "Follow up the next Monday with a thank-you meal drop for the Fire/Police shift who served alongside your church."
+    ],
+    "whatToSay": "\"Our job is to host the lot, keep coffee hot, and entertain the kids while certified Fire/EMS safety techs check every car seat.\"",
+    "neverDo": "Never allow an uncertified church volunteer to sign off on a car seat installation, and never distribute used or expired car seats."
+  },
+  {
+    "id": "fm_open_table",
+    "icon": "🍽️",
+    "category": "Hospitality & Drift",
+    "readTime": "2 min",
+    "title": "How to Host a First-Time Open Table Without Stress",
+    "why": "People rarely drift away from a church where they have eaten at someone’s table—yet perfectionism and spotless-house pressure stop ordinary families from ever hosting.",
+    "tags": ["tables", "open_tables", "drift", "before", "hospitality"],
+    "steps": [
+      "Keep the menu dead simple: one pot of chili/soup, store-bought rolls, or backyard hot dogs—fancy meals actually intimidate guests from ever hosting next.",
+      "Set a clear 90-minute window (e.g., 5:30–7:00 PM) so families with young kids and introverts know exactly when it’s natural to head home.",
+      "Keep Address Shield ON in Splice so only your neighborhood shows publicly until guests RSVP—exact address sends only to confirmed chairs.",
+      "Pair up with a Co-Pilot (a friend or Care Helper who brings dessert and helps spark warm conversation) if it’s your first time hosting.",
+      "If grocery budget is tight, quietly check 'Quiet Table Angel Help' so Care Team covers the food—never let finances block hospitality."
+    ],
+    "whatToSay": "\"Come as you are—our house is lived-in, the chili is in the crockpot, and kids are totally welcome.\"",
+    "neverDo": "Never turn an Open Table into a surprise volunteer recruitment pitch, and never cancel just because your living room isn’t magazine-ready."
+  }
+]

@@ -1,0 +1,801 @@
+import { el, clear, showToast } from '../core/dom.js';
+import {
+  state, getTenant, getConfig, getActiveStateCode, pushCareQueueItem, addAuditEntry
+} from '../core/state.js';
+import {
+  getVouchers, getVaultEntries, recordBenevolenceVaultEntry,
+  getCombined2026VendorTotals, normalizeUnitAddress,
+  getBenevolenceBudgetCap, setBenevolenceBudgetCap,
+  IRS_2026_W9_UNIVERSAL_FLOOR_CENTS
+} from '../core/bus.js';
+import { openSheet, openQuickCard, closeShell } from '../core/shells.js';
+import { makeHowLinkBtn } from './l3-field-manual.js';
+import { filterSafePairs, formatChurchVerifiedBadge } from '../services/safety.js';
+
+const SCREENING_KEY = 'splice_v194_screening_radar';
+const STAFFING_KEY = 'splice_v194_staffing_mins';
+const SAFETY_CONT_KEY = 'splice_v194_safety_continuity';
+const W9_HEADSUP_2026_CENTS = 150000; // $1,500 YTD heads-up before $2,000 federal 1099-NEC/MISC
+
+const US_STATE_CODES = [
+  'AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME',
+  'MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI',
+  'SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'
+];
+
+let statePackCache = null;
+async function loadStateCompliancePack() {
+  if (statePackCache) return statePackCache;
+  try {
+    const res = await fetch('/data/state_compliance_packs.json');
+    if (res.ok) statePackCache = await res.json();
+  } catch { /* fallback below */ }
+  return statePackCache;
+}
+
+function getJurisdictionSync(code) {
+  const clean = String(code || getActiveStateCode() || 'MN').toUpperCase();
+  const j = statePackCache?.jurisdictions?.[clean];
+  return j ? { code: clean, ...j } : {
+    code: clean,
+    name: clean,
+    childHotline: 'Contact County Child Protection or Childhelp 1-800-422-4453',
+    adultHotline: 'Eldercare Locator / APS 1-800-677-1116',
+    youthScreening: {
+      templateId: 'standard_8pt',
+      renewalMonths: 36,
+      summary: 'Standard youth protection check: national criminal & sex offender search, multi-state history, state child protection check, and Two-Adult rule.'
+    },
+    tax1099: {
+      stateThreshold: 2000,
+      directFile: false,
+      note: '2026 federal 1099-NEC/MISC threshold is $2,000 ($600 attorney Box 10 & strict-state floor).'
+    }
+  };
+}
+
+const DEFAULT_SCREENINGS = [
+  { id: 'sc_1', memberHash: 'sc_sarah', name: 'Sarah M.', lane: 'Kids / Youth & Care Team', status: 'Cleared', verifiedAt: '2025-08-15', expiresAt: '2027-08-15', termEnds: '2027-05-01', roleTerm: '2-Yr Term', stateChecklist: 'Church-Verified ✓' },
+  { id: 'sc_2', memberHash: 'sc_mark', name: 'Mark D.', lane: 'Care Helper & Youth Ride-Along', status: 'Expiring Soon', verifiedAt: '2025-01-12', expiresAt: '2027-01-12', termEnds: '2027-01-31', roleTerm: '1-Yr Term', stateChecklist: 'Renewal Due' },
+  { id: 'sc_3', memberHash: 'sc_david', name: 'David R.', lane: 'Vetted Church Driver (MVR)', status: 'Cleared', verifiedAt: '2025-04-20', expiresAt: '2027-04-20', termEnds: '2027-06-01', roleTerm: '2-Yr Term', stateChecklist: 'MVR Verified ✓' },
+  { id: 'sc_4', memberHash: 'sc_hannah', name: 'Hannah K.', lane: 'Nursery & Caregiver Respite', status: 'Renewal Needed', verifiedAt: '2024-11-30', expiresAt: '2026-11-30', termEnds: '2026-12-31', roleTerm: 'Rest / Renewal Check', stateChecklist: 'Pending Renewal' }
+];
+
+const DEFAULT_STAFFING = [
+  { id: 'ms_1', ministry: 'Nursery & Preschool (Two-Adult Rule)', required: 4, scheduled: 4, note: 'Strict Two-Adult minimum enforced.' },
+  { id: 'ms_2', ministry: 'Sunday Care Desk & Welcome', required: 2, scheduled: 2, note: 'Covers Lobby Kiosk & Walk In With Me.' },
+  { id: 'ms_3', ministry: 'Safety & Medical Watch Team', required: 3, scheduled: 2, note: '1 backup usher/AED runner needed for late service.' }
+];
+
+const DEFAULT_CONTINUITY = {
+  pastoralSabbathDay: 'Friday (Protected — Auto-Routes Non-Emergencies)',
+  sabbaticalBackupLead: 'Pastor Jeremiah & Senior Elder Bench',
+  sabbathShieldOn: true,
+  lastVaultBackupDate: '2026-11-28',
+  safetyRadioChannel: 'Channel 2 · Medical / Door Lead'
+};
+
+function loadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
+}
+
+function saveJson(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* ignore */ }
+}
+
+// ===== F-071: ONE-WAY ACCOUNTING BATCH EXPORTS (SPLIT ADDRESS COLUMNS + 2026 $2,000 IRS RULES + IRIS) =====
+export function exportAccountingBatchCsv(preset = 'iris') {
+  const tenant = getTenant();
+  const entries = getVaultEntries();
+  const vouchers = getVouchers();
+  const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+  const formForItem = (vendorType, paymentMethod, paidToPropertyManager = false) => {
+    if (paymentMethod === 'card_1099k') return '1099-K Processor ($20k & 200 txns — Exclude from NEC)';
+    if (vendorType === 'landlord_rent' && paidToPropertyManager) return 'Exempt (Paid to Property Manager / Real Estate Agent)';
+    if (vendorType === 'attorney_gross') return '1099-MISC Box 10 (Attorney >= $600)';
+    if (vendorType === 'medical_provider') return '1099-MISC Box 6 (Medical >= $2000)';
+    if (vendorType === 'landlord_rent') return '1099-MISC Box 1 (Rent >= $2000)';
+    if (vendorType === 'auto_service' || vendorType === 'motel_lodging') return '1099-NEC Box 1a (>= $2000)';
+    if (vendorType === 'camp_scholarship') return 'Direct Youth Camp / Ministry Scholarship (Exempt)';
+    return 'Goods / Exempt Direct Aid';
+  };
+
+  const unified = [
+    ...entries.map(e => {
+      const pState = String(e.payeeState || getActiveStateCode()).toUpperCase();
+      const j = getJurisdictionSync(pState);
+      return {
+        date: e.date,
+        ref: e.id,
+        vendor: e.vendorName,
+        payeeStreet: e.payeeStreet || '',
+        payeeCity: e.payeeCity || '',
+        payeeState: pState,
+        payeeZip: e.payeeZip || '',
+        stateRule: `${pState} $${j.tax1099?.stateThreshold || 2000}${j.tax1099?.directFile ? ' (Direct State File)' : ''}`,
+        category: e.vendorType,
+        method: e.paymentMethod === 'card_1099k' ? 'Card/Processor (1099-K)' : 'Check/ACH',
+        irsForm: e.irsForm || formForItem(e.vendorType, e.paymentMethod, e.paidToPropertyManager),
+        amount: (e.amountCents / 100).toFixed(2),
+        w9: e.w9OnFile ? 'YES' : 'CHECK',
+        approvers: `${e.approver1} & ${e.approver2}`,
+        recusal: e.recusedLeader || 'None',
+        memo: e.verifiedHardship
+      };
+    }),
+    ...vouchers.map(v => {
+      const pState = String(v.payeeState || getActiveStateCode()).toUpperCase();
+      const j = getJurisdictionSync(pState);
+      return {
+        date: v.createdAt,
+        ref: v.code,
+        vendor: v.vendorName,
+        payeeStreet: '',
+        payeeCity: '',
+        payeeState: pState,
+        payeeZip: '',
+        stateRule: `${pState} $${j.tax1099?.stateThreshold || 2000}${j.tax1099?.directFile ? ' (Direct State File)' : ''}`,
+        category: v.vendorType,
+        method: v.paymentMethod === 'card_1099k' ? 'Card/Processor (1099-K)' : 'Check/ACH',
+        irsForm: formForItem(v.vendorType, v.paymentMethod, v.paidToPropertyManager),
+        amount: (v.amountCents / 100).toFixed(2),
+        w9: v.w9OnFile ? 'YES' : 'CHECK',
+        approvers: `${v.approver1} & ${v.approver2}`,
+        recusal: 'Verified Closed-Loop',
+        memo: `Closed-Loop Voucher (${v.householdLabel})`
+      };
+    })
+  ];
+
+  let headers;
+  let rows;
+  let suffix;
+
+  if (preset === 'qbo') {
+    suffix = 'quickbooks-online-journal';
+    headers = ['Date', 'RefNumber', 'Vendor', 'PayeeStreet', 'PayeeCity', 'PayeeState', 'PayeeZip', 'ExpenseAccount', 'Class', 'AmountUSD', 'PaymentMethod', 'IRS_1099_Status', 'StateRule_2026', 'Approvers', 'Memo_ZeroRecipientPII'];
+    rows = unified.map(u => [u.date, u.ref, u.vendor, u.payeeStreet, u.payeeCity, u.payeeState, u.payeeZip, 'Benevolence Assistance Expense', 'Benevolence', u.amount, u.method, u.irsForm, u.stateRule, u.approvers, u.memo]);
+  } else if (preset === 'aplos') {
+    suffix = 'aplos-fund-accounting';
+    headers = ['Date', 'Reference', 'Payee', 'PayeeStreet', 'PayeeCity', 'PayeeState', 'PayeeZip', 'Fund', 'Account', 'AmountUSD', 'PaymentMethod', 'IRS_1099_Status', 'StateRule_2026', 'Memo_ZeroRecipientPII'];
+    rows = unified.map(u => [u.date, u.ref, u.vendor, u.payeeStreet, u.payeeCity, u.payeeState, u.payeeZip, 'Benevolence Fund', '5200 - Benevolence Relief', u.amount, u.method, u.irsForm, u.stateRule, `${u.memo} (${u.approvers})`]);
+  } else if (preset === 'realm') {
+    suffix = 'realm-powerchurch-batch';
+    headers = ['PostDate', 'BatchRef', 'VendorName', 'PayeeStreet', 'PayeeCity', 'PayeeState', 'PayeeZip', 'FundCode', 'ExpenseCode', 'DebitUSD', 'Method', 'IRS_1099_Flag', 'StateRule_2026', 'Description'];
+    rows = unified.map(u => [u.date, u.ref, u.vendor, u.payeeStreet, u.payeeCity, u.payeeState, u.payeeZip, '02-BENEVOLENCE', '5410-DIRECT-AID', u.amount, u.method, u.irsForm, u.stateRule, u.memo]);
+  } else {
+    suffix = '2026-benevolence-iris-cpa';
+    headers = ['TaxYear', 'FilingChannel', 'DueDate_2027', 'Date', 'PayeeVendor', 'PayeeStreet', 'PayeeCity', 'PayeeState', 'PayeeZip', 'StateRule_2026', 'Category', 'PaymentMethod', 'IRS_Form_Box_2026', 'AmountUSD', 'W9OnFile', 'DualApprovers', 'RecusalNote', 'CharitablePurpose'];
+    rows = unified.map(u => [
+      '2026',
+      'IRS IRIS ($2,000 federal 1099-NEC/MISC threshold; 10+ combined W-2/1099 e-file mandatory)',
+      u.category === 'landlord_rent' ? '2027-02-01 Recipient / 2027-03-31 IRIS' : '2027-02-01 (NEC Hard Deadline)',
+      u.date,
+      u.vendor,
+      u.payeeStreet,
+      u.payeeCity,
+      u.payeeState,
+      u.payeeZip,
+      u.stateRule,
+      u.category,
+      u.method,
+      u.irsForm,
+      u.amount,
+      u.w9,
+      u.approvers,
+      u.recusal,
+      u.memo
+    ]);
+  }
+
+  const csv = [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${tenant.slug || 'church'}-${suffix}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${suffix}.csv cleanly (split 2026 IRS address columns · zero member PII or giving data).`);
+}
+
+export function exportBenevolenceCpaCsv() {
+  exportAccountingBatchCsv('iris');
+}
+
+// ===== IRS PUB 1771 ($250+ UNREIMBURSED VOLUNTEER EXPENSE ACKNOWLEDGMENT LETTER) =====
+function openPub1771VolunteerLetterSheet() {
+  const tenant = getTenant();
+  const volNameIn = el('input', { class: 'input', placeholder: 'Volunteer full name' });
+  const serviceIn = el('input', { class: 'input', placeholder: 'e.g., Storm relief travel, church pantry transport, or youth camp volunteer' });
+  const datesIn = el('input', { class: 'input', placeholder: 'e.g., Nov 12–15, 2026' });
+
+  openSheet({
+    title: 'IRS Pub 1771 Volunteer Service Acknowledgment ($250+)',
+    subtitle: 'Contemporaneous written acknowledgment for volunteers deducting >= $250 in single unreimbursed expenses',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar',
+          text: 'Per IRS Publication 1771, the church confirms the nature of the volunteer service and that no goods or services were provided in return (the church does not verify or state the dollar value of the volunteer’s receipts).'
+        }),
+        el('div', { class: 'field' }, [el('label', { text: 'Volunteer Name' }), volNameIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Description of Volunteer Services Provided' }), serviceIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Service Date(s)' }), datesIn]),
+        el('div', { class: 'brief-box' }, [
+          el('strong', { text: `${tenant.name} — Written Volunteer Acknowledgment (IRS Pub 1771)` }),
+          el('p', {
+            class: 'muted block-gap-sm',
+            text: `This letter confirms that the above-named individual performed charitable volunteer services for ${tenant.name} (a 501(c)(3) religious organization). No goods or services were provided by the church in exchange for these volunteer services other than intangible religious benefits. The volunteer is responsible for retaining their own original receipts.`
+          })
+        ])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-harbor', text: 'Print Pub 1771 Letter', onClick: () => window.print() }),
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
+    ]
+  });
+}
+
+function openRecordBenevolenceSheet(onSaved) {
+  const defaultState = getActiveStateCode();
+  const vendorIn = el('input', { class: 'input', placeholder: 'Vendor / Landlord / Camp / Utility Payee Name' });
+  const typeSel = el('select', { class: 'select', 'aria-label': 'Disbursement type' }, [
+    el('option', { value: 'landlord_rent', text: 'Direct Rent to Individual Landlord (1099-MISC Box 1 · $2,000 Federal)' }),
+    el('option', { value: 'auto_service', text: 'Auto / Home Repair Service (1099-NEC Box 1a · $2,000 Federal)' }),
+    el('option', { value: 'motel_lodging', text: 'Commercial Motel Emergency Lodging (1099-NEC Box 1a · $2,000 Federal)' }),
+    el('option', { value: 'medical_provider', text: 'Medical / Clinic Direct Pay (1099-MISC Box 6 — Includes Corps · $2,000 Federal)' }),
+    el('option', { value: 'attorney_gross', text: 'Attorney / Legal Aid Gross Proceeds (1099-MISC Box 10 · $600 Lock)' }),
+    el('option', { value: 'camp_scholarship', text: 'Quietly Covered Youth Camp / Retreat Scholarship (Direct to Camp)' }),
+    el('option', { value: 'utility_direct', text: 'Utility Company Direct Pay (Exempt Corp)' }),
+    el('option', { value: 'grocery_goods', text: 'Grocery / Pharmacy Goods (No 1099 Required)' })
+  ]);
+  const methodSel = el('select', { class: 'select', 'aria-label': 'Payment method' }, [
+    el('option', { value: 'check_ach', text: 'Church Check / ACH / Direct Transfer (1099-NEC/MISC Tracked)' }),
+    el('option', { value: 'card_1099k', text: 'Church Credit Card / Payment App (1099-K $20k & 200 txns — Exclude from NEC)' })
+  ]);
+  const payeeStateSel = el('select', { class: 'select', 'aria-label': 'Payee state for 1099 check' },
+    US_STATE_CODES.map(code => el('option', { value: code, text: code, selected: code === defaultState }))
+  );
+  const stateRuleBanner = el('div', { class: 'notice-bar' });
+  const propMgrCb = el('input', { type: 'checkbox' });
+  const propMgrRow = el('label', { class: 'check-tile' }, [
+    propMgrCb,
+    el('span', { text: 'Paid to a Real Estate Agent or Property Manager (Exempt from church 1099-MISC Box 1 reporting)' })
+  ]);
+
+  const updateStateRule = () => {
+    const j = getJurisdictionSync(payeeStateSel.value);
+    const tInfo = j.tax1099 || {};
+    stateRuleBanner.textContent = `Payee State (${j.code}): 2026 Federal 1099-NEC/MISC threshold is $2,000 (W-9 heads-up at $1,500 YTD) · ${j.code} state threshold $${tInfo.stateThreshold || 2000}${tInfo.directFile ? ' · Direct state filing may apply' : ''}. ${tInfo.note || ''}`;
+    propMgrRow.hidden = typeSel.value !== 'landlord_rent';
+    if (typeSel.value !== 'landlord_rent') propMgrCb.checked = false;
+  };
+  payeeStateSel.addEventListener('change', updateStateRule);
+  typeSel.addEventListener('change', updateStateRule);
+  updateStateRule();
+
+  const amtIn = el('input', { class: 'input', type: 'number', min: '10', step: '5', placeholder: 'Dollar amount (e.g., 350)' });
+  const streetIn = el('input', { class: 'input', placeholder: 'Payee/Unit street (zero SSNs or TINs here)' });
+  const unitIn = el('input', { class: 'input', placeholder: 'Apt / Unit #' });
+  const cityIn = el('input', { class: 'input', placeholder: 'City' });
+  const zipIn = el('input', { class: 'input', placeholder: 'ZIP' });
+  const dupNotice = el('div', { class: 'notice-bar notice-amber', hidden: true });
+  const purposeIn = el('input', { class: 'input', placeholder: 'Verified charitable need (e.g., Utility shutoff prevention or Youth Camp Scholarship)' });
+  const app1In = el('input', { class: 'input', placeholder: 'Approver 1 (Required — distinct name)' });
+  const app2In = el('input', { class: 'input', placeholder: 'Approver 2 (Required — different leader)' });
+  const recusalIn = el('input', { class: 'input', placeholder: 'Optional recusal log (e.g., Deacon X recused — relative)' });
+  const empCb = el('input', { type: 'checkbox' });
+  const officerCb = el('input', { type: 'checkbox' });
+  const dualCb = el('input', { type: 'checkbox' });
+  const w9Cb = el('input', { type: 'checkbox' });
+
+  const checkUnitDup = () => {
+    const key = normalizeUnitAddress(streetIn.value, unitIn.value);
+    if (!key) { dupNotice.hidden = true; return; }
+    const hits = getVaultEntries().filter(e => e.unitKey === key);
+    if (hits.length) {
+      dupNotice.hidden = false;
+      dupNotice.textContent = `Unit-Aware Duplicate Check: ${hits.length} prior disbursement(s) logged for exact unit "${key}" (most recent ${hits[0].date}). Review calmly — never auto-deny without pastoral conversation.`;
+    } else {
+      dupNotice.hidden = true;
+    }
+  };
+  streetIn.addEventListener('input', checkUnitDup);
+  unitIn.addEventListener('input', checkUnitDup);
+
+  openSheet({
+    title: 'Record Direct-to-Vendor Benevolence Disbursement',
+    subtitle: '2026 IRS $2,000 Threshold & IRIS Ready · Zero SSN/TIN/Bank PII Stored',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar notice-emerald',
+          text: 'Zero Breach-Trigger PII Lock: Store W-9 status ("On File ✓") and your CPA reference ID only — never type SSNs, EINs, driver’s licenses, or bank/routing numbers into Splice.'
+        }),
+        el('div', { class: 'field' }, [el('label', { text: 'Payee / Vendor Name' }), vendorIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Category & 2026 IRS Form Mapping' }), typeSel]),
+        propMgrRow,
+        el('div', { class: 'stack-row' }, [
+          el('div', { class: 'field' }, [el('label', { text: 'Payment Method' }), methodSel]),
+          el('div', { class: 'field' }, [el('label', { text: 'Payee State' }), payeeStateSel])
+        ]),
+        stateRuleBanner,
+        el('div', { class: 'field' }, [el('label', { text: 'Amount ($ USD)' }), amtIn]),
+        el('div', { class: 'field' }, [
+          el('label', { text: 'Split Address Fields (2026 IRS CSV Format + Unit Duplicate Check)' }),
+          el('div', { class: 'stack-row' }, [streetIn, unitIn]),
+          el('div', { class: 'stack-row block-gap-sm' }, [cityIn, zipIn])
+        ]),
+        dupNotice,
+        el('div', { class: 'field' }, [el('label', { text: 'Verified Hardship / Camp Note (No Medical Diagnoses)' }), purposeIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Two Distinct Leader Approvers' }), el('div', { class: 'stack-row' }, [app1In, app2In])]),
+        el('div', { class: 'field' }, [el('label', { text: 'Conflict-of-Interest Recusal (If Applicable)' }), recusalIn]),
+        el('label', { class: 'check-tile' }, [empCb, el('span', { text: 'Recipient is a paid church employee/staff member (IRC § 102(c) W-2 Tax Block)' })]),
+        el('label', { class: 'check-tile' }, [officerCb, el('span', { text: 'Recipient is a church officer, elder, or board member (IRC § 4958 Excess-Benefit Block)' })]),
+        el('label', { class: 'check-tile' }, [dualCb, el('span', { text: 'Two unrelated Care Team/Elder leaders verified need and approved direct payment.' })]),
+        el('label', { class: 'check-tile' }, [w9Cb, el('span', { text: 'Form W-9 collected (Heads-up at $1,500 YTD; required before $2,000 federal / $600 attorney & strict states)' })])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-emerald',
+        text: 'Log Vault Entry ✓',
+        onClick: () => {
+          const res = recordBenevolenceVaultEntry({
+            vendorName: vendorIn.value,
+            vendorType: typeSel.value,
+            paymentMethod: methodSel.value,
+            payeeState: payeeStateSel.value,
+            paidToPropertyManager: propMgrCb.checked,
+            amountDollars: amtIn.value,
+            street: streetIn.value,
+            unit: unitIn.value,
+            city: cityIn.value,
+            zip: zipIn.value,
+            approver1: app1In.value,
+            approver2: app2In.value,
+            recusedLeader: recusalIn.value,
+            verifiedHardship: purposeIn.value,
+            isEmployeeOrStaff: empCb.checked,
+            isOfficerOrBoard: officerCb.checked,
+            dualApproved: dualCb.checked,
+            w9OnFile: w9Cb.checked
+          });
+          if (!res.ok) { showToast(res.message); return; }
+          closeShell(true);
+          showToast(res.softWarn ? `Logged ✓ ${res.softWarn}` : `Vault entry saved cleanly for ${res.record.vendorName}.`);
+          if (onSaved) onSaved();
+        }
+      })
+    ]
+  });
+}
+
+export function renderBenevolenceVault(container) {
+  const card = el('div', { id: 'l2-vault', class: 'card card-emerald card-spaced' });
+  container.appendChild(card);
+
+  const draw = () => {
+    clear(card);
+    const entries = getVaultEntries();
+    const vendorTotals = getCombined2026VendorTotals();
+    const w9HeadsUp = vendorTotals.filter(v => v.reportableCents >= W9_HEADSUP_2026_CENTS && !v.w9OnFile);
+    const w9StateFloor = vendorTotals.filter(v => v.reportableCents >= IRS_2026_W9_UNIVERSAL_FLOOR_CENTS && v.reportableCents < W9_HEADSUP_2026_CENTS && !v.w9OnFile);
+    const capObj = getBenevolenceBudgetCap();
+    const activeJ = getJurisdictionSync(getActiveStateCode());
+
+    const exportSel = el('select', { class: 'select', 'aria-label': 'Accounting export format' }, [
+      el('option', { value: 'iris', text: '2026 IRS IRIS CPA CSV (Split Address Columns)' }),
+      el('option', { value: 'qbo', text: 'QuickBooks Online (Class: Benevolence)' }),
+      el('option', { value: 'aplos', text: 'Aplos Fund Accounting' }),
+      el('option', { value: 'realm', text: 'Realm / PowerChurch Batch' })
+    ]);
+
+    const capIn = el('input', {
+      class: 'input',
+      type: 'number',
+      min: '0',
+      step: '100',
+      value: String(capObj.monthlyCapDollars),
+      'aria-label': 'Treasurer monthly benevolence ceiling'
+    });
+
+    card.appendChild(el('div', { class: 'card-head' }, [
+      el('div', {}, [
+        el('h2', { text: '2026 IRS Benevolence Vault & One-Way Accounting Push' }),
+        el('p', { class: 'muted', text: `Campus State: ${activeJ.code} · 2026 Federal $2,000 1099-NEC/MISC threshold ($600 attorney Box 10 & strict states) · 10+ combined W-2/1099 returns require IRS IRIS e-filing.` })
+      ]),
+      el('div', { class: 'stack-row' }, [
+        makeHowLinkBtn('fm_vouchers', 'IRS Rules'),
+        el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Pub 1771 Letter', onClick: openPub1771VolunteerLetterSheet }),
+        el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: '+ Log Disbursement', onClick: () => openRecordBenevolenceSheet(draw) })
+      ])
+    ]));
+
+    card.appendChild(el('div', {
+      class: 'notice-bar notice-harbor block-gap-sm',
+      text: '2026 IRS Rule: Federal Form 1099-NEC and 1099-MISC thresholds increased to $2,000 per payee/year (with an automatic W-9 heads-up at $1,500 YTD). Non-conforming states (e.g., WI/MA/MS/DC $600, NJ $1,000, MO $1,200) and attorney Box 10 ($600) are flagged automatically, while 1099-K card/processor payments and property-manager rent are excluded.'
+    }));
+
+    if (w9HeadsUp.length) {
+      card.appendChild(el('div', {
+        class: 'notice-bar notice-rose block-gap-sm',
+        text: `Vendor W-9 Heads-Up ($1,500+ YTD toward 2026 $2,000 Federal Threshold): Collect Form W-9 from ${w9HeadsUp.map(w => `${w.vendorName} ($${(w.reportableCents / 100).toFixed(0)})`).join(', ')} before issuing additional check/ACH payments.`
+      }));
+    } else if (w9StateFloor.length) {
+      card.appendChild(el('div', {
+        class: 'notice-bar notice-amber block-gap-sm',
+        text: `Strict-State / Early W-9 Check ($600–$1,499 YTD): Request Form W-9 from ${w9StateFloor.map(w => `${w.vendorName} ($${(w.reportableCents / 100).toFixed(0)})`).join(', ')} if paying in a $600-threshold state.`
+      }));
+    }
+
+    card.appendChild(el('div', { class: 'data-row block-gap-sm' }, [
+      el('div', {}, [
+        el('strong', { text: `Treasurer Monthly Ceiling: $${capObj.monthlyCapDollars.toLocaleString()}` }),
+        el('p', { class: 'muted', text: `Set manually by Treasurer (${capObj.updatedAt}) so Care Team knows runway without touching the general ledger.` })
+      ]),
+      el('div', { class: 'stack-row' }, [
+        capIn,
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: 'Update Cap',
+          onClick: () => { setBenevolenceBudgetCap(capIn.value); showToast('Monthly Benevolence Ceiling updated.'); draw(); }
+        })
+      ])
+    ]));
+
+    card.appendChild(el('div', { class: 'stack-row block-gap-sm' }, [
+      exportSel,
+      el('button', {
+        type: 'button',
+        class: 'btn btn-harbor btn-sm',
+        text: 'Export One-Way Accounting CSV',
+        onClick: () => exportAccountingBatchCsv(exportSel.value)
+      })
+    ]));
+
+    card.appendChild(el('div', { class: 'data-list block-gap-sm' }, entries.slice(0, 6).map(e =>
+      el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: `${e.date} · $${(e.amountCents / 100).toFixed(2)} — ${e.vendorName} (${e.payeeState || activeJ.code})` }),
+          el('p', { class: 'muted', text: `${e.irsForm} · Approved: ${e.approver1} & ${e.approver2}${e.recusedLeader ? ` · Recusal: ${e.recusedLeader}` : ''} · ${e.verifiedHardship}` })
+        ]),
+        el('span', { class: e.w9OnFile ? 'badge badge-emerald' : 'badge badge-amber', text: e.w9OnFile ? 'W-9 On File ✓' : 'Track W-9' })
+      ])
+    )));
+  };
+
+  loadStateCompliancePack().then(draw);
+  draw();
+}
+
+// ===== FCRA 2-STEP ADVERSE-ACTION CHECKLIST SHEET =====
+function openFcraAdverseActionSheet(volunteerName, onComplete) {
+  const step1Cb = el('input', { type: 'checkbox' });
+  const step2Cb = el('input', { type: 'checkbox' });
+  const step3Cb = el('input', { type: 'checkbox' });
+
+  openSheet({
+    title: `FCRA 2-Step Adverse Action Checklist — ${volunteerName}`,
+    subtitle: 'Federal compliance required before declining or restricting any volunteer based on a CRA report',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar notice-rose',
+          text: 'Never store raw background check reports in Splice. Follow all 3 federal FCRA steps through your screening provider / church legal office before recording a Restricted/Declined status:'
+        }),
+        el('label', { class: 'check-tile' }, [step1Cb, el('span', { text: '1. Prior Written Disclosure & Authorization: Confirmed standalone written disclosure & signed volunteer authorization were obtained beforehand.' })]),
+        el('label', { class: 'check-tile' }, [step2Cb, el('span', { text: '2. Pre-Adverse Action Notice + 5-Business-Day Wait: Sent Pre-Adverse Notice, copy of the CRA report, and CFPB FCRA Summary of Rights, and waited >= 5 business days for dispute.' })]),
+        el('label', { class: 'check-tile' }, [step3Cb, el('span', { text: '3. Final Adverse Action Notice: Issued Final Adverse Action Notice with CRA contact details and dispute rights.' })])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-rose',
+        text: 'Confirm FCRA Steps & Restrict Role ✓',
+        onClick: () => {
+          if (!step1Cb.checked || !step2Cb.checked || !step3Cb.checked) {
+            showToast('Complete all 3 federal FCRA steps before recording a restriction.');
+            return;
+          }
+          closeShell(true);
+          if (onComplete) onComplete();
+        }
+      })
+    ]
+  });
+}
+
+// ===== WORKING "OFFER TERM REST" SHEET (CHUNK 1D) =====
+function openOfferTermRestSheet(row, allRows, onUpdated) {
+  const tenant = getTenant();
+  const noteIn = el('input', {
+    class: 'input',
+    maxlength: '120',
+    value: `Thank you for serving faithfully on ${row.lane}! Would you like to renew for another term or take a guilt-free rest season?`
+  });
+
+  openSheet({
+    title: `End-of-Term Check-In & Rest Option — ${row.name}`,
+    subtitle: `${row.lane} · ${row.roleTerm} ends ${row.termEnds}`,
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar notice-emerald',
+          text: 'Healthy Volunteer Culture: Defined service terms with guilt-free off-ramps prevent burnout and honor family seasons.'
+        }),
+        el('div', { class: 'field' }, [el('label', { text: 'Warm Check-In Message' }), noteIn])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-harbor btn-sm',
+        text: 'Send Check-In Note',
+        onClick: () => {
+          row.termCheckSentAt = new Date().toISOString().slice(0, 10);
+          saveJson(SCREENING_KEY, allRows);
+          addAuditEntry('Care Team', `Sent guilt-free end-of-term check-in to ${row.name}`);
+          closeShell(true);
+          showToast(`Sent warm end-of-term check-in to ${row.name} (${tenant.name}).`);
+          if (onUpdated) onUpdated();
+        }
+      }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-emerald btn-sm',
+        text: 'Move to Guilt-Free Rest Season ✓',
+        onClick: () => {
+          row.status = 'On Rest Season';
+          row.stateChecklist = 'Resting (Guilt-Free Break)';
+          saveJson(SCREENING_KEY, allRows);
+          addAuditEntry('Care Team', `${row.name} stepped into a guilt-free rest season from ${row.lane}`);
+          closeShell(true);
+          showToast(`${row.name} moved to a guilt-free Rest Season — thank you for serving well!`);
+          if (onUpdated) onUpdated();
+        }
+      })
+    ]
+  });
+}
+
+// ===== F-072: DYNAMIC [STATE] VOLUNTEER SAFETY & SCREENING, STAFFING FLOORS & GRACEFUL TERMS =====
+export function renderScreeningExpiryRadar(container) {
+  const card = el('div', { id: 'l2-screening', class: 'card card-harbor card-spaced' });
+  container.appendChild(card);
+
+  const draw = () => {
+    clear(card);
+    const tenant = getTenant();
+    const rawRows = loadJson(SCREENING_KEY, DEFAULT_SCREENINGS.map(s => ({ ...s })));
+    const rows = filterSafePairs(state.memberHash || 'member_local', rawRows, { idField: 'memberHash' });
+    const mins = loadJson(STAFFING_KEY, DEFAULT_STAFFING.map(m => ({ ...m })));
+    const activeJ = getJurisdictionSync(getActiveStateCode());
+    const ys = activeJ.youthScreening || {};
+
+    card.appendChild(el('div', { class: 'card-head' }, [
+      el('div', {}, [
+        el('h2', { text: `${activeJ.name} Volunteer Safety & Screening` }),
+        el('p', { class: 'muted', text: `Tracks Church-Verified screening dates and defined service terms only — zero raw background reports, SSNs, or third-party screening files are ever stored in Splice.` })
+      ]),
+      el('span', { class: 'badge badge-emerald', text: `${ys.renewalMonths || 36}-Mo Renewal Cycle` })
+    ]));
+
+    card.appendChild(el('div', {
+      class: 'notice-bar block-gap-sm',
+      text: `${activeJ.name} Youth & Vulnerable-Adult Safety Baseline: ${ys.summary || 'National criminal and sex offender search, multi-state address check, state protection registry check, and Two-Adult visibility rule.'} Screening verification and supervision remain the local church’s responsibility.`
+    }));
+
+    card.appendChild(el('strong', { class: 'block-gap-sm', text: 'Church-Verified Clearances & Graceful Service Terms' }));
+    card.appendChild(el('div', { class: 'data-list block-gap-sm' }, rows.map(r => {
+      const isCleared = r.status === 'Cleared';
+      const isResting = r.status === 'On Rest Season';
+      const cls = isCleared
+        ? 'badge badge-emerald'
+        : (isResting ? 'badge badge-harbor' : (r.status === 'Expiring Soon' ? 'badge badge-amber' : 'badge badge-rose'));
+      const verifiedBadge = formatChurchVerifiedBadge(
+        { backgroundChecked: isCleared, verifiedAt: r.verifiedAt || '2026-01-01', expiresAt: r.expiresAt },
+        tenant.name
+      );
+
+      return el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: `${r.name} — ${r.lane}` }),
+          el('p', {
+            class: 'muted',
+            text: isCleared
+              ? `${verifiedBadge.label} · ${verifiedBadge.detail} · ${r.roleTerm} Ends: ${r.termEnds}`
+              : `Status: ${r.status} · Screening Date: ${r.expiresAt} · ${r.roleTerm} Ends: ${r.termEnds}`
+          })
+        ]),
+        el('div', { class: 'stack-row' }, [
+          el('span', { class: cls, text: isCleared ? 'Church-Verified ✓' : r.status }),
+          !isCleared
+            ? el('button', {
+                type: 'button',
+                class: 'btn btn-amber btn-sm',
+                text: isResting ? 'Return & Verify ✓' : 'Mark Renewed ✓',
+                onClick: () => {
+                  const nextExp = new Date();
+                  nextExp.setMonth(nextExp.getMonth() + (ys.renewalMonths || 36));
+                  r.status = 'Cleared';
+                  r.verifiedAt = new Date().toISOString().slice(0, 10);
+                  r.expiresAt = nextExp.toISOString().slice(0, 10);
+                  r.stateChecklist = 'Church-Verified ✓';
+                  saveJson(SCREENING_KEY, rawRows);
+                  showToast(`Updated ${r.name} to Church-Verified (${ys.renewalMonths || 36}-mo renewal date saved — zero raw report uploaded).`);
+                  draw();
+                }
+              })
+            : el('button', {
+                type: 'button',
+                class: 'btn btn-neutral btn-sm',
+                text: r.termCheckSentAt ? 'Check-In Sent ✓' : 'Offer Term Rest',
+                onClick: () => openOfferTermRestSheet(r, rawRows, draw)
+              }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-rose-outline btn-sm',
+            text: 'FCRA Restrict',
+            onClick: () => openFcraAdverseActionSheet(r.name, () => {
+              r.status = 'Restricted (FCRA Logged)';
+              saveJson(SCREENING_KEY, rawRows);
+              showToast(`FCRA 2-step compliance verified & ${r.name} restricted from youth/vulnerable lanes.`);
+              draw();
+            })
+          })
+        ])
+      ]);
+    })));
+
+    card.appendChild(el('strong', { class: 'block-gap-md', text: 'Ministry Staffing Minimums (Safety Floor)' }));
+    card.appendChild(el('div', { class: 'data-list block-gap-sm' }, mins.map(m => {
+      const ok = m.scheduled >= m.required;
+      return el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: `${m.ministry}: ${m.scheduled} / ${m.required} Church-Verified` }),
+          el('p', { class: 'muted', text: m.note })
+        ]),
+        el('div', { class: 'stack-row' }, [
+          el('span', { class: ok ? 'badge badge-emerald' : 'badge badge-rose', text: ok ? 'Safe Minimum Met ✓' : 'Below Safety Floor' }),
+          !ok
+            ? el('button', {
+                type: 'button',
+                class: 'btn btn-amber btn-sm',
+                text: 'Ping Cleared Sub',
+                onClick: () => {
+                  m.scheduled += 1;
+                  saveJson(STAFFING_KEY, mins);
+                  pushCareQueueItem({ label: `Staffing Floor Backup Confirmed: ${m.ministry}`, tier: 'Safety / Care Lead', category: 'care' });
+                  showToast(`Backup confirmed for ${m.ministry} — safety floor met.`);
+                  draw();
+                }
+              })
+            : null
+        ].filter(Boolean))
+      ]);
+    })));
+  };
+
+  loadStateCompliancePack().then(draw);
+  draw();
+}
+
+// ===== F-075: SAFETY TEAM COMPANION, PASTORAL SABBATH SHIELD, CONTINUITY HANDOFF & 3-CARD VAULT BACKUP =====
+export function renderSafetyAndContinuity(container) {
+  const card = el('div', { id: 'l2-safety-team', class: 'card card-amber card-spaced' });
+  container.appendChild(card);
+
+  const draw = () => {
+    clear(card);
+    const cont = loadJson(SAFETY_CONT_KEY, { ...DEFAULT_CONTINUITY });
+    const tenant = getTenant();
+    const cfg = getConfig();
+    const activeJ = getJurisdictionSync(getActiveStateCode());
+
+    card.appendChild(el('div', { class: 'card-head' }, [
+      el('div', {}, [
+        el('h2', { text: 'Safety Team Companion, Sabbath Shield & Continuity Vault' }),
+        el('p', { class: 'muted', text: `Sunday medical/safety quick cards, ${activeJ.name} direct reporting lines, protected pastoral rest & offline 3-Card Vault Backup.` })
+      ]),
+      el('span', { class: cont.sabbathShieldOn ? 'badge badge-emerald' : 'badge badge-amber', text: cont.sabbathShieldOn ? 'Sabbath Shield ON ✓' : 'Sabbath Shield Off' })
+    ]));
+
+    card.appendChild(el('div', {
+      class: 'notice-bar notice-rose block-gap-sm',
+      text: `${activeJ.code} Direct Reporting Hotlines: Child Protection (${activeJ.childHotline}) · Adult Protection (${activeJ.adultHotline}) · Emergency 911 / 988. Reporting inside Splice never replaces or delays direct statutory reporting.`
+    }));
+
+    card.appendChild(el('div', { class: 'data-list block-gap-sm' }, [
+      el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: 'Pastoral Sabbath Shield' }),
+          el('p', { class: 'muted', text: `${cont.pastoralSabbathDay} · Backup Lead: ${cont.sabbaticalBackupLead}` })
+        ]),
+        el('button', {
+          type: 'button',
+          class: cont.sabbathShieldOn ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
+          text: cont.sabbathShieldOn ? 'Protected ✓' : 'Turn On Shield',
+          onClick: () => {
+            cont.sabbathShieldOn = !cont.sabbathShieldOn;
+            saveJson(SAFETY_CONT_KEY, cont);
+            showToast(cont.sabbathShieldOn
+              ? 'Pastoral Sabbath Shield ON — non-urgent items hold cleanly for next workday.'
+              : 'Pastoral Sabbath Shield paused.');
+            draw();
+          }
+        })
+      ]),
+      el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: 'Safety & Medical Team Companion' }),
+          el('p', { class: 'muted', text: `Comms: ${cont.safetyRadioChannel} · AED check, severe weather shelter, and calm medical-911 protocol.` })
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-rose-outline btn-sm',
+          text: 'Open Safety Card',
+          onClick: () => openQuickCard({
+            title: `${tenant.name} — Safety & Medical Team Companion`,
+            subtitle: 'Print for Ushers, Greeters & Safety Leads (Calm Non-Tactical Care)',
+            printable: true,
+            wakeLock: true,
+            items: [
+              { label: '1. Medical Emergency / Collapse', detail: 'Call 911 immediately, assign 1 greeter to meet EMS at curb, bring AED + first-aid kit, clear aisle calmly.' },
+              { label: '2. Severe Weather / Tornado Warning', detail: 'Pause service calmly, guide nursery/kids with Two-Adult rosters to interior shelter rooms, verify headcount.' },
+              { label: '3. Disruptive or Distressed Visitor', detail: '2-person calm de-escalation (never solo), invite to quiet hallway/coffee, call 911 immediately if threat or weapon.' },
+              { label: '4. Missing Child ("Code Calm")', detail: 'Station 1 volunteer at each exterior exit immediately, check restrooms/playground first, alert parents & call 911 within 3 min if unlocated.' },
+              { label: `5. ${activeJ.code} Statutory Abuse Hotlines`, detail: `Child: ${activeJ.childHotline} · Vulnerable Adult: ${activeJ.adultHotline} · 911 / 988.` }
+            ]
+          })
+        })
+      ]),
+      el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: 'Continuity & Sabbatical Handoff + 3-Card Vault Backup' }),
+          el('p', { class: 'muted', text: `Last 3-Card Offline Print Backup: ${cont.lastVaultBackupDate} · Ensures the church never stalls if a pastor takes sabbatical or falls ill.` })
+        ]),
+        el('div', { class: 'stack-row' }, [
+          el('button', {
+            type: 'button',
+            class: 'btn btn-harbor btn-sm',
+            text: '3-Card Vault Backup',
+            onClick: () => {
+              cont.lastVaultBackupDate = new Date().toISOString().slice(0, 10);
+              saveJson(SAFETY_CONT_KEY, cont);
+              openQuickCard({
+                title: `${tenant.name} — 3-Card Continuity Vault Backup`,
+                subtitle: 'Print 3 sealed copies (Senior Pastor, Lead Elder, Church Safe) — Zero member secrets inside',
+                printable: true,
+                wakeLock: true,
+                items: [
+                  { label: 'Card 1 · Key Roles & On-Call Rotation', detail: `Active Leaders: ${(state.teamKeys || []).filter(k => k.status === 'Active').map(k => k.name).join(', ')} · Sabbatical Backup: ${cont.sabbaticalBackupLead}.` },
+                  { label: 'Card 2 · Civic Hub & State Lifeline Directory', detail: `Care Desk: ${tenant.carePhone} · 911 / 988 / 211 · Child (${activeJ.childHotline}) · Adult (${activeJ.adultHotline}).` },
+                  { label: 'Card 3 · Technical & Domain Recovery', detail: `Custom Domain: www.splicetogether.com · Practice Mode: ${cfg.practiceMode ? 'ON' : 'OFF'} · Dual-Elder authority required to rotate Clergy Lock.` }
+                ]
+              });
+              draw();
+            }
+          })
+        ])
+      ])
+    ]));
+  };
+
+  loadStateCompliancePack().then(draw);
+  draw();
+}

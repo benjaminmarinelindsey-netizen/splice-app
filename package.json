@@ -1,0 +1,18 @@
+{
+  "name": "splice-church-care-pwa",
+  "version": "19.8.0",
+  "private": true,
+  "type": "module",
+  "description": "Splice™ v19.8 — Offline-First Church Care, Mutual-Aid & Community Coordination PWA",
+  "scripts": {
+    "build:locales": "node tools/build-locales.mjs",
+    "test:connectors": "node tests/test-connectors.mjs",
+    "test:safeguards": "node tests/test-e2e-safeguards.mjs",
+    "test:ledger": "node tests/verify-ledger.mjs",
+    "test:diff": "node tests/ledger-diff.mjs",
+    "test": "node tools/build-locales.mjs && node tests/test-connectors.mjs && node tests/test-e2e-safeguards.mjs && node tests/verify-ledger.mjs && node tests/ledger-diff.mjs",
+    "db:migrate:local": "npx wrangler d1 migrations apply splice-prod-db --local",
+    "db:migrate:remote": "npx wrangler d1 migrations apply splice-prod-db --remote",
+    "deploy:worker": "npx wrangler deploy"
+  }
+}

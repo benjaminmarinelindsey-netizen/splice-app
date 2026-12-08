@@ -1,0 +1,296 @@
+import { state, getConfig, getTenant } from './state.js';
+import { loadI18nPacks } from './data.js';
+import { el, nativeShareOrCopy, showToast } from './dom.js';
+import { openSheet, closeShell } from './shells.js';
+
+export const SUPPORTED_LANGUAGES = [
+  { code: 'en', label: 'English', rtl: false },
+  { code: 'es', label: 'Español', rtl: false },
+  { code: 'so', label: 'Soomaali', rtl: false },
+  { code: 'hmn', label: 'Hmoob', rtl: false },
+  { code: 'vi', label: 'Tiếng Việt', rtl: false },
+  { code: 'ar', label: 'العربية (RTL)', rtl: true },
+  { code: 'ru', label: 'Русский', rtl: false },
+  { code: 'zh', label: '中文', rtl: false }
+];
+
+export const CANONICAL_NAMES = {
+  aboutChurch: 'About Our Church',
+  strengthsInterests: 'My Strengths & Interests',
+  sharedTables: 'Shared Tables',
+  sharedTable: 'Shared Table',
+  seniorCompanionship: 'Senior Companionship Visit',
+  missionPartners: 'Mission Partners',
+  pastorCareSummary: 'Weekly Pastor Care Summary',
+  weekendTeamCoverage: 'Weekend & Team Coverage',
+  backupHelper: 'Short-Notice Backup Helper',
+  noOneAloneHost: 'No-One-Alone Host',
+  churchConnectors: 'Church Connectors',
+  clinicSchoolWelcome: 'Clinic & School Welcome Sheet',
+  familyRespiteNight: 'Family Respite Night (Parents’ Night Out)',
+  hospitalBillHelper: 'Hospital Bill Reduction Helper',
+  freeJobTraining: 'Free Job Training & Paid Apprenticeships',
+  addictionFamilySupport: 'Loving Someone Through Addiction (Family Support)',
+  genderParentingTrack: 'Parenting Through Gender Dysphoria & Sexuality Questions'
+};
+
+export const DEFAULT_TERMINOLOGY = {
+  org_noun: 'Church',
+  org_noun_lower: 'church',
+  lead_noun: 'Pastor',
+  lead_noun_lower: 'pastor',
+  care_team_noun: 'Care Team',
+  area_noun: 'Neighborhood',
+  gathering_noun: 'Shared Table'
+};
+
+const BLOCKED_MACHINE_TRANSLATION_CATEGORIES = new Set([
+  'allergy',
+  'allergies',
+  'crisis',
+  'emergency',
+  '911',
+  '988',
+  'pastoral_note',
+  'private_pastor_talk',
+  'legal_disclaimer'
+]);
+
+const CONTACT_TOKEN_RE =
+  /(https?:\/\/[^\s<>()]+|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|(?:\+?1[-.\s]?)?(?:\(\d{3}\)|\d{3})[-.\s]?\d{3}[-.\s]?\d{4})/g;
+
+let packs = null;
+const localeOverlays = new Map();
+const customTranslationCache = new Map();
+
+export function getLanguageMeta(code = state.lang) {
+  return SUPPORTED_LANGUAGES.find(l => l.code === code) || SUPPORTED_LANGUAGES[0];
+}
+
+export function getTerminology() {
+  const cfg = getConfig();
+  return {
+    ...DEFAULT_TERMINOLOGY,
+    area_noun: cfg.areaLabel || DEFAULT_TERMINOLOGY.area_noun,
+    ...(cfg.terminologyOverrides || {})
+  };
+}
+
+export function term(tokenName) {
+  const map = getTerminology();
+  return map[tokenName] || DEFAULT_TERMINOLOGY[tokenName] || tokenName;
+}
+
+export function isTranslationBlockedCategory(category) {
+  return BLOCKED_MACHINE_TRANSLATION_CATEGORIES.has(String(category || '').toLowerCase());
+}
+
+/**
+ * Freezes emails, phone numbers, and URLs before any edge translation call
+ * so machine translation can never corrupt contact links or addresses.
+ */
+export function protectContactTokens(text) {
+  const tokens = [];
+  const masked = String(text || '').replace(CONTACT_TOKEN_RE, match => {
+    const idx = tokens.push(match) - 1;
+    return `__SPLICE_KEEP_${idx}__`;
+  });
+  return { masked, tokens };
+}
+
+export function restoreContactTokens(translatedText, tokens = []) {
+  return String(translatedText || '').replace(/__SPLICE_KEEP_(\d+)__/g, (_, i) => {
+    const idx = Number(i);
+    return tokens[idx] !== undefined ? tokens[idx] : _;
+  });
+}
+
+export async function loadLocaleDictionary(lang = state.lang || 'en') {
+  const code = String(lang || 'en').toLowerCase();
+  if (localeOverlays.has(code)) return localeOverlays.get(code);
+  try {
+    const res = await fetch(`/data/locales/${code}.json`, { cache: 'default' });
+    if (res.ok) {
+      const json = await res.json();
+      if (json && typeof json === 'object') {
+        localeOverlays.set(code, json);
+        return json;
+      }
+    }
+  } catch { /* fallback cleanly to i18n_packs.json */ }
+  localeOverlays.set(code, null);
+  return null;
+}
+
+export async function initI18n() {
+  packs = await loadI18nPacks();
+  await loadLocaleDictionary(state.lang || 'en');
+  return packs;
+}
+
+export function t(key, fallback = '', vars = {}) {
+  const lang = state.lang || 'en';
+  const overlay = localeOverlays.get(lang);
+  const enOverlay = localeOverlays.get('en');
+  const raw =
+    overlay?.[key] ||
+    packs?.[lang]?.[key] ||
+    enOverlay?.[key] ||
+    packs?.en?.[key] ||
+    fallback ||
+    key;
+
+  const mergedVars = { ...getTerminology(), ...vars };
+  return String(raw).replace(/\{(\w+)\}/g, (_, k) =>
+    mergedVars[k] !== undefined ? String(mergedVars[k]) : `{${k}}`
+  );
+}
+
+/**
+ * Translates custom church-authored text once via edge KV-cached endpoint
+ * while freezing emails/phones/URLs and blocking critical safety/allergy categories.
+ */
+export async function translateCustomChurchText(text, targetLang = state.lang, category = 'general') {
+  const cleanText = String(text || '').trim();
+  const lang = String(targetLang || 'en').toLowerCase();
+  if (!cleanText || lang === 'en' || isTranslationBlockedCategory(category)) {
+    return { text: cleanText, translated: false, blocked: isTranslationBlockedCategory(category) };
+  }
+
+  const cacheKey = `${lang}:${cleanText}`;
+  if (customTranslationCache.has(cacheKey)) {
+    return customTranslationCache.get(cacheKey);
+  }
+
+  const { masked, tokens } = protectContactTokens(cleanText);
+
+  try {
+    const res = await fetch('/api/translate/custom', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tenantId: getTenant().id,
+        targetLang: lang,
+        category,
+        text: masked
+      })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.translatedText) {
+        const restored = restoreContactTokens(data.translatedText, tokens);
+        const result = { text: restored, translated: true, blocked: false };
+        customTranslationCache.set(cacheKey, result);
+        return result;
+      }
+    }
+  } catch { /* offline fallback below */ }
+
+  return { text: cleanText, translated: false, blocked: false };
+}
+
+/**
+ * Renders custom church text with a 1-tap "Show Original" toggle whenever auto-translated.
+ */
+export function renderTranslatableBlock(originalText, { category = 'general', targetLang = state.lang } = {}) {
+  const wrap = el('div', { class: 'translatable-block' });
+  const bodyP = el('p', { text: String(originalText || '') });
+  wrap.appendChild(bodyP);
+
+  if (!targetLang || targetLang === 'en' || isTranslationBlockedCategory(category)) {
+    return wrap;
+  }
+
+  let showingTranslated = true;
+  translateCustomChurchText(originalText, targetLang, category).then(res => {
+    if (!wrap.isConnected || !res.translated) return;
+    bodyP.textContent = res.text;
+
+    const toggleBtn = el('button', {
+      type: 'button',
+      class: 'trust-footer-btn',
+      text: t('show_original', 'Show Original'),
+      onClick: () => {
+        showingTranslated = !showingTranslated;
+        bodyP.textContent = showingTranslated ? res.text : String(originalText || '');
+        toggleBtn.textContent = showingTranslated ? t('show_original', 'Show Original') : 'Show Translation';
+      }
+    });
+
+    wrap.appendChild(
+      el('div', { class: 'trust-footer' }, [
+        el('span', { text: t('auto_translated_note', 'Translated automatically · Verify critical details') }),
+        toggleBtn
+      ])
+    );
+  });
+
+  return wrap;
+}
+
+/**
+ * "Send in Neighbor's Language" Share Sheet (Idea #37)
+ * Translates a warm invitation or care link into the recipient's language while
+ * keeping phone numbers, emails, and Splice deep links 100% intact.
+ */
+export function openSendInNeighborsLanguageSheet({
+  title = 'Send in Neighbor’s Language',
+  messageEn = '',
+  shareUrl = 'https://www.splicetogether.com/?mode=pew'
+} = {}) {
+  const tenant = getTenant();
+  const baseMsg = messageEn || `You’re warmly invited to ${tenant.name}! Open this link anytime to save a seat, request prayer, or connect: ${shareUrl}`;
+
+  const langSel = el('select', { class: 'select', 'aria-label': 'Neighbor language' },
+    SUPPORTED_LANGUAGES.map(l => el('option', { value: l.code, text: l.label, selected: l.code === 'es' }))
+  );
+  const previewBox = el('textarea', { class: 'textarea', readonly: true });
+  previewBox.value = baseMsg;
+
+  const refreshPreview = async () => {
+    const code = langSel.value;
+    if (code === 'en') {
+      previewBox.value = baseMsg;
+      return;
+    }
+    const res = await translateCustomChurchText(baseMsg, code, 'invite');
+    if (res.translated) {
+      previewBox.value = res.text;
+    } else {
+      const pack = await loadLocaleDictionary(code);
+      const greeting = pack?.guest_welcome_title || 'Welcome';
+      previewBox.value = `${greeting} — ${tenant.name}: ${shareUrl}`;
+    }
+  };
+
+  langSel.addEventListener('change', refreshPreview);
+  refreshPreview();
+
+  openSheet({
+    title: t('share_neighbor_lang_title', title),
+    subtitle: t('share_neighbor_lang_sub', 'Emails, phone numbers & links stay frozen so nothing is corrupted.'),
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', { class: 'field' }, [el('label', { text: 'Choose Neighbor’s Language' }), langSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Ready-to-Send Message (Link Preserved)' }), previewBox])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber',
+        text: 'Share / Copy Message →',
+        onClick: async () => {
+          await nativeShareOrCopy({
+            title: tenant.name,
+            text: previewBox.value,
+            url: shareUrl
+          });
+          showToast('Ready to send in your neighbor’s language.');
+          closeShell(true);
+        }
+      })
+    ]
+  });
+}

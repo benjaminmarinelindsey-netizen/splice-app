@@ -1,0 +1,45 @@
+name = "splice-care-api"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-01"
+preview_urls = false
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = false
+
+[observability.traces]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "splice-prod-db"
+database_id = "d4159baf-a98f-49c1-b022-0ab076ffba20"
+migrations_dir = "cloudflare/migrations"
+
+[[kv_namespaces]]
+binding = "SPLICE_KV"
+id = "651d60a4a74c44d5b177b03786133e73"
+
+[ai]
+binding = "AI"
+
+[[workflows]]
+name = "splice-escalation-workflow"
+binding = "ESCALATION_WORKFLOW"
+class_name = "EscalationWorkflow"
+[workflows.concurrency]
+limit = 25
+
+[[workflows]]
+name = "splice-followup-workflow"
+binding = "FOLLOWUP_WORKFLOW"
+class_name = "PostHelpFollowUpWorkflow"
+[workflows.concurrency]
+limit = 25
+
+[triggers]
+crons = ["0 */6 * * *", "0 6 * * *", "0 13 * * 1"]

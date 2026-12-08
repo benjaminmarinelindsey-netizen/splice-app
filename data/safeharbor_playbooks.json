@@ -1,0 +1,363 @@
+[
+  {
+    "id": "grief",
+    "group": "Grief, Loss & Heavy Seasons",
+    "icon": "🕊️",
+    "label": "Unhurried Grief, Miscarriage & Loss Care",
+    "desc": "Ordained pastor first + unhurried presence and ongoing anniversary check-ins so you are remembered long after Week 3.",
+    "resource": "Pastor-Vetted Independent Referrals: GriefShare, While We’re Waiting (Bereaved Parents), Nancy Guthrie 'Holding On to Hope' & Joni Eareckson Tada 'When God Weeps'.",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_funeral",
+    "steps": [
+      "Step 1 · Quiet Prayer (Pastor-Only): Lift a private prayer right now — kept strictly off public walls.",
+      "Step 2 · Unhurried Ordained Pastor Call: Private call or quiet sit-down with an ordained pastor at your pace.",
+      "Step 3 · Practical Shield & Second-Wave Meals: Assign one Care Coordinator to handle Weeks 2–4 meals, lawn/snow, and house-sitting.",
+      "Step 4 · Grief & Loss Guides: Receive Pastor-vetted GriefShare or bereavement comfort resources.",
+      "Step 5 · Optional Same-Road Grief Companion: Only when ready, connect privately via Peer Care Bridge.",
+      "Step 6 · Quiet Anniversary Check-Ins: Schedule gentle Day 30, 90, holiday, and 1-year pastoral check-ins."
+    ]
+  },
+  {
+    "id": "hidden_loss_abortion",
+    "group": "Grief, Loss & Heavy Seasons",
+    "icon": "🕯️",
+    "label": "Quiet Healing After Past Abortion or Hidden Loss",
+    "desc": "Judgment-free, strictly confidential ordained-pastor accompaniment grounded in Christ’s grace, mercy, and complete restoration — zero story stored in the app.",
+    "resource": "Pastor-Vetted Independent Referrals: Surrendering the Secret, SaveOne, Deeper Still Retreats & Licensed Christian Grief Counselors.",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_basics",
+    "steps": [
+      "Step 1 · Quiet Prayer in Christ’s Mercy: Lift a strictly confidential prayer right now — zero name, kept completely off public channels.",
+      "Step 2 · Safe, Judgment-Free Ordained Pastor Conversation: Private call or off-campus coffee at your pace (female pastoral/care-leader co-support available on request).",
+      "Step 3 · Grace-Centered Healing Guides: Receive Pastor-vetted confidential study or retreat resources (Surrendering the Secret / SaveOne / Deeper Still).",
+      "Step 4 · Complete Privacy Protection: Zero personal narrative saved in Splice; Quick Exit clears screen immediately.",
+      "Step 5 · Optional Vetted Same-Road Companion: Only if and when you ask, a private ask-me-first intro to a healed, vetted peer.",
+      "Step 6 · Licensed Christian Trauma / Grief Counselor: Warm independent referral whenever helpful."
+    ]
+  },
+  {
+    "id": "caregiver_pp",
+    "group": "Grief, Loss & Heavy Seasons",
+    "icon": "🌿",
+    "label": "Caregiver Exhaustion, Chronic Illness & Postpartum Care",
+    "desc": "Ordained pastor first + practical breathing room, contactless porch meals, and zero-guilt caregiver relief.",
+    "resource": "Pastor-Vetted Independent Referrals: Joni and Friends Caregiver Resources, Sarah Walton 'Hope When It Hurts' & Postpartum Support International (Call/Text 1-800-944-4773).",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_discharge",
+    "steps": [
+      "Step 1 · Prayer for Rest & Strength: Lift a quiet prayer with an ordained pastor — zero expectations on you.",
+      "Step 2 · Pastoral Check-In at Your Pace: Brief phone call or quiet visit from an ordained pastor.",
+      "Step 3 · Pause Serving Cleanly: Turn on Quiet Week and Low-Energy Day with zero explanation needed.",
+      "Step 4 · 2–4 Hr Cleared Caregiver Breather: Arrange a vetted companion so you can sleep, shower, or step out.",
+      "Step 5 · Contactless Porch Meals & Errands: Quiet porch-drop dinners (Do Not Knock) to lighten this week.",
+      "Step 6 · Clinical / Postpartum Support Referral: Warm referral to a vetted Christian counselor or caregiver group."
+    ]
+  },
+  {
+    "id": "storm_era",
+    "group": "Grief, Loss & Heavy Seasons",
+    "icon": "💼",
+    "label": "Financial Fear, Layoffs & Overwhelming Anxiety",
+    "desc": "Grounded Scripture peace paired with calm pastoral support and practical career or budget triage.",
+    "resource": "Pastor-Vetted Independent Referrals: Ed Welch 'Running Scared', Billy Graham 'Hope for the Troubled Heart' & Psalm 46 Study Guide.",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_vouchers",
+    "steps": [
+      "Step 1 · Prayer for Peace & Provision: Lift a quiet prayer for steadiness and open doors right now.",
+      "Step 2 · Pastoral Encouragement Call: Confidential call with an ordained pastor to talk through what's weighing on you.",
+      "Step 3 · Protect Four Walls First: Triage food, utilities, housing, and essential transportation without shame.",
+      "Step 4 · Confidential Career / Budget Second Opinion: Optional 20-min Ask-a-Pro resume or cash-flow check.",
+      "Step 5 · Quiet Practical Gap Check: Explore discreet Care Fund direct-to-vendor help if bills are tight.",
+      "Step 6 · Anxiety & Stress Counseling Referral: Warm referral to a vetted licensed Christian counselor."
+    ]
+  },
+  {
+    "id": "porn_betrayal",
+    "group": "Habits, Integrity & Freedom",
+    "icon": "🔐",
+    "label": "Pornography, Sexual Integrity & Partner Betrayal Healing",
+    "desc": "Ordained-pastor-only confidential intake first, paired with vetted integrity/betrayal recovery ministries and separate safe spouse care.",
+    "resource": "Pastor-Vetted Independent Referrals: Pure Desire Ministries (Seven Pillars & Betrayal & Beyond), Covenant Eyes Guides & Celebrate Recovery.",
+    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
+    "howGuideId": "fm_basics",
+    "steps": [
+      "Step 1 · Prayer for Grace, Truth & Healing: Lift a quiet prayer right now — strictly confidential.",
+      "Step 2 · Ordained-Pastor-Only Conversation: Confidential intake with an ordained pastor — save details for live call.",
+      "Step 3 · Vetted Integrity / Betrayal Resources: Receive Pastor-vetted recovery or betrayed-spouse healing guides.",
+      "Step 4 · Separate Safe Support for Spouse: Ensure betrayed partner has independent, confidential pastoral & clinical care.",
+      "Step 5 · Optional Same-Gender Recovery Group: After pastor check-in, connect with a vetted integrity or betrayal-healing group.",
+      "Step 6 · Certified CSAT / Betrayal-Trauma Counselor: Warm referral to a vetted licensed Christian trauma/addiction therapist."
+    ]
+  },
+  {
+    "id": "gambling",
+    "group": "Habits, Integrity & Freedom",
+    "icon": "🧭",
+    "label": "Sports Betting, Online Gambling & Financial Compulsion",
+    "desc": "Ordained pastor first + practical cash-flow guardrails, self-exclusion tools, and Christ-centered freedom.",
+    "resource": "Pastor-Vetted Independent Referrals: National Problem Gambling Helpline (1-800-522-4700), Celebrate Recovery, Re:generation & Compass Financial Guides.",
+    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
+    "howGuideId": "fm_vouchers",
+    "steps": [
+      "Step 1 · Prayer for Honesty & Freedom: Lift a quiet prayer right now — strictly confidential.",
+      "Step 2 · Ordained Pastor First-Step Call: Private, judgment-free conversation with an ordained pastor.",
+      "Step 3 · 24/7 Gambling Helpline & App Self-Exclusion: Connect with 1-800-522-4700 and state/sportsbook self-exclusion locks.",
+      "Step 4 · Confidential Household Four-Walls Check: Optional 20-min Ask-a-Pro budget triage to protect rent, food, and utilities.",
+      "Step 5 · Recovery Group & Device Guardrails: Connect with Celebrate Recovery and practical account accountability.",
+      "Step 6 · Licensed Compulsion / Family Counselor: Warm referral to a vetted counselor experienced in behavioral addictions."
+    ]
+  },
+  {
+    "id": "addiction",
+    "group": "Habits, Integrity & Freedom",
+    "icon": "⚓",
+    "label": "Christ-Centered Sobriety & Substance Recovery",
+    "desc": "Ordained pastor first, judgment-free accompaniment, alcohol-free Shared Tables, and vetted recovery groups.",
+    "resource": "Pastor-Vetted Independent Referrals: Celebrate Recovery, Re:generation Recovery, SAMHSA 24/7 Helpline (1-800-662-4357) & Edward T. Welch 'Addictions: A Banquet in the Grave'.",
+    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
+    "howGuideId": "fm_abuse_crisis",
+    "steps": [
+      "Step 1 · Immediate Prayer for Freedom & Strength: Lift a quiet prayer right now under strict pastoral confidentiality.",
+      "Step 2 · Ordained Pastor First-Step Call: Honest, judgment-free call with an ordained pastor.",
+      "Step 3 · Clinical Detox / Rehab Safety Check: Warm handoff to SAMHSA (1-800-662-4357) or vetted outpatient/inpatient care if withdrawal risk exists.",
+      "Step 4 · Local Recovery Group & Alcohol-Free Tables: Connect with Celebrate Recovery / Re:generation and alcohol-free Shared Tables.",
+      "Step 5 · Vetted Same-Gender Sobriety Companion: Optional pairing with a mature recovery mentor after pastor check-in.",
+      "Step 6 · Quiet Family & Spouse Support: Wrap meals, childcare, and healthy-boundary care around loved ones at home."
+    ]
+  },
+  {
+    "id": "loved_one_addiction",
+    "group": "Habits, Integrity & Freedom",
+    "icon": "🤝",
+    "label": "Loving Someone Through Addiction (Family Support)",
+    "desc": "Steady pastoral care, non-enabling boundary wisdom, and family recovery support when a spouse, child, or parent is battling addiction.",
+    "resource": "Pastor-Vetted Independent Referrals: SAMHSA Family Helpline (1-800-662-4357), Celebrate Recovery Family Groups, Al-Anon / Nar-Anon & Dr. Robert Meyers 'Get Your Loved One Sober' (CRAFT Approach).",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_abuse_crisis",
+    "steps": [
+      "Step 1 · Quiet Prayer & Safety Check First: Lift a confidential prayer with an ordained pastor and confirm physical safety for kids and adults at home.",
+      "Step 2 · Ordained Pastor Listening Call: Share the weight honestly without shame, isolation, or pressure to hide what is happening.",
+      "Step 3 · Non-Enabling Boundary & Communication Tools: Receive Pastor-vetted guides on loving firmly without rescuing destructive choices.",
+      "Step 4 · Family Recovery Support Group: Connect with a local Celebrate Recovery family group or Al-Anon / Nar-Anon meeting.",
+      "Step 5 · Practical Home & Childcare Relief: Arrange discreet meals, rides, or respite care so the steady parent or caregiver can breathe.",
+      "Step 6 · Vetted Same-Road Family Companion & Counselor: Optional ask-me-first intro to a mature believer who has walked this road, plus licensed family counseling."
+    ]
+  },
+  {
+    "id": "digital_compulsion",
+    "group": "Habits, Integrity & Freedom",
+    "icon": "📵",
+    "label": "Screen, Gaming & Digital Burnout Reset",
+    "desc": "Practical pastoral support for breaking late-night scrolling, gaming escapism, or digital isolation.",
+    "resource": "Pastor-Vetted Independent Referrals: Andy Crouch 'The Tech-Wise Family', John Mark Comer 'The Ruthless Elimination of Hurry' & Re:generation.",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_basics",
+    "steps": [
+      "Step 1 · Quiet Prayer for Clarity & Rest: Lift a private prayer with an ordained pastor — zero shame.",
+      "Step 2 · Honest 1-on-1 Pastoral Conversation: Talk through what is driving late-night screen or gaming fatigue.",
+      "Step 3 · Simple Home Rhythm Reset: Set device-free sleep/Sabbath windows and practical accountability.",
+      "Step 4 · Real-World Table & Friendship Step: Join one low-pressure Shared Table or Saturday project alongside neighbors.",
+      "Step 5 · Same-Gender Encouragement Partner: Pair with a steady friend checking in weekly.",
+      "Step 6 · Behavioral Counselor Referral (If Needed): Warm referral if anxiety, depression, or sleep loss is entrenched."
+    ]
+  },
+  {
+    "id": "marriage_strain",
+    "group": "Marriage, Parenting & Family",
+    "icon": "💛",
+    "label": "Marital Strain, Distance & Communication Repair",
+    "desc": "For consensual couples wanting help reconnecting (if anyone feels unsafe or controlled, choose Domestic Safety instead).",
+    "resource": "Pastor-Vetted Independent Referrals: Re|engage Marriage Ministry, Focus on the Family 'Hope Restored', Paul David Tripp 'What Did You Expect?' & Tim/Kathy Keller 'The Meaning of Marriage'.",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_basics",
+    "steps": [
+      "Step 1 · Prayer for Wisdom & Softened Hearts: Lift a private prayer for your marriage with an Ordained Pastor.",
+      "Step 2 · Confidential Pastoral Check-In: Private 1-on-1 or couples conversation with an ordained pastor.",
+      "Step 3 · Marriage Repair Resources: Receive Pastor-vetted marriage mentoring and communication guides.",
+      "Step 4 · Vetted Mentor Couple Pairing: Optionally pair with a steady, mature mentor couple for honest encouragement.",
+      "Step 5 · Licensed Christian Marriage Counselor: Warm referral to a vetted licensed marriage & family therapist.",
+      "Step 6 · Practical Breathing Room: Arrange short-term childcare so you can actually attend counseling sessions."
+    ]
+  },
+  {
+    "id": "marriage_rebuilding_crisis",
+    "group": "Marriage, Parenting & Family",
+    "icon": "🩹",
+    "label": "Marriage Rebuilding After Infidelity or Crisis",
+    "desc": "Trauma-informed, ordained-pastor-led stabilization for couples walking through infidelity or broken trust (individual safety always checked first).",
+    "resource": "Pastor-Vetted Independent Referrals: Focus on the Family 'Hope Restored', Affair Recovery (EMERGE / Harboring Hope), Dave Carder 'Torn Asunder' & Licensed Christian Marriage Therapists.",
+    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
+    "howGuideId": "fm_basics",
+    "steps": [
+      "Step 1 · Private Prayer & Emotional Safety Check: Lift a confidential prayer with an ordained pastor and verify physical and emotional safety first.",
+      "Step 2 · Individual Pastoral Stabilization First: Separate 1-on-1 pastoral care for each spouse before any joint sessions.",
+      "Step 3 · Truth, Transparency & Healthy Guardrails: Establish clear communication boundaries and remove ongoing deception.",
+      "Step 4 · Specialized Licensed Christian Marriage Intensive: Warm referral to a vetted licensed therapist experienced in infidelity recovery.",
+      "Step 5 · Quiet Childcare & Household Support: Arrange trusted childcare during counseling appointments without exposing private details.",
+      "Step 6 · Slow, Vetted Mentor Couple Walk: Only when both spouses and the pastor agree, pair with a mature restored mentor couple."
+    ]
+  },
+  {
+    "id": "domestic_safety",
+    "group": "Marriage, Parenting & Family",
+    "icon": "🛡️",
+    "label": "Individual Domestic Safety & Escape Care (Zero Couples Counseling)",
+    "desc": "Routes strictly to an Ordained Pastor for individual safety planning only. Couples counseling is NEVER recommended when abuse or control is present.",
+    "resource": "24/7 Confidential Help: National Domestic Violence Hotline 1-800-799-SAFE (7233) · Text START to 88788 · Federal Safe Connections Act (separate shared phone lines).",
+    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
+    "howGuideId": "fm_abuse_crisis",
+    "dvLock": true,
+    "steps": [
+      "Step 1 · Immediate Safety & Quick-Exit Ready: Call 911 if in danger now; tap Quick Exit or press Esc anytime.",
+      "Step 2 · 24/7 Domestic Safety Hotline: Call 1-800-799-SAFE (7233) or Text START to 88788 for trained safety planning.",
+      "Step 3 · Ordained-Pastor-Only Individual Alert: Routes privately under your strict 'Do NOT Call/Text' rule — zero couples counseling.",
+      "Step 4 · Confidential Shelter & Legal-Aid Bridge: Warm handoff to a local DV advocate, protective-order help, and safe kids/pet shelter.",
+      "Step 5 · Commercial Motel Voucher (Never Informal Homes): Discreet Care Fund bridge for commercial lodging, fuel, or separate phone line.",
+      "Step 6 · Quiet Long-Term Stabilization: Protect privacy, Private Mode locks, and practical rebuilding once safely housed."
+    ]
+  },
+  {
+    "id": "anger",
+    "group": "Marriage, Parenting & Family",
+    "icon": "🕊️",
+    "label": "Calm, Honest Help With Anger & Relational Repair",
+    "desc": "Safe pastoral listening + practical biblical tools to break explosive cycles before they wound family (safety check comes first).",
+    "resource": "Pastor-Vetted Independent Referrals: David Powlison 'Good and Angry', Lou Priolo 'The Heart of Anger' & Ken Sande 'The Peacemaker'.",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_abuse_crisis",
+    "steps": [
+      "Step 1 · Prayer for Self-Control & Peace: Lift a quiet prayer for calm, honesty, and family safety right now.",
+      "Step 2 · Ordained Pastor Conversation: Candid, judgment-free call with an ordained pastor (confirming home physical safety first).",
+      "Step 3 · Practical Anger & Peacemaking Guides: Receive Pastor-vetted biblical tools for recognizing triggers early.",
+      "Step 4 · Immediate Cool-Down Plan: Agree on concrete pause-and-step-away habits before conflict escalates.",
+      "Step 5 · Vetted Same-Gender Accountability Mentor: Optional pairing with a calm, mature mentor who has walked this road.",
+      "Step 6 · Licensed Christian Counselor Referral: Warm referral for trauma, stress, or anger-management counseling."
+    ]
+  },
+  {
+    "id": "prodigal_estrangement",
+    "group": "Marriage, Parenting & Family",
+    "icon": "🕯️",
+    "label": "Prodigal Adult Children, Family Rift & Estrangement",
+    "desc": "Unhurried pastoral prayer and steady wisdom for parents and grandparents grieving estrangement or painful family distance.",
+    "resource": "Pastor-Vetted Independent Referrals: Jim Burns 'Doing Life with Your Adult Children', Phil Waldrep 'Reaching Your Prodigal' & Luke 15 Prayer Guide.",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_basics",
+    "steps": [
+      "Step 1 · Quiet Prayer for Your Family: Lift a confidential prayer with an ordained pastor — kept off public prayer walls.",
+      "Step 2 · Unhurried Pastoral Conversation: Share the weight honestly with a pastor who listens without quick fixes.",
+      "Step 3 · Healthy Boundaries & Wisdom Guides: Receive Pastor-vetted resources on loving well without enabling or despair.",
+      "Step 4 · Protect Household Privacy: Keep sensitive family details off public church channels.",
+      "Step 5 · Same-Road Parent Prayer Partner: Optional ask-me-first intro to another parent walking this exact road.",
+      "Step 6 · Family Systems Counselor Referral: Warm referral to a licensed Christian family therapist if helpful."
+    ]
+  },
+  {
+    "id": "gender_sexuality_parenting",
+    "group": "Marriage, Parenting & Family",
+    "icon": "🏡",
+    "label": "Parenting Through Gender Dysphoria & Sexuality Questions",
+    "desc": "Unhurried, grace-and-truth pastoral accompaniment for parents walking with a son or daughter through gender dysphoria or sexuality questions.",
+    "resource": "Pastor-Vetted Independent Referrals: Center for Faith, Sexuality & Gender (Dr. Preston Sprinkle 'Embodied'), Harvest USA Parent Support, Axis.org Conversation Kits & Licensed Christian Family Counselors.",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_basics",
+    "steps": [
+      "Step 1 · Confidential Prayer for Wisdom, Peace & Love: Lift a private prayer with an ordained pastor — strictly off public channels.",
+      "Step 2 · Unhurried Ordained Pastor Listening Session: Share honestly without fear of judgment, panic, or gossip.",
+      "Step 3 · Truth-and-Grace Parent Guides: Receive Pastor-vetted reading and calm conversation tools for loving your child steadfastly.",
+      "Step 4 · Strict Household & Youth Privacy Shield: Zero minor details stored in Splice; keep family conversations off public walls.",
+      "Step 5 · Vetted Same-Road Parent Mentor: Optional ask-me-first intro to a mature parent walking this exact road with Christlike grace.",
+      "Step 6 · Licensed Christian Adolescent / Family Counselor: Warm referral to an independent, credentialed family therapist."
+    ]
+  },
+  {
+    "id": "gender",
+    "group": "Marriage, Parenting & Family",
+    "icon": "🌿",
+    "label": "Compassionate, Truth-and-Grace Personal Accompaniment",
+    "desc": "Ordained pastor first + vetted mentor accompaniment for adults navigating identity, sexuality, and discipleship questions.",
+    "resource": "Pastor-Vetted Independent Referrals: Center for Faith, Sexuality & Gender, Harvest USA & Licensed Christian Counselors.",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_basics",
+    "steps": [
+      "Step 1 · Prayer for Peace, Clarity & Steadiness: Lift a quiet prayer with an ordained pastor.",
+      "Step 2 · Confidential Pastoral Conversation: Private, unhurried talk with an ordained pastor who listens well.",
+      "Step 3 · Christ-Centered Reading & Study Guides: Receive Pastor-vetted truth-and-grace resources.",
+      "Step 4 · Protect Personal Privacy: Keep discussions strictly off public prayer walls and gossip channels.",
+      "Step 5 · Vetted Same-Road Mentor: Optional ask-me-first intro to a mature believer walking steadily in faith.",
+      "Step 6 · Vetted Christian Counselor: Warm referral to an independent licensed counselor."
+    ]
+  },
+  {
+    "id": "churchhurt",
+    "group": "Doubt, Spiritual Struggle & Isolation",
+    "icon": "🚪",
+    "label": "Honest Doubt, Spiritual Dryness & Past Church Hurt",
+    "desc": "Zero defensiveness, zero pressure, zero rush — just an ordained pastor willing to listen honestly and rebuild trust slowly.",
+    "resource": "Pastor-Vetted Independent Referrals: Tim Keller 'Walking with God through Pain and Suffering', Dallas Willard 'Renovation of the Heart' & Scott Sauls 'A Gentle Answer'.",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_basics",
+    "steps": [
+      "Step 1 · Quiet Prayer Without Pressure: Ask a pastor to quietly pray for clarity, honesty, and healing.",
+      "Step 2 · Off-Campus / Neutral Coffee Listen: Unhurried 1-on-1 conversation with an ordained pastor — you set the agenda.",
+      "Step 3 · Honest Reading & Question Guides: Receive thoughtful books and talks that welcome hard questions honestly.",
+      "Step 4 · Zero-Pressure Quiet Seat Option: Attend at your own pace with zero volunteer asks or small-group pressure.",
+      "Step 5 · Independent Trauma-Informed Counselor: Optional referral to a licensed counselor outside church staff.",
+      "Step 6 · Follow-Up Only If Invited: Pastor checks back only on the timeline you choose."
+    ]
+  },
+  {
+    "id": "scrupulosity_shame",
+    "group": "Doubt, Spiritual Struggle & Isolation",
+    "icon": "⚓",
+    "label": "Intrusive Spiritual Anxiety, Guilt & Grace Assurance",
+    "desc": "Gentle pastoral assurance grounded in Christ's finished grace, paired with clinically informed support when anxiety loops won't quiet.",
+    "resource": "Pastor-Vetted Independent Referrals: Dane Ortlund 'Gentle and Lowly', Ed Welch 'Shame Interrupted' & Licensed Christian OCD/Anxiety Specialists.",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_basics",
+    "steps": [
+      "Step 1 · Quiet Prayer in Christ's Finished Grace: Lift a confidential prayer with an ordained pastor.",
+      "Step 2 · Unhurried Pastoral Conversation: Talk calmly with an ordained pastor about heavy spiritual fear or relentless guilt.",
+      "Step 3 · Gospel Assurance Reading: Receive Pastor-vetted Scripture and grace-centered reading guides.",
+      "Step 4 · Pause Exhausting Self-Monitoring: Step back from pressure-filled tasks while resting in God's promises.",
+      "Step 5 · Clinically Informed Christian Counselor: Warm referral to a licensed therapist familiar with spiritual anxiety / scrupulosity.",
+      "Step 6 · Gentle Follow-Up at Your Pace: Pastor checks in only when you invite it."
+    ]
+  },
+  {
+    "id": "loneliness_ai",
+    "group": "Doubt, Spiritual Struggle & Isolation",
+    "icon": "☕",
+    "label": "Real Human Connection Over Isolation",
+    "desc": "Gentle 1-on-1 coffee or an easy Shared Table seat at your own pace — without awkward big-group icebreakers.",
+    "resource": "Pastor-Vetted Independent Referrals: Justin Whitmel Earley 'Made for People', Dietrich Bonhoeffer 'Life Together' & C.S. Lewis 'The Four Loves'.",
+    "wheelhouseTier": "Tier 1 · Universal Fit",
+    "howGuideId": "fm_open_table",
+    "steps": [
+      "Step 1 · Prayer for Real Friendship: Lift a quiet prayer with an ordained pastor for steady connection.",
+      "Step 2 · 1-on-1 Pastoral Coffee: Low-key coffee or phone call with an ordained pastor.",
+      "Step 3 · Walk In With Me Greeter Match: Meet one friendly neighbor right outside the doors on Sunday.",
+      "Step 4 · Saved Quiet Seat at a Shared Table: Let your pastor quietly introduce you to 1 warm host before you arrive.",
+      "Step 5 · Shoulder-to-Shoulder Quick Favor: Join a low-talk 15-min errand or Saturday project alongside 1–2 neighbors.",
+      "Step 6 · Counselor for Isolation / Digital Habits: Optional referral to a vetted counselor for healthy relational rhythms."
+    ]
+  },
+  {
+    "id": "legal_reentry",
+    "group": "Doubt, Spiritual Struggle & Isolation",
+    "icon": "⚖️",
+    "label": "Legal Stress, Incarceration & Re-Entry Dignity",
+    "desc": "Ordained pastor first + quiet care for family at home, Christian legal-aid referral, and Fair-Chance employer bridges.",
+    "resource": "Pastor-Vetted Independent Referrals: Prison Fellowship Re-Entry Guides, Celebrate Recovery & Local Christian Legal Aid Clinic.",
+    "wheelhouseTier": "Tier 2 · Pastor-Led Care",
+    "howGuideId": "fm_basics",
+    "steps": [
+      "Step 1 · Prayer for Justice, Peace & Family: Lift a quiet prayer for your household and upcoming steps.",
+      "Step 2 · Ordained Pastor Accompaniment: Confidential call or court/facility visit coordination with an ordained pastor.",
+      "Step 3 · Quiet Family Care at Home: Arrange discreet meals, rides, or kids support for spouse/family without gossip.",
+      "Step 4 · Independent Legal-Aid Clinic Referral: Warm info for vetted local legal-aid or pro-bono consultation (not legal advice).",
+      "Step 5 · Fair-Chance Employer & Re-Entry Mentor: Connect privately with Fair-Chance local employers and a steady re-entry mentor.",
+      "Step 6 · Shared Table Welcome: Offer a low-pressure seat at a neighborhood table with zero interrogation."
+    ]
+  }
+]

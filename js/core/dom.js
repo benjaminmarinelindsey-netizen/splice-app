@@ -1,0 +1,368 @@
+export function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') {
+      node.className = v;
+    } else if (k === 'text') {
+      node.textContent = String(v);
+    } else if (k === 'dataset' && typeof v === 'object') {
+      for (const [dk, dv] of Object.entries(v)) node.dataset[dk] = String(dv);
+    } else if (k.startsWith('on') && typeof v === 'function') {
+      node.addEventListener(k.slice(2).toLowerCase(), v);
+    } else if (v === true) {
+      node.setAttribute(k, '');
+    } else if (k === 'style' && typeof v === 'string') {
+      for (const decl of v.split(';')) {
+        const idx = decl.indexOf(':');
+        if (idx > 0) {
+          node.style.setProperty(decl.slice(0, idx).trim(), decl.slice(idx + 1).trim());
+        }
+      }
+    } else {
+      node.setAttribute(k, String(v));
+    }
+  }
+  const list = Array.isArray(children) ? children : [children];
+  for (const child of list) {
+    if (child === null || child === undefined || child === false) continue;
+    node.appendChild(typeof child === 'string' || typeof child === 'number'
+      ? document.createTextNode(String(child))
+      : child);
+  }
+  return node;
+}
+
+export function clear(node) {
+  while (node && node.firstChild) node.removeChild(node.firstChild);
+}
+
+export function announce(message) {
+  const sr = document.getElementById('srAnnouncer') || document.getElementById('toastRegion');
+  if (!sr) return;
+  if (sr.id === 'srAnnouncer') {
+    sr.textContent = '';
+    requestAnimationFrame(() => { sr.textContent = String(message); });
+  }
+}
+
+export function showToast(message, options = {}) {
+  const stack = document.getElementById('toastStack') || document.getElementById('toastRegion');
+  if (!stack) return;
+  const duration = options.durationMs ?? (options.onUndo ? 6000 : 4500);
+  const toneClass = options.tone ? ` toast-${options.tone}` : '';
+
+  const toast = el('div', { class: `toast${toneClass}`, role: 'status' }, [
+    el('span', { class: 'toast-msg', text: message }),
+    options.onUndo
+      ? el('button', {
+          type: 'button',
+          class: 'btn btn-amber btn-sm',
+          text: options.undoLabel || 'Undo',
+          onClick: () => {
+            toast.remove();
+            options.onUndo();
+          }
+        })
+      : null
+  ]);
+
+  stack.appendChild(toast);
+  announce(message);
+  window.setTimeout(() => { if (toast.isConnected) toast.remove(); }, duration);
+  return toast;
+}
+
+export function trapFocus(container) {
+  const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const focusables = () => [...container.querySelectorAll(selector)];
+  const first = focusables()[0];
+  if (first) first.focus();
+
+  function onKeyDown(e) {
+    if (e.key !== 'Tab') return;
+    const list = focusables();
+    if (!list.length) return;
+    const f = list[0];
+    const l = list[list.length - 1];
+    if (e.shiftKey && document.activeElement === f) {
+      e.preventDefault();
+      l.focus();
+    } else if (!e.shiftKey && document.activeElement === l) {
+      e.preventDefault();
+      f.focus();
+    }
+  }
+  container.addEventListener('keydown', onKeyDown);
+  return () => container.removeEventListener('keydown', onKeyDown);
+}
+
+/**
+ * Wave 1 (v19.6): Rejects javascript:, data:, and non-HTTPS schemes on external links.
+ * Returns normalized HTTPS URL string or empty string if unsafe.
+ */
+export function safeHttpsUrl(rawUrl) {
+  const input = String(rawUrl || '').trim();
+  if (!input) return '';
+  try {
+    const parsed = new URL(input);
+    if (parsed.protocol !== 'https:') return '';
+    return parsed.href;
+  } catch {
+    return '';
+  }
+}
+
+/* ===== v19.8 CHUNK 1A-2 UX & NATIVE PLATFORM HELPERS ===== */
+
+export function prefersReducedMotion() {
+  return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
+export function runViewTransition(updateFn) {
+  if (typeof updateFn !== 'function') return;
+  if (typeof document.startViewTransition === 'function' && !prefersReducedMotion()) {
+    try {
+      document.startViewTransition(() => { updateFn(); });
+      return;
+    } catch { /* fall through cleanly */ }
+  }
+  updateFn();
+}
+
+export function scrollToWorkspaceTop({ smooth = false } = {}) {
+  const behavior = smooth && !prefersReducedMotion() ? 'smooth' : 'auto';
+  try {
+    window.scrollTo({ top: 0, behavior });
+  } catch {
+    window.scrollTo(0, 0);
+  }
+  const main = document.getElementById('mainView');
+  if (main && typeof main.scrollTo === 'function') {
+    main.scrollTo({ top: 0, behavior: 'auto' });
+  }
+}
+
+export function setMenuScrollLock(locked) {
+  document.body.classList.toggle('menu-scroll-locked', Boolean(locked));
+}
+
+// Screen Wake Lock API (Idea #19) — auto-releases on close, re-acquires while card stays open
+let activeWakeLock = null;
+let wakeLockDesired = false;
+
+export async function acquireWakeLock() {
+  wakeLockDesired = true;
+  if (!('wakeLock' in navigator) || typeof navigator.wakeLock.request !== 'function') return false;
+  try {
+    if (activeWakeLock && !activeWakeLock.released) return true;
+    activeWakeLock = await navigator.wakeLock.request('screen');
+    activeWakeLock.addEventListener('release', () => { activeWakeLock = null; });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function releaseWakeLock() {
+  wakeLockDesired = false;
+  if (activeWakeLock) {
+    try { await activeWakeLock.release(); } catch { /* already released */ }
+    activeWakeLock = null;
+  }
+}
+
+export function isWakeLockActive() {
+  return Boolean(activeWakeLock && !activeWakeLock.released);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && wakeLockDesired) {
+    acquireWakeLock().catch(() => {});
+  }
+});
+
+// 1-Tap Native OS Share Sheet w/ Clipboard Fallback (Idea #20)
+export async function nativeShareOrCopy({ title = 'Splice™', text = '', url = window.location.href } = {}) {
+  const shareUrl = safeHttpsUrl(url) || window.location.href;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, text, url: shareUrl });
+      return { ok: true, method: 'share' };
+    } catch (err) {
+      if (err && err.name === 'AbortError') return { ok: false, method: 'cancelled' };
+    }
+  }
+  const combined = [text, shareUrl].filter(Boolean).join('\n');
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(combined);
+      showToast('Copied to clipboard — ready to paste into Messages or email.');
+      return { ok: true, method: 'clipboard' };
+    } catch { /* fall through */ }
+  }
+  return { ok: false, method: 'unsupported' };
+}
+
+// Calm Leader-Only App Badge (Idea #20) — never used for routine member announcements
+export function setLeaderAppBadge(urgentCount = 0) {
+  if (typeof navigator.setAppBadge !== 'function') return;
+  const n = Math.max(0, Number(urgentCount) || 0);
+  try {
+    if (n > 0) navigator.setAppBadge(n).catch(() => {});
+    else if (typeof navigator.clearAppBadge === 'function') navigator.clearAppBadge().catch(() => {});
+  } catch { /* ignore unsupported platforms */ }
+}
+
+export function clearLeaderAppBadge() {
+  if (typeof navigator.clearAppBadge === 'function') {
+    try { navigator.clearAppBadge().catch(() => {}); } catch { /* ignore */ }
+  }
+}
+
+// Standardized "Trust & Origin" Micro-Footer for Smart Cards
+export function createTrustFooter({ source = '', freshness = '', onShowOriginal = null, showOriginalLabel = 'Show Original' } = {}) {
+  const parts = [source, freshness].filter(Boolean).join(' · ');
+  return el('div', { class: 'trust-footer' }, [
+    el('span', { class: 'trust-footer-text', text: parts }),
+    typeof onShowOriginal === 'function'
+      ? el('button', { type: 'button', class: 'trust-footer-btn', text: showOriginalLabel, onClick: onShowOriginal })
+      : null
+  ]);
+}
+
+// Warm Linen Skeleton Placeholder List (Zero Harsh Spinners)
+export function createSkeletonList(rows = 3) {
+  const items = [];
+  for (let i = 0; i < rows; i++) {
+    items.push(
+      el('div', { class: 'skeleton-row', 'aria-hidden': 'true' }, [
+        el('div', { class: 'skeleton-line skeleton-title' }),
+        el('div', { class: 'skeleton-line skeleton-sub' })
+      ])
+    );
+  }
+  return el('div', { class: 'skeleton-list', 'aria-busy': 'true', 'aria-label': 'Loading content' }, items);
+}
+
+// 6-Second Undoable Routine Send w/ pagehide / sendBeacon flush (Pre-Mortem Drop A Fix)
+export function scheduleUndoableSend({
+  label = 'Sending in 6 seconds…',
+  delayMs = 6000,
+  onCommit,
+  onUndo,
+  beaconUrl = '',
+  beaconPayload = null
+} = {}) {
+  let settled = false;
+  let timerId = null;
+
+  const cleanup = () => {
+    window.removeEventListener('pagehide', flushNow);
+    document.removeEventListener('visibilitychange', onVisChange);
+    if (timerId) window.clearTimeout(timerId);
+  };
+
+  const commit = (fromHide = false) => {
+    if (settled) return;
+    settled = true;
+    cleanup();
+    if (fromHide && beaconUrl && typeof navigator.sendBeacon === 'function') {
+      try {
+        const blob = new Blob([JSON.stringify(beaconPayload || {})], { type: 'application/json' });
+        navigator.sendBeacon(beaconUrl, blob);
+        return;
+      } catch { /* fall through to onCommit */ }
+    }
+    if (typeof onCommit === 'function') onCommit();
+  };
+
+  const flushNow = () => commit(true);
+  const onVisChange = () => {
+    if (document.visibilityState === 'hidden') commit(true);
+  };
+
+  window.addEventListener('pagehide', flushNow);
+  document.addEventListener('visibilitychange', onVisChange);
+  timerId = window.setTimeout(() => commit(false), delayMs);
+
+  showToast(label, {
+    durationMs: delayMs,
+    undoLabel: 'Undo',
+    onUndo: () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (typeof onUndo === 'function') onUndo();
+      showToast('Cancelled — nothing was sent.');
+    }
+  });
+
+  return {
+    cancel: () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+    }
+  };
+}
+
+// Client-Side Church Front Porch Photo Compressor (WebP w/ Verified MIME + JPEG Fallback, <=60 KB)
+export async function compressPorchPhoto(file, { maxWidth = 1200, maxBytes = 60 * 1024 } = {}) {
+  if (!file || !file.type?.startsWith('image/')) {
+    return { ok: false, error: 'Please select a standard image file (JPG, PNG, or WebP).' };
+  }
+  const imgUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('Could not decode image.'));
+      i.src = imgUrl;
+    });
+
+    const scale = Math.min(1, maxWidth / Math.max(1, img.naturalWidth));
+    const width = Math.max(1, Math.round(img.naturalWidth * scale));
+    const height = Math.max(1, Math.round(img.naturalHeight * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const encode = (mime, quality) =>
+      new Promise(resolve => canvas.toBlob(b => resolve(b), mime, quality));
+
+    let mime = 'image/webp';
+    let blob = await encode(mime, 0.82);
+    // Safari/older browsers may ignore image/webp and emit PNG — detect & fall back to JPEG
+    if (!blob || blob.type !== 'image/webp') {
+      mime = 'image/jpeg';
+      blob = await encode(mime, 0.8);
+    }
+
+    let q = 0.72;
+    while (blob && blob.size > maxBytes && q >= 0.36) {
+      blob = await encode(mime, q);
+      q -= 0.12;
+    }
+
+    if (!blob || blob.size > maxBytes) {
+      return { ok: false, error: 'Image is still above 60 KB after compression. Try a simpler photo.' };
+    }
+
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Failed to read compressed image.'));
+      reader.readAsDataURL(blob);
+    });
+
+    return { ok: true, dataUrl, bytes: blob.size, mime: blob.type, width, height };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Unable to process image.' };
+  } finally {
+    URL.revokeObjectURL(imgUrl);
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "door_help": {
+    "title": "How Practical Help Protects Your Privacy",
+    "badge": "7-Day Auto-Purge",
+    "points": [
+      "Free-first neighborly care—never a marketplace or solicitation feed.",
+      "Your street address is shared only with the single matched helper and auto-purges 7 days after completion.",
+      "Choose 'Deacon Review First' anytime if you prefer private matching before anything touches the Serve board."
+    ]
+  },
+  "door_prayer": {
+    "title": "Prayer Scope & Family Privacy",
+    "badge": "Scope Control",
+    "points": [
+      "You pick the exact audience every time: Pastoral Team Only, 24-Hr Vetted Watch, Church Wall, or Anonymous.",
+      "Shared prayers are not clergy-privileged—keep sensitive private confessions in Private Pastor Talk.",
+      "Church Wall posts can be moderated by Deacons before publishing and flagged for gentle privacy review anytime."
+    ]
+  },
+  "door_pastor": {
+    "title": "Zero-Confession Clergy Seal",
+    "badge": "Ordained Pastor Only",
+    "points": [
+      "Only Ordained Pastors can open this inbox (enforced server-side via RBAC).",
+      "Voice dictation is disabled and free-text confessions are never stored in the database—only your topic tag and safe callback window.",
+      "Domestic safety requests bypass couples counseling and route directly to an Ordained Pastor plus 24/7 hotline options."
+    ]
+  },
+  "door_crisis": {
+    "title": "Calm Mode, Quick Exit & Offline Safety",
+    "badge": "911 / 988 First",
+    "points": [
+      "Calm Mode strips clutter, disables Ctrl+K popups, and keeps Quick Exit and 911/988 one tap away.",
+      "If your phone loses cell data, Splice will never fake a submission—it immediately hands you direct dial buttons for 911, 988, and your church Care Desk.",
+      "Accidental taps include a 10-second Undo button and one-tap closeout for on-call leaders."
+    ]
+  },
+  "care_pages": {
+    "title": "How Family Care Pages Work",
+    "badge": "Address Shield",
+    "points": [
+      "Coordinate meals, errands, rides, and porch drops for surgery, newborns, grief, or long illness on one calendar.",
+      "Public share links show only neighborhood label, allergy tags, and open slots—never your street address.",
+      "Families or their designated Care Coordinator can pause, edit, or close slots anytime."
+    ]
+  },
+  "say_thanks": {
+    "title": "Recipient-Initiated Gratitude Only",
+    "badge": "Zero Guilt Nudges",
+    "points": [
+      "Splice never sends automated reminders pressuring care recipients to write thank-you notes.",
+      "When you have the energy—tomorrow or next month—you can send a one-tap note or quiet prayer acknowledgment here.",
+      "Care is given freely with zero strings attached."
+    ]
+  }
+}

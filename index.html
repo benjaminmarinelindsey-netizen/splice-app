@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="daylight" data-accent="evergreen" data-font-scale="100">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Splice™ — Church Care &amp; Community</title>
+  <meta name="description" content="Calm, private neighborly care, prayer, pastoral connection, and local outreach for your church family.">
+  <meta name="theme-color" content="#faf8f5" id="themeColorMeta">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Splice">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/assets/splice-arch.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="/assets/splice.css">
+</head>
+<body>
+  <a href="#mainView" class="skip-link">Skip to content</a>
+
+  <div id="readingProgressBar" class="reading-progress" aria-hidden="true"></div>
+
+  <div id="practiceRibbon" class="status-ribbon ribbon-amber" hidden role="status">
+    <span>Practice Mode (Safe to Click — No Real Texts or Alerts Will Send)</span>
+  </div>
+
+  <div id="updateBanner" class="status-ribbon ribbon-harbor" hidden role="status">
+    <span>A newer version of Splice is ready.</span>
+    <button type="button" class="btn btn-neutral btn-sm" data-action="apply-sw-update">Refresh Now</button>
+  </div>
+
+  <header class="app-header" id="appHeader">
+    <div class="header-inner">
+      <div class="brand-cluster">
+        <img src="/assets/splice-arch.svg" alt="" class="brand-mark" width="36" height="36">
+        <div class="brand-text">
+          <strong id="churchNameHeader">Splice™</strong>
+          <div class="brand-meta-row">
+            <span id="layerBadgeHeader" class="layer-pill">Member</span>
+            <button type="button" class="sync-pill" id="syncStatusPill" data-action="open-sync-status" aria-live="polite" title="Connection and offline status">
+              <span class="sync-dot" aria-hidden="true"></span>
+              <span id="syncStatusText">Offline Ready</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <nav id="desktopTabs" class="desktop-tabs" aria-label="Primary navigation"></nav>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-neutral btn-sm search-trigger" id="searchJumpBtn" data-action="open-palette" aria-label="Find Anything or Jump">
+          <span aria-hidden="true">⌕</span>
+          <span class="search-label" id="searchJumpLabel">Find Anything</span>
+          <kbd class="kbd-hint">Ctrl K</kbd>
+        </button>
+
+        <button type="button" class="btn btn-harbor btn-sm" id="responderBadgeBtn" data-action="open-responder-qr" hidden>
+          Field ID
+        </button>
+
+        <div class="menu-anchor">
+          <button type="button" class="btn btn-neutral btn-sm appearance-trigger" id="appearanceBtn" data-action="toggle-appearance-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Text size, theme, and display settings">
+            Aa
+          </button>
+          <div id="appearanceMenu" class="popover-menu appearance-menu" role="menu" hidden></div>
+        </div>
+
+        <div class="menu-anchor">
+          <button type="button" class="btn btn-neutral btn-sm" id="roleHatBtn" data-action="toggle-hat-menu" aria-haspopup="menu" aria-expanded="false" hidden>
+            Role ▾
+          </button>
+          <div id="roleHatMenu" class="popover-menu" role="menu" hidden></div>
+        </div>
+
+        <div class="menu-anchor">
+          <button type="button" class="btn btn-neutral btn-sm" id="avatarBtn" data-action="toggle-avatar-menu" aria-haspopup="menu" aria-expanded="false">
+            Me
+          </button>
+          <div id="avatarMenu" class="popover-menu avatar-menu" role="menu" hidden></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainView" class="main-view" tabindex="-1"></main>
+
+  <footer class="app-footer" role="contentinfo">
+    <div class="footer-inner">
+      <span>Splice™ · Private Church Care &amp; Community</span>
+      <div class="footer-links">
+        <button type="button" class="footer-link-btn" data-action="open-privacy-notice">Privacy &amp; Data Promise</button>
+        <button type="button" class="footer-link-btn" data-action="open-health-privacy-notice">Consumer Health Data Notice</button>
+      </div>
+    </div>
+  </footer>
+
+  <nav id="mobileDock" class="mobile-dock" aria-label="Mobile navigation"></nav>
+
+  <div id="shellRoot" class="shell-root" hidden></div>
+
+  <div id="inactivityMask" class="privacy-mask" hidden role="dialog" aria-modal="true" aria-label="Privacy Cover">
+    <div class="card privacy-mask-card">
+      <h2>Screen Paused for Your Privacy</h2>
+      <p class="muted">Tap below when it is safe to resume, or use Quick Exit to open weather.gov.</p>
+      <div class="stack-row">
+        <button type="button" class="btn btn-amber" data-action="resume-calm">Resume Safely</button>
+        <button type="button" class="btn btn-rose" data-action="quick-exit">Quick Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="offlineCover" class="offline-cover" hidden role="dialog" aria-modal="true" aria-label="Local Weather & Recipe">
+    <div class="offline-cover-inner">
+      <div class="card">
+        <span class="badge">Almanac &amp; Kitchen</span>
+        <h2>Slow-Cooker Beef &amp; Barley Stew</h2>
+        <p class="muted">Classic 6-hour hearty winter stew — serves 6.</p>
+        <div class="data-list">
+          <div class="data-row"><span>2 lbs chuck roast (cubed), 4 carrots, 3 celery stalks, 1 yellow onion</span></div>
+          <div class="data-row"><span>4 cups beef broth, 3/4 cup pearl barley, 2 tbsp tomato paste, 1 tsp thyme</span></div>
+          <div class="data-row"><span>Combine all ingredients in slow cooker. Cook on Low 6–7 hours until tender.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="srAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true">
+    <div id="toastStack" class="toast-stack"></div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+[
+  {
+    "id": "meals",
+    "group": "1. Everyday Care & Mobility",
+    "icon": "🍲",
+    "label": "Meals & Grocery Drop",
+    "tier": "Porch Drop (No Entry Needed)",
+    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
+    "howGuideId": "fm_basics",
+    "partnerFallback": "Local food shelves and 211 mobile food distributions are available right away—tap 211 or ask a Care Team leader.",
+    "logisticsFields": [
+      { "key": "householdSize", "label": "Household Size (Adults & Kids)", "type": "text", "placeholder": "e.g., 2 adults, 3 kids" },
+      { "key": "allergies", "label": "Food Allergies or Dietary Needs", "type": "text", "placeholder": "e.g., Nut-free, gluten-free, mild spice (or None)" },
+      { "key": "dropStyle", "label": "Drop-Off Preference", "type": "select", "options": ["Porch cooler drop — no need to knock", "Text when arriving — we will meet at door", "Prepaid curbside grocery pickup"] },
+      { "key": "mealSpan", "label": "How Long Would Help Be Useful?", "type": "select", "options": ["1–3 days (Short crunch)", "1–2 weeks (Start a Family Care Page)", "Freezer meals + grocery gift cards"] }
+    ],
+    "options": [
+      "Warm dinner porch drop in disposable pan (5:00–6:00 PM)",
+      "Freezer-ready pans labeled with Top-9 allergens for Weeks 2–3",
+      "Grocery store run or prepaid curbside pickup",
+      "Pharmacy prescription pickup & porch drop",
+      "Breakfast basket, fresh fruit, and easy kid-friendly snacks",
+      "Paper plates, cups, and pantry staples so nobody washes dishes"
+    ]
+  },
+  {
+    "id": "rides",
+    "group": "1. Everyday Care & Mobility",
+    "icon": "🚗",
+    "label": "Rides & Appointments",
+    "tier": "Vetted Church Driver",
+    "wheelhouseTier": "Tier 2 · Equipped Lead / Cleared Helper",
+    "howGuideId": "fm_basics",
+    "requiresHnoa": true,
+    "partnerFallback": "Dial 211 or contact local county transit (e.g., Trailblazer Transit) — a Care Team leader can also help arrange a ride card.",
+    "logisticsFields": [
+      { "key": "rideDay", "label": "Appointment Day & Pickup Time", "type": "text", "placeholder": "e.g., Thursday 8:45 AM pickup" },
+      { "key": "destination", "label": "Clinic / Destination Area", "type": "text", "placeholder": "e.g., Buffalo Clinic or Maple Grove Hospital" },
+      { "key": "mobility", "label": "Vehicle Space / Mobility Note", "type": "select", "options": ["Standard car seat", "Room for folding walker/cane", "Low step-in SUV/sedan preferred"] },
+      { "key": "waitStyle", "label": "Return Trip", "type": "select", "options": ["One-way drop-off only", "Short wait (under 45 min)", "Separate pickup window later"] }
+    ],
+    "options": [
+      "Medical, chemo, or physical therapy round-trip ride",
+      "Sunday worship carpool (empty seat in your corridor)",
+      "Grocery or pharmacy ride together (plus carry bags inside)",
+      "Airport, train, or regional transit drop-off / pickup",
+      "Essential errands (bank, post office, or county office)",
+      "Optional appointment note-taker companion in the waiting room"
+    ]
+  },
+  {
+    "id": "yard",
+    "group": "1. Everyday Care & Mobility",
+    "icon": "❄️",
+    "label": "Snow, Yard & Outdoor Help",
+    "tier": "Outdoor Helper",
+    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
+    "howGuideId": "fm_basics",
+    "partnerFallback": "A Care Team leader can connect households with local city/county chore assistance programs via 211.",
+    "logisticsFields": [
+      { "key": "yardType", "label": "Primary Outdoor Need", "type": "select", "options": ["Snow shoveling / driveway clear", "Lawn mowing & edging", "Storm branch & yard cleanup", "Leaf raking / winterizing hoses"] },
+      { "key": "targetWindow", "label": "Best Day / Daylight Window", "type": "text", "placeholder": "e.g., Any weekday morning before 10 AM or Saturday" },
+      { "key": "equipment", "label": "Equipment On Site?", "type": "select", "options": ["Helper should bring tools", "Shovels/mower available in our garage"] }
+    ],
+    "options": [
+      "Clear front steps, walkway, and mailbox path (plus ice melt)",
+      "Clear full driveway after snowfall",
+      "Mow lawn and trim edges for 2–4 weeks during recovery",
+      "Haul downed storm branches to curb (ground-level only — no roof/ladder work)",
+      "Rake leaves or disconnect/winterize outdoor hoses",
+      "Roll heavy trash and recycling bins to curb and back"
+    ]
+  },
+  {
+    "id": "moving",
+    "group": "2. Home, Lifting & Gear",
+    "icon": "📦",
+    "label": "Moving & Heavy Lifting",
+    "tier": "Crew Shift (2–6 Helpers)",
+    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
+    "howGuideId": "fm_basics",
+    "partnerFallback": "Ask a Care Team leader about local community moving-voucher grants or dial 211 if our crew bench is full.",
+    "logisticsFields": [
+      { "key": "moveDay", "label": "Target Day of Week & Start Time", "type": "text", "placeholder": "e.g., Saturday 9:00 AM" },
+      { "key": "homeSize", "label": "Home Size Moving From", "type": "select", "options": ["Studio / 1-BR Apartment", "2–3 Bedroom Home/Townhome", "4+ Bedroom Full House", "Single Heavy Item / Storage Unit"] },
+      { "key": "distance", "label": "Approximate Drive Distance", "type": "select", "options": ["Under 10 miles (Local)", "10–25 miles", "25–50 miles", "Loading truck only (No drive)"] },
+      { "key": "helpersNeeded", "label": "Estimated Helpers Needed", "type": "select", "options": ["2 helpers", "3–4 helpers", "5–6 helpers (Split into 2 shifts)"] },
+      { "key": "truckNeeded", "label": "Truck or Trailer Needed?", "type": "select", "options": ["We have a moving truck rented", "Need 1 pickup truck", "Need pickup + enclosed/utility trailer"] },
+      { "key": "stairsHeavy", "label": "Stairs or Extra-Heavy Items?", "type": "text", "placeholder": "e.g., 2nd floor walk-up, upright piano, safe (or None)" }
+    ],
+    "options": [
+      "Loading pre-packed boxes and furniture onto moving truck",
+      "Unloading truck into labeled rooms at new home",
+      "Packing help and box/tape drop a few days ahead",
+      "Move a bed or recliner to the first floor for medical recovery",
+      "Short-term childcare or pet watch during move hours",
+      "Lunch, coffee, and bottled water drop for the moving crew"
+    ]
+  },
+  {
+    "id": "fixes",
+    "group": "2. Home, Lifting & Gear",
+    "icon": "🔧",
+    "label": "Minor Home & Car Second Opinions",
+    "tier": "Handy Neighbor (Non-Licensed)",
+    "wheelhouseTier": "Tier 2 · Equipped Lead / Non-Licensed Only",
+    "howGuideId": "fm_basics",
+    "tradeGuard": true,
+    "partnerFallback": "For licensed electrical, plumbing, HVAC, or major auto repair, a Care Team leader can help review local estimates or Care Fund options.",
+    "logisticsFields": [
+      { "key": "fixArea", "label": "What Needs a Look?", "type": "select", "options": ["Minor home fix (door, grab bar, trim, leak check)", "Car battery jump / flat tire / estimate sanity check", "Appliance troubleshooting", "Contractor quote second opinion"] },
+      { "key": "urgency", "label": "How Urgent Is This?", "type": "select", "options": ["Flexible this week", "Needed within 48 hours", "Safety/heat issue today"] }
+    ],
+    "options": [
+      "Install bathroom grab bar, tighten railing, or fix sticky door",
+      "Jump-start car battery, swap spare tire, or replace wiper blades",
+      "20-minute Ask-a-Pro sanity check on a contractor or mechanic quote",
+      "Assemble flat-pack furniture, crib, or recovery bed frame",
+      "Replace furnace filter, smoke-detector batteries, or high lightbulbs",
+      "Basic weatherstripping or draft check before winter cold snaps"
+    ]
+  },
+  {
+    "id": "gear",
+    "group": "2. Home, Lifting & Gear",
+    "icon": "🦽",
+    "label": "Borrow Medical or Recovery Gear",
+    "tier": "The Shed / Care Closet",
+    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
+    "howGuideId": "fm_discharge",
+    "partnerFallback": "Local Lions Clubs and county medical loan closets lend walkers, wheelchairs, and ramps free of charge.",
+    "logisticsFields": [
+      { "key": "item", "label": "Equipment Needed", "type": "select", "options": ["Knee scooter / crutches", "Walker or transport wheelchair", "Portable wheelchair ramp", "Generator / sump pump (Storm)", "Folding tables / canopy"] },
+      { "key": "duration", "label": "Roughly How Long?", "type": "select", "options": ["A few days", "2–4 weeks", "1–3 months"] }
+    ],
+    "options": [
+      "Porch delivery and simple setup (household cannot lift)",
+      "Pick up directly from church Care Closet by appointment",
+      "Borrow knee scooter, crutches, walker, or transport wheelchair",
+      "Borrow portable 6–8 ft wheelchair ramp or shower bench",
+      "Borrow storm standby gear (sump pump, wet-vac, or safe space heaters)",
+      "Schedule easy porch pickup when recovery season is finished"
+    ]
+  },
+  {
+    "id": "finance",
+    "group": "3. Bills, Work & Paperwork",
+    "icon": "💛",
+    "label": "Utility, Rent or Budget Bridge",
+    "tier": "Private Care Fund Review",
+    "wheelhouseTier": "Tier 2 · Care Team Dual-Approval",
+    "howGuideId": "fm_vouchers",
+    "partnerFallback": "Dial 211 immediately for county energy assistance (EAP), food shelves, and emergency rent prevention.",
+    "logisticsFields": [
+      { "key": "dueDate", "label": "Shutoff or Due Date (If Any)", "type": "text", "placeholder": "e.g., Utility shutoff notice dated next Friday" },
+      { "key": "needArea", "label": "Primary Four-Walls Pressure", "type": "select", "options": ["Electric / Gas / Heat bill", "Groceries this week", "Rent / Mortgage gap", "Essential car repair for work"] }
+    ],
+    "options": [
+      "Confidential Care Fund direct-to-vendor payment review (utility/landlord/shop)",
+      "Closed-loop grocery, fuel, or commercial motel voucher",
+      "Help applying for county energy assistance (EAP) and 211 relief",
+      "30-minute private Four-Walls budget and bills triage",
+      "Nonprofit hospital IRS Section 501(r) bill-relief paperwork help",
+      "Warm connection to local food shelf or diaper/clothing closet"
+    ]
+  },
+  {
+    "id": "job",
+    "group": "3. Bills, Work & Paperwork",
+    "icon": "💼",
+    "label": "Job Search & Fresh-Start Prep",
+    "tier": "Care Team & Career Mentors",
+    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
+    "howGuideId": "fm_basics",
+    "partnerFallback": "Minnesota CareerForce (careerforcemn.com) offers free resume coaching, job fairs, and training grants.",
+    "logisticsFields": [
+      { "key": "field", "label": "Industry or Type of Work", "type": "text", "placeholder": "e.g., Warehouse/CDL, office admin, trades, IT, healthcare" },
+      { "key": "timeline", "label": "Current Situation", "type": "select", "options": ["Need income immediately", "Laid off / transitioning next 30 days", "Looking for a fresh-start / fair-chance interview"] }
+    ],
+    "options": [
+      "30-minute resume polish and online application walkthrough",
+      "Mock interview practice with a neighbor in your field",
+      "Private Care Team introduction to hiring church business owners",
+      "Consented Fair-Chance / second-chance interview bridge",
+      "Work boots, tools, or interview attire support",
+      "Short-term commute carpool or fuel bridge until first paycheck"
+    ]
+  },
+  {
+    "id": "tech",
+    "group": "3. Bills, Work & Paperwork",
+    "icon": "💻",
+    "label": "Tech, Forms & Scam-Shield Check",
+    "tier": "15–30 Min Neighbor Visit",
+    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
+    "howGuideId": "fm_basics",
+    "partnerFallback": "Local public libraries offer free daily tech and form clinics—ask a Care Team leader if you need a ride there.",
+    "logisticsFields": [
+      { "key": "topic", "label": "What Would Help Most?", "type": "select", "options": ["Before-You-Sign scam or contract second opinion", "Phone / Wi-Fi / Printer setup", "Organizing medical or insurance paperwork", "Resume formatting or online job portal"] }
+    ],
+    "options": [
+      "Before-You-Sign second pair of eyes on a suspicious call, text, or bid",
+      "Set up phone, Wi-Fi, printer, or family video calling",
+      "Sort stacked mail, bills, and insurance letters into a clear folder",
+      "Install Splice on phone and turn on Easy View or Live Captions",
+      "Set up a simple password notebook or scam-call blocker",
+      "Help scanning or uploading forms for county, school, or VA portals"
+    ]
+  },
+  {
+    "id": "childcare",
+    "group": "4. Family, Home & Companionship",
+    "icon": "🏡",
+    "label": "Short-Term Family & Respite Relief",
+    "tier": "Vetted Family Helper",
+    "wheelhouseTier": "Tier 2 · Cleared Helper / Parent-Coordinated",
+    "howGuideId": "fm_basics",
+    "childcareGuard": true,
+    "partnerFallback": "Ask a Care Team leader about church-hosted Parent Respite Nights and vetted local family resources.",
+    "logisticsFields": [
+      { "key": "when", "label": "Day & Time Window Needed", "type": "text", "placeholder": "e.g., Tuesday 1:00–3:30 PM during appointment" },
+      { "key": "ages", "label": "Age Range (No Full Names Needed)", "type": "text", "placeholder": "e.g., 2 kids (elementary age)" }
+    ],
+    "options": [
+      "Short-term coverage during a medical or counseling appointment",
+      "School pickup or practice carpool (parent-coordinated)",
+      "2-hour caregiver breather at home for sleep or errands",
+      "Church-hosted Parent Respite Night registration",
+      "Sibling playdate during a parent's hospital stay",
+      "Homework / Study Table buddy for elementary or middle schoolers"
+    ]
+  },
+  {
+    "id": "pets",
+    "group": "4. Family, Home & Companionship",
+    "icon": "🐾",
+    "label": "Pet Walk & Home Watch (Emergency)",
+    "tier": "Neighborhood Helper",
+    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
+    "howGuideId": "fm_discharge",
+    "partnerFallback": "Ask your 5-House Porch Circle or Care Team for short-term boarding options during hospitalization.",
+    "logisticsFields": [
+      { "key": "petNote", "label": "Pet Type & Temperament", "type": "text", "placeholder": "e.g., Friendly senior lab, fenced backyard" },
+      { "key": "days", "label": "Days Needed", "type": "text", "placeholder": "e.g., Tonight through Saturday morning" }
+    ],
+    "options": [
+      "Morning and evening backyard let-out & feeding",
+      "Short neighborhood dog walk during hospital or recovery days",
+      "Bring in mail, packages, and roll trash bins while away",
+      "Water indoor houseplants and check thermostat/lights",
+      "Short-term pet fostering (2–5 days) during emergency hospitalization",
+      "Pick up pet food or vet prescription and drop on porch"
+    ]
+  },
+  {
+    "id": "senior",
+    "group": "4. Family, Home & Companionship",
+    "icon": "☕",
+    "label": "Check-In Visit & Friendly Companionship",
+    "tier": "Care Helper / Friendly Visitor",
+    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
+    "howGuideId": "fm_basics",
+    "partnerFallback": "Senior Linkage Line (1-800-333-2433) provides free local senior support and home-care navigation.",
+    "logisticsFields": [
+      { "key": "visitStyle", "label": "Preferred Style", "type": "select", "options": ["30-min coffee & conversation", "Weekly encouraging phone call", "Light errands / carry heavy groceries inside", "Read Scripture or hymn visit"] }
+    ],
+    "options": [
+      "Unhurried 30-minute coffee and conversation visit",
+      "Weekly encouraging phone call on a predictable day",
+      "Carry heavy groceries, water softener salt, or packages inside",
+      "Change hard-to-reach smoke-detector batteries and lightbulbs",
+      "Read Scripture, share communion (with pastor), or sing hymns together",
+      "Help connect with Senior Linkage Line (1-800-333-2433) for home support"
+    ]
+  }
+]
