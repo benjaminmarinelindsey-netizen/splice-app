@@ -1,4 +1,4 @@
-const CACHE_NAME = 'splice-v20.1.0';
+const CACHE_NAME = 'splice-v20.1.1';
 const HTML_NAV_TIMEOUT_MS = 1500;
 
 const PRECACHE_URLS = [
@@ -32,6 +32,7 @@ const PRECACHE_URLS = [
   '/js/services/connectors.js',
   '/js/ops/founder.js',
   '/js/layers/l1-member.js',
+  '/js/layers/l1-porch-plus.js',
   '/js/layers/l1-my-care.js',
   '/js/layers/l1-post-help.js',
   '/js/layers/l1-service-sync.js',
@@ -91,9 +92,7 @@ self.addEventListener('install', event => {
 
   event.waitUntil(
     caches.open(CACHE_NAME).then(async cache => {
-      // Core app shell & modules must precache cleanly before activation
       await cache.addAll(coreUrls.map(url => new Request(url, { cache: 'reload' })));
-      // Optional fonts & icons never block install
       await Promise.allSettled(
         optionalUrls.map(url => cache.add(new Request(url, { cache: 'reload' })))
       );
@@ -128,7 +127,6 @@ self.addEventListener('fetch', event => {
     url.pathname === '/' ||
     url.pathname === '/index.html';
 
-  // 1. HTML Navigation: Network-first with 1,500 ms rural timeout fallback
   if (isHtmlNav) {
     event.respondWith(
       fetchWithTimeout(request, HTML_NAV_TIMEOUT_MS, { cache: 'no-store' })
@@ -144,7 +142,6 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 2. Immutable Fonts & Icons: Cache-First
   if (isOptionalAsset(url.pathname)) {
     event.respondWith(
       caches.match(request).then(cached => {
@@ -161,7 +158,6 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 3. JS Modules, CSS, SVG & JSON Data: Stale-While-Revalidate (<50 ms rural startup)
   event.respondWith(
     caches.open(CACHE_NAME).then(async cache => {
       const cached = await cache.match(request);
@@ -186,7 +182,6 @@ self.addEventListener('fetch', event => {
   );
 });
 
-// W3C Declarative Web Push ("web_push": 8030) + Legacy Push Fallback
 self.addEventListener('push', event => {
   let payload = {
     title: 'Splice™ Church Care',

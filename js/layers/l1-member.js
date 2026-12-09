@@ -1,10 +1,11 @@
 import { el, clear, showToast, createTrustFooter } from '../core/dom.js';
-import { botanicalDivider } from '../core/art.js';
+import { botanicalDivider, spotArt } from '../core/art.js';
 import {
-  state, getTenant, getConfig, getAreaLabel, getActiveStateCode, getResponseWindow,
-  isPlaceholderPhone, isIosNonStandalone,
-  toggleQuietWeek, setHorizonDays,
-  saveProfile, pushCareQueueItem, cancelCareQueueItem,
+  state, getTenant, getConfig, getTerm, getAreaLabel, getActiveStateCode, getResponseWindow,
+  isPlaceholderPhone, isIosNonStandalone, isEmbeddedAppMode,
+  setHorizonDays, saveProfile, saveProfileSilent,
+  recordAndEvaluatePeerHelpAsk, pushMyCareTracker,
+  pushCareQueueItem, cancelCareQueueItem,
   pushValleyBridgeRequest, notify
 } from '../core/state.js';
 import {
@@ -19,7 +20,7 @@ import {
 import { t } from '../core/i18n.js';
 import {
   openIntakeWizard, openSheet, openQuickCard, openConflictRedirect, closeShell,
-  createDignityPledgeBanner
+  createDignityPledgeBanner, createPredictabilityReceipt
 } from '../core/shells.js';
 import { makeHowLinkBtn } from './l3-field-manual.js';
 import { renderAccessibilityAndPorchCard } from './l1-accessibility.js';
@@ -36,6 +37,12 @@ import {
   openSecondOrderRippleSheet
 } from './l1-service-sync.js';
 import { renderResiliencyAndGrowthSuite } from './l1-resiliency.js';
+import {
+  renderLivingPorchPulse, renderMyCareProgressStrip,
+  openShareGoodNewsSheet, markPrayerAnsweredFlow,
+  renderGoodNewsWallCard, renderThisWeeksWalkCard,
+  ensureVolunteerDriverAttested, evaluateStructuredHelpInput
+} from './l1-porch-plus.js';
 import { filterSafePairs } from '../services/safety.js';
 import { evaluateOutboundNudge } from '../services/notify-governor.js';
 import { getDemoChurchCalendarEvents, formatCalendarEventWhen } from '../services/connectors.js';
@@ -46,6 +53,7 @@ const THANKS_STORAGE_KEY = 'splice_v184_thanks_log';
 const TABLES_STORAGE_KEY = 'splice_v19_open_tables';
 const MEMBER_SHED_KEY = 'splice_v191_member_shed';
 const CAL_REMINDERS_KEY = 'splice_v198_cal_reminders';
+const OFFLINE_CAL_CACHE_KEY = 'splice_v202_cached_cal_events';
 
 let stateComplianceCache = null;
 async function loadStateComplianceData() {
@@ -109,7 +117,7 @@ const DEFAULT_CARE_PAGES = [
     seasonType: 'Medical Recovery',
     neighborhoodLabel: 'Northside · St. Michael',
     allergies: 'Nut-free · Mild spice',
-    porchNotes: 'Leave in blue cooler by side garage door. No need to knock—resting 2–4 PM.',
+    porchNotes: 'Leave in blue cooler by side garage door. Resting 2–4 PM.',
     freezerFull: false,
     lowEnergyDay: false,
     slots: [
@@ -125,7 +133,7 @@ const DEFAULT_CARE_PAGES = [
     seasonType: 'Newborn',
     neighborhoodLabel: 'West Corridor',
     allergies: 'Dairy-light preferred',
-    porchNotes: 'Front porch bench drop—text when leaving so we can grab it inside.',
+    porchNotes: 'Front porch bench drop—text when leaving so we can bring it inside.',
     freezerFull: false,
     lowEnergyDay: false,
     slots: [
@@ -136,7 +144,7 @@ const DEFAULT_CARE_PAGES = [
 ];
 
 const DEFAULT_TABLES = [
-  { id: 't1', title: 'Friday Porch Chili & Firepit', vibe: 'Porch Meal', when: 'Fri · 6:00 PM', area: 'Northside', seatsTotal: 6, seatsTaken: 3, approvalMode: 'instant', tableAngel: false, coPilot: false, joined: false },
+  { id: 't1', title: 'Friday Porch Chili & Firepit (Phone-Free)', vibe: 'Phone-Free Family Night', when: 'Fri · 6:00 PM', area: 'Northside', seatsTotal: 6, seatsTaken: 3, approvalMode: 'instant', tableAngel: false, coPilot: false, joined: false },
   { id: 't2', title: 'Sunday Post-Service Soup Table', vibe: 'Sunday Lunch', when: 'Sun · 12:15 PM', area: 'West Corridor', seatsTotal: 8, seatsTaken: 3, approvalMode: 'instant', tableAngel: false, coPilot: false, joined: false }
 ];
 
@@ -171,12 +179,12 @@ function syncProfileToBus(p) {
 
 function getTierBadgeMeta(item) {
   if (item.requiresHnoa || /vetted|cleared/i.test(item.tier || '')) {
-    return { cls: 'badge badge-harbor', text: 'Tier 2: Cleared' };
+    return { cls: 'badge badge-harbor', text: 'Screened Helper' };
   }
   if (/partner|licensed/i.test(item.tier || '')) {
-    return { cls: 'badge badge-amber', text: 'Tier 3: Partner' };
+    return { cls: 'badge badge-amber', text: 'Local Partner' };
   }
-  return { cls: 'badge badge-emerald', text: 'Tier 1: Porch' };
+  return { cls: 'badge badge-emerald', text: 'Neighbor Porch' };
 }
 
 function resolveCrisisHowGuide(crisisId) {
@@ -209,7 +217,7 @@ function getUpcomingDayStrip() {
       label: i === 1 ? `Tomorrow (${dayName})` : `${dayName} ${d.getMonth() + 1}/${d.getDate()}`
     });
   }
-  days.push({ key: 'flexible', label: 'Flexible / Anytime' });
+  days.push({ key: 'flexible', label: 'Flexible Timing' });
   return days;
 }
 
@@ -225,12 +233,12 @@ const l1Local = {
   kidFriendlyOnly: false,
   sandwichGenOnly: false,
   openNeeds: [
-    { id: 'n1', title: 'Porch Meal Drop — Post-Surgery Family', window_label: 'Thu 5:00–6:00 PM', dayTag: 'thu', quick15: true, fromHome: false, kidFriendly: true, sandwichGen: false, tier: 'Porch Drop (No Entry Needed)', category: 'meals', outdoor: false, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: false },
-    { id: 'n2', title: 'Snow Shovel — Senior Driveway', window_label: 'Tomorrow Morning', dayTag: 'tomorrow', quick15: false, fromHome: false, kidFriendly: false, sandwichGen: true, tier: 'Outdoor Helper', category: 'yard', outdoor: true, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: true },
-    { id: 'n3', title: 'Prepaid Grocery Pickup & Porch Drop', window_label: 'Sat 10:00 AM–12:00 PM', dayTag: 'sat', quick15: true, fromHome: false, kidFriendly: true, sandwichGen: false, tier: 'Porch Drop (No Entry Needed)', category: 'meals', outdoor: false, hazardous: false, shadowSpot: false, shadowTaken: false, status: 'open', simulateConflict: false },
-    { id: 'n4', title: 'Ride to Outpatient Follow-Up', window_label: 'Fri 9:30 AM', dayTag: 'fri', quick15: false, fromHome: false, kidFriendly: false, sandwichGen: false, tier: 'Vetted Church Driver', category: 'rides', outdoor: false, hazardous: true, requiresHnoa: true, shadowSpot: false, shadowTaken: false, status: 'open', simulateConflict: false },
-    { id: 'n5', title: 'Encouragement Card & Phone Check-In (Homebound)', window_label: 'Today · From Home', dayTag: 'today', quick15: true, fromHome: true, kidFriendly: true, sandwichGen: false, tier: 'From Home / Phone or Card', category: 'pets', outdoor: false, hazardous: false, shadowSpot: false, shadowTaken: false, status: 'open', simulateConflict: false },
-    { id: 'n6', title: 'Evening Senior Companionship Visit While Family Attends Game', window_label: 'Fri 6:00–8:30 PM', dayTag: 'fri', quick15: false, fromHome: false, kidFriendly: false, sandwichGen: true, tier: 'Evening / Weekend Swap', category: 'fixes', outdoor: false, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: false }
+    { id: 'n1', title: 'A household in Northside needs a warm dinner drop', revealTitle: 'Porch Meal Drop — Peterson Family (Blue cooler by side garage)', anonymousUntilClaimed: true, squadPriority: true, window_label: 'Thu 5:00–6:00 PM', dayTag: 'thu', quick15: true, fromHome: false, kidFriendly: true, sandwichGen: false, tier: 'Porch Drop (No Entry Needed)', category: 'meals', outdoor: false, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: false },
+    { id: 'n2', title: 'A senior household in West Corridor needs snow clearing', revealTitle: 'Driveway & Front Walk Shovel — Mrs. Lindqvist', anonymousUntilClaimed: true, squadPriority: true, window_label: 'Tomorrow Morning', dayTag: 'tomorrow', quick15: false, fromHome: false, kidFriendly: false, sandwichGen: true, tier: 'Outdoor Helper', category: 'yard', outdoor: true, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: true },
+    { id: 'n3', title: 'A household near St. Michael needs prepaid grocery pickup', revealTitle: 'Prepaid Curbside Pickup & Porch Drop — Davis Household', anonymousUntilClaimed: true, squadPriority: false, requiresDriving: true, window_label: 'Sat 10:00 AM–12:00 PM', dayTag: 'sat', quick15: true, fromHome: false, kidFriendly: true, sandwichGen: false, tier: 'Porch Drop (No Entry Needed)', category: 'meals', outdoor: false, hazardous: false, shadowSpot: false, shadowTaken: false, status: 'open', simulateConflict: false },
+    { id: 'n4', title: 'A neighbor in Rogers needs a clinic ride', revealTitle: 'Outpatient Follow-Up Ride — Mr. Alvarez', anonymousUntilClaimed: true, squadPriority: false, requiresDriving: true, window_label: 'Fri 9:30 AM', dayTag: 'fri', quick15: false, fromHome: false, kidFriendly: false, sandwichGen: false, tier: 'Vetted Church Driver', category: 'rides', outdoor: false, hazardous: true, requiresHnoa: true, shadowSpot: false, shadowTaken: false, status: 'open', simulateConflict: false },
+    { id: 'n5', title: 'Handwritten Encouragement Card & Phone Check-In (Homebound)', revealTitle: 'Encouragement Card & Phone Hello — Homebound Care List', anonymousUntilClaimed: false, squadPriority: false, window_label: 'Today · From Home', dayTag: 'today', quick15: true, fromHome: true, kidFriendly: true, sandwichGen: false, tier: 'From Home / Card or Call', category: 'pets', outdoor: false, hazardous: false, shadowSpot: false, shadowTaken: false, status: 'open', simulateConflict: false },
+    { id: 'n6', title: 'Evening Senior Companionship Visit (2 Hours)', revealTitle: 'Friendly Living-Room Visit — Thompson Family Caregiver Breather', anonymousUntilClaimed: true, squadPriority: true, window_label: 'Fri 6:00–8:00 PM', dayTag: 'fri', quick15: false, fromHome: false, kidFriendly: false, sandwichGen: true, tier: 'Evening / Weekend Swap', category: 'fixes', outdoor: false, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: false }
   ],
   gearItems: [
     { id: 'g1', name: 'Knee Scooter & Crutches Set', status: 'Available', holder: 'Church Care Closet', motorized: false, fairDraw: false },
@@ -239,7 +247,7 @@ const l1Local = {
   ],
   prayers: [
     { id: 'p1', text: 'Recovering smoothly after knee replacement — grateful for the meal drops.', scope: 'Church Family', count: 6, prayed: false, flagged: false, answered: true, praiseNote: 'Walking without crutches this week — thank you for praying!' },
-    { id: 'p2', text: 'Wisdom for an upcoming job interview this Thursday.', scope: 'Church Family', count: 4, prayed: false, flagged: false, answered: false }
+    { id: 'p2', text: 'Wisdom and calm for an upcoming job interview this Thursday.', scope: 'Church Family', count: 4, prayed: false, flagged: false, answered: false }
   ],
   groups: CUSTOM_CHURCH_GROUPS.map(g => ({ ...g })),
   shelfFilter: 'All'
@@ -270,8 +278,11 @@ function saveMemberShed(list) { saveJsonKey(MEMBER_SHED_KEY, list); }
 function getVisibleChurchEvents() {
   const cfg = getConfig();
   if (Array.isArray(cfg.syncedEvents) && cfg.syncedEvents.length) {
+    saveJsonKey(OFFLINE_CAL_CACHE_KEY, cfg.syncedEvents.slice(0, 12));
     return cfg.syncedEvents;
   }
+  const cachedOffline = loadJsonKey(OFFLINE_CAL_CACHE_KEY, []);
+  if (cachedOffline.length) return cachedOffline;
   return cfg.practiceMode ? getDemoChurchCalendarEvents() : [];
 }
 
@@ -285,14 +296,14 @@ function toggleCalendarEventReminder(ev) {
       isRoutine: true
     });
     if (!gate.allow && gate.reason === 'tcpa_opted_out') {
-      showToast('Event text reminders are opted out in Alerts & Boundaries — use 📅 .ics to add to your phone calendar instead.');
+      showToast('Calendar text reminders are muted in Messages, Quiet Hours & Privacy — tap Add to Phone (.ics) instead.');
       return;
     }
   }
   map[ev.id] = !cur;
   saveJsonKey(CAL_REMINDERS_KEY, map);
   showToast(!cur
-    ? `24h reminder set for "${ev.title}" (respects 8 PM–9 AM quiet hours).`
+    ? `24-hour reminder set for "${ev.title}" (respects your quiet hours).`
     : `Reminder cleared for "${ev.title}".`);
   notify();
 }
@@ -341,7 +352,7 @@ export function downloadIcsFile(title, whenLabel, daysOut = 2, startIso = '') {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Splice Church Care//v19.8//EN',
+    'PRODID:-//Splice Church Care//v20.2//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
@@ -361,8 +372,8 @@ export function downloadIcsFile(title, whenLabel, daysOut = 2, startIso = '') {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
-  showToast('Calendar invite (.ics) downloaded.');
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showToast('Calendar invite (.ics) saved.');
 }
 
 function buildGroupedSelect(items, selectedId, ariaLabel, onChange) {
@@ -391,16 +402,19 @@ async function openInfoPin(pinKey) {
   const catalog = await loadHelpCatalog();
   const entry = catalog[pinKey];
   if (!entry) {
-    showToast('Privacy & safety info loaded.');
+    showToast('Privacy & safety details loaded.');
     return;
   }
   openSheet({
     title: entry.title,
-    subtitle: entry.badge || 'Splice™ Safeguard',
+    subtitle: entry.badge || 'Splice™ Privacy Shield',
     bodyNodes: [
       el('div', { class: 'data-list' }, (entry.points || []).map(pt =>
         el('div', { class: 'data-row' }, [el('span', { text: pt })])
       ))
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Close', onClick: () => closeShell(true) })
     ]
   });
 }
@@ -433,10 +447,10 @@ function showOfflineCrisisFallback(tenant) {
   }
 
   openSheet({
-    title: 'No Signal Detected — Call Directly',
-    subtitle: 'Splice will never fake a Crisis or Pastor alert while offline. Use direct calling below:',
+    title: 'No Cell Data — Call Directly',
+    subtitle: 'Splice never fakes a Crisis or Pastor alert while offline. Use direct cellular calling below:',
     bodyNodes: [
-      el('div', { class: 'notice-bar notice-rose', text: 'Your device appears offline. Tap a number below to connect immediately via cellular voice or SMS.' }),
+      el('div', { class: 'notice-bar notice-rose', text: 'Your phone is currently offline. Tap a number below to connect immediately over cellular voice or text.' }),
       el('div', { class: 'stack-row block-gap-md' }, dialButtons)
     ]
   });
@@ -445,13 +459,52 @@ function showOfflineCrisisFallback(tenant) {
 function confirmLaborOrGearSafety(title, onAccept) {
   openSheet({
     title: `Quick Safety Check — ${title}`,
-    subtitle: 'Free-first neighborly care · Please acknowledge before proceeding',
+    subtitle: 'Neighborly hands-on help · Please confirm before stepping in',
     bodyNodes: [
-      el('div', { class: 'notice-bar', text: 'Inspect equipment before use, work only within your comfort level, and skip roof, ladder, chainsaw, or licensed electrical/plumbing hazards.' })
+      el('div', { class: 'notice-bar', text: 'Check equipment before starting, work within a comfortable physical pace, and leave roof, high-ladder, chainsaw, or licensed electrical/gas repairs to licensed pros.' })
     ],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
-      el('button', { type: 'button', class: 'btn btn-amber', text: 'I Understand — Continue ✓', onClick: () => { closeShell(true); onAccept(); } })
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Confirm & Continue ✓', onClick: () => { closeShell(true); onAccept(); } })
+    ]
+  });
+}
+
+/**
+ * 2-Step Dignity Reveal for Anonymous-Until-Claimed Neighbor Requests
+ * Prevents casual "claim-to-unmask" snooping by confirming time-window commitment first
+ * and logging the reveal commitment cleanly.
+ */
+function openDignityClaimConfirmSheet(item, onCommit) {
+  openSheet({
+    title: 'Confirm Time Window & Dignity Promise',
+    subtitle: `${item.window_label} · ${item.tier}`,
+    showDignityPledge: true,
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar',
+          text: 'To protect neighbor dignity, household first names and porch drop-off instructions unlock only after you confirm you can cover this time window.'
+        }),
+        el('div', { class: 'data-row' }, [
+          el('div', {}, [
+            el('strong', { text: item.title }),
+            el('p', { class: 'muted', text: `Window: ${item.window_label} · Drop-off details erase automatically 7 days after completion.` })
+          ])
+        ])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Not This Window', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber',
+        text: 'I Can Cover This — Unlock Details ✓',
+        onClick: () => {
+          closeShell(true);
+          onCommit();
+        }
+      })
     ]
   });
 }
@@ -495,7 +548,7 @@ function triggerIntercessoryPrayerFirst({ mode = 'crisis', isSafeHarbor = false,
     l1Local.prayers.unshift({
       id: `p_auto_${Date.now()}`,
       text: allowFirstName
-        ? 'Urgent Care Watch: Praying for strength, peace, and wisdom for a church household walking through a storm right now.'
+        ? 'Urgent Care Watch: Praying for strength, peace, and wisdom for a church household walking through a hard hour right now.'
         : 'Anonymous Urgent Watch: Lord, You know the name and the home — surround them with peace, protection, and timely help.',
       scope: '24-Hr Urgent Watch',
       count: prayerCount,
@@ -510,13 +563,14 @@ function triggerIntercessoryPrayerFirst({ mode = 'crisis', isSafeHarbor = false,
 
 function openPostCrisisHoldOntoHopeSheet({ isSafeHarbor = false, prayerCount = 7 }) {
   const cfg = getConfig();
+  const careLeadTerm = getTerm('careLead', 'Care Lead');
   const hopeCopy = isSafeHarbor
-    ? (cfg.redemptionMessage || '“God is our refuge and strength, an ever-present help in trouble.” (Psalm 46:1, WEB) — You are not alone, you are not to blame, and you do not have to carry this in the dark.')
+    ? (cfg.redemptionMessage || '“God is our refuge and strength, an ever-present help in trouble.” (Psalm 46:1, WEB) — You are not alone, and you do not have to carry this in the dark.')
     : (cfg.crisisHopeMessage || '“Cast all your worries on him, because he cares for you.” (1 Peter 5:7, WEB) — Breathe. Today only asks for one small step at a time, and God holds the center.');
 
   openSheet({
     title: 'You Are Covered in Prayer Right Now',
-    subtitle: `${prayerCount} vetted intercessors from your church are praying right now`,
+    subtitle: `${prayerCount} prayer partners from our church are lifting you up right now`,
     calm: true,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
@@ -537,14 +591,14 @@ function openPostCrisisHoldOntoHopeSheet({ isSafeHarbor = false, prayerCount = 7
         ]),
         el('div', { class: 'data-row' }, [
           el('div', {}, [
-            el('strong', { text: 'One-Day-at-a-Time Anchor' }),
-            el('p', { class: 'muted', text: 'You do not have to solve next month tonight. Your Care Lead is handling the next practical step.' })
+            el('strong', { text: 'One Step at a Time' }),
+            el('p', { class: 'muted', text: `You do not need to solve next month tonight. Your ${careLeadTerm} is handling the next practical step.` })
           ])
         ]),
         el('div', { class: 'data-row' }, [
           el('div', {}, [
-            el('strong', { text: 'Life & Faith Shelf — Matching Comfort Guides' }),
-            el('p', { class: 'muted', text: 'Curated Scripture promises, lament guides, and independent counselors ready whenever you have energy.' })
+            el('strong', { text: 'Life & Faith Shelf — Quiet Comfort & Practical Guides' }),
+            el('p', { class: 'muted', text: 'Pastor-chosen Scripture promises, hospital bill relief steps, and local counseling resources whenever you are ready.' })
           ]),
           el('button', {
             type: 'button',
@@ -594,7 +648,7 @@ export function openNeighborBulletinPostSheet() {
   const babysitNotice = el('div', {
     class: 'notice-bar notice-amber',
     hidden: true,
-    text: 'Private Family Arrangement Only: Babysitting listings are a community directory—not church-sanctioned, supervised, or insured. Parents are 100% responsible for interviewing and checking references.'
+    text: 'Private Family Arrangement Only: Babysitting listings are a neighbor directory—not a church-operated, supervised, or insured program. Parents are responsible for interviewing and checking references.'
   });
 
   laneSel.addEventListener('change', () => {
@@ -607,7 +661,7 @@ export function openNeighborBulletinPostSheet() {
   const parentConfirmCb = el('input', { type: 'checkbox' });
   const parentConfirmRow = el('label', { class: 'check-tile', hidden: true }, [
     parentConfirmCb,
-    el('span', { text: 'Parent / Guardian Managed: I am the parent/guardian creating this listing and ALL inquiries must go to me first (zero direct messaging to minors under 18).' })
+    el('span', { text: 'Parent / Guardian Managed: I am the parent/guardian creating this listing and ALL inquiries route to me first (zero direct messaging to minors under 18).' })
   ]);
   isYouthCb.addEventListener('change', () => {
     parentConfirmRow.hidden = !isYouthCb.checked;
@@ -615,22 +669,22 @@ export function openNeighborBulletinPostSheet() {
   });
 
   openSheet({
-    title: 'Post to Member Services & Favors',
-    subtitle: 'Offer chores, pet care, cooking, teen work, or babysitting ahead of time — pause anytime in 1 tap.',
+    title: 'Offer Practical Help or Teen Work Ahead of Time',
+    subtitle: 'Share chores, pet care, cooking, or private babysitting—pause anytime in one tap.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar', text: 'Zero commercial solicitation or MLM pitching. Any private pay or trades are settled 100% off-platform between neighbors.' }),
-        el('div', { class: 'field' }, [el('label', { text: 'Choose Directory Lane' }), laneSel]),
+        el('div', { class: 'notice-bar', text: 'Non-commercial neighbor board (zero MLM or business pitching). Any private pay or trades are settled directly between households.' }),
+        el('div', { class: 'field' }, [el('label', { text: 'Choose Category' }), laneSel]),
         babysitNotice,
         el('div', { class: 'field' }, [el('label', { text: 'What Can You Help With?' }), titleIn]),
         el('div', { class: 'field' }, [el('label', { text: 'Your Name / Parent Contact Name' }), whoIn]),
         el('div', { class: 'field' }, [el('label', { text: `${areaLbl} / General Area` }), areaIn]),
-        el('div', { class: 'field' }, [el('label', { text: 'Exchange Style' }), exchangeSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Arrangement Style' }), exchangeSel]),
         el('div', { class: 'field' }, [el('label', { text: 'Advance Notice Needed' }), leadSel]),
         certsWrap,
         el('label', { class: 'check-tile' }, [isYouthCb, el('span', { text: 'This listing is for my teen / youth (under 18).' })]),
         parentConfirmRow,
-        el('div', { class: 'field' }, [el('label', { text: 'Details & Availability Notes' }), notesIn])
+        el('div', { class: 'field' }, [el('label', { text: 'Details & Typical Availability' }), notesIn])
       ])
     ],
     footerNodes: [
@@ -654,7 +708,7 @@ export function openNeighborBulletinPostSheet() {
           });
           if (!res.ok) { showToast(res.message); return; }
           closeShell(true);
-          showToast('Added to Member Services & Favors — tap Pause anytime when your schedule fills up.');
+          showToast('Listing published — tap Pause anytime when your week fills up.');
           notify();
         }
       })
@@ -688,10 +742,10 @@ function openDishSafetyLabel(pageTitle = 'Neighbor Meal Drop') {
     subtitle: `${pageTitle} · Home-cooked neighbor hospitality`,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar', text: 'Home-cooked neighbor hospitality — refrigerate promptly and reheat thoroughly.' }),
+        el('div', { class: 'notice-bar', text: 'Home-cooked neighbor hospitality — refrigerate promptly (keep out of 40°F–140°F danger zone) and reheat thoroughly.' }),
         el('div', { class: 'dish-label-card' }, [
-          el('strong', { text: `Prepared: ${new Date().toLocaleDateString()} · Disposable Container` }),
-          el('label', { class: 'check-tile block-gap-sm' }, [singleServeCb, el('span', { text: 'Labeled as Individual / Single-Serve Portions (Great for Seniors & Small Households)' })]),
+          el('strong', { text: `Prepared: ${new Date().toLocaleDateString()} · No-Return Disposable Container` }),
+          el('label', { class: 'check-tile block-gap-sm' }, [singleServeCb, el('span', { text: 'Packed in Individual Single-Serve Portions (Great for Seniors & Busy Evenings)' })]),
           el('div', { class: 'field block-gap-sm' }, [el('label', { text: 'Dish Name' }), dishIn]),
           el('div', { class: 'field block-gap-sm' }, [el('label', { text: 'Reheating Steps' }), reheatIn]),
           el('strong', { class: 'block-gap-md', text: 'Check Any FDA Top-9 Major Allergens Present:' }),
@@ -727,35 +781,35 @@ function openSafeValleyBridge() {
   const valleySelect = buildGroupedSelect(valleys, selectedValley, 'Choose a life road', val => { selectedValley = val; });
 
   openSheet({
-    title: 'Walk With Someone Who’s Been There (Peer Care Bridge)',
-    subtitle: '2-Tap Low-Friction Ask · Zero personal story stored in the app.',
+    title: 'Talk With Someone Who Has Walked This Road',
+    subtitle: '2-tap private introduction · Zero personal story stored in the app.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar', text: 'How This Protects Both People: (1) A Pastor or Care Lead checks in briefly first so urgent needs get proper care. (2) A Ready peer receives a nameless preview with silent Pass/Accept. (3) Starts as a simple 1-coffee visit with a 1-tap Warm Hand-Back to a Pastor anytime.' }),
-        el('div', { class: 'notice-bar notice-amber', text: 'Supportive Neighbor Boundary: Peer companions are supportive church neighbors—not licensed therapists, lawyers, or privileged counselors.' }),
-        el('div', { class: 'field' }, [el('label', { text: '1. Pick the Road You Are Walking' }), valleySelect]),
-        el('div', { class: 'field' }, [el('label', { text: '2. Safe Way for a Pastor / Care Lead to Check In' }), safeSel])
+        el('div', { class: 'notice-bar', text: 'How This Protects Both People: (1) A Pastor or Care Lead checks in briefly first. (2) A steady peer receives a nameless preview with private Pass/Accept. (3) Starts with one simple coffee conversation, with an easy Warm Hand-Back to a Pastor anytime.' }),
+        el('div', { class: 'notice-bar notice-amber', text: 'Neighborly Companion Boundary: Peer companions are caring church neighbors—not licensed therapists, attorneys, or formal counselors.' }),
+        el('div', { class: 'field' }, [el('label', { text: '1. Choose the Road You Are Walking' }), valleySelect]),
+        el('div', { class: 'field' }, [el('label', { text: '2. Preferred Way for a Pastor or Care Lead to Reach Out' }), safeSel])
       ])
     ],
     footerNodes: [
       el('button', {
         type: 'button',
         class: 'btn btn-neutral',
-        text: 'Warm Hand-Back (Existing Match)',
+        text: 'Request Pastor Step-In',
         onClick: () => {
           pushCareQueueItem({
-            label: 'Peer Care Warm Hand-Back Requested (Pastor Step-In)',
+            label: 'Peer Companion Warm Hand-Back Requested (Pastor Step-In)',
             tier: 'Ordained Pastor / Care Lead',
             category: 'valley_handback'
           });
           closeShell(true);
-          showToast('Warm Hand-Back sent privately — a Pastor will step in gracefully.');
+          showToast('Sent privately — a Pastor will step in smoothly.');
         }
       }),
       el('button', {
         type: 'button',
         class: 'btn btn-amber',
-        text: 'Request Quiet Pastor Check-In ✓',
+        text: 'Request Quiet Introduction ✓',
         onClick: () => {
           const vObj = valleys.find(v => v.id === selectedValley) || valleys[0];
           triggerIntercessoryPrayerFirst({ mode: 'safe_harbor', isSafeHarbor: true, allowFirstName: false });
@@ -765,7 +819,7 @@ function openSafeValleyBridge() {
             safeWindow: safeSel.value
           });
           closeShell(true);
-          showToast(`Peer Care request received quietly (${vObj.label}) & anonymous prayer watch activated.`);
+          showToast(`Introduction requested quietly (${vObj.label}) & anonymous prayer watch started.`);
         }
       })
     ]
@@ -779,16 +833,16 @@ function openWalkInWithMeSheet() {
     el('option', { value: 'Next Sunday · Any Service', text: 'Next Sunday · Any Service' })
   ]);
   const sundayBuddyCb = el('input', { type: 'checkbox' });
-  const noteIn = el('input', { class: 'input', placeholder: 'e.g., First time back in years, coming solo, or want an in-sightline Sunday Buddy' });
+  const noteIn = el('input', { class: 'input', maxlength: '120', placeholder: 'e.g., First Sunday back in a while, coming solo, or sensory-friendly buddy' });
 
   openSheet({
     title: 'Walk In With Me & Sunday Buddy',
-    subtitle: 'Nobody should have to walk through church doors alone.',
+    subtitle: 'Meet a friendly face at the main entrance so nobody walks in alone.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar', text: 'One warm, vetted neighbor will meet you outside the doors, grab coffee if you’d like, or sit in sightlines with a family member needing extra support.' }),
+        el('div', { class: 'notice-bar', text: 'A screened welcome host meets you in the main-door lobby sightline before the service (your exact seat is never posted publicly).' }),
         el('div', { class: 'field' }, [el('label', { text: 'Which Sunday Service?' }), serviceSel]),
-        el('label', { class: 'check-tile' }, [sundayBuddyCb, el('span', { text: 'Sunday Buddy (In-Sightline Companion): Request a screened buddy in an open/windowed space for a child or adult with disability/sensory needs.' })]),
+        el('label', { class: 'check-tile' }, [sundayBuddyCb, el('span', { text: 'Sunday Buddy (Open-Sightline Companion): Pair our household with a screened buddy for disability or sensory support.' })]),
         el('div', { class: 'field' }, [el('label', { text: 'Anything Helpful to Know? (Optional)' }), noteIn])
       ])
     ],
@@ -805,7 +859,7 @@ function openWalkInWithMeSheet() {
             category: 'tables'
           });
           closeShell(true);
-          showToast('Matched! A welcoming neighbor will reach out before Sunday.');
+          showToast('Matched! A welcome host will reach out before Sunday.');
         }
       })
     ]
@@ -816,7 +870,7 @@ export function openLivingProfileTile(tileId) {
   syncProfileToBus(state.profile);
   state.tab = 'mycare';
   l1Local.mycareSub = 'card';
-  showToast(`Opened My Care Card for "${tileId}" — expand any deck to edit details.`);
+  showToast(`Opened My Care & Serve Card (${tileId}).`);
   notify();
 }
 
@@ -825,7 +879,7 @@ export function openCarePageByToken(token) {
   const pages = loadCarePages();
   const match = pages.find(p => p.shareToken === token || p.id === token);
   if (match) openCarePageDetail(match.id);
-  else showToast('Care Page link opened — check People & Groups for active Family Care Pages.');
+  else showToast('Opened Family Care Pages — select any active recovery page below.');
 }
 
 function openCarePageDetail(pageId) {
@@ -842,20 +896,20 @@ function openCarePageDetail(pageId) {
     const slotRows = el('div', { class: 'data-list' }, cur.slots.map(slot =>
       el('div', { class: 'data-row' }, [
         el('div', {}, [
-          el('strong', { text: `${slot.category}: ${cur.freezerFull && slot.category === 'Meal' && slot.status === 'open' ? 'Local Grocery / E-Gift Voucher (Freezer Full)' : slot.title}` }),
-          el('p', { class: 'muted', text: `${slot.windowLabel}${slot.claimedBy ? ` · Covered by ${slot.claimedBy}` : ' · Open slot'}` })
+          el('strong', { text: `${slot.category}: ${cur.freezerFull && slot.category === 'Meal' && slot.status === 'open' ? 'Local Grocery / Takeout Card (Freezer Full)' : slot.title}` }),
+          el('p', { class: 'muted', text: `${slot.windowLabel}${slot.claimedBy ? ` · Covered by ${slot.claimedBy}` : ' · Open spot'}` })
         ]),
         slot.status === 'claimed'
           ? el('button', {
               type: 'button',
               class: 'btn btn-neutral btn-sm',
-              text: slot.claimedBy === 'You' ? 'Release Slot' : 'Covered ✓',
+              text: slot.claimedBy === 'You' ? 'Release Spot' : 'Covered ✓',
               disabled: slot.claimedBy !== 'You',
               onClick: () => {
                 slot.status = 'open';
                 slot.claimedBy = null;
                 saveCarePages(freshPages);
-                showToast('Slot reopened cleanly for another neighbor.');
+                showToast('Spot reopened cleanly for another neighbor.');
                 openCarePageDetail(pageId);
                 notify();
               }
@@ -864,12 +918,12 @@ function openCarePageDetail(pageId) {
               el('button', {
                 type: 'button',
                 class: cur.freezerFull ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-                text: 'Send Local Voucher / E-Gift',
+                text: 'Cover w/ Local Meal Card',
                 onClick: () => {
                   slot.status = 'claimed';
-                  slot.claimedBy = 'You (Local Voucher / E-Gift)';
+                  slot.claimedBy = 'You (Local Meal Card)';
                   saveCarePages(freshPages);
-                  showToast(`Local voucher pledged for ${slot.title}.`);
+                  showToast(`Covered ${slot.title} with a local meal card.`);
                   openCarePageDetail(pageId);
                   notify();
                 }
@@ -877,12 +931,12 @@ function openCarePageDetail(pageId) {
               el('button', {
                 type: 'button',
                 class: 'btn btn-amber btn-sm',
-                text: 'Claim Slot',
+                text: 'Cover This Spot',
                 onClick: () => {
                   slot.status = 'claimed';
                   slot.claimedBy = 'You';
                   saveCarePages(freshPages);
-                  showToast(`Thank you! Claimed: ${slot.title} (${slot.windowLabel}).`);
+                  showToast(`Thank you! Covered: ${slot.title} (${slot.windowLabel}).`);
                   openCarePageDetail(pageId);
                   notify();
                 }
@@ -891,48 +945,48 @@ function openCarePageDetail(pageId) {
       ])
     ));
 
-    const newSlotIn = el('input', { class: 'input', placeholder: 'Add a slot (e.g., Week 3 Dinner Drop · 5:30 PM)' });
+    const newSlotIn = el('input', { class: 'input', placeholder: 'Add a spot (e.g., Week 3 Dinner Drop · 5:30 PM)' });
 
     return [
-      el('div', { class: 'notice-bar', text: `Address Shield Active: Public links show "${cur.neighborhoodLabel}" only—never a street address until a neighbor claims a slot.` }),
+      el('div', { class: 'notice-bar', text: `Address Shield Active: Shared links show "${cur.neighborhoodLabel}" only—never a street address, minor names, or donation solicitation.` }),
       el('div', { class: 'card block-gap-sm block-gap-end' }, [
         el('div', { class: 'stack-row' }, [
           el('span', { class: 'badge badge-emerald', text: cur.seasonType }),
           el('span', { class: 'badge badge-harbor', text: cur.neighborhoodLabel }),
           cur.allergies ? el('span', { class: 'badge badge-rose', text: `Allergies: ${cur.allergies}` }) : null,
-          cur.freezerFull ? el('span', { class: 'badge badge-amber', text: 'Freezer Full -> Local Vouchers' }) : null,
-          cur.lowEnergyDay ? el('span', { class: 'badge badge-harbor', text: 'Low-Energy Day (No Knock)' }) : null
+          cur.freezerFull ? el('span', { class: 'badge badge-amber', text: 'Freezer Full → Meal Cards Preferred' }) : null,
+          cur.lowEnergyDay ? el('span', { class: 'badge badge-harbor', text: 'Resting Today (Porch Drop Only)' }) : null
         ]),
-        el('p', { class: 'muted block-gap-sm', text: `Porch Instructions: ${cur.porchNotes}` }),
+        el('p', { class: 'muted block-gap-sm', text: `Helper Pinboard: ${cur.porchNotes} · Tip: Add a short handwritten sticky note on top of the dish.` }),
         el('div', { class: 'stack-row block-gap-sm' }, [
           el('button', {
             type: 'button', class: 'btn btn-neutral btn-sm', text: cur.freezerFull ? 'Freezer Full: ON ✓' : 'Freezer Is Full',
             onClick: () => { cur.freezerFull = !cur.freezerFull; saveCarePages(freshPages); openCarePageDetail(pageId); notify(); }
           }),
           el('button', {
-            type: 'button', class: 'btn btn-neutral btn-sm', text: cur.lowEnergyDay ? 'Low-Energy Day: ON ✓' : 'Low-Energy Day',
+            type: 'button', class: 'btn btn-neutral btn-sm', text: cur.lowEnergyDay ? 'Resting Today: ON ✓' : 'Resting Today',
             onClick: () => { cur.lowEnergyDay = !cur.lowEnergyDay; saveCarePages(freshPages); openCarePageDetail(pageId); notify(); }
           }),
           el('button', {
-            type: 'button', class: 'btn btn-harbor btn-sm', text: 'Printable Dish Safety Label',
+            type: 'button', class: 'btn btn-harbor btn-sm', text: 'Print Dish Safety Label',
             onClick: () => openDishSafetyLabel(cur.title)
           })
         ])
       ]),
-      el('strong', { text: 'Care Calendar Slots' }),
+      el('strong', { text: 'Care Calendar Spots (Open Spots Also Sync to Neighborhood Needs)' }),
       slotRows,
       el('div', { class: 'stack-row block-gap-md' }, [
         newSlotIn,
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',
-          text: '+ Add Slot',
+          text: '+ Add Spot',
           onClick: () => {
             const val = newSlotIn.value.trim();
             if (!val) return;
             cur.slots.push({ id: `s${Date.now()}`, category: 'Care', title: val, windowLabel: 'Flexible Window', status: 'open', claimedBy: null });
             saveCarePages(freshPages);
-            showToast('Slot added to Care Page.');
+            showToast('Added to Care Page & synced to neighborhood open needs.');
             openCarePageDetail(pageId);
             notify();
           }
@@ -949,10 +1003,10 @@ function openCarePageDetail(pageId) {
       el('button', {
         type: 'button',
         class: 'btn btn-neutral',
-        text: 'Copy Privacy-Safe Link',
+        text: 'Copy Neighbor Link (No Login Required)',
         onClick: () => {
           navigator.clipboard?.writeText(shareUrl).catch(() => {});
-          showToast('Privacy-safe share link copied (street address withheld).');
+          showToast('Copied privacy-safe Neighbor Link (zero address or donation wall).');
         }
       }),
       el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
@@ -962,29 +1016,32 @@ function openCarePageDetail(pageId) {
 
 function openCreateCarePageSheet() {
   const areaLbl = getAreaLabel();
+  const p = state.profile || {};
   const titleIn = el('input', { class: 'input', placeholder: 'e.g., Davis Household or Northside Senior Care' });
   const seasonSel = el('select', { class: 'select', 'aria-label': 'Care season' }, [
-    el('option', { value: 'Medical Recovery', text: 'Medical Recovery' }),
-    el('option', { value: 'Newborn', text: 'Newborn Welcome' }),
-    el('option', { value: 'Bereavement / Second-Wave Kit', text: 'Bereavement & Funeral (Weeks 2–4)' }),
+    el('option', { value: 'Medical Recovery', text: 'Medical or Surgery Recovery' }),
+    el('option', { value: 'Newborn', text: 'Newborn or Adoption Welcome' }),
+    el('option', { value: 'Foster Rapid Porch Drop', text: '2-Hour Emergency Foster Placement Rapid Drop (Sizes Only, Zero Child Names)' }),
+    el('option', { value: 'Hospital Waiting-Room Vigil', text: 'Hospital Waiting-Room Vigil & Home-Front Relay' }),
+    el('option', { value: 'Bereavement / Second-Wave Kit', text: 'Bereavement & Weeks 2–4 Support' }),
     el('option', { value: '6-Month Wrap-Around Team', text: '6-Month Wrap-Around Team (Foster / Kinship / Single Parent)' }),
-    el('option', { value: 'Senior Aging-in-Place Circle', text: '5-Role Senior Aging-in-Place Circle' }),
-    el('option', { value: 'Deployment / Shift-Work Home Shield', text: 'Deployment / Extended Shift-Work Home Shield' })
+    el('option', { value: 'Senior Aging-in-Place Circle', text: 'Senior Aging-in-Place Support Circle' }),
+    el('option', { value: 'Deployment / Shift-Work Home Shield', text: 'Deployment / Extended Shift-Work Home Front' })
   ]);
-  const hoodIn = el('input', { class: 'input', placeholder: `${areaLbl} label only (no street address)` });
-  const allergyIn = el('input', { class: 'input', placeholder: 'Allergies or food notes (e.g., Gluten-free, nut-free)' });
-  const porchIn = el('textarea', { class: 'textarea', placeholder: 'Porch cooler location, quiet hours, or knock preferences…' });
+  const hoodIn = el('input', { class: 'input', value: p.workCorridor ? p.workCorridor.split(' (')[0] : '', placeholder: `${areaLbl} label only (never a street address)` });
+  const allergyIn = el('input', { class: 'input', value: p.consentHealthSave ? (p.allergiesNotes || '') : '', placeholder: 'Allergies or dietary notes (e.g., Gluten-free, nut-free)' });
+  const porchIn = el('textarea', { class: 'textarea', value: p.porchNotes || '', placeholder: 'Cooler spot, quiet hours, or hospital coffee/parking notes…' });
 
   openSheet({
     title: 'Start a Family Care Page',
-    subtitle: 'Builds steady weekly or multi-month support without overwhelming one person.',
+    subtitle: 'Coordinates steady meals, hospital vigils, or foster drops—and auto-syncs open spots to Serve & Share.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'field' }, [el('label', { text: 'Page Title' }), titleIn]),
-        el('div', { class: 'field' }, [el('label', { text: 'Care Setup Type' }), seasonSel]),
-        el('div', { class: 'field' }, [el('label', { text: `${areaLbl} Label (Publicly Safe)` }), hoodIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Care Season' }), seasonSel]),
+        el('div', { class: 'field' }, [el('label', { text: `${areaLbl} Label (Shown on Shared Link)` }), hoodIn]),
         el('div', { class: 'field' }, [el('label', { text: 'Allergies & Dietary Notes' }), allergyIn]),
-        el('div', { class: 'field' }, [el('label', { text: 'Porch Drop Instructions' }), porchIn])
+        el('div', { class: 'field' }, [el('label', { text: 'Helper Pinboard & Drop-Off Cues' }), porchIn])
       ])
     ],
     footerNodes: [
@@ -998,25 +1055,36 @@ function openCreateCarePageSheet() {
           if (!title) { showToast('Please enter a Care Page title.'); return; }
           const pages = loadCarePages();
           const st = seasonSel.value;
-          const slots = st === '6-Month Wrap-Around Team'
+          const slots = st === 'Foster Rapid Porch Drop'
             ? [
-                { id: `s_${Date.now()}_1`, category: 'Meal Lead', title: 'Monthly Meal & Pantry Rhythm', windowLabel: 'Weekly / Bi-Weekly', status: 'open', claimedBy: null },
-                { id: `s_${Date.now()}_2`, category: 'Home & Yard Lead', title: 'Monthly Home, Yard & Car Check', windowLabel: 'Monthly', status: 'open', claimedBy: null },
-                { id: `s_${Date.now()}_3`, category: 'Respite & Kids Lead', title: 'Scheduled Parent / Caregiver Breather', windowLabel: 'Twice Monthly', status: 'open', claimedBy: null },
-                { id: `s_${Date.now()}_4`, category: 'Prayer Lead', title: 'Steady Weekly Prayer & Encouragement', windowLabel: 'Weekly', status: 'open', claimedBy: null }
+                { id: `s_${Date.now()}_1`, category: 'Tonight Drop', title: 'Hot Family Dinner & Breakfast Basics (Porch Drop)', windowLabel: 'Tonight · Within 2 Hours', status: 'open', claimedBy: null },
+                { id: `s_${Date.now()}_2`, category: 'Essentials', title: 'Age-Sized Pajamas, Diapers & Toothbrushes (Zero Child Names)', windowLabel: 'Tonight / Tomorrow AM', status: 'open', claimedBy: null }
               ]
-            : st === 'Senior Aging-in-Place Circle'
+            : st === 'Hospital Waiting-Room Vigil'
               ? [
-                  { id: `s_${Date.now()}_1`, category: 'Caller', title: 'Weekly Warm Phone Check-In', windowLabel: 'Weekly', status: 'open', claimedBy: null },
-                  { id: `s_${Date.now()}_2`, category: 'Single-Serve Meals', title: 'Twice-Weekly Single-Serve Portion Drop', windowLabel: '2x / Week', status: 'open', claimedBy: null },
-                  { id: `s_${Date.now()}_3`, category: 'Medical & Errands', title: 'Pharmacy, Groceries & Appointment Rides', windowLabel: 'As Needed', status: 'open', claimedBy: null },
-                  { id: `s_${Date.now()}_4`, category: 'Visit & Prayer', title: 'Unhurried Visit, Hymns & Prayer', windowLabel: 'Bi-Weekly', status: 'open', claimedBy: null }
+                  { id: `s_${Date.now()}_1`, category: 'Vigil Shift', title: '2-Hour Quiet Waiting-Room Presence (So Spouse Can Rest)', windowLabel: 'Today · Afternoon', status: 'open', claimedBy: null },
+                  { id: `s_${Date.now()}_2`, category: 'Coffee & Charger', title: 'Warm Coffee, Snacks & Phone Charger Run to Hospital Lobby', windowLabel: 'Tomorrow Morning', status: 'open', claimedBy: null },
+                  { id: `s_${Date.now()}_3`, category: 'Home Front', title: 'Walk Dog, Grab Mail & Check House Overnight', windowLabel: 'This Evening', status: 'open', claimedBy: null }
                 ]
-              : [
-                  { id: `s_${Date.now()}_1`, category: 'Week 1', title: 'Warm Dinner or Practical Drop', windowLabel: 'This Week', status: 'open', claimedBy: null },
-                  { id: `s_${Date.now()}_2`, category: 'Week 2', title: 'Follow-Up Meal or Yard/Snow Check', windowLabel: 'Next Week', status: 'open', claimedBy: null },
-                  { id: `s_${Date.now()}_3`, category: 'Weeks 3–4', title: 'Ongoing Check-In or Local Voucher', windowLabel: 'Weeks 3–4', status: 'open', claimedBy: null }
-                ];
+              : st === '6-Month Wrap-Around Team'
+                ? [
+                    { id: `s_${Date.now()}_1`, category: 'Meal Lead', title: 'Bi-Weekly Freezer Meal & Pantry Rhythm', windowLabel: 'Every Other Week', status: 'open', claimedBy: null },
+                    { id: `s_${Date.now()}_2`, category: 'Home & Yard', title: 'Monthly Yard, Snow & Basic Home Check', windowLabel: 'Monthly', status: 'open', claimedBy: null },
+                    { id: `s_${Date.now()}_3`, category: 'Caregiver Breather', title: 'Scheduled 2-Hour Parent / Caregiver Respite', windowLabel: 'Twice Monthly', status: 'open', claimedBy: null },
+                    { id: `s_${Date.now()}_4`, category: 'Prayer Lead', title: 'Weekly Prayer & Encouragement Check-In', windowLabel: 'Weekly', status: 'open', claimedBy: null }
+                  ]
+                : st === 'Senior Aging-in-Place Circle'
+                  ? [
+                      { id: `s_${Date.now()}_1`, category: 'Caller', title: 'Weekly Friendly Phone Check-In', windowLabel: 'Weekly', status: 'open', claimedBy: null },
+                      { id: `s_${Date.now()}_2`, category: 'Single-Serve Meals', title: 'Twice-Weekly Single-Serve Dinner Portions', windowLabel: '2x / Week', status: 'open', claimedBy: null },
+                      { id: `s_${Date.now()}_3`, category: 'Rides & Pharmacy', title: 'Pharmacy, Groceries & Clinic Rides', windowLabel: 'As Needed', status: 'open', claimedBy: null },
+                      { id: `s_${Date.now()}_4`, category: 'Visit & Prayer', title: 'Unhurried Living-Room Visit & Prayer', windowLabel: 'Every Other Week', status: 'open', claimedBy: null }
+                    ]
+                  : [
+                      { id: `s_${Date.now()}_1`, category: 'Week 1', title: 'Warm Dinner or Practical Porch Drop', windowLabel: 'This Week', status: 'open', claimedBy: null },
+                      { id: `s_${Date.now()}_2`, category: 'Week 2', title: 'Follow-Up Meal or Yard/Snow Check', windowLabel: 'Next Week', status: 'open', claimedBy: null },
+                      { id: `s_${Date.now()}_3`, category: 'Weeks 3–4', title: 'Week-3 Check-In or Local Grocery Card', windowLabel: 'Weeks 3–4', status: 'open', claimedBy: null }
+                    ];
 
           pages.unshift({
             id: `cp_${Date.now()}`,
@@ -1025,14 +1093,14 @@ function openCreateCarePageSheet() {
             seasonType: st,
             neighborhoodLabel: hoodIn.value.trim() || areaLbl,
             allergies: allergyIn.value.trim() || 'None noted',
-            porchNotes: porchIn.value.trim() || 'Porch drop preferred — no need to knock.',
+            porchNotes: porchIn.value.trim() || 'Porch drop preferred — resting quietly.',
             freezerFull: false,
             lowEnergyDay: false,
             slots
           });
           saveCarePages(pages);
           closeShell(true);
-          showToast(`Care Page created: ${title}`);
+          showToast(`Care Page ready: ${title} (open spots synced to neighborhood needs).`);
           notify();
         }
       })
@@ -1043,44 +1111,44 @@ function openCreateCarePageSheet() {
 function openHostTableSheet() {
   const areaLbl = getAreaLabel();
   const titleIn = el('input', { class: 'input', placeholder: 'e.g., Saturday Backyard Soup & Firepit' });
-  const vibeSel = el('select', { class: 'select', 'aria-label': 'Table vibe' }, [
-    el('option', { value: 'Porch Meal', text: 'Porch / Backyard Meal' }),
-    el('option', { value: 'Sunday Lunch', text: 'Sunday Post-Service Lunch' }),
-    el('option', { value: 'Phone-Free Family Night', text: 'Phone-Free Family Night (1 Photo Lead)' }),
-    el('option', { value: 'Coffee & Walk', text: 'Coffee, Dessert & Walk' })
+  const vibeSel = el('select', { class: 'select', 'aria-label': 'Table style' }, [
+    el('option', { value: 'Porch Meal', text: 'Easy Porch or Kitchen-Table Meal' }),
+    el('option', { value: 'Sunday Lunch', text: 'Sunday After-Church Soup & Bread' }),
+    el('option', { value: 'Phone-Free Family Night', text: 'Phone-Free / Analog Table (Phones in a Basket at the Door)' }),
+    el('option', { value: 'Coffee & Walk', text: 'Coffee, Dessert & Neighborhood Walk' })
   ]);
   const whenIn = el('input', { class: 'input', placeholder: 'e.g., Saturday 5:30 PM' });
-  const areaIn = el('input', { class: 'input', placeholder: `${areaLbl} label only (street address stays hidden)` });
+  const areaIn = el('input', { class: 'input', placeholder: `${areaLbl} label only (street address stays private)` });
   const seatsSel = el('select', { class: 'select', 'aria-label': 'Open seats' }, [
-    el('option', { value: '2', text: '2 open seats' }),
-    el('option', { value: '4', text: '4 open seats' }),
-    el('option', { value: '6', text: '6 open seats' }),
-    el('option', { value: '8', text: '8 open seats' })
+    el('option', { value: '2', text: '2 open chairs' }),
+    el('option', { value: '4', text: '4 open chairs' }),
+    el('option', { value: '6', text: '6 open chairs' }),
+    el('option', { value: '8', text: '8 open chairs' })
   ]);
   const approvalSel = el('select', { class: 'select', 'aria-label': 'RSVP style' }, [
-    el('option', { value: 'instant', text: 'Instant RSVP (Church Members)' }),
-    el('option', { value: 'confirm', text: 'Quick Host Confirm (I approve seats first)' })
+    el('option', { value: 'instant', text: 'Instant RSVP (Verified Church Members)' }),
+    el('option', { value: 'confirm', text: 'Host Confirmation First' })
   ]);
   const coPilotCb = el('input', { type: 'checkbox' });
   const angelCb = el('input', { type: 'checkbox' });
 
   openSheet({
     title: 'Host a Shared Table',
-    subtitle: 'Set 2–8 extra chairs for newcomers, singles, couples, and families — Address Shield active.',
+    subtitle: 'Open 2–8 extra chairs for newcomers, singles, couples, and families — Address Shield active.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'stack-row' }, [
           el('span', { class: 'badge badge-emerald', text: 'Address Shield Active' }),
-          makeHowLinkBtn('fm_open_table', 'First-Time Host Tips')
+          makeHowLinkBtn('fm_open_table', 'Easy Hosting Tips')
         ]),
         el('div', { class: 'field' }, [el('label', { text: 'Table Name' }), titleIn]),
         el('div', { class: 'field' }, [el('label', { text: 'Gathering Style' }), vibeSel]),
         el('div', { class: 'field' }, [el('label', { text: 'Day & Time' }), whenIn]),
         el('div', { class: 'field' }, [el('label', { text: `${areaLbl} Label` }), areaIn]),
-        el('div', { class: 'field' }, [el('label', { text: 'Open Seats Available' }), seatsSel]),
-        el('div', { class: 'field' }, [el('label', { text: 'Seat Confirmation' }), approvalSel]),
-        el('label', { class: 'check-tile' }, [coPilotCb, el('span', { text: 'First-Time Host Co-Pilot: Pair me with an experienced host or Care Team member for my first table.' })]),
-        el('label', { class: 'check-tile' }, [angelCb, el('span', { text: 'Quiet Table Angel Help: Privately let a Care Team leader cover groceries so budget never blocks hospitality.' })]),
+        el('div', { class: 'field' }, [el('label', { text: 'Open Chairs' }), seatsSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'RSVP Confirmation' }), approvalSel]),
+        el('label', { class: 'check-tile' }, [coPilotCb, el('span', { text: 'First-Time Host Co-Pilot: Pair me with an experienced co-host for our first dinner.' })]),
+        el('label', { class: 'check-tile' }, [angelCb, el('span', { text: 'Table Grocery Support: Quietly let our Care Team cover groceries so budget never stands in the way of hospitality.' })]),
         createDignityPledgeBanner()
       ])
     ],
@@ -1089,7 +1157,7 @@ function openHostTableSheet() {
       el('button', {
         type: 'button',
         class: 'btn btn-amber',
-        text: 'Open My Shared Table ✓',
+        text: 'Open Our Table ✓',
         onClick: () => {
           const title = titleIn.value.trim();
           if (!title) { showToast('Please add a short name for your Shared Table.'); return; }
@@ -1110,13 +1178,13 @@ function openHostTableSheet() {
           saveTables(tables);
           if (coPilotCb.checked || angelCb.checked) {
             pushCareQueueItem({
-              label: `New Shared Table Support (${angelCb.checked ? 'Table Angel' : 'Co-Pilot'}): ${title}`,
+              label: `Shared Table Support (${angelCb.checked ? 'Grocery Support' : 'Co-Host'}): ${title}`,
               tier: 'Hospitality / Care Team',
               category: 'tables'
             });
           }
           closeShell(true);
-          showToast(`Shared Table live: ${title} (Address Shield active).`);
+          showToast(`Shared Table open: ${title}.`);
           notify();
         }
       })
@@ -1126,38 +1194,38 @@ function openHostTableSheet() {
 
 function openSayThanksSheet() {
   const presets = [
-    'Thank you for the warm meal — it lifted a huge weight off our shoulders this week.',
-    'Grateful for your quiet prayers and steady kindness while we walked through this.',
-    'Thank you for showing up on short notice—we felt truly cared for by our church family.',
-    'Sending a quiet prayer of gratitude for your generosity (no reply needed).'
+    'Thank you for the warm meal — it lifted a real weight off our household this week.',
+    'Grateful for your prayers and steady kindness while we walked through this.',
+    'Thank you for stepping in on short notice—we felt genuinely cared for by our church family.',
+    'Lifting a quiet prayer of gratitude for your kindness today (no reply needed).'
   ];
 
   const recipientIn = el('input', { class: 'input', placeholder: 'Neighbor or team name (e.g., Sarah M. or Meal Helpers)' });
-  const noteIn = el('textarea', { class: 'textarea', placeholder: 'Tap a quick note above or write a few words on your own timeline…' });
+  const noteIn = el('textarea', { class: 'textarea', placeholder: 'Tap a quick starter above or write a sentence whenever you feel up to it…' });
   const quietPrayerCb = el('input', { type: 'checkbox' });
 
   const presetBtns = el('div', { class: 'chip-row' }, presets.map((msg, idx) =>
-    el('button', { type: 'button', class: 'chip-btn', text: `Quick Note #${idx + 1}`, onClick: () => { noteIn.value = msg; } })
+    el('button', { type: 'button', class: 'chip-btn', text: `Starter #${idx + 1}`, onClick: () => { noteIn.value = msg; } })
   ));
 
   openSheet({
-    title: t('say_thanks_title', 'Say Thanks (On Your Timeline)'),
-    subtitle: 'Strictly recipient-initiated · Splice never sends automated guilt reminders.',
+    title: t('say_thanks_title', 'Say Thanks (Whenever You’re Ready)'),
+    subtitle: 'Strictly on your own timeline — Splice never sends automated thank-you reminders.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar', text: 'Care is given freely with zero strings attached. Send a note only whenever you have the energy—or simply tap the quiet prayer option.' }),
+        el('div', { class: 'notice-bar', text: 'Every meal and favor is given freely. Send a note whenever you have margin, or simply check the quiet prayer option below.' }),
         el('div', { class: 'field' }, [el('label', { text: 'Who Would You Like to Thank?' }), recipientIn]),
-        el('div', { class: 'field' }, [el('label', { text: 'One-Tap Note Starters' }), presetBtns]),
-        el('div', { class: 'field' }, [el('label', { text: 'Your Message' }), noteIn]),
-        el('label', { class: 'check-tile' }, [quietPrayerCb, el('span', { text: 'Send as a quiet "I prayed a prayer of thanks for you" card (no reply thread opened).' })])
+        el('div', { class: 'field' }, [el('label', { text: 'One-Tap Starters' }), presetBtns]),
+        el('div', { class: 'field' }, [el('label', { text: 'Your Note' }), noteIn]),
+        el('label', { class: 'check-tile' }, [quietPrayerCb, el('span', { text: 'Send as a simple "Thanked God for you today" card (no reply thread).' })])
       ])
     ],
     footerNodes: [
-      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Not Right Now', onClick: () => closeShell(true) }),
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => closeShell(true) }),
       el('button', {
         type: 'button',
         class: 'btn btn-emerald',
-        text: 'Send Gratitude Note ✓',
+        text: 'Send Thank-You ✓',
         onClick: () => {
           const who = recipientIn.value.trim() || 'Our Care Helpers';
           const text = noteIn.value.trim() || presets[3];
@@ -1165,7 +1233,7 @@ function openSayThanksSheet() {
           log.unshift({ id: `thx_${Date.now()}`, to: who, text, quietPrayer: quietPrayerCb.checked, sentAt: new Date().toLocaleDateString() });
           saveThanksLog(log.slice(0, 12));
           closeShell(true);
-          showToast(quietPrayerCb.checked ? `Quiet prayer of thanks sent to ${who}.` : `Thank-you note shared with ${who}.`);
+          showToast(quietPrayerCb.checked ? `Quiet prayer of thanks sent to ${who}.` : `Thank-you note sent to ${who}.`);
           notify();
         }
       })
@@ -1195,7 +1263,7 @@ function openFaithGuideSheet(item) {
     ],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); closeShell(true); } }),
-      el('button', { type: 'button', class: 'btn btn-amber', text: 'Request Prayer on This', onClick: () => { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); closeShell(true); openCoreDoor('prayer'); } })
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Ask for Prayer on This', onClick: () => { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); closeShell(true); openCoreDoor('prayer'); } })
     ]
   });
 }
@@ -1203,6 +1271,9 @@ function openFaithGuideSheet(item) {
 export async function openCoreDoor(doorType) {
   const tenant = getTenant();
   const cfg = getConfig();
+  const careLeadTerm = getTerm('careLead', 'Care Lead');
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
+  const groupTerm = getTerm('smallGroup', 'Small Group');
   const crisisSla = getResponseWindow('crisis');
   const pastorSla = getResponseWindow('pastor');
   const helpSla = getResponseWindow('help');
@@ -1210,12 +1281,14 @@ export async function openCoreDoor(doorType) {
   if (doorType === 'crisis') {
     const checklists = await loadCrisisChecklists();
     const groups = ['All', ...new Set(checklists.map(c => c.group || 'Care'))];
-    const stormHopeCopy = cfg.crisisHopeMessage || 'God’s love holds the center when life feels out of control — take one calm step at a time.';
+    const stormHopeCopy = cfg.crisisHopeMessage || 'God’s love holds the center when life feels overwhelming — take one calm step at a time.';
 
     openIntakeWizard({
-      title: t('door_crisis_title', 'Crisis & Care'),
-      subtitle: `Calm Mode · On-Call Care Team (${crisisSla}) · Prayer starts first.`,
+      title: t('door_crisis_title', 'Urgent Crisis & Care Guides'),
+      subtitle: `Calm Mode · On-Call ${careTeamTerm} (${crisisSla}) · Prayer begins immediately.`,
       calm: true,
+      sensitive: true,
+      hesitationPhone: tenant.carePhone,
       steps: [
         {
           render: (form, rerender) => {
@@ -1245,25 +1318,25 @@ export async function openCoreDoor(doorType) {
             });
 
             const proxyToggle = el('div', { class: 'seg-toggle', role: 'group', 'aria-label': 'Who is this for?' }, [
-              el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(form.forWhom === 'self'), text: 'This is for me', onClick: () => { form.forWhom = 'self'; rerender(); } }),
+              el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(form.forWhom === 'self'), text: 'For my household', onClick: () => { form.forWhom = 'self'; rerender(); } }),
               el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(form.forWhom === 'proxy'), text: 'For someone I love', onClick: () => { form.forWhom = 'proxy'; rerender(); } })
             ]);
 
             const proxyConsentSel = el('select', { class: 'select', 'aria-label': 'Does the person know?' }, [
               el('option', { value: 'yes', text: 'Yes — they asked me to reach out', selected: form.proxyConsent === 'yes' }),
-              el('option', { value: 'no', text: 'No — please have a pastor or care leader check in quietly', selected: form.proxyConsent === 'no' })
+              el('option', { value: 'no', text: 'No — please have a pastor check in quietly', selected: form.proxyConsent === 'no' })
             ]);
             proxyConsentSel.addEventListener('change', () => { form.proxyConsent = proxyConsentSel.value; });
 
             return el('div', { class: 'data-list' }, [
-              el('div', { class: 'notice-bar notice-rose', text: 'Immediate danger? Call 911 or 988 (ASL & Spanish "Ayuda" available). Suspect child or vulnerable-adult abuse? Call 911 or county protection directly—never wait for church approval.' }),
+              el('div', { class: 'notice-bar notice-rose', text: 'Immediate danger? Call 911 or 988 (ASL & Spanish "Ayuda" available). Suspect child or vulnerable-adult abuse? Contact 911 or county protection immediately—never wait for church review.' }),
               el('div', { class: 'notice-bar', text: stormHopeCopy }),
               el('div', { class: 'field' }, [el('label', { text: 'Who needs support?' }), proxyToggle]),
               form.forWhom === 'proxy' ? el('div', { class: 'field' }, [el('label', { text: 'Do they know you are reaching out?' }), proxyConsentSel]) : null,
-              el('div', { class: 'field' }, [el('label', { text: `Filter by Urgency (${checklists.length} Guides)` }), groupChips]),
-              el('div', { class: 'field' }, [el('label', { text: 'Tailored Crisis Guide' }), sel]),
-              active?.youthPin ? el('div', { class: 'notice-bar notice-rose', text: 'Youth Crisis Pin: Call/Text 988 or Text HOME to 741741 right now. Stay physically present.' }) : null,
-              active?.dvLock ? el('div', { class: 'notice-bar notice-rose', text: 'Domestic Safety Shield: Zero couples counseling. 24/7 DV Hotline: 1-800-799-7233 (Text START to 88788).' }) : null
+              el('div', { class: 'field' }, [el('label', { text: `Filter Guides (${checklists.length} Step-by-Step Guides)` }), groupChips]),
+              el('div', { class: 'field' }, [el('label', { text: 'Choose Situation' }), sel]),
+              active?.youthPin ? el('div', { class: 'notice-bar notice-rose', text: 'Youth Safety Pin: Call or text 988 (or text HOME to 741741) right away and stay physically present.' }) : null,
+              active?.dvLock ? el('div', { class: 'notice-bar notice-rose', text: 'Domestic Safety Shield: Zero joint couples counseling. 24/7 DV Hotline: 1-800-799-7233 (Text START to 88788).' }) : null
             ]);
           }
         },
@@ -1281,16 +1354,31 @@ export async function openCoreDoor(doorType) {
               return el('label', { class: 'check-tile' }, [cb, el('span', { text: label })]);
             }));
 
+            const quietNavDrawer = Array.isArray(active.quietNavigator) && active.quietNavigator.length
+              ? el('details', { class: 'schematic-collapse block-gap-sm' }, [
+                  el('summary', { class: 'schematic-summary', text: 'Quiet Navigator: Paced Checklists for Days 3 to Month 6 ▾' }),
+                  el('div', { class: 'data-list block-gap-sm' }, active.quietNavigator.map(qn =>
+                    el('div', { class: 'data-row' }, [
+                      el('div', {}, [
+                        el('strong', { text: qn.window || 'Next Window' }),
+                        el('p', { class: 'muted', text: qn.action || '' })
+                      ])
+                    ])
+                  ))
+                ])
+              : null;
+
             return el('div', { class: 'data-list' }, [
               el('div', { class: 'stack-row' }, [
                 el('strong', { text: `${active.icon ? `${active.icon} ` : ''}${active.label}` }),
-                makeHowLinkBtn(active.howGuideId || resolveCrisisHowGuide(active.id), '2-Min How-To Guide')
+                makeHowLinkBtn(active.howGuideId || resolveCrisisHowGuide(active.id), '2-Min Guide')
               ]),
-              active.uplGuard ? el('div', { class: 'notice-bar', text: 'Neighborly guidance only — not legal, tax, medical, or financial advice.' }) : null,
+              active.uplGuard ? el('div', { class: 'notice-bar', text: 'Organizational checklist & neighbor care only — verify legal, tax, insurance, or medical questions with a licensed professional.' }) : null,
               renderLogisticsInputs(active.logisticsFields, form),
-              el('p', { class: 'muted', text: 'Tap anything you want your care team to step into:' }),
-              list
-            ]);
+              el('p', { class: 'muted', text: `Check any steps you would like our ${careTeamTerm} to help carry:` }),
+              list,
+              quietNavDrawer
+            ].filter(Boolean));
           }
         },
         {
@@ -1305,31 +1393,33 @@ export async function openCoreDoor(doorType) {
             safeSel.addEventListener('change', () => { form.safeContact = safeSel.value; });
 
             const prayPrivSel = el('select', { class: 'select', 'aria-label': 'Prayer privacy' }, [
-              el('option', { value: 'anonymous', text: 'Anonymous to Prayer Team (Recommended)', selected: form.prayerPrivacy === 'anonymous' }),
+              el('option', { value: 'anonymous', text: 'Anonymous Prayer Watch (Zero Name or Area)', selected: form.prayerPrivacy === 'anonymous' }),
               el('option', { value: 'first_name', text: 'First Name Only to Vetted Prayer Team', selected: form.prayerPrivacy === 'first_name' }),
-              el('option', { value: 'pastors_only', text: 'Pastors & Care Leads Only', selected: form.prayerPrivacy === 'pastors_only' })
+              el('option', { value: 'pastors_only', text: 'Ordained Pastors & On-Call Lead Only', selected: form.prayerPrivacy === 'pastors_only' })
             ]);
             prayPrivSel.addEventListener('change', () => { form.prayerPrivacy = prayPrivSel.value; });
 
             const note = el('textarea', {
               class: 'textarea',
               maxlength: '160',
-              placeholder: 'Brief practical note only (max 160 chars — no IDs or medical diagnoses)…'
+              placeholder: 'Brief practical note only (max 160 chars — omit IDs or clinical diagnoses)…'
             });
             note.value = form.note || '';
             note.addEventListener('input', () => { form.note = note.value; });
 
             return el('div', { class: 'data-list' }, [
-              el('div', { class: 'field' }, [el('label', { text: 'Safe Contact Preference (Defaults to Do NOT Call/Text)' }), safeSel]),
-              el('div', { class: 'field' }, [el('label', { text: 'Prayer Privacy (Starts Right Away)' }), prayPrivSel]),
-              el('div', { class: 'field' }, [el('label', { text: 'Brief Practical Note (Optional)' }), note]),
-              el('div', {
-                class: 'notice-bar',
-                text: `Privacy Receipt: Seen only by designated On-Call Care Leads (${crisisSla}). Street addresses auto-delete 7 days after completion, and Quick Exit clears drafts immediately.`
+              el('div', { class: 'field' }, [el('label', { text: 'Safe Contact Rule (Defaults to Do NOT Call/Text)' }), safeSel]),
+              el('div', { class: 'field' }, [el('label', { text: 'Immediate Prayer Coverage' }), prayPrivSel]),
+              el('div', { class: 'field' }, [el('label', { text: 'Short Practical Note (Optional)' }), note]),
+              createPredictabilityReceipt({
+                seenBy: `On-Call Pastor & ${careLeadTerm} only`,
+                replyChannel: form.safeContact === 'do_not_call' ? 'Held quietly until you contact us' : 'Direct personal outreach following your safe-contact rule',
+                replyWindow: crisisSla,
+                cancelNote: 'Zero drafts saved on device; Quick Exit clears screen instantly.'
               })
             ]);
           },
-          submitLabel: 'Pray & Alert Care Team →'
+          submitLabel: 'Start Prayer & Alert On-Call Care →'
         }
       ],
       onComplete: form => {
@@ -1358,10 +1448,10 @@ export async function openCoreDoor(doorType) {
         showToast(
           unconsentedProxy
             ? 'Received quietly for private pastoral check-in & anonymous prayer.'
-            : (cfg.practiceMode ? '[Practice Mode] Alert & prayer simulated.' : 'Prayer started & on-call care alert sent.'),
+            : (cfg.practiceMode ? '[Practice Mode] On-call alert & prayer simulated.' : 'Prayer started & on-call care team notified.'),
           {
             undoLabel: 'Undo — Accidental Tap',
-            onUndo: () => { cancelCareQueueItem(qId); showToast('Alert cancelled — marked accidental tap.'); }
+            onUndo: () => { cancelCareQueueItem(qId); showToast('Alert cancelled cleanly.'); }
           }
         );
 
@@ -1378,18 +1468,20 @@ export async function openCoreDoor(doorType) {
 
   if (doorType === 'pastor') {
     const [playbooks] = await Promise.all([loadSafeHarbor(), loadStateComplianceData()]);
-    const redemptionCopy = cfg.redemptionMessage || 'God is our Refuge, Defender, and Redeemer (Psalm 46:1) — you are safe to bring the truth into the light with zero shame or pressure.';
+    const redemptionCopy = cfg.redemptionMessage || 'God is our Refuge, Defender, and Redeemer (Psalm 46:1) — you are welcome to speak honestly in confidence and grace.';
     const clergyLaw = getActiveClergyDisclosure();
 
     openIntakeWizard({
       title: t('door_pastor_title', 'Private Pastor Talk'),
-      subtitle: `Ordained Pastors Only (Private) · ${pastorSla} · Dictation disabled.`,
+      subtitle: `Confidential Request for an Ordained Minister · ${pastorSla} · Zero Lay Access`,
       calm: true,
+      sensitive: true,
+      hesitationPhone: tenant.carePhone,
       steps: [
         {
           render: (form, rerender) => {
             form.topicId = form.topicId || playbooks[0]?.id;
-            const active = playbooks.find(p => p.id === form.topicId) || playbooks[0];
+            const active = playbooks.find(p => p.id === playbooks.some(x => x.id === form.topicId) ? form.topicId : playbooks[0]?.id) || playbooks[0];
             const sel = buildGroupedSelect(playbooks, form.topicId, 'Private Pastor Care topic', val => {
               form.topicId = val;
               rerender();
@@ -1400,14 +1492,17 @@ export async function openCoreDoor(doorType) {
             ));
 
             return el('div', { class: 'data-list' }, [
-              el('div', { class: 'notice-bar', text: redemptionCopy }),
+              el('div', {
+                class: 'notice-bar',
+                text: `Clergy-Privilege Shield: This schedules a private conversation solely with an ordained minister acting in their official capacity as a spiritual advisor—zero deacons, admins, or third parties are copied. ${redemptionCopy}`
+              }),
               el('div', { class: 'notice-bar notice-amber' }, [
                 el('strong', { text: `${clergyLaw.stateName} Confidentiality & Mandatory Reporting Notice: ` }),
                 el('span', { text: `${clergyLaw.summary} Child Protection: ${clergyLaw.childHotline} · Adult Protection: ${clergyLaw.adultHotline}.` })
               ]),
-              el('div', { class: 'field' }, [el('label', { text: `What Are You Walking Through? (${playbooks.length} Confidential Topics)` }), sel]),
-              active?.dvLock ? el('div', { class: 'notice-bar notice-rose', text: 'Domestic Safety Protection: Zero couples counseling. Routes privately to an Ordained Pastor plus 24/7 DV Hotline (1-800-799-7233).' }) : null,
-              el('strong', { text: 'What walking with your pastor can include:' }),
+              el('div', { class: 'field' }, [el('label', { text: `Choose General Area for Conversation (${playbooks.length} Guides)` }), sel]),
+              active?.dvLock ? el('div', { class: 'notice-bar notice-rose', text: 'Domestic Safety Protection: Zero joint couples counseling. Routes strictly to an Ordained Pastor plus 24/7 DV Hotline (1-800-799-7233).' }) : null,
+              el('strong', { text: 'What your conversation can cover:' }),
               preview,
               active.resource ? el('div', { class: 'notice-bar block-gap-sm', text: active.resource }) : null
             ].filter(Boolean));
@@ -1423,20 +1518,26 @@ export async function openCoreDoor(doorType) {
             ]);
             safeSel.addEventListener('change', () => { form.safeRule = safeSel.value; });
 
-            const winIn = el('input', { class: 'input', maxlength: '160', placeholder: 'e.g., Tomorrow 2–5 PM · phone or coffee (max 160 chars)' });
+            const winIn = el('input', {
+              class: 'input',
+              maxlength: '120',
+              placeholder: 'Time window & phone/in-person preference only (save personal details for your live talk)'
+            });
             winIn.value = form.window || '';
             winIn.addEventListener('input', () => { form.window = winIn.value; });
 
             return el('div', { class: 'data-list' }, [
               el('div', { class: 'field' }, [el('label', { text: 'Safe Contact Rule' }), safeSel]),
-              el('div', { class: 'field' }, [el('label', { text: `Preferred Time & Channel (${pastorSla})` }), winIn]),
-              el('div', {
-                class: 'notice-bar',
-                text: `Privacy & ${clergyLaw.code} Reporting Receipt: Routes strictly to Ordained Pastors (never unlocked by Break-Glass) and triggers an anonymous prayer watch (zero name, zero area). ${clergyLaw.summary}`
+              el('div', { class: 'field' }, [el('label', { text: `Preferred Meeting or Call Window (${pastorSla})` }), winIn]),
+              createPredictabilityReceipt({
+                seenBy: 'Ordained Pastor only (excluded from lay leaders, staff admins & Break-Glass overrides)',
+                replyChannel: form.safeRule === 'do_not_call' ? 'Held privately until you speak with your pastor' : 'Direct call from an ordained pastor',
+                replyWindow: pastorSla,
+                cancelNote: 'Keep written notes to scheduling only so your conversation happens voice-to-voice.'
               })
             ]);
           },
-          submitLabel: 'Request Private Pastor Call ✓'
+          submitLabel: 'Request Private Pastor Conversation ✓'
         }
       ],
       onComplete: () => {
@@ -1451,8 +1552,8 @@ export async function openCoreDoor(doorType) {
           allowFirstName: false
         });
         showToast(cfg.practiceMode
-          ? `[Practice Mode] Private Pastor request & anonymous prayer simulated (${pastorSla}).`
-          : `Private Pastor request received (${pastorSla}) — anonymous prayer activated.`);
+          ? `[Practice Mode] Private Pastor conversation simulated (${pastorSla}).`
+          : `Private Pastor request received (${pastorSla}) — anonymous prayer started.`);
         closeShell(true);
         openPostCrisisHoldOntoHopeSheet({
           isSafeHarbor: true,
@@ -1466,32 +1567,50 @@ export async function openCoreDoor(doorType) {
 
   if (doorType === 'prayer') {
     openIntakeWizard({
-      title: t('door_prayer_title', 'Request Prayer'),
-      subtitle: 'Shared with your chosen audience only.',
+      title: t('door_prayer_title', 'Prayer & Good News'),
+      subtitle: 'Lift up a prayer need—or share an answered prayer with your church family.',
       steps: [
         {
           render: form => {
             form.scope = form.scope || 'Pastoral Team Only';
             const scopeSel = el('select', { class: 'select', 'aria-label': 'Who can see this prayer?' }, [
-              el('option', { value: 'Pastoral Team Only', text: 'Pastoral Team Only (Private)', selected: form.scope === 'Pastoral Team Only' }),
-              el('option', { value: '24-Hr Urgent Watch', text: '24-Hour Urgent Prayer Watch (Vetted Prayer Team)', selected: form.scope === '24-Hr Urgent Watch' }),
+              el('option', { value: 'Pastoral Team Only', text: 'Pastors Only (Private)', selected: form.scope === 'Pastoral Team Only' }),
+              el('option', { value: '24-Hr Urgent Watch', text: '24-Hour Urgent Prayer Watch (Screened Prayer Team)', selected: form.scope === '24-Hr Urgent Watch' }),
               el('option', { value: 'Church Family', text: 'Church Family Prayer Wall', selected: form.scope === 'Church Family' }),
               el('option', { value: 'Anonymous Church Wall', text: 'Church Wall (Post Anonymously)', selected: form.scope === 'Anonymous Church Wall' })
             ]);
-            const txt = el('textarea', { class: 'textarea', placeholder: 'How can we pray for you this week?' });
+            const txt = el('textarea', { class: 'textarea', maxlength: '240', placeholder: 'How can we pray with your household this week?' });
             const actionBridgeCb = el('input', { type: 'checkbox' });
             scopeSel.addEventListener('change', () => { form.scope = scopeSel.value; });
             txt.addEventListener('input', () => { form.text = txt.value; });
             actionBridgeCb.addEventListener('change', () => { form.needsPracticalHand = actionBridgeCb.checked; });
 
             return el('div', { class: 'data-list' }, [
-              el('div', { class: 'notice-bar', text: 'Share only your own story — never post another person’s private medical or family news without their permission.' }),
-              el('div', { class: 'field' }, [el('label', { text: 'Who Can See This?' }), scopeSel]),
+              el('div', { class: 'data-row' }, [
+                el('span', { text: 'Celebrating an answered prayer or milestone instead?' }),
+                el('button', {
+                  type: 'button',
+                  class: 'btn btn-emerald btn-sm',
+                  text: 'Share Good News →',
+                  onClick: () => {
+                    closeShell(true);
+                    openShareGoodNewsSheet();
+                  }
+                })
+              ]),
+              el('div', { class: 'notice-bar', text: 'Share your own household’s request (or confirm you have direct permission before naming someone else).' }),
+              el('div', { class: 'field' }, [el('label', { text: 'Who Can See This Prayer?' }), scopeSel]),
               el('div', { class: 'field' }, [el('label', { text: 'Prayer Request' }), txt]),
               el('label', { class: 'check-tile' }, [
                 actionBridgeCb,
-                el('span', { text: 'Prayer + Practical Hand: Would meals, rides, or a quiet check-in also help? (Routes privately to Care Team — no need to repeat your story.)' })
-              ])
+                el('span', { text: `Include a Quiet ${careTeamTerm} Check-In: Let a ${careLeadTerm} reach out privately if meals, rides, or errands would also help.` })
+              ]),
+              createPredictabilityReceipt({
+                seenBy: form.scope,
+                replyChannel: 'Neighbors praying + 1-tap "Prayer Answered" follow-up whenever ready',
+                replyWindow: 'Shared immediately with your chosen circle',
+                cancelNote: 'Mark answered or remove anytime.'
+              })
             ]);
           },
           submitLabel: 'Share Prayer ✓'
@@ -1506,18 +1625,19 @@ export async function openCoreDoor(doorType) {
         if (form.needsPracticalHand) {
           pushCareQueueItem({
             label: `Prayer + Practical Check-In (${form.scope})`,
-            tier: 'Care Team Quiet Follow-Up',
+            tier: `${careTeamTerm} Quiet Follow-Up`,
             category: 'care'
           });
         }
         showToast(form.needsPracticalHand
-          ? 'Prayer shared & Care Team notified quietly to offer practical help.'
-          : (isWall && cfg.prayerModerationMode === 'queue' ? 'Prayer received — queued for quick Care Team review.' : `Prayer shared (${form.scope}).`));
+          ? `Prayer shared & ${careLeadTerm} notified quietly to offer practical support.`
+          : (isWall && cfg.prayerModerationMode === 'queue' ? `Prayer received — queued for quick ${careLeadTerm} review.` : `Prayer shared (${form.scope}).`));
       }
     });
     return;
   }
 
+  // Door 1: Ask for Practical Help (Prefilled from My Care Card + Structured 120-char Guard + Anonymous-Until-Claimed + >2/30d Cooldown)
   const ladders = await loadNeedLadders();
   const disabledSet = new Set(cfg.playbookCapabilities?.disabledLadders || []);
   const disabledOptsMap = cfg.playbookCapabilities?.disabledOptionsByLadder || {};
@@ -1532,7 +1652,7 @@ export async function openCoreDoor(doorType) {
   if (!visibleLadders.length) {
     openSheet({
       title: 'Local Community Care Partners (211)',
-      subtitle: `${tenant.name} currently routes practical requests through local community partners.`,
+      subtitle: `${tenant.name} currently routes practical requests through local partners.`,
       bodyNodes: [el('div', { class: 'notice-bar', text: 'Dial 211 anytime for free local food, utility, transit, and housing support, or reach out via Private Pastor Talk.' })]
     });
     return;
@@ -1540,7 +1660,9 @@ export async function openCoreDoor(doorType) {
 
   openIntakeWizard({
     title: t('door_help_title', 'Ask for Practical Help'),
-    subtitle: `Free-first neighborly care · Church check-in: ${helpSla} · Street address deletes 7 days after completion.`,
+    subtitle: `Neighborly care · ${careTeamTerm} check-in: ${helpSla} · Street address erases 7 days after completion.`,
+    draftKey: 'practical_help',
+    hesitationPhone: tenant.carePhone,
     steps: [
       {
         render: (form, rerender) => {
@@ -1551,13 +1673,13 @@ export async function openCoreDoor(doorType) {
           const active = visibleLadders.find(l => l.id === form.ladderId) || visibleLadders[0];
 
           const proxyToggle = el('div', { class: 'seg-toggle', role: 'group', 'aria-label': 'Who is this request for?' }, [
-            el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(form.forWhom === 'self'), text: 'This is for me', onClick: () => { form.forWhom = 'self'; rerender(); } }),
+            el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(form.forWhom === 'self'), text: 'For my household', onClick: () => { form.forWhom = 'self'; rerender(); } }),
             el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(form.forWhom === 'proxy'), text: 'For someone I love', onClick: () => { form.forWhom = 'proxy'; rerender(); } })
           ]);
 
           const consentSel = el('select', { class: 'select', 'aria-label': 'Do they know?' }, [
-            el('option', { value: 'yes', text: 'Yes — they know I am asking for them', selected: form.proxyConsent === 'yes' }),
-            el('option', { value: 'no', text: 'No — route quietly to a Care Team check-in first', selected: form.proxyConsent === 'no' })
+            el('option', { value: 'yes', text: 'Yes — they asked me to reach out', selected: form.proxyConsent === 'yes' }),
+            el('option', { value: 'no', text: `No — have a ${careLeadTerm} check in privately first`, selected: form.proxyConsent === 'no' })
           ]);
           consentSel.addEventListener('change', () => { form.proxyConsent = consentSel.value; });
 
@@ -1572,20 +1694,20 @@ export async function openCoreDoor(doorType) {
           const partnerRedirects = cfg.playbookCapabilities?.partnerRedirects || {};
 
           return el('div', { class: 'data-list' }, [
-            el('div', { class: 'field' }, [el('label', { text: 'Who needs a hand?' }), proxyToggle]),
+            el('div', { class: 'field' }, [el('label', { text: 'Who could use a hand?' }), proxyToggle]),
             form.forWhom === 'proxy' ? el('div', { class: 'field' }, [el('label', { text: 'Do they know you are reaching out?' }), consentSel]) : null,
-            el('div', { class: 'field' }, [el('label', { text: `Choose a Practical Need (${visibleLadders.length} Active)` }), sel]),
-            ridesBlocked ? el('div', { class: 'notice-bar notice-amber', text: `Church-coordinated rides are paused until Church Driver Insurance is confirmed. ${partnerRedirects.rides || active.partnerFallback || 'Dial 211 for local transit options.'}` }) : null,
-            active?.tradeGuard ? el('div', { class: 'notice-bar', text: 'Neighborly non-licensed help & 20-min second opinions only. Any paid or licensed trade work arranged privately off-platform is strictly between you and the provider.' }) : null,
-            active?.childcareGuard ? el('div', { class: 'notice-bar', text: 'Church vetting applies only to supervised church-sanctioned care. Private babysitting arranged off-platform is strictly between families.' }) : null,
+            el('div', { class: 'field' }, [el('label', { text: `What Kind of Practical Hand Would Help? (${visibleLadders.length} Categories)` }), sel]),
+            ridesBlocked ? el('div', { class: 'notice-bar notice-amber', text: `Church-coordinated rides are paused until Non-Owned Auto coverage is checked in Setup. ${partnerRedirects.rides || active.partnerFallback || 'Dial 211 for local transit options.'}` }) : null,
+            active?.tradeGuard ? el('div', { class: 'notice-bar', text: 'Everyday non-licensed help & 20-minute second opinions only. Any licensed trade work arranged privately is strictly between you and the contractor.' }) : null,
+            active?.childcareGuard ? el('div', { class: 'notice-bar', text: 'Church screening applies only to supervised church programs. Private babysitting is strictly a parent-to-parent arrangement.' }) : null,
             disabledLadders.length
               ? el('div', { class: 'card block-gap-sm' }, [
-                  el('strong', { text: 'Paused Lanes — Local Community Partners (211)' }),
+                  el('strong', { text: 'Local Community Partners (211)' }),
                   el('div', { class: 'data-list block-gap-sm' }, disabledLadders.map(dl =>
                     el('div', { class: 'data-row' }, [
                       el('div', {}, [
                         el('strong', { text: `${dl.icon ? `${dl.icon} ` : ''}${dl.label}` }),
-                        el('p', { class: 'muted', text: partnerRedirects[dl.id] || dl.partnerFallback || 'Dial 211 for vetted local community assistance.' })
+                        el('p', { class: 'muted', text: partnerRedirects[dl.id] || dl.partnerFallback || 'Dial 211 for vetted local assistance.' })
                       ])
                     ])
                   ))
@@ -1597,11 +1719,21 @@ export async function openCoreDoor(doorType) {
       {
         render: form => {
           const active = visibleLadders.find(l => l.id === form.ladderId) || visibleLadders[0];
+          const p = state.profile || {};
           const offOptSet = new Set(disabledOptsMap[active.id] || []);
           const availableOptions = (active.options || []).filter((opt, idx) => {
             const optKey = typeof opt === 'string' ? opt : (opt.id || opt.label || `opt_${idx}`);
             return !offOptSet.has(optKey);
           });
+
+          // Auto-prefill private porch & allergy notes from My Care Card so exhausted households never re-type
+          if (form.privatePorchDetails === undefined) {
+            const prefilledParts = [
+              p.porchNotes ? `Porch: ${p.porchNotes}` : '',
+              (p.consentHealthSave && p.allergiesNotes) ? `Allergies: ${p.allergiesNotes}` : ''
+            ].filter(Boolean);
+            form.privatePorchDetails = prefilledParts.join(' · ');
+          }
 
           form.picked = form.picked || new Set();
           const tiles = el('div', { class: 'check-grid' }, availableOptions.map((opt, idx) => {
@@ -1614,68 +1746,205 @@ export async function openCoreDoor(doorType) {
             return el('label', { class: 'check-tile' }, [cb, el('span', { text: label })]);
           }));
 
-          const notes = el('textarea', { class: 'textarea', placeholder: 'Timing window, porch drop notes, or food allergies (no IDs or medical diagnoses)…' });
-          notes.value = form.details || '';
-          notes.addEventListener('input', () => { form.details = notes.value; });
+          const overshareWarn = el('div', { class: 'notice-bar notice-amber', hidden: true });
+          const peerSummaryIn = el('input', {
+            class: 'input',
+            maxlength: '120',
+            value: form.peerSummary || '',
+            placeholder: 'Short 1-line summary (120 chars max — e.g., "Thu evening porch dinner for 4")'
+          });
+          peerSummaryIn.addEventListener('input', () => {
+            form.peerSummary = peerSummaryIn.value;
+            const check = evaluateStructuredHelpInput(peerSummaryIn.value);
+            if (check.flagged) {
+              overshareWarn.textContent = check.nudge;
+              overshareWarn.hidden = false;
+            } else {
+              overshareWarn.hidden = true;
+            }
+          });
+
+          const privateNotesIn = el('textarea', {
+            class: 'textarea',
+            maxlength: '240',
+            value: form.privatePorchDetails || '',
+            placeholder: `Private for ${careLeadTerm} & confirmed helper only: cooler spot, allergies, or context…`
+          });
+          privateNotesIn.addEventListener('input', () => { form.privatePorchDetails = privateNotesIn.value; });
+
+          const syncBackCb = el('input', { type: 'checkbox', checked: Boolean(form.saveBackToCard) });
+          syncBackCb.addEventListener('change', () => { form.saveBackToCard = syncBackCb.checked; });
 
           return el('div', { class: 'data-list' }, [
             el('div', { class: 'stack-row' }, [
-              el('strong', { text: `${active.icon ? `${active.icon} ` : ''}${active.label} — Details & Options` }),
-              makeHowLinkBtn(active.howGuideId || resolveHelpHowGuide(active.id), 'How?')
+              el('strong', { text: `${active.icon ? `${active.icon} ` : ''}${active.label} — Practical Details` }),
+              makeHowLinkBtn(active.howGuideId || resolveHelpHowGuide(active.id), '2-Min Guide')
             ]),
             renderLogisticsInputs(active.logisticsFields, form),
-            el('p', { class: 'muted', text: 'Check any specifics that fit:' }),
+            el('p', { class: 'muted', text: 'Tap any specifics that fit:' }),
             tiles,
-            el('div', { class: 'field' }, [el('label', { text: 'Extra Porch or Timing Notes (Optional)' }), notes])
+            el('div', { class: 'field' }, [
+              el('label', { text: 'Short Summary for Helpers (Optional — Share Only What a Helper Needs to Say Yes)' }),
+              peerSummaryIn,
+              overshareWarn
+            ]),
+            el('div', { class: 'field' }, [
+              el('label', { text: `Private Drop-Off & ${careLeadTerm} Notes (Never Shown on Open Board)` }),
+              privateNotesIn
+            ]),
+            el('label', { class: 'check-tile' }, [
+              syncBackCb,
+              el('span', { text: 'Save these drop-off notes to My Care Card so they pre-fill automatically next time.' })
+            ])
           ]);
         }
       },
       {
         render: form => {
-          form.valve = form.valve || 'deacon_first';
-          const valveSel = el('select', { class: 'select', 'aria-label': 'Who can see this?' }, [
-            el('option', { value: 'deacon_first', text: 'Care Team Review First (Recommended — private until matched)', selected: form.valve === 'deacon_first' }),
-            el('option', { value: 'church_board', text: 'Share on Church Serve Board (First name only)', selected: form.valve === 'church_board' })
+          form.valve = form.valve || 'squad_first';
+          if (form.anonymousUntilClaimed === undefined) {
+            form.anonymousUntilClaimed = state.profile?.anonymousByDefault !== false;
+          }
+          const squadHours = cfg.routeSquadFirstHours || 4;
+          const escHours = cfg.unclaimedEscalationHours || 8;
+
+          const valveSel = el('select', { class: 'select', 'aria-label': 'How should we route this?' }, [
+            el('option', {
+              value: 'squad_first',
+              text: `My ${groupTerm} & 12-Home Care Squad First (${squadHours}h), Then Widen (Recommended)`,
+              selected: form.valve === 'squad_first'
+            }),
+            el('option', {
+              value: 'deacon_first',
+              text: `${careTeamTerm} Private Match Only (Never Posted on Board)`,
+              selected: form.valve === 'deacon_first'
+            }),
+            el('option', {
+              value: 'church_board',
+              text: 'Church Serve Board Right Away',
+              selected: form.valve === 'church_board'
+            })
           ]);
           valveSel.addEventListener('change', () => { form.valve = valveSel.value; });
 
+          const anonCb = el('input', { type: 'checkbox', checked: Boolean(form.anonymousUntilClaimed) });
+          anonCb.addEventListener('change', () => { form.anonymousUntilClaimed = anonCb.checked; });
+
           return el('div', { class: 'data-list' }, [
-            el('div', { class: 'notice-bar', text: 'Privacy Receipt: Your street address is revealed only to the single matched helper and automatically deletes 7 days after completion. Never sold or used for ads.' }),
-            el('div', { class: 'field' }, [el('label', { text: 'Who Can See This?' }), valveSel])
+            el('div', { class: 'field' }, [el('label', { text: 'How Should We Match Helpers?' }), valveSel]),
+            el('label', { class: 'check-tile' }, [
+              anonCb,
+              el('span', {
+                text: `Anonymous Until Claimed: Show general area & time window only ("A household in ${getAreaLabel()} needs a hand") until a neighbor commits.`
+              })
+            ]),
+            createPredictabilityReceipt({
+              seenBy: form.valve === 'deacon_first'
+                ? `${careTeamTerm} Leads only`
+                : (form.anonymousUntilClaimed ? `Anonymous area summary to helpers; ${careLeadTerm} backup watches at ${escHours}h` : `Verified ${tenant.name} members`),
+              replyChannel: '3-Step Progress Tracker on your Home Porch + personal follow-up',
+              replyWindow: helpSla,
+              cancelNote: 'Street address unlocks only for your matched helper and erases 7 days after completion.'
+            })
           ]);
         },
-        submitLabel: 'Share Request ✓'
+        submitLabel: 'Send Help Request ✓'
       }
     ],
     onComplete: form => {
       const active = visibleLadders.find(l => l.id === form.ladderId) || visibleLadders[0];
       const unconsentedProxy = form.forWhom === 'proxy' && form.proxyConsent === 'no';
-      const detailSummary = Object.values(form.logistics || {}).filter(Boolean).slice(0, 2).join(' · ');
-      pushCareQueueItem({
+      const areaName = (state.profile?.workCorridor || '').split(' (')[0] || getAreaLabel();
+      const windowSummary = Object.values(form.logistics || {}).filter(Boolean).slice(0, 2).join(' · ') || 'This Week';
+
+      if (form.saveBackToCard && form.privatePorchDetails?.trim()) {
+        state.profile.porchNotes = form.privatePorchDetails.trim().slice(0, 200);
+        saveProfileSilent();
+      }
+
+      const structured = evaluateStructuredHelpInput(form.peerSummary || '', {
+        isAnonymous: Boolean(form.anonymousUntilClaimed),
+        category: active.label,
+        windowLabel: windowSummary,
+        areaLabel: areaName
+      });
+
+      // Safeguard #3: Soft Care-Lead Cooldown (>2 non-crisis peer asks in 30 days routes quietly to L2 triage)
+      const cooldown = unconsentedProxy
+        ? { routeToTriageHold: true, countIn30d: 1 }
+        : recordAndEvaluatePeerHelpAsk();
+
+      const shouldHoldForLeader = unconsentedProxy || form.valve === 'deacon_first' || cooldown.routeToTriageHold || structured.flagged;
+
+      const qId = pushCareQueueItem({
         label: unconsentedProxy
           ? `Quiet Check-In: ${active.label}`
-          : `Help Request: ${active.label}${detailSummary ? ` (${detailSummary})` : ''}`,
-        tier: unconsentedProxy ? 'Care Team Warm Check-In' : active.tier,
+          : `${active.label} (${windowSummary})`,
+        tier: shouldHoldForLeader ? `${careLeadTerm} Personal Review` : active.tier,
         category: active.id,
+        status: cooldown.routeToTriageHold ? 'triage_hold' : 'open',
+        triageReason: cooldown.routeToTriageHold ? 'repeat_30d_checkin' : (structured.flagged ? 'overshare_protected' : ''),
+        dignityMode: structured.dignityMode,
+        routingMode: form.valve || 'squad_first',
         isProxy: form.forWhom === 'proxy',
         proxyConsented: !unconsentedProxy
       });
-      showToast(unconsentedProxy
-        ? 'Routed quietly to a Care Team leader for a warm check-in.'
-        : `Help request shared (${active.label}).`);
+
+      if (!unconsentedProxy) {
+        pushMyCareTracker({
+          id: qId,
+          title: `${active.label}`,
+          windowLabel: windowSummary,
+          stage: 1
+        });
+      }
+
+      if (!shouldHoldForLeader) {
+        l1Local.openNeeds.unshift({
+          id: qId,
+          title: structured.peerTitle,
+          revealTitle: `${active.label} — ${structured.cleanText || windowSummary}`,
+          anonymousUntilClaimed: Boolean(form.anonymousUntilClaimed),
+          squadPriority: form.valve === 'squad_first',
+          requiresDriving: Boolean(active.requiresHnoa || active.id === 'rides'),
+          window_label: windowSummary,
+          dayTag: 'flexible',
+          quick15: false,
+          fromHome: false,
+          kidFriendly: false,
+          sandwichGen: false,
+          tier: active.tier || 'Neighbor Porch',
+          category: active.id,
+          outdoor: active.id === 'yard',
+          hazardous: Boolean(active.requiresHnoa),
+          shadowSpot: false,
+          shadowTaken: false,
+          status: 'open',
+          simulateConflict: false
+        });
+      }
+
+      showToast(
+        unconsentedProxy
+          ? `Routed privately to a ${careLeadTerm} for a gentle check-in.`
+          : `Request received (${active.label}) — track live status right on your Home Porch.`
+      );
+      notify();
     }
   });
 }
-
-// ===== HOME: ALWAYS-VISIBLE WELCOME BANNER + 4 CORE DOORS + UNIFIED THIS WEEK & NEXT 7-14 DAYS =====
+// ===== HOME PORCH: SCRIPTURE + LIVING PULSE + CARE PROGRESS + 4 DOORS + THIS WEEK =====
 function renderHome(container, tenant) {
   const cfg = getConfig();
   const pastorSla = getResponseWindow('pastor');
   const crisisSla = getResponseWindow('crisis');
+  const porchNeighbors = loadPorchCircle();
 
   container.appendChild(botanicalDivider());
 
-  const quoteText = el('p', { text: cfg.welcomeLine || 'Carry each other’s burdens, and in this way you will fulfill the law of Christ.' });
+  const quoteText = el('p', {
+    text: cfg.welcomeLine || 'Carry each other’s burdens, and in this way you will fulfill the law of Christ.'
+  });
   const quoteRef = el('span', { class: 'welcome-ref', text: tenant.name });
   container.appendChild(el('div', { class: 'welcome-strip' }, [quoteText, quoteRef]));
 
@@ -1687,14 +1956,59 @@ function renderHome(container, tenant) {
     quoteRef.textContent = `${q.ref || q.source || tenant.name} · ${tenant.name}`;
   });
 
+  // 1. Living Porch Pulse (Care Touches + Good News Count + "+ Share Good News")
+  renderLivingPorchPulse(container, {
+    onOpenGoodNews: () => {
+      state.tab = 'gather';
+      l1Local.gatherSub = 'bridges';
+      notify();
+    }
+  });
+
+  // 2. Calm 3-Step Care Progress Tracker (Auto-hidden when no open household request)
+  renderMyCareProgressStrip(container);
+
+  // 3. The 4 Core Doors
   const doors = [
-    { id: 'help', cls: 'door-card door-amber', icon: '🤝', title: t('door_help_title', 'Ask for Practical Help'), sub: t('door_help_sub', 'Meals, moving, groceries, rides, yard/snow, minor fixes, or a utility bridge.'), trust: `Address deletes in 7d · ${getResponseWindow('help')}` },
-    { id: 'prayer', cls: 'door-card door-emerald', icon: '🕊', title: t('door_prayer_title', 'Request Prayer'), sub: t('door_prayer_sub', 'Share privately with pastors, start a 24-Hr Prayer Watch, or post to the church wall.'), trust: cfg.prayerModerationMode === 'queue' ? 'Private or Reviewed Wall' : 'Private or Church Wall' },
-    { id: 'pastor', cls: 'door-card door-harbor', icon: '🛡', title: t('door_pastor_title', 'Private Pastor Talk'), sub: t('door_pastor_sub', 'Confidential pastoral topics for grief, marriage, integrity, gambling, doubt, or safety.'), trust: `Ordained Pastors Only · ${pastorSla}` },
-    { id: 'crisis', cls: 'door-card door-rose', icon: '✚', title: t('door_crisis_title', 'Crisis & Care'), sub: t('door_crisis_sub', '34 step-by-step guides for hospital, storm, loss, job crisis, or safety — Calm Mode active.'), trust: `Calm Mode · 911 / 988 · ${crisisSla}` }
+    {
+      id: 'help',
+      cls: 'door-card door-amber',
+      icon: '🤝',
+      title: t('door_help_title', 'Ask for Practical Help'),
+      sub: t('door_help_sub', 'Let your church family step in with meals, groceries, rides, snow clearing, or a practical hand.'),
+      trust: `Anonymous until claimed · ${getResponseWindow('help')}`
+    },
+    {
+      id: 'prayer',
+      cls: 'door-card door-emerald',
+      icon: '🕊',
+      title: t('door_prayer_title', 'Prayer & Good News'),
+      sub: t('door_prayer_sub', 'Share a prayer request privately or on the church wall—or celebrate an answered prayer.'),
+      trust: cfg.prayerModerationMode === 'queue' ? 'Private or Reviewed Wall' : 'Private or Church Wall'
+    },
+    {
+      id: 'pastor',
+      cls: 'door-card door-harbor',
+      icon: '🛡',
+      title: t('door_pastor_title', 'Private Pastor Talk'),
+      sub: t('door_pastor_sub', 'Request a confidential conversation with an ordained pastor for grief, marriage, faith, or hard chapters.'),
+      trust: `Ordained Pastors Only · ${pastorSla}`
+    },
+    {
+      id: 'crisis',
+      cls: 'door-card door-rose',
+      icon: '✚',
+      title: t('door_crisis_title', 'Urgent Crisis & Care Guides'),
+      sub: t('door_crisis_sub', 'Immediate crisis lines and calm step-by-step guidance for hospital, storm, loss, or safety emergencies.'),
+      trust: `Calm Mode · 911 / 988 · ${crisisSla}`
+    }
   ];
 
-  container.appendChild(el('section', { class: 'hero-doors', 'aria-label': 'The 4 Core Doors' }, doors.map(d =>
+  container.appendChild(el('section', {
+    id: 'l1-core-doors',
+    class: 'hero-doors',
+    'aria-label': 'The 4 Core Doors'
+  }, doors.map(d =>
     el('button', { type: 'button', class: d.cls, onClick: () => openCoreDoor(d.id) }, [
       el('div', { class: 'door-head' }, [
         el('span', { class: 'door-title', text: d.title }),
@@ -1709,14 +2023,14 @@ function renderHome(container, tenant) {
     container.appendChild(el('div', { class: 'card card-harbor card-spaced block-gap-md' }, [
       el('div', { class: 'card-head' }, [
         el('div', {}, [
-          el('strong', { text: '💛 Tell Us What’s in Your Corner (60 Seconds)' }),
-          el('p', { class: 'muted', text: 'Pick your area or tap 1 gift chip so we only ping you when it truly fits.' })
+          el('strong', { text: '💛 Set Up Your Household Care & Serve Card (60 Seconds)' }),
+          el('p', { class: 'muted', text: 'Choose your neighborhood area and weekly pace so requests always fit your margin.' })
         ]),
         el('div', { class: 'stack-row' }, [
           el('button', {
             type: 'button',
             class: 'btn btn-amber btn-sm',
-            text: 'Build My Care Card →',
+            text: 'Open My Care Card →',
             onClick: () => {
               state.tab = 'mycare';
               l1Local.mycareSub = 'card';
@@ -1734,13 +2048,17 @@ function renderHome(container, tenant) {
     ]));
   }
 
+  // 4. This Week's Walk (2-Min Prayer Pause + Everyday Step + 3 Dinner Questions)
+  renderThisWeeksWalkCard(container, { neighborName: porchNeighbors[0] || '' });
+
+  // 5. This Week & Your Next 7–14 Days
   const activeUpcoming = state.myUpcoming.filter(u => u.status === 'active' && u.daysOut <= state.horizonDays);
   const churchEvents = getVisibleChurchEvents().slice(0, 3);
   const remindersMap = loadJsonKey(CAL_REMINDERS_KEY, {});
 
   const horizonToggle = el('div', { class: 'seg-toggle', role: 'group', 'aria-label': 'Upcoming horizon' }, [
-    el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(state.horizonDays === 7), text: '7d', onClick: () => setHorizonDays(7) }),
-    el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(state.horizonDays === 14), text: '14d', onClick: () => setHorizonDays(14) })
+    el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(state.horizonDays === 7), text: '7 Days', onClick: () => setHorizonDays(7) }),
+    el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(state.horizonDays === 14), text: '14 Days', onClick: () => setHorizonDays(14) })
   ]);
 
   const upcomingRows = el('div', { class: 'data-list' },
@@ -1752,28 +2070,44 @@ function renderHome(container, tenant) {
           ]),
           el('div', { class: 'stack-row' }, [
             el('button', {
-              type: 'button', class: 'btn btn-neutral btn-sm', title: 'Add to phone calendar (.ics)', text: '📅 .ics',
+              type: 'button',
+              class: 'btn btn-neutral btn-sm',
+              title: 'Save to phone calendar (.ics)',
+              text: '📅 .ics',
               onClick: () => downloadIcsFile(u.title, u.when, u.daysOut)
             }),
             u.type === 'serve'
               ? el('button', {
-                  type: 'button', class: 'btn btn-emerald btn-sm', text: 'Done ✓',
+                  type: 'button',
+                  class: 'btn btn-emerald btn-sm',
+                  text: 'Finished & Prayed ✓',
                   onClick: () => openPostHelpPulse('helper', u.title)
                 })
               : null,
             u.type === 'serve'
               ? el('button', {
-                  type: 'button', class: 'btn btn-neutral btn-sm', text: t('handoff_btn', 'Hand Off Shift'),
+                  type: 'button',
+                  class: 'btn btn-neutral btn-sm',
+                  text: t('handoff_btn', 'Need a Backup'),
                   onClick: () => {
                     u.status = 'handed_off';
-                    showToast('Shift reopened cleanly — backup helper & Care Team notified. No explanation needed.');
+                    showToast('Spot reopened cleanly — a backup helper and Care Lead have been notified.');
                     notify();
                   }
                 })
-              : el('span', { class: 'badge badge-emerald', text: 'RSVP ✓' })
+              : el('span', { class: 'badge badge-emerald', text: 'Seat Saved ✓' })
           ].filter(Boolean))
         ]))
-      : [el('p', { class: 'muted', text: `Your next ${state.horizonDays} days are clear — ${l1Local.openNeeds.filter(n => n.status === 'open').length} open neighbor needs in Serve & Share.` })]
+      : [
+          el('div', { class: 'empty-state' }, [
+            spotArt('welcome-porch', { variant: 'two-tone' }),
+            el('strong', { text: `Your Next ${state.horizonDays} Days Are Wide Open` }),
+            el('p', {
+              class: 'muted',
+              text: `${l1Local.openNeeds.filter(n => n.status === 'open').length} neighbor favors are open in Serve & Share whenever you have margin.`
+            })
+          ])
+        ]
   );
 
   const churchCalRows = churchEvents.length
@@ -1818,7 +2152,7 @@ function renderHome(container, tenant) {
       ])
     : null;
 
-  container.appendChild(el('div', { class: 'card' }, [
+  container.appendChild(el('div', { id: 'l1-this-week', class: 'card' }, [
     el('div', { class: 'card-head' }, [
       el('div', { class: 'stack-row' }, [
         el('h2', { text: t('upcoming_title', `This Week & Your Next ${state.horizonDays} Days`, { days: state.horizonDays }) }),
@@ -1834,7 +2168,9 @@ function renderHome(container, tenant) {
     churchEvents.length
       ? createTrustFooter({
           source: cfg.calendarIcsUrl ? 'Synced from Church Calendar' : `${tenant.name} Schedule`,
-          freshness: cfg.calendarLastSyncedAt ? `Updated ${cfg.calendarLastSyncedAt.slice(0, 10)}` : 'Live'
+          freshness: navigator.onLine === false
+            ? 'Saved offline'
+            : (cfg.calendarLastSyncedAt ? `Updated ${cfg.calendarLastSyncedAt.slice(0, 10)}` : 'Live')
         })
       : null
   ].filter(Boolean)));
@@ -1844,13 +2180,14 @@ function renderHome(container, tenant) {
 function renderServe(container) {
   const cfg = getConfig();
   const areaLbl = getAreaLabel();
+  const groupTerm = getTerm('smallGroup', 'Small Group');
   const disabledSet = new Set(cfg.playbookCapabilities?.disabledLadders || []);
   const activeServeSub = l1Local.serveSub === 'bulletin' ? 'services' : (l1Local.serveSub === 'shed' ? 'gear' : l1Local.serveSub);
 
   container.appendChild(buildSubBar([
-    { key: 'needs', label: '🤝 Needs & Favors' },
-    { key: 'gear', label: '🧰 Tools & Free Gear' },
-    { key: 'services', label: '📌 Services & Ask-a-Pro' }
+    { key: 'needs', label: '🤝 Open Neighbor Needs' },
+    { key: 'gear', label: '🧰 Tools & Neighbor Sharing' },
+    { key: 'services', label: '📌 Skills, Trades & Advice' }
   ], activeServeSub, k => { l1Local.serveSub = k; notify(); }));
 
   if (activeServeSub === 'services') {
@@ -1860,13 +2197,13 @@ function renderServe(container) {
       : safeListings.filter(item => item.lane === l1Local.bulletinLane);
     const benches = getAskAProBenches();
 
-    container.appendChild(el('div', { class: 'card card-harbor card-spaced' }, [
+    container.appendChild(el('div', { id: 'l1-serve-services', class: 'card card-harbor card-spaced' }, [
       el('div', { class: 'card-head' }, [
         el('div', {}, [
           el('h2', { text: 'Member Services & Favors (Plan Ahead)' }),
-          el('p', { class: 'muted', text: 'Connect ahead of time for yard work, dog walking, cooking, teen jobs, or private babysitting.' })
+          el('p', { class: 'muted', text: 'Connect ahead of time for yard help, dog walking, cooking, teen side-work, or private family babysitting.' })
         ]),
-        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ Offer Help / Post Listing', onClick: openNeighborBulletinPostSheet })
+        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ Offer Practical Help', onClick: openNeighborBulletinPostSheet })
       ]),
       el('div', { class: 'bulletin-lane-bar block-gap-sm' }, [
         el('div', { class: 'stage-tabs' }, [
@@ -1881,7 +2218,7 @@ function renderServe(container) {
         })))
       ]),
       l1Local.bulletinLane !== 'chores'
-        ? el('div', { class: 'notice-bar notice-amber block-gap-end', text: 'Private Family Arrangement Only: Babysitting listings are a community directory—not church-sanctioned, supervised, or insured. Parents are 100% responsible for interviewing and checking references.' })
+        ? el('div', { class: 'notice-bar notice-amber block-gap-end', text: 'Private Family Arrangement Only: Babysitting listings are a neighbor directory—not a church-operated, supervised, or insured program. Parents interview and check references directly.' })
         : null,
       el('div', { class: 'data-list' },
         visible.length
@@ -1903,7 +2240,7 @@ function renderServe(container) {
                   text: item.paused ? 'Resume' : 'Pause',
                   onClick: () => {
                     toggleNeighborBulletinPause(item.id);
-                    showToast(item.paused ? 'Listing resumed cleanly.' : 'Listing marked Full / Paused.');
+                    showToast(item.paused ? 'Listing resumed.' : 'Listing paused.');
                     notify();
                   }
                 }),
@@ -1913,21 +2250,21 @@ function renderServe(container) {
                   disabled: item.paused,
                   text: item.parentManaged ? 'Message Parent' : 'Plan Ahead',
                   onClick: () => showToast(item.parentManaged
-                    ? `Inquiry routed strictly to parent/guardian for ${item.offeredBy} (zero under-18 direct messaging).`
+                    ? `Inquiry routed directly to parent/guardian for ${item.offeredBy} (zero under-18 direct messaging).`
                     : `Plan-ahead note sent to ${item.offeredBy} (${item.leadTime}).`)
                 })
               ])
             ]))
-          : [el('p', { class: 'muted', text: 'No listings in this lane yet — tap "+ Offer Help / Post Listing" to add the first one.' })]
+          : [el('p', { class: 'muted', text: 'No listings in this category yet — tap "+ Offer Practical Help" to add one.' })]
       )
     ]));
 
     container.appendChild(el('div', { class: 'card card-harbor' }, [
       el('div', { class: 'card-head' }, [
-        el('h2', { text: `Ask-a-Pro (${benches.length} Neighbor Benches)` }),
-        el('span', { class: 'badge badge-harbor', text: '30-Day No-Pitch' })
+        el('h2', { text: `Ask-a-Pro (${benches.length} Neighbor Advice Benches)` }),
+        el('span', { class: 'badge badge-harbor', text: '30-Day No-Pitch Promise' })
       ]),
-      el('p', { class: 'muted', text: 'Free 20-minute neighbor second opinions before signing bids, fixing cars, or sorting hospital bills.' }),
+      el('p', { class: 'muted', text: 'Get a free 20-minute second opinion from an experienced church neighbor before signing a repair bid, car estimate, or medical bill.' }),
       el('div', { class: 'stack-row block-gap-sm' }, [
         el('button', {
           type: 'button',
@@ -1935,9 +2272,9 @@ function renderServe(container) {
           text: '🛡️ Before-You-Sign Scam-Shield & Voice Check',
           onClick: () => openQuickCard({
             title: 'Before-You-Sign Scam-Shield & Voice Check',
-            subtitle: 'Free second pair of eyes before paying, signing, or responding to urgent calls.',
+            subtitle: 'A calm second pair of eyes before paying, wiring funds, or signing high-pressure contracts.',
             items: [
-              { label: 'AI Voice-Clone / Grandparent Call Check', detail: 'If a caller claims an emergency or bail request, use your family safe word, hang up, and call their saved number directly.' },
+              { label: 'AI Voice-Clone & Urgent Call Protection', detail: 'If a caller claims a family emergency, bail need, or utility shutoff demanding gift cards/crypto, hang up and dial your family member’s saved number directly using your family safe word.' },
               benches[0],
               benches[2]
             ]
@@ -1946,10 +2283,10 @@ function renderServe(container) {
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',
-          text: `Browse All ${benches.length} Benches`,
+          text: `Browse All ${benches.length} Advice Benches`,
           onClick: () => openQuickCard({
             title: `All ${benches.length} Ask-a-Pro Neighbor Benches`,
-            subtitle: '30-Day No-Pitch Promise · Any paid or licensed work arranged later off-platform is strictly private.',
+            subtitle: '30-Day No-Pitch Promise · Any licensed work hired later off-platform is strictly a private arrangement.',
             items: benches
           })
         })
@@ -1959,6 +2296,8 @@ function renderServe(container) {
   }
 
   if (activeServeSub === 'gear') {
+    const gearAnchor = el('div', { id: 'l1-serve-gear' });
+    container.appendChild(gearAnchor);
     renderErrandRadarAndFreeGear(container);
 
     const memberShed = loadMemberShed();
@@ -1977,7 +2316,7 @@ function renderServe(container) {
           ? el('button', {
               type: 'button',
               class: 'btn btn-neutral btn-sm',
-              text: g.fairDraw ? 'Enter 24-Hr Draw' : 'Borrow & Policies',
+              text: g.fairDraw ? 'Enter 24-Hr Draw' : 'Borrow & Guidelines',
               onClick: () => {
                 if (g.fairDraw) {
                   confirmLaborOrGearSafety(g.name, () => {
@@ -2002,20 +2341,24 @@ function renderServe(container) {
         ]),
         el('div', { class: 'stack-row' }, [
           el('button', {
-            type: 'button', class: 'btn btn-harbor btn-sm', text: 'Lend Mine When Needed',
+            type: 'button',
+            class: 'btn btn-harbor btn-sm',
+            text: 'Keep Mine on Standby',
             onClick: () => {
               const list = loadMemberShed();
               list.unshift({ id: `ms_${Date.now()}`, name: sc.item, status: 'Available', holder: 'Neighbor Garage (Standby)', motorized: false, fairDraw: false });
               saveMemberShed(list.slice(0, 8));
-              showToast(`Added ${sc.item} to your standby Shed list (stays in your garage until needed).`);
+              showToast(`Added ${sc.item} to your standby garage list (Care Team asks before matching).`);
               notify();
             }
           }),
           el('button', {
-            type: 'button', class: 'btn btn-neutral btn-sm', text: 'Donate',
+            type: 'button',
+            class: 'btn btn-neutral btn-sm',
+            text: 'Donate Item',
             onClick: () => {
               pushCareQueueItem({ label: `Shed Donation Offer: ${sc.item}`, tier: 'Care Closet Lead', category: 'gear' });
-              showToast(`Thank you! Care Closet lead notified about donating ${sc.item}.`);
+              showToast(`Thank you! Care Closet lead notified about ${sc.item}.`);
             }
           })
         ])
@@ -2024,25 +2367,26 @@ function renderServe(container) {
 
     container.appendChild(el('div', { class: 'card' }, [
       el('div', { class: 'card-head' }, [
-        el('h2', { text: 'Tool & Gear Shed (Borrow & Seasonal Call)' }),
+        el('h2', { text: 'Tool & Gear Shed' }),
         el('div', { class: 'stack-row' }, [
-          el('span', { class: 'badge badge-amber', text: 'Seasonal Call Active' }),
+          el('span', { class: 'badge badge-amber', text: 'Seasonal Standby Active' }),
           el('button', {
             type: 'button',
             class: 'btn btn-neutral btn-sm',
-            text: 'Shed Policies',
+            text: 'Shed Guidelines',
             onClick: () => openShedPoliciesAndBorrowSheet({ name: 'Church Tool & Gear Shed', motorized: false })
           })
         ])
       ]),
-      el('p', { class: 'muted', text: 'Borrow recovery gear or keep standby equipment in your own garage until a neighbor needs it. Normal wear is covered by the church.' }),
+      el('p', { class: 'muted', text: 'Borrow mobility or storm equipment—or keep items in your own garage on standby until a neighbor needs a loan.' }),
       cfg.modules.gear ? gearList : null,
-      cfg.modules.gear ? el('strong', { class: 'block-gap-md', text: 'Seasonal High-Demand Call' }) : null,
+      cfg.modules.gear ? el('strong', { class: 'block-gap-md', text: 'Seasonal High-Demand Standby Items' }) : null,
       cfg.modules.gear ? seasonalList : null
     ]));
     return;
   }
 
+  // Open Neighbor Needs + Auto-Synced Family Care Page Open Spots (Zero Double-Posting)
   const dayStrip = getUpcomingDayStrip();
   const filterBar = el('div', { class: 'chip-row block-gap-end' }, [
     ...dayStrip.map(d =>
@@ -2064,12 +2408,47 @@ function renderServe(container) {
       onClick: () => { l1Local.kidFriendlyOnly = !l1Local.kidFriendlyOnly; notify(); }
     }),
     el('button', {
-      type: 'button', class: 'chip-btn', 'aria-pressed': String(l1Local.sandwichGenOnly), text: '🌙 Evening / Weekend Swap',
+      type: 'button', class: 'chip-btn', 'aria-pressed': String(l1Local.sandwichGenOnly), text: '🌙 Evenings & Weekends',
       onClick: () => { l1Local.sandwichGenOnly = !l1Local.sandwichGenOnly; notify(); }
     })
   ]);
 
-  const safeNeeds = filterSafePairs(state.memberHash || 'member_local', l1Local.openNeeds, { idField: 'id' });
+  const carePageAutoSlots = [];
+  for (const cp of loadCarePages()) {
+    for (const slot of (cp.slots || [])) {
+      if (slot.status !== 'open') continue;
+      carePageAutoSlots.push({
+        id: `cp_${cp.id}_${slot.id}`,
+        carePageId: cp.id,
+        careSlotId: slot.id,
+        title: `${cp.seasonType} (${cp.neighborhoodLabel}) — ${slot.title}`,
+        revealTitle: `${cp.title} · ${slot.title} (${cp.porchNotes})`,
+        anonymousUntilClaimed: false,
+        squadPriority: true,
+        requiresDriving: /ride|pickup|grocery|errand/i.test(`${slot.category} ${slot.title}`),
+        window_label: slot.windowLabel || 'Flexible',
+        dayTag: 'flexible',
+        quick15: true,
+        fromHome: false,
+        kidFriendly: true,
+        sandwichGen: false,
+        tier: 'Family Care Page Spot',
+        category: 'meals',
+        outdoor: false,
+        hazardous: false,
+        shadowSpot: false,
+        shadowTaken: false,
+        status: 'open',
+        simulateConflict: false
+      });
+    }
+  }
+
+  const combinedNeeds = [...l1Local.openNeeds, ...carePageAutoSlots].sort(
+    (a, b) => Number(Boolean(b.squadPriority)) - Number(Boolean(a.squadPriority))
+  );
+
+  const safeNeeds = filterSafePairs(state.memberHash || 'member_local', combinedNeeds, { idField: 'id' });
   const visibleNeeds = safeNeeds.filter(item => {
     if (disabledSet.has(item.category)) return false;
     if (item.category === 'meals' && !cfg.modules.meals) return false;
@@ -2089,23 +2468,25 @@ function renderServe(container) {
   const openShadowSheet = item => {
     const adultOrParentCb = el('input', { type: 'checkbox' });
     openSheet({
-      title: `Join as Ride-Along Buddy (+1) — ${item.title}`,
-      subtitle: 'Learn hands-on alongside an experienced neighbor (Watch → Help → Lead).',
+      title: `Tag Along as +1 Buddy — ${item.title}`,
+      subtitle: 'Learn alongside an experienced church neighbor (Watch → Help → Lead).',
       bodyNodes: [
         el('div', { class: 'data-list' }, [
-          el('div', { class: 'notice-bar', text: 'Safety & Youth Guardrails: Neighborly learning only. Minors under 18 may never ride along with an unrelated solo adult (parent/guardian or Two-Adult Rule required) and are excluded from power machinery or driving.' }),
-          el('label', { class: 'check-tile' }, [adultOrParentCb, el('span', { text: 'I confirm I am 18+ (or a parent/guardian accompanying my teen on this non-hazardous shift).' })])
+          el('div', { class: 'notice-bar', text: 'Youth & Safety Boundary: Minors under 18 never ride along solo with an unrelated adult (a parent/guardian or Two-Adult Rule is required) and never operate power machinery.' }),
+          el('label', { class: 'check-tile' }, [adultOrParentCb, el('span', { text: 'I am 18 or older (or a parent/guardian accompanying my teen on this non-hazardous favor).' })])
         ])
       ],
       footerNodes: [
         el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
         el('button', {
-          type: 'button', class: 'btn btn-harbor', text: 'Reserve +1 Ride-Along Spot ✓',
+          type: 'button',
+          class: 'btn btn-harbor',
+          text: 'Reserve +1 Buddy Spot ✓',
           onClick: () => {
-            if (!adultOrParentCb.checked) { showToast('Please confirm the age / parent-supervision check first.'); return; }
+            if (!adultOrParentCb.checked) { showToast('Please check the age / parent-supervision confirmation first.'); return; }
             item.shadowTaken = true;
             closeShell(true);
-            showToast(`Ride-Along spot reserved alongside buddy for: ${item.title}`);
+            showToast(`+1 Buddy spot saved for: ${item.title}`);
             notify();
           }
         })
@@ -2113,20 +2494,64 @@ function renderServe(container) {
     });
   };
 
+  const commitClaim = item => {
+    if (item.simulateConflict) {
+      openConflictRedirect({
+        claimedBy: 'Sarah M.',
+        alternates: visibleNeeds.filter(n => n.id !== item.id && n.status === 'open'),
+        onPickAlternate: alt => { alt.status = 'claimed'; showToast(`Covered alternate favor: ${alt.title}`); notify(); }
+      });
+      return;
+    }
+    if (item.carePageId && item.careSlotId) {
+      const pages = loadCarePages();
+      const cp = pages.find(p => p.id === item.carePageId);
+      const sl = cp?.slots?.find(s => s.id === item.careSlotId);
+      if (sl) {
+        sl.status = 'claimed';
+        sl.claimedBy = 'You';
+        saveCarePages(pages);
+      }
+      showToast(`Thank you! Covered Care Page spot: ${item.revealTitle || item.title}`);
+      notify();
+      return;
+    }
+    if (!navigator.onLine) {
+      enqueueOfflineAction({
+        endpoint: `/api/events/${item.id}`,
+        method: 'PATCH',
+        label: item.title,
+        expectedVersion: 1,
+        body: { status: 'claimed', claimedBy: 'You' }
+      });
+    }
+    item.status = 'claimed';
+    showToast(`Thank you! Details unlocked: ${item.revealTitle || item.title}`);
+    notify();
+    if (!item.fromHome && !item.hazardous) {
+      openNearbyAddOnSheet({ sourceTitle: item.revealTitle || item.title, areaLabel: state.profile?.workCorridor || areaLbl });
+    }
+  };
+
   const needsList = el('div', { class: 'data-list' },
     visibleNeeds.length
       ? visibleNeeds.map(item => {
           const tierMeta = getTierBadgeMeta(item);
+          const displayTitle = (item.status === 'claimed' && item.revealTitle) ? item.revealTitle : item.title;
           return el('div', { class: 'data-row' }, [
             el('div', {}, [
-              el('strong', { text: item.title }),
+              el('strong', { text: displayTitle }),
               el('div', { class: 'row-meta-pills' }, [
+                item.squadPriority ? el('span', { class: 'badge badge-emerald', text: `${groupTerm} / Squad First` }) : null,
+                item.anonymousUntilClaimed && item.status === 'open'
+                  ? el('span', { class: 'badge badge-harbor', text: 'Anonymous Until Claimed' })
+                  : null,
+                item.carePageId ? el('span', { class: 'badge badge-amber', text: 'Synced Care Page' }) : null,
                 el('span', { class: tierMeta.cls, text: tierMeta.text }),
                 el('span', { class: 'badge', text: item.window_label }),
                 item.quick15 ? el('span', { class: 'badge', text: '15-Min' }) : null,
                 item.fromHome ? el('span', { class: 'badge badge-emerald', text: 'From Home' }) : null,
-                item.kidFriendly ? el('span', { class: 'badge', text: 'Kid-Friendly' }) : null,
-                item.sandwichGen ? el('span', { class: 'badge badge-amber', text: 'Evening/Weekend Swap' }) : null
+                item.kidFriendly ? el('span', { class: 'badge', text: 'Kid-Friendly' }) : null
               ].filter(Boolean))
             ]),
             el('div', { class: 'stack-row' }, [
@@ -2135,64 +2560,89 @@ function renderServe(container) {
                     type: 'button',
                     class: item.shadowTaken ? 'btn btn-emerald btn-sm' : 'btn btn-harbor btn-sm',
                     disabled: item.shadowTaken,
-                    text: item.shadowTaken ? 'Ride-Along Filled ✓' : '+1 Ride-Along',
+                    text: item.shadowTaken ? 'Buddy Filled ✓' : '+1 Buddy',
                     onClick: () => openShadowSheet(item)
                   })
                 : null,
               item.status === 'claimed'
                 ? el('button', {
-                    type: 'button', class: 'btn btn-emerald btn-sm', text: 'Check Out ✓',
-                    onClick: () => openPostHelpPulse('helper', item.title)
+                    type: 'button',
+                    class: 'btn btn-emerald btn-sm',
+                    text: 'Finished & Prayed ✓',
+                    onClick: () => openPostHelpPulse('helper', displayTitle)
                   })
                 : el('button', {
                     type: 'button',
                     class: 'btn btn-amber btn-sm',
                     text: t('cover_this_btn', 'Cover This'),
                     onClick: () => {
-                      const proceed = () => {
-                        if (item.simulateConflict) {
-                          openConflictRedirect({
-                            claimedBy: 'Sarah M.',
-                            alternates: visibleNeeds.filter(n => n.id !== item.id && n.status === 'open'),
-                            onPickAlternate: alt => { alt.status = 'claimed'; showToast(`Covered alternate slot: ${alt.title}`); notify(); }
-                          });
-                          return;
-                        }
-                        if (!navigator.onLine) {
-                          enqueueOfflineAction({
-                            endpoint: `/api/events/${item.id}`,
-                            method: 'PATCH',
-                            label: item.title,
-                            expectedVersion: 1,
-                            body: { status: 'claimed', claimedBy: 'You' }
-                          });
-                        }
-                        item.status = 'claimed';
-                        showToast(`Thank you! Covered: ${item.title}`);
-                        notify();
-                        if (!item.fromHome && !item.hazardous) {
-                          openNearbyAddOnSheet({ sourceTitle: item.title, areaLabel: state.profile?.workCorridor || areaLbl });
+                      const runWithDignityGate = () => {
+                        if (item.anonymousUntilClaimed) {
+                          openDignityClaimConfirmSheet(item, () => commitClaim(item));
+                        } else {
+                          commitClaim(item);
                         }
                       };
-                      if (item.outdoor) confirmLaborOrGearSafety(item.title, proceed);
-                      else proceed();
+                      const runWithSafetyGate = () => {
+                        if (item.outdoor) confirmLaborOrGearSafety(item.title, runWithDignityGate);
+                        else runWithDignityGate();
+                      };
+                      if (item.requiresDriving || item.requiresHnoa || item.category === 'rides') {
+                        ensureVolunteerDriverAttested(runWithSafetyGate);
+                      } else {
+                        runWithSafetyGate();
+                      }
                     }
                   })
             ].filter(Boolean))
           ]);
         })
-      : [el('p', { class: 'muted', text: 'No open needs match those filters right now — tap "All Open" to reset.' })]
+      : [
+          el('div', { class: 'empty-state' }, [
+            spotArt('care-complete', { variant: 'two-tone' }),
+            el('strong', { text: 'Every Open Neighbor Request Here Is Covered — Thank God!' }),
+            el('p', { class: 'muted', text: 'Reset your day filters, share Good News, or host an easy Shared Table.' }),
+            el('button', {
+              type: 'button',
+              class: 'btn btn-neutral btn-sm',
+              text: 'Show All Days',
+              onClick: () => {
+                l1Local.serveDayFilter = 'all';
+                l1Local.quick15Only = false;
+                l1Local.fromHomeOnly = false;
+                l1Local.kidFriendlyOnly = false;
+                l1Local.sandwichGenOnly = false;
+                notify();
+              }
+            })
+          ])
+        ]
   );
 
-  container.appendChild(el('div', { class: 'card' }, [
+  container.appendChild(el('div', { id: 'l1-serve-needs', class: 'card' }, [
     el('div', { class: 'card-head' }, [
       el('h2', { text: t('open_needs_title', 'Open Neighbor Needs') }),
       el('div', { class: 'stack-row' }, [
-        el('span', { class: 'badge badge-harbor', text: `${areaLbl} First` }),
+        el('span', { class: 'badge badge-harbor', text: `${areaLbl} & Squad First` }),
         makeInfoPinBtn('door_help', 'Privacy rules for neighbor needs')
       ])
     ]),
-    el('p', { class: 'muted', text: 'Porch drops fit any schedule; cleared helpers cover rides & specialized care. Tap +1 Ride-Along to learn alongside a buddy.' }),
+    el('p', { class: 'muted', text: 'Pick up a practical favor that fits your week. Open Family Care Page spots appear here automatically so families never post twice.' }),
+    el('div', { class: 'notice-bar block-gap-end' }, [
+      el('div', { class: 'stack-row' }, [
+        el('span', { text: 'Looking for a specific recovering family’s full meal & vigil calendar?' }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: 'Open Family Care Pages →',
+          onClick: () => {
+            state.tab = 'gather';
+            l1Local.gatherSub = 'weekend';
+            notify();
+          }
+        })
+      ])
+    ]),
     filterBar,
     needsList
   ]));
@@ -2202,22 +2652,28 @@ function renderServe(container) {
 function renderGather(container) {
   const cfg = getConfig();
   const tenant = getTenant();
-  if (isIosNonStandalone()) {
+  const groupTerm = getTerm('smallGroup', 'Small Groups');
+
+  if (isIosNonStandalone() && !isEmbeddedAppMode()) {
     container.appendChild(el('div', { class: 'card card-harbor card-spaced' }, [
-      el('strong', { text: 'iPhone Tip for On-Device Privacy Notes' }),
-      el('p', { class: 'muted', text: 'Tap Share → Add to Home Screen in Safari so Splice opens like a full app and keeps your local My 5 Neighbors & Fridge Binder safe.' })
+      el('strong', { text: 'iPhone Tip for Private On-Device Lists' }),
+      el('p', { class: 'muted', text: 'Tap Share → Add to Home Screen in Safari to keep your private My 5 Neighbors list and Emergency Binder saved permanently offline.' })
     ]));
   }
 
-  const activeGatherSub = l1Local.gatherSub === 'carepages' ? 'weekend' : (l1Local.gatherSub === 'circles' ? 'groups' : (l1Local.gatherSub === 'porch' ? 'bridges' : l1Local.gatherSub));
+  const activeGatherSub = l1Local.gatherSub === 'carepages'
+    ? 'weekend'
+    : (l1Local.gatherSub === 'circles' ? 'groups' : (l1Local.gatherSub === 'porch' ? 'bridges' : l1Local.gatherSub));
 
   container.appendChild(buildSubBar([
-    { key: 'weekend', label: '🪑 This Weekend' },
-    { key: 'groups', label: '🍽 Groups & Tables' },
-    { key: 'bridges', label: '🤝 Connections & Youth' }
+    { key: 'weekend', label: '🪑 This Weekend & Care Pages' },
+    { key: 'groups', label: '🍽 Shared Meals & Groups' },
+    { key: 'bridges', label: '🤝 Circles, Families & Good News' }
   ], activeGatherSub, k => { l1Local.gatherSub = k; notify(); }));
 
   if (activeGatherSub === 'weekend') {
+    const weekendAnchor = el('div', { id: 'l1-gather-weekend' });
+    container.appendChild(weekendAnchor);
     renderWeekendConnectionCard(container);
 
     const churchEvents = getVisibleChurchEvents();
@@ -2227,7 +2683,7 @@ function renderGather(container) {
         el('div', { class: 'card-head' }, [
           el('div', {}, [
             el('h2', { text: `Upcoming Church Calendar — ${tenant.name}` }),
-            el('p', { class: 'muted', text: 'Add any service, open-hall morning, or Saturday workday to your phone calendar or set a quiet-hours 24h reminder.' })
+            el('p', { class: 'muted', text: 'Save any service, shared meal, or Saturday clinic to your phone calendar or turn on a quiet-hours 24-hour reminder.' })
           ]),
           el('span', { class: 'badge badge-emerald', text: `${churchEvents.length} Upcoming` })
         ]),
@@ -2274,7 +2730,7 @@ function renderGather(container) {
             el('span', { class: 'badge badge-amber', text: `${openCount} open` })
           ])
         ]),
-        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Open Calendar', onClick: () => openCarePageDetail(cp.id) })
+        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Open Care Page', onClick: () => openCarePageDetail(cp.id) })
       ]);
     }));
 
@@ -2282,20 +2738,20 @@ function renderGather(container) {
       el('div', { class: 'card' }, [
         el('div', { class: 'card-head' }, [
           el('h2', { text: 'Sunday Welcome & Walk In With Me' }),
-          el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Walk In / Sunday Buddy', onClick: openWalkInWithMeSheet })
+          el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Meet Me at the Door', onClick: openWalkInWithMeSheet })
         ]),
-        el('p', { class: 'muted', text: 'Meet a friendly neighbor outside the doors this weekend—or request an in-sightline Sunday Buddy so nobody walks in alone.' })
+        el('p', { class: 'muted', text: 'Meet a welcoming host at the main entrance this Sunday—or request an open-sightline Sunday Buddy for a family member.' })
       ]),
       el('div', { class: 'card card-harbor' }, [
         el('div', { class: 'card-head' }, [
           el('h2', { text: t('care_pages_title', 'Family Care Pages') }),
           el('div', { class: 'stack-row' }, [
-            makeHowLinkBtn('fm_funeral', 'How?'),
+            makeHowLinkBtn('fm_funeral', '2-Min Guide'),
             makeInfoPinBtn('care_pages', 'How Family Care Pages protect privacy'),
             el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '+ Start Page', onClick: openCreateCarePageSheet })
           ])
         ]),
-        el('p', { class: 'muted', text: 'Coordinate meals, 6-month wrap-around teams, senior aging-in-place circles, and printable dish labels.' }),
+        el('p', { class: 'muted', text: 'Coordinate recovery meals, hospital waiting-room vigils, foster rapid drops, and 6-month wrap-around care.' }),
         carePageList
       ])
     ]));
@@ -2308,7 +2764,7 @@ function renderGather(container) {
         el('div', {}, [
           el('strong', { text: g.name }),
           el('div', { class: 'row-meta-pills' }, [
-            el('span', { class: 'badge badge-emerald', text: 'Drop-In Friendly' }),
+            el('span', { class: 'badge badge-emerald', text: 'Try for 3 Weeks' }),
             el('span', { class: 'badge', text: g.schedule }),
             el('span', { class: 'badge', text: g.area })
           ])
@@ -2316,7 +2772,7 @@ function renderGather(container) {
         el('button', {
           type: 'button',
           class: g.joined ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-          text: g.joined ? 'In Group ✓' : 'Join',
+          text: g.joined ? 'Connected ✓' : 'Join In',
           onClick: () => { g.joined = !g.joined; showToast(g.joined ? `Connected with ${g.name}.` : 'Left group.'); notify(); }
         })
       ])
@@ -2331,18 +2787,18 @@ function renderGather(container) {
           el('div', { class: 'row-meta-pills' }, [
             el('span', { class: 'badge badge-harbor', text: tItem.vibe }),
             el('span', { class: 'badge', text: tItem.when }),
-            el('span', { class: 'badge', text: `${left} seat${left === 1 ? '' : 's'} left` })
+            el('span', { class: 'badge', text: `${left} chair${left === 1 ? '' : 's'} open` })
           ])
         ]),
         el('button', {
           type: 'button',
           class: tItem.joined ? 'btn btn-emerald btn-sm' : 'btn btn-amber btn-sm',
-          text: tItem.joined ? 'Seat Saved ✓' : (tItem.approvalMode === 'confirm' ? 'Request Seat' : 'Save a Seat'),
+          text: tItem.joined ? 'Chair Saved ✓' : (tItem.approvalMode === 'confirm' ? 'Request Chair' : 'Save a Chair'),
           onClick: () => {
             tItem.joined = !tItem.joined;
             tItem.seatsTaken = Math.max(0, (tItem.seatsTaken || 0) + (tItem.joined ? 1 : -1));
             saveTables(tables);
-            showToast(tItem.joined ? `Seat saved for ${tItem.title}.` : 'RSVP released.');
+            showToast(tItem.joined ? `Chair saved for ${tItem.title}.` : 'Chair released.');
             notify();
           }
         })
@@ -2355,15 +2811,20 @@ function renderGather(container) {
       porchNeighbors.length
         ? porchNeighbors.map((n, idx) => el('div', { class: 'data-row' }, [
             el('span', { text: n }),
-            el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Remove', onClick: () => { savePorchCircle(porchNeighbors.filter((_, i) => i !== idx)); notify(); } })
+            el('button', {
+              type: 'button',
+              class: 'btn btn-neutral btn-sm',
+              text: 'Remove',
+              onClick: () => { savePorchCircle(porchNeighbors.filter((_, i) => i !== idx)); notify(); }
+            })
           ]))
-        : [el('p', { class: 'muted', text: 'Stored 100% on your device — never uploaded to church servers.' })]
+        : [el('p', { class: 'muted', text: 'Saved 100% on your own device — never uploaded to church servers.' })]
     );
 
-    container.appendChild(el('div', { class: 'card-grid cols-2' }, [
+    container.appendChild(el('div', { id: 'l1-gather-groups', class: 'card-grid cols-2' }, [
       el('div', { class: 'card' }, [
-        el('h2', { text: `${tenant.name} Small Groups & Teams` }),
-        el('p', { class: 'muted', text: 'Weekly Bible studies, men’s/women’s tables, and Sunday hospitality crews — miss a week with zero guilt.' }),
+        el('h2', { text: `${tenant.name} ${groupTerm} & Teams` }),
+        el('p', { class: 'muted', text: 'Weekly Scripture tables, men’s and women’s studies, and Sunday hospitality teams—come whenever your week allows.' }),
         groupRows
       ]),
       cfg.modules.tables
@@ -2372,7 +2833,7 @@ function renderGather(container) {
               el('h2', { text: t('open_tables_title', 'Shared Tables') }),
               el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: t('host_table_btn', '+ Host a Shared Table'), onClick: openHostTableSheet })
             ]),
-            el('p', { class: 'muted', text: 'Unrushed meals & phone-free family nights open to newcomers, singles, couples, and families.' }),
+            el('p', { class: 'muted', text: 'Unhurried kitchen-table meals and phone-free evenings open to newcomers, singles, couples, and families.' }),
             tableList
           ])
         : null
@@ -2382,19 +2843,21 @@ function renderGather(container) {
 
     container.appendChild(el('div', { class: 'card block-gap-md' }, [
       el('div', { class: 'card-head' }, [
-        el('h2', { text: 'My 5 Neighbors & Care on the Block' }),
+        el('h2', { text: 'My 5 Neighbors & Block Prayer' }),
         el('span', { class: 'badge badge-harbor', text: 'On-Device Only' })
       ]),
-      el('p', { class: 'muted', text: 'This week’s neighbor care prompt: Ask one neighbor on your block how you can pray for them or drop off coffee for a local teacher or first responder.' }),
+      el('p', { class: 'muted', text: 'Keep five nearby neighbors in regular prayer and look for one natural moment of encouragement on your street this week.' }),
       porchList,
       el('div', { class: 'stack-row block-gap-sm' }, [
         neighborIn,
         el('button', {
-          type: 'button', class: 'btn btn-amber btn-sm', text: 'Add Neighbor',
+          type: 'button',
+          class: 'btn btn-amber btn-sm',
+          text: 'Add Neighbor',
           onClick: () => {
             const val = neighborIn.value.trim();
             if (!val) return;
-            if (porchNeighbors.length >= 5) { showToast('Your My 5 Neighbors list is full.'); return; }
+            if (porchNeighbors.length >= 5) { showToast('Your 5-neighbor list is full.'); return; }
             savePorchCircle([...porchNeighbors, val]);
             notify();
           }
@@ -2404,29 +2867,50 @@ function renderGather(container) {
     return;
   }
 
+  // Sub-view 3: Circles, Families, Prayer Wall & Restored Good News Wall
+  const bridgesAnchor = el('div', { id: 'l1-gather-bridges' });
+  container.appendChild(bridgesAnchor);
+
+  // Restored Good News & Answered Prayers Wall right at the top of Bridges
+  renderGoodNewsWallCard(container);
+
   renderLifeStageBridgesCard(container);
 
-  const circlesBody = el('div', { class: 'data-list' }, [el('p', { class: 'muted', text: 'Loading Best-Fit circles…' })]);
+  const circlesBody = el('div', { class: 'data-list' }, [el('p', { class: 'muted', text: 'Loading circles…' })]);
   const browseBtn = el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Browse All Circles' });
-  const answeredItems = l1Local.prayers.filter(p => p.answered && !p.flagged);
+
   const prayerList = el('div', { class: 'data-list' }, l1Local.prayers.filter(p => !p.flagged).map(p =>
     el('div', { class: 'data-row' }, [
       el('div', {}, [
         el('p', { text: p.text }),
-        el('span', { class: 'muted', text: `${p.scope} · ${p.count} praying${p.answered ? ' · Answered Praise ✓' : ''}` })
+        el('span', { class: 'muted', text: `${p.scope} · ${p.count} praying${p.answered ? ' · Answered Prayer ✓' : ''}` })
       ]),
       el('div', { class: 'stack-row' }, [
         el('button', {
           type: 'button',
           class: p.prayed ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-          text: p.prayed ? 'Prayed ✓' : 'I Prayed',
+          text: p.prayed ? 'Praying ✓' : 'I Prayed',
           onClick: () => { if (!p.prayed) { p.prayed = true; p.count += 1; notify(); } }
         }),
+        !p.answered
+          ? el('button', {
+              type: 'button',
+              class: 'btn btn-amber btn-sm',
+              text: 'Prayer Answered!',
+              onClick: () => markPrayerAnsweredFlow({
+                prayerTitle: p.text,
+                onCompleted: () => { p.answered = true; notify(); }
+              })
+            })
+          : null,
         el('button', {
-          type: 'button', class: 'btn btn-neutral btn-sm', title: 'Flag for gentle Care Team privacy review', text: 'Flag',
-          onClick: () => { p.flagged = true; showToast('Sent to Care Team for gentle privacy review.'); notify(); }
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          title: 'Hide for gentle Care Lead privacy check',
+          text: 'Hide',
+          onClick: () => { p.flagged = true; showToast('Sent quietly to Care Lead for privacy check.'); notify(); }
         })
-      ])
+      ].filter(Boolean))
     ])
   ));
 
@@ -2434,9 +2918,9 @@ function renderGather(container) {
     el('div', { class: 'card card-emerald' }, [
       el('div', { class: 'card-head' }, [
         el('h2', { text: 'Life-Stage & Care Circles' }),
-        el('span', { class: 'badge badge-emerald', text: '★ Best-Fit' })
+        el('span', { class: 'badge badge-emerald', text: 'Wide Welcome' })
       ]),
-      el('p', { class: 'muted', text: 'Clear scope, wide welcome — find neighbors walking a similar season.' }),
+      el('p', { class: 'muted', text: 'Connect with neighbors walking a similar chapter of work, parenting, caregiving, or rebuilding.' }),
       circlesBody,
       el('div', { class: 'stack-row block-gap-md' }, [browseBtn])
     ]),
@@ -2448,19 +2932,17 @@ function renderGather(container) {
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '+ Share Prayer', onClick: () => openCoreDoor('prayer') })
         ])
       ]),
-      answeredItems.length
-        ? el('div', { class: 'notice-bar block-gap-end', text: `Good News & Answered Prayer: ${answeredItems[0].praiseNote || answeredItems[0].text}` })
-        : null,
+      el('p', { class: 'muted', text: 'Lift one another up during the week—and tap "Prayer Answered!" whenever God turns a corner.' }),
       prayerList
     ])
   ]));
 
   container.appendChild(el('div', { class: 'notice-bar block-gap-md' }, [
-    el('span', { text: 'Looking for a church babysitter, snow shoveler, or local neighbor pro? ' }),
+    el('span', { text: 'Looking for practical neighbor chores, Ask-a-Pro advice, or private babysitting? ' }),
     el('button', {
       type: 'button',
       class: 'btn btn-neutral btn-sm',
-      text: 'Open Member Services & Favors →',
+      text: 'Open Skills, Trades & Advice →',
       onClick: () => {
         state.tab = 'serve';
         l1Local.serveSub = 'services';
@@ -2476,7 +2958,7 @@ function renderGather(container) {
     for (const c of (top3.length ? top3 : all.slice(0, 3))) {
       circlesBody.appendChild(el('div', { class: 'data-row' }, [
         el('div', {}, [el('strong', { text: c.name }), el('p', { class: 'muted', text: c.desc })]),
-        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Say Hello', onClick: () => showToast(`Warm intro sent to ${c.name} host.`) })
+        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Say Hello', onClick: () => showToast(`Warm hello sent to ${c.name} host.`) })
       ]));
     }
     browseBtn.textContent = `Browse All ${all.length} Circles`;
@@ -2487,8 +2969,10 @@ function renderGather(container) {
         el('div', { class: 'data-list' }, all.map(c => el('div', { class: 'data-row' }, [
           el('div', {}, [el('strong', { text: c.name }), el('p', { class: 'muted', text: `${c.tag} · ${c.desc}` })]),
           el('button', {
-            type: 'button', class: 'btn btn-neutral btn-sm', text: c.privateRoster ? 'Request Private Intro' : 'Say Hello',
-            onClick: () => { closeShell(true); showToast(`Intro requested for ${c.name}.`); }
+            type: 'button',
+            class: 'btn btn-neutral btn-sm',
+            text: c.privateRoster ? 'Request Private Intro' : 'Say Hello',
+            onClick: () => { closeShell(true); showToast(`Introduction requested for ${c.name}.`); }
           })
         ])))
       ]
@@ -2496,17 +2980,19 @@ function renderGather(container) {
   });
 }
 
-// ===== MY CARE & GROWTH TAB =====
+// ===== MY CARE & READINESS TAB =====
 function renderMyCare(container) {
   const p = state.profile;
   const thanksLog = loadThanksLog();
 
-  const normalizedSub = l1Local.mycareSub === 'profile' ? 'card' : (l1Local.mycareSub === 'shelf' || l1Local.mycareSub === 'grow' ? 'growth' : l1Local.mycareSub);
+  const normalizedSub = l1Local.mycareSub === 'profile'
+    ? 'card'
+    : (l1Local.mycareSub === 'shelf' || l1Local.mycareSub === 'grow' ? 'growth' : l1Local.mycareSub);
 
   container.appendChild(buildSubBar([
-    { key: 'card', label: '💛 My Care Card' },
-    { key: 'boundaries', label: '🛡️ Alerts & Boundaries' },
-    { key: 'growth', label: '📖 Resiliency & Growth' }
+    { key: 'card', label: '💛 My Care & Serve Card' },
+    { key: 'boundaries', label: '🛡️ Messages, Quiet Hours & Privacy' },
+    { key: 'growth', label: '📖 Faith & Household Readiness' }
   ], normalizedSub, k => { l1Local.mycareSub = k; notify(); }));
 
   if (normalizedSub === 'boundaries') {
@@ -2515,6 +3001,8 @@ function renderMyCare(container) {
   }
 
   if (normalizedSub === 'growth') {
+    const growthAnchor = el('div', { id: 'l1-mycare-growth' });
+    container.appendChild(growthAnchor);
     renderResiliencyAndGrowthSuite(container);
 
     const shelfBody = el('div', { class: 'data-list' }, [el('p', { class: 'muted', text: 'Loading Life & Faith Shelf…' })]);
@@ -2525,7 +3013,7 @@ function renderMyCare(container) {
         el('h2', { text: t('faith_shelf_title', 'Life & Faith Shelf') }),
         el('span', { class: 'badge badge-harbor', text: '🔊 Read Aloud Ready' })
       ]),
-      el('p', { class: 'muted', text: 'Lament guides, nonprofit hospital bill relief, and steady next steps for heavy seasons.' }),
+      el('p', { class: 'muted', text: 'Pastor-chosen Scripture comfort, hospital bill reduction guides, and steady next steps for heavy seasons.' }),
       shelfChips,
       shelfBody
     ]);
@@ -2555,10 +3043,10 @@ function renderMyCare(container) {
 
     const thanksCard = el('div', { class: 'card' }, [
       el('div', { class: 'card-head' }, [
-        el('h2', { text: t('say_thanks_title', 'Say Thanks (On Your Timeline)') }),
-        makeInfoPinBtn('say_thanks', 'Why Say Thanks has zero guilt nudges')
+        el('h2', { text: t('say_thanks_title', 'Say Thanks (Whenever You’re Ready)') }),
+        makeInfoPinBtn('say_thanks', 'Why Say Thanks never sends automated reminders')
       ]),
-      el('p', { class: 'muted', text: 'Zero automated nudges. Send a warm note or quiet prayer of thanks only whenever you have the energy.' }),
+      el('p', { class: 'muted', text: 'Send a thank-you note or quiet prayer card on your own timeline—zero automated reminders.' }),
       thanksLog.length
         ? el('div', { class: 'data-list block-gap-end' }, thanksLog.slice(0, 3).map(thx =>
             el('div', { class: 'data-row' }, [
@@ -2567,7 +3055,7 @@ function renderMyCare(container) {
             ])
           ))
         : null,
-      el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: 'Open Say Thanks Sheet', onClick: openSayThanksSheet })
+      el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: 'Write a Thank-You Note', onClick: openSayThanksSheet })
     ]);
 
     container.appendChild(el('div', { class: 'card-grid cols-2 card-spaced' }, [shelfCard, thanksCard]));
@@ -2579,48 +3067,53 @@ function renderMyCare(container) {
   renderMyCareCardView(container);
 
   const recentServes = (p.servedTimestamps || []).filter(ts => ts >= Date.now() - 14 * 86400000).length;
-  container.appendChild(el('div', { class: 'card' }, [
+  container.appendChild(el('div', { class: 'card block-gap-md' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Care Check-Ins & Privacy Shields' }),
-        el('p', { class: 'muted', text: `Serves in last 14 days: ${recentServes}/3 (Rest week starts automatically at 3).` })
+        el('h2', { text: 'Additional Care & Privacy Tools' }),
+        el('p', { class: 'muted', text: `Favors covered in the last 14 days: ${recentServes}/3 (automatic rest breather activates at 3).` })
       ]),
-      state.quietWeek ? el('span', { class: 'badge badge-emerald', text: 'Quiet Week: ON ✓' }) : null
+      state.quietWeek ? el('span', { class: 'badge badge-emerald', text: 'Quiet Week: Active ✓' }) : null
     ].filter(Boolean)),
     el('div', { class: 'stack-row block-gap-sm' }, [
       el('button', {
         type: 'button',
         class: p.storyShield ? 'btn btn-harbor btn-sm' : 'btn btn-neutral btn-sm',
-        text: p.storyShield ? 'Story Shield: ON ✓' : 'Story Shield',
+        text: p.storyShield ? 'Story Shield: ON ✓' : 'Story Shield (Practical Details Only)',
         onClick: () => {
           p.storyShield = !p.storyShield;
           saveProfile();
-          showToast(p.storyShield ? 'Story Shield ON — helpers see practical steps only.' : 'Story Shield off.');
+          showToast(p.storyShield ? 'Story Shield active — helpers see practical drop-off steps only.' : 'Story Shield turned off.');
         }
       }),
-      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '20-Sec Care Check-In', onClick: () => openPostHelpPulse('recipient') }),
-      el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: 'Walk With Someone Who’s Been There', onClick: openSafeValleyBridge }),
-      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '🌊 Ripple Care Playbooks', onClick: openSecondOrderRippleSheet }),
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Quick Care Follow-Up', onClick: () => openPostHelpPulse('recipient') }),
+      el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: 'Talk With Someone Who Has Walked This Road', onClick: openSafeValleyBridge }),
+      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '🌊 Extended Family & Caregiver Guides', onClick: openSecondOrderRippleSheet }),
       el('button', {
         type: 'button',
         class: 'btn btn-neutral btn-sm',
-        text: 'Quiet Week & Alert Settings →',
+        text: 'Messages, Quiet Hours & Privacy →',
         onClick: () => { l1Local.mycareSub = 'boundaries'; notify(); }
       })
     ]),
     el('div', { class: 'data-row block-gap-md' }, [
       el('div', {}, [
-        el('strong', { text: 'Out-of-Town Family Checkmark Link' }),
-        el('p', { class: 'muted', text: p.outOfTownFamilyEnabled ? `Active · Code ${p.familyStatusCode} (Shows green "Covered ✓" only — zero private notes)` : 'Let distant family see quiet green checkmarks that Mom/Dad are cared for.' })
+        el('strong', { text: 'Out-of-Town Family Peace-of-Mind Code' }),
+        el('p', {
+          class: 'muted',
+          text: p.outOfTownFamilyEnabled
+            ? `Active · Code ${p.familyStatusCode} (Shows green "Covered ✓" checkmarks only — zero private notes)`
+            : 'Let adult children or distant relatives see reassuring green checkmarks that Mom or Dad is cared for.'
+        })
       ]),
       el('button', {
         type: 'button',
         class: p.outOfTownFamilyEnabled ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-        text: p.outOfTownFamilyEnabled ? 'Active ✓' : 'Enable',
+        text: p.outOfTownFamilyEnabled ? 'Active ✓' : 'Turn On',
         onClick: () => {
           p.outOfTownFamilyEnabled = !p.outOfTownFamilyEnabled;
           saveProfile();
-          showToast(p.outOfTownFamilyEnabled ? `Read-only family code ${p.familyStatusCode} enabled.` : 'Out-of-town family link paused.');
+          showToast(p.outOfTownFamilyEnabled ? `Family status code ${p.familyStatusCode} enabled.` : 'Out-of-town family code paused.');
         }
       })
     ])
@@ -2640,4 +3133,5 @@ export function renderLayer1(container, tabId) {
   else if (tabId === 'gather') renderGather(container);
   else renderMyCare(container);
 }
+
 export { COMMUNITY_BRIDGE_OPTIONS } from './l1-my-care.js';
