@@ -1,11 +1,12 @@
 {
   "name": "splice-church-care-pwa",
-  "version": "20.0.0",
+  "version": "20.1.0",
   "private": true,
   "type": "module",
-  "description": "Splice™ v20.0 — Offline-First Church Care, Mutual-Aid & Self-Hosted Spatial Coordination PWA",
+  "description": "Splice™ v20.1 — Warm Front Porch Church Care, Coexistence Tab & Mutual-Aid PWA",
   "scripts": {
     "build:locales": "node tools/build-locales.mjs",
+    "stage:pages": "node tools/stage-pages.mjs",
     "test:connectors": "node tests/test-connectors.mjs",
     "test:safeguards": "node tests/test-e2e-safeguards.mjs",
     "test:spatial": "node tests/test-spatial-v20.mjs",
@@ -14,6 +15,6 @@
     "test": "node tools/build-locales.mjs && node tests/test-connectors.mjs && node tests/test-e2e-safeguards.mjs && node tests/test-spatial-v20.mjs && node tests/verify-ledger.mjs && node tests/ledger-diff.mjs",
     "db:migrate:remote": "npx wrangler d1 migrations apply splice-prod-db --remote",
     "deploy:worker": "npx wrangler deploy",
-    "deploy:pages": "npx wrangler pages deploy . --project-name splice"
+    "deploy:pages": "node tools/stage-pages.mjs && npx wrangler pages deploy .pages-dist --project-name splice --commit-dirty=true"
   }
 }

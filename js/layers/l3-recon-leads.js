@@ -1,18 +1,18 @@
 /**
- * Splice™ v19.6 — Area Scouts & Neighborhood Check-Ins
- * Vetted neighborhood scouts log 1-tap ground truth (snow, power, civic hub bottlenecks).
- * Zero private home addresses.
+ * Splice™ v20.1 — Neighborhood Care Leads & Local Area Check-Ins
+ * Trusted neighbors share quick street-level updates (snow drifting, power outages,
+ * senior-building access, or local pantry bottlenecks) with zero private home addresses.
  */
 
 import { el, clear, showToast } from '../core/dom.js';
 import { getReconLeads, assignReconLead, getReconReports, logReconReport } from '../core/bus.js';
 
 const CONDITIONS = [
-  'Snow / Driveway Access',
-  'Power / Heat Outage',
-  'Senior Neighborhood Check',
-  'Civic Hub Bottleneck',
-  'All Clear / Steady'
+  'Snow & Driveway Access',
+  'Power or Heat Outage',
+  'Senior Building & Sidewalk Check',
+  'School, Clinic or Pantry Bottleneck',
+  'All Clear & Steady'
 ];
 
 function badgeClassFor(status) {
@@ -22,9 +22,15 @@ function badgeClassFor(status) {
 }
 
 function labelFor(status) {
-  if (status === 'ACTION') return 'Action Needed';
+  if (status === 'ACTION') return 'Needs a Hand';
   if (status === 'WATCH') return 'Watch Closely';
   return 'All Clear';
+}
+
+function cleanRoleLabel(rawRole) {
+  const txt = String(rawRole || '').trim();
+  if (!txt || /area\s*scout/i.test(txt)) return 'Snow & Neighbor Check';
+  return txt;
 }
 
 export function renderReconPanel({ hostEl, corridors = [], onReportLogged }) {
@@ -38,10 +44,10 @@ export function renderReconPanel({ hostEl, corridors = [], onReportLogged }) {
 
     const header = el('div', { class: 'recon-header' }, [
       el('div', {}, [
-        el('h3', { class: 'recon-title', text: 'Area Scouts & Neighborhood Check-Ins' }),
+        el('h3', { class: 'recon-title', text: 'Neighborhood Care Leads & Local Updates' }),
         el('p', {
           class: 'muted',
-          text: 'Trusted neighborhood scouts verify local conditions (snow drifting, power outages, civic hub bottlenecks). Zero private home addresses.'
+          text: 'Trusted neighbors share quick street-level updates—such as drifted roads, power outages, or senior-building access—without ever recording private home addresses.'
         })
       ])
     ]);
@@ -51,6 +57,7 @@ export function renderReconPanel({ hostEl, corridors = [], onReportLogged }) {
       const lead = leads[cid];
       const latest = reports.find(r => r.corridorId === cid);
       const status = latest?.status || 'CLEAR';
+      const leadRole = cleanRoleLabel(lead?.role);
 
       const card = el('div', { class: 'recon-card' }, [
         el('div', { class: 'recon-card-top' }, [
@@ -59,16 +66,18 @@ export function renderReconPanel({ hostEl, corridors = [], onReportLogged }) {
         ]),
         el('div', {
           class: 'muted recon-meta',
-          text: lead ? `Area Scout: ${lead.name} (${lead.role})` : 'Area Scout: Unassigned'
+          text: lead
+            ? `Neighborhood Care Lead: ${lead.name} (${leadRole})`
+            : 'Neighborhood Care Lead: Open Spot'
         }),
         latest
           ? el('p', { class: 'recon-note', text: `${latest.condition}: ${latest.note} (${latest.loggedAt})` })
-          : el('p', { class: 'muted recon-note', text: 'No neighborhood check logged yet.' }),
+          : el('p', { class: 'muted recon-note', text: 'No street-level update logged for this area yet.' }),
         el('div', { class: 'stack-row block-gap-sm' }, [
           el('button', {
             type: 'button',
             class: 'btn btn-harbor btn-sm',
-            text: 'Log Check-In',
+            text: 'Log Area Update',
             onClick: () => {
               activeCorridorId = cid;
               formMode = 'report';
@@ -78,7 +87,7 @@ export function renderReconPanel({ hostEl, corridors = [], onReportLogged }) {
           el('button', {
             type: 'button',
             class: 'btn btn-neutral btn-sm',
-            text: lead ? 'Change Scout' : 'Assign Scout',
+            text: lead ? 'Update Care Lead' : 'Assign Care Lead',
             onClick: () => {
               activeCorridorId = cid;
               formMode = 'assign';
@@ -89,20 +98,21 @@ export function renderReconPanel({ hostEl, corridors = [], onReportLogged }) {
       ]);
 
       if (activeCorridorId === cid && formMode === 'report') {
-        const statusSel = el('select', { class: 'input', 'aria-label': 'Neighborhood status' }, [
+        const statusSel = el('select', { class: 'input', 'aria-label': 'Area condition status' }, [
           el('option', { value: 'CLEAR', text: 'All Clear — Steady' }),
-          el('option', { value: 'WATCH', text: 'Watch Closely — Monitor' }),
-          el('option', { value: 'ACTION', text: 'Action Needed — Stage Help' })
+          el('option', { value: 'WATCH', text: 'Watch Closely — Developing' }),
+          el('option', { value: 'ACTION', text: 'Needs a Hand — Stage Practical Help' })
         ]);
         statusSel.value = status;
 
-        const condSel = el('select', { class: 'input', 'aria-label': 'Condition type' }, CONDITIONS.map(cond =>
+        const condSel = el('select', { class: 'input', 'aria-label': 'What are you checking?' }, CONDITIONS.map(cond =>
           el('option', { value: cond, text: cond })
         ));
         const noteInput = el('input', {
           type: 'text',
           class: 'input',
-          placeholder: 'Neighborhood-level note only (e.g., roads drifted, 0 snowblowers staged)...'
+          maxlength: '140',
+          placeholder: 'General street or hub note only (e.g., side roads drifted, warming room open)—no home addresses'
         });
 
         card.appendChild(el('div', { class: 'recon-form' }, [
@@ -113,19 +123,19 @@ export function renderReconPanel({ hostEl, corridors = [], onReportLogged }) {
             el('button', {
               type: 'button',
               class: 'btn btn-amber btn-sm',
-              text: 'Save Check-In',
+              text: 'Save Update ✓',
               onClick: () => {
                 logReconReport({
                   corridorId: cid,
                   corridorName: c.name || cid,
                   status: statusSel.value,
                   condition: condSel.value,
-                  note: noteInput.value || `${condSel.value} verified.`,
-                  leadName: lead?.name || 'Area Scout'
+                  note: noteInput.value.trim() || `${condSel.value} checked.`,
+                  leadName: lead?.name || 'Neighborhood Care Lead'
                 });
                 activeCorridorId = null;
                 formMode = null;
-                showToast('Neighborhood check-in logged.');
+                showToast('Neighborhood update saved.');
                 draw();
                 if (typeof onReportLogged === 'function') onReportLogged();
               }
@@ -150,8 +160,8 @@ export function renderReconPanel({ hostEl, corridors = [], onReportLogged }) {
         const roleInput = el('input', {
           type: 'text',
           class: 'input',
-          value: lead?.role || 'Area Scout',
-          placeholder: 'Focus (e.g., Snow & Access Check)'
+          value: leadRole,
+          placeholder: 'Focus (e.g., Snow & Senior Sidewalk Check)'
         });
 
         card.appendChild(el('div', { class: 'recon-form' }, [
@@ -161,16 +171,16 @@ export function renderReconPanel({ hostEl, corridors = [], onReportLogged }) {
             el('button', {
               type: 'button',
               class: 'btn btn-amber btn-sm',
-              text: 'Save Area Scout',
+              text: 'Save Care Lead ✓',
               onClick: () => {
                 if (!nameInput.value.trim()) {
-                  showToast('Enter an Area Scout name first.');
+                  showToast('Please enter a first name and last initial first.');
                   return;
                 }
-                assignReconLead(cid, nameInput.value, roleInput.value);
+                assignReconLead(cid, nameInput.value.trim(), cleanRoleLabel(roleInput.value));
                 activeCorridorId = null;
                 formMode = null;
-                showToast('Area Scout assigned.');
+                showToast('Neighborhood Care Lead saved.');
                 draw();
               }
             }),

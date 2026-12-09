@@ -1,4 +1,6 @@
-const CACHE_NAME = 'splice-v20.0.0';
+const CACHE_NAME = 'splice-v20.1.0';
+const HTML_NAV_TIMEOUT_MS = 1500;
+
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -72,13 +74,30 @@ const PRECACHE_URLS = [
   '/data/locales/zh.json'
 ];
 
+function isOptionalAsset(urlPath) {
+  return urlPath.startsWith('/assets/fonts/') || urlPath.startsWith('/assets/icon-');
+}
+
+function fetchWithTimeout(request, timeoutMs, init = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(request, { ...init, signal: controller.signal })
+    .finally(() => clearTimeout(timer));
+}
+
 self.addEventListener('install', event => {
+  const coreUrls = PRECACHE_URLS.filter(u => !isOptionalAsset(u));
+  const optionalUrls = PRECACHE_URLS.filter(u => isOptionalAsset(u));
+
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
-      Promise.allSettled(
-        PRECACHE_URLS.map(url => cache.add(new Request(url, { cache: 'reload' })))
-      )
-    )
+    caches.open(CACHE_NAME).then(async cache => {
+      // Core app shell & modules must precache cleanly before activation
+      await cache.addAll(coreUrls.map(url => new Request(url, { cache: 'reload' })));
+      // Optional fonts & icons never block install
+      await Promise.allSettled(
+        optionalUrls.map(url => cache.add(new Request(url, { cache: 'reload' })))
+      );
+    })
   );
 });
 
@@ -109,9 +128,10 @@ self.addEventListener('fetch', event => {
     url.pathname === '/' ||
     url.pathname === '/index.html';
 
+  // 1. HTML Navigation: Network-first with 1,500 ms rural timeout fallback
   if (isHtmlNav) {
     event.respondWith(
-      fetch(request, { cache: 'no-store' })
+      fetchWithTimeout(request, HTML_NAV_TIMEOUT_MS, { cache: 'no-store' })
         .then(response => {
           if (response && response.ok && response.type === 'basic') {
             const copy = response.clone();
@@ -124,25 +144,64 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  event.respondWith(
-    fetch(request)
-      .then(response => {
-        if (response && response.ok && response.type === 'basic') {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
-        }
-        return response;
+  // 2. Immutable Fonts & Icons: Cache-First
+  if (isOptionalAsset(url.pathname)) {
+    event.respondWith(
+      caches.match(request).then(cached => {
+        if (cached) return cached;
+        return fetch(request).then(response => {
+          if (response && response.ok && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
+          }
+          return response;
+        });
       })
-      .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // 3. JS Modules, CSS, SVG & JSON Data: Stale-While-Revalidate (<50 ms rural startup)
+  event.respondWith(
+    caches.open(CACHE_NAME).then(async cache => {
+      const cached = await cache.match(request);
+      const networkFetch = fetch(request)
+        .then(response => {
+          if (response && response.ok && response.type === 'basic') {
+            cache.put(request, response.clone()).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() => null);
+
+      if (cached) {
+        event.waitUntil(networkFetch);
+        return cached;
+      }
+
+      const fresh = await networkFetch;
+      if (fresh) return fresh;
+      return caches.match('/index.html');
+    })
   );
 });
 
+// W3C Declarative Web Push ("web_push": 8030) + Legacy Push Fallback
 self.addEventListener('push', event => {
-  let payload = { title: 'Splice™ Church Care', body: 'Open Splice to view your care update.', url: '/' };
+  let payload = {
+    title: 'Splice™ Church Care',
+    body: 'Open Splice to view your care update.',
+    url: '/'
+  };
   try {
     if (event.data) {
       const parsed = event.data.json();
-      payload = { ...payload, ...(parsed || {}) };
+      const src = parsed?.notification || parsed || {};
+      payload = {
+        title: src.title || payload.title,
+        body: src.body || payload.body,
+        url: src.navigate || src.url || src.data?.url || '/'
+      };
     }
   } catch { /* fallback to neutral copy */ }
 

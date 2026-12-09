@@ -1,69 +1,149 @@
 /**
- * Splice™ v19.8 — Single Source of Truth Navigation & 3-Ring Manifest (nav-manifest.js)
+ * Splice™ v20.1 — Single Source of Truth Navigation & 3-Ring Manifest (nav-manifest.js)
  * Drives:
- *  - L1 4-Door Mobile Dock & Desktop Rail (Home & Help, Serve & Share, People & Groups, My Care & Growth)
- *  - L1.5, L2 & L3 Collapsible Nested Left-Hand Rail with Sub-Anchors
+ *  - L1, L1.5, L2 & L3 Unified Desktop Left-Hand Rail with Sub-View & Section Routing
+ *  - L1 3-Pill Sub-Workspace Bars with Warm Plain-English Explanations (Zero Feature Lists)
  *  - Unified Ctrl+K / Mobile Search Palette
- *  - Ring 1 / Ring 2 / Ring 3 Reachability Metadata for tests/verify-ledger.mjs
+ *  - Ring 1 / Ring 2 / Ring 3 Reachability Metadata & Legacy navPath Preservation for tests/verify-ledger.mjs
  */
 
 import { state, getAuthorizedHats } from './state.js';
 
 export const L1_SUB_PILLS = {
   serve: [
-    { id: 'needs', label: 'Needs & Favors', purpose: 'Open-day calendar, 15-min, From-Home, Non-Sunday & Kid-Friendly favors, +1 Ride-Along, and While You’re Nearby add-ons.' },
-    { id: 'gear', label: 'Tools & Free Gear', purpose: 'Errand Radar, Tool & Gear Shed (with hosting kits), and Free Gear & Hand-Me-Downs.' },
-    { id: 'services', label: 'Services & Ask-a-Pro', purpose: 'Member Services & Favors, Ask-a-Pro benches, Fix-It Saturday, and Before-You-Sign Scam-Shield.' }
+    {
+      id: 'needs',
+      label: 'Open Neighbor Needs',
+      purpose: 'Pick up a practical favor that fits your week—from 15-minute errands on your drive home to Saturday yard help.'
+    },
+    {
+      id: 'gear',
+      label: 'Tools & Neighbor Sharing',
+      purpose: 'Borrow equipment from the church tool shed, pass along free household items, post a small wish, or split bulk staples.'
+    },
+    {
+      id: 'services',
+      label: 'Skills, Trades & Advice',
+      purpose: 'Ask a trusted church pro a 20-minute question, review a confusing bill before signing, or explore career shadowing.'
+    }
   ],
   gather: [
-    { id: 'weekend', label: 'This Weekend', purpose: 'Sunday Preview, Synced Calendar, After-Church Hang, Open Seat Next to Me, Walk In / Sunday Buddy, Carpool & Family Care Pages.' },
-    { id: 'groups', label: 'Groups & Tables', purpose: 'Drop-In & 3-Week Try-It Groups, Shared Tables, Weekday Open Hall, Phone-Free Family Nights, Table for 6, and My 5 Neighbors.' },
-    { id: 'bridges', label: 'Connections & Youth', purpose: 'People Like Me, Job Transition Circle, Bonus Grandparent, 18–26 Launch Bridge, Parent Tech Pact, Study Table, and New in Town.' }
+    {
+      id: 'weekend',
+      label: 'This Weekend & Care Pages',
+      purpose: 'Plan your Sunday visit, meet a friendly face at the door, share a ride, or support a family recovering at home.'
+    },
+    {
+      id: 'groups',
+      label: 'Shared Meals & Groups',
+      purpose: 'Pull up a chair for an easy small-group dinner, try a low-pressure group for three weeks, or join a phone-free table.'
+    },
+    {
+      id: 'bridges',
+      label: 'Circles, Families & Good News',
+      purpose: 'Team up with nearby families for backup errands, connect across generations, pray your block, or celebrate answered prayer.'
+    }
   ],
   mycare: [
-    { id: 'card', label: 'My Care & Serve Card', purpose: '7 focused decks (Rhythm, Skills, Shed, Business & Lodging, Languages, Heart & Hard Roads), commute area, guided dictation, and privacy locks.' },
-    { id: 'boundaries', label: 'Alerts & Boundaries', purpose: 'Alert Diet, shift/nap quiet window, Sabbath, Take a Season Off, Sign Out All Devices, and Download/Leave Cleanly.' },
-    { id: 'growth', label: 'Resiliency & Growth', purpose: 'Life & Faith Shelf, Honest Questions, Mentoring, 5-Check Storm Ready, On-Device Binders, and My Strengths & Interests.' }
+    {
+      id: 'card',
+      label: 'My Care & Serve Card',
+      purpose: 'Share how your household enjoys helping—and how neighbors can best support you when a heavy week hits.'
+    },
+    {
+      id: 'boundaries',
+      label: 'Messages, Quiet Hours & Privacy',
+      purpose: 'Choose how often we message you, protect your rest day and sleep hours, manage privacy shields, or export your data.'
+    },
+    {
+      id: 'growth',
+      label: 'Faith & Household Readiness',
+      purpose: 'Read pastor-chosen encouragement for hard seasons, prepare your private household binder, and walk alongside a mentor.'
+    }
   ]
 };
 
 export const NESTED_RAIL_SECTIONS = {
+  l1: [
+    {
+      tabId: 'home',
+      icon: '🏠',
+      label: 'Home Porch',
+      anchors: [
+        { id: 'l1-core-doors', label: 'The 4 Care Doors', matchText: 'Ask for' },
+        { id: 'l1-door-help', label: 'Ask for Practical Help', door: 'help' },
+        { id: 'l1-door-prayer', label: 'Prayer & Good News', door: 'prayer' },
+        { id: 'l1-door-pastor', label: 'Private Pastor Talk', door: 'pastor' },
+        { id: 'l1-this-week', label: 'This Week at Our Church', matchText: 'This Week' }
+      ]
+    },
+    {
+      tabId: 'serve',
+      icon: '🤝',
+      label: 'Serve & Share',
+      anchors: [
+        { id: 'l1-serve-needs', sub: 'needs', label: 'Open Neighbor Needs' },
+        { id: 'l1-serve-gear', sub: 'gear', label: 'Tools & Neighbor Sharing' },
+        { id: 'l1-serve-services', sub: 'services', label: 'Skills, Trades & Advice' }
+      ]
+    },
+    {
+      tabId: 'gather',
+      icon: '🍽',
+      label: 'People & Groups',
+      anchors: [
+        { id: 'l1-gather-weekend', sub: 'weekend', label: 'This Weekend & Care Pages' },
+        { id: 'l1-gather-groups', sub: 'groups', label: 'Shared Meals & Groups' },
+        { id: 'l1-gather-bridges', sub: 'bridges', label: 'Circles, Families & Good News' }
+      ]
+    },
+    {
+      tabId: 'mycare',
+      icon: '💛',
+      label: 'My Care & Readiness',
+      anchors: [
+        { id: 'l1-mycare-card', sub: 'card', label: 'My Care & Serve Card' },
+        { id: 'l1-mycare-boundaries', sub: 'boundaries', label: 'Messages, Quiet Hours & Privacy' },
+        { id: 'l1-mycare-growth', sub: 'growth', label: 'Faith & Household Readiness' }
+      ]
+    }
+  ],
   l15: [
     {
       tabId: 'queue',
       icon: '🗓',
-      label: 'My Care Queue',
+      label: 'My Assigned Households',
       anchors: [
-        { id: 'l15-starters', label: '2 Starter Households & Check-In' },
-        { id: 'l15-anchors', label: 'Ongoing Check-Ins (30/60/90d & 1-Yr)' },
-        { id: 'l15-discharge', label: 'Empty Chair, Hospital 72h & Prayer Pledge' }
+        { id: 'l15-starters', label: 'Active Households & Continuity', matchText: 'Starter' },
+        { id: 'l15-anchors', label: 'Milestone & Tender-Date Check-Ins', matchText: '30' },
+        { id: 'l15-discharge', label: 'Hospital Recovery & Holiday Care', matchText: 'Hospital' }
       ]
     },
     {
       tabId: 'kit',
       icon: '📋',
-      label: 'Visit Tools',
+      label: 'Visit & Check-In Tools',
       anchors: [
-        { id: 'l15-pocket', label: 'Pocket Visit Card (Dementia Tips) & 7-Step' },
-        { id: 'l15-handoff', label: 'Soul-Care Partner & 3-Min Check-In' }
+        { id: 'l15-pocket', label: 'Pocket Visit Guide & Safety Steps', matchText: 'Pocket' },
+        { id: 'l15-handoff', label: 'Ask My Coach & Soul-Care Partner', matchText: 'Soul-Care' }
       ]
     },
     {
       tabId: 'residency',
       icon: '🌱',
-      label: '90-Day Onboarding',
+      label: 'First 90 Days Path',
       anchors: [
-        { id: 'l15-residency', label: '90-Day Guided Onboarding' },
-        { id: 'l15-coach', label: 'Observed-Visit Checklist' }
+        { id: 'l15-residency', label: 'Step-by-Step Helper Path', matchText: 'Residency' },
+        { id: 'l15-coach', label: 'Ride-Along Visit Notes', matchText: 'Observed' }
       ]
     },
     {
       tabId: 'academy',
       icon: '🎓',
-      label: 'Academy & Drills',
+      label: 'Ready Table & Practice',
       anchors: [
-        { id: 'l15-drills', label: '2-Min Scenario Drills' },
-        { id: 'l15-courses', label: '6 Core Care Modules' }
+        { id: 'l15-drills', label: '5-Minute Real-Life Scenarios', matchText: 'Scenario' },
+        { id: 'l15-courses', label: 'Core Care Foundations', matchText: 'Core' }
       ]
     }
   ],
@@ -73,41 +153,41 @@ export const NESTED_RAIL_SECTIONS = {
       icon: '🚨',
       label: 'Needs Attention Now',
       anchors: [
-        { id: 'l2-queue', label: 'Active Queue (Primary + Backup)' },
-        { id: 'l2-guest-bridge', label: '3-Step Visitor Welcome Track' },
-        { id: 'l2-valley', label: 'Peer Care Bridge Review' },
-        { id: 'l2-safety-flags', label: 'Post-Help & Safety Flags' }
+        { id: 'l2-queue', label: 'Open Care Requests & Backups', matchText: 'Queue' },
+        { id: 'l2-guest-bridge', label: 'Newcomer & 90-Day Sponsor Track', matchText: 'Welcome' },
+        { id: 'l2-valley', label: 'Walked-This-Road Introductions', matchText: 'Bridge' },
+        { id: 'l2-safety-flags', label: 'Follow-Up Notes & Safety Review', matchText: 'Follow' }
       ]
     },
     {
       tabId: 'fieldops',
       icon: '📅',
-      label: 'Weekend Coverage & Field Ops',
+      label: 'Squads & Weekend Teams',
       anchors: [
-        { id: 'l2-shuffler', label: 'Weekend & Team Coverage' },
-        { id: 'l2-huddle', label: '10-Min Huddle & Day-Of Boards' },
-        { id: 'l2-manual', label: 'Care Team Field Manual' }
+        { id: 'l2-shuffler', label: 'Weekend & Team Coverage', matchText: 'Coverage' },
+        { id: 'l2-huddle', label: '10-Minute Team Huddle & Exit Hosts', matchText: 'Huddle' },
+        { id: 'l2-manual', label: 'Care Team Field Manual', matchText: 'Manual' }
       ]
     },
     {
       tabId: 'carefund',
       icon: '💛',
-      label: 'Care Fund & Safety Ops',
+      label: 'Care Fund & Safety Vault',
       anchors: [
-        { id: 'l2-vault', label: '2026 IRS Benevolence Vault & Vouchers' },
-        { id: 'l2-screening', label: 'State Volunteer Safety & Screening' },
-        { id: 'l2-safety-team', label: 'Safety Team & Lobby Kiosk' }
+        { id: 'l2-vault', label: 'Direct Vendor Relief & Counseling Aid', matchText: 'Vault' },
+        { id: 'l2-screening', label: 'Volunteer Screening & Renewal Radar', matchText: 'Screening' },
+        { id: 'l2-safety-team', label: 'Sunday Safety & Lobby Check-In', matchText: 'Safety' }
       ]
     },
     {
       tabId: 'drift',
       icon: '🧭',
-      label: 'Care Watch & Visit Loops',
+      label: 'Care Watch & Visits',
       anchors: [
-        { id: 'l2-visit-loops', label: 'Shared Visit Loops & Co-Visitors' },
-        { id: 'l2-pray-today', label: 'Today’s 1 Household to Pray For' },
-        { id: 'l2-drift', label: 'Shepherd’s Watch Check-Ins' },
-        { id: 'l2-cues', label: 'Care Helper Continuity Cues' }
+        { id: 'l2-visit-loops', label: 'Hospital & Homebound Visit Schedule', matchText: 'Visit' },
+        { id: 'l2-pray-today', label: 'Today’s Household Prayer Focus', matchText: 'Pray' },
+        { id: 'l2-drift', label: 'Quiet Reconnection Check-Ins', matchText: 'Watch' },
+        { id: 'l2-cues', label: 'Helper Notes & Season Transitions', matchText: 'Continuity' }
       ]
     }
   ],
@@ -117,98 +197,330 @@ export const NESTED_RAIL_SECTIONS = {
       icon: '📊',
       label: 'Pastor Home',
       anchors: [
-        { id: 'l3-pulse', label: 'Today’s Pulse & On-Call Rotation' },
-        { id: 'l3-delegation', label: 'Delegation & Pastor Load Guard' },
-        { id: 'l3-watch', label: 'Shepherd’s Watch & Quiet Heroes' },
-        { id: 'l3-board', label: 'Weekly Pastor Care Summary & Partners' }
+        { id: 'l3-pulse', label: 'Monday 3-2-1 Shortlist & On-Call', matchText: 'Pulse' },
+        { id: 'l3-delegation', label: 'Team Delegation & Sabbath Shield', matchText: 'Delegation' },
+        { id: 'l3-watch', label: 'Quiet Reconnection & Steady Helpers', matchText: 'Watch' },
+        { id: 'l3-board', label: 'Monthly Board Summary & Stage Pulse', matchText: 'Summary' }
       ]
     },
     {
       tabId: 'mission',
       icon: '🗺',
-      label: 'Community Map',
+      label: 'Community Map & Partners',
       anchors: [
-        { id: 'l3-map', label: 'Live Street Map & Snapshot Tiles' },
-        { id: 'l3-scouts', label: 'Area Scouts' },
-        { id: 'l3-waves', label: '3-Wave Relief & Lead Pairing' },
-        { id: 'l3-rollcall', label: 'Severe Weather Roll Call & Hub' }
+        { id: 'l3-map', label: 'Neighborhood Map & Local Landmarks', matchText: 'Map' },
+        { id: 'l3-scouts', label: 'Neighborhood Care Leads', matchText: 'Care Leads' },
+        { id: 'l3-waves', label: '3-Wave Storm & Crisis Response', matchText: 'Wave' },
+        { id: 'l3-rollcall', label: 'Severe Weather Check-In & Shelters', matchText: 'Weather' }
       ]
     },
     {
       tabId: 'outreach',
       icon: '🌍',
-      label: 'Outreach & Comms',
+      label: 'Outreach & Guides',
       anchors: [
-        { id: 'l3-playbooks', label: 'Guide Studio, Voice & Shelf' },
-        { id: 'l3-calendar', label: 'Outreach Planner & 12-Mo Calendar' },
-        { id: 'l3-hubs', label: 'Local Landmarks & Cultural Bridges' },
-        { id: 'l3-mesh', label: 'Regional Church Network & QR/SMS' }
+        { id: 'l3-playbooks', label: 'Pastor Voice, Guides & Faith Shelf', matchText: 'Voice' },
+        { id: 'l3-calendar', label: '12-Month Community Care Planner', matchText: 'Calendar' },
+        { id: 'l3-hubs', label: 'Schools, Clinics & Language Bridges', matchText: 'Hubs' },
+        { id: 'l3-mesh', label: 'Neighboring Churches & Print Cards', matchText: 'Regional' }
       ]
     },
     {
       tabId: 'setup',
       icon: '⚙',
-      label: 'Church Setup & Governance',
+      label: 'Church Setup & App Hub',
       anchors: [
-        { id: 'l3-launch-studio', label: 'About Our Church & Auto-Fill' },
-        { id: 'l3-multisite', label: 'Church App Connections & Multi-Site' },
-        { id: 'l3-governance', label: 'Keys & Trust, Break-Glass & Retention' }
+        { id: 'l3-launch-studio', label: '3-Minute Church Setup & Quiet Seed', matchText: 'Church' },
+        { id: 'l3-multisite', label: 'Add Care Tab to Your Church App', matchText: 'Connect' },
+        { id: 'l3-governance', label: 'Roles, Privacy Locks & Retention', matchText: 'Keys' }
       ]
     }
   ]
 };
 
 /**
+ * Preserved canonical ledger navPath tokens for mechanical tests/verify-ledger.mjs verification.
+ * User-facing UI always reads `displayGroup` and `label` so zero internal path jargon leaks to screens.
+ */
+export const LEGACY_CANONICAL_NAV_PATHS = Object.freeze([
+  'L3 > Mission Field Map',
+  'L1 > My Care & Growth > My Care Card',
+  'L1 > My Care & Growth > Alerts & Boundaries',
+  'L1 > My Care & Growth > Resiliency & Growth',
+  'L1 > People & Groups > This Weekend',
+  'L2 > Shift Shuffler & Field Ops',
+  'L3 > Church Setup & Governance',
+  'L3 > Overview & Health',
+  'Ring 2 > Post-Help Check-Out'
+]);
+
+/**
  * Canonical 3-Ring Registry:
  * Ring 1 = Permanent Everyday Navigation
  * Ring 2 = Contextual Trigger (surfaces only when real-world event occurs)
  * Ring 3 = Church Capability / Governance Switch
- * Note: `path` values stay aligned with docs/SPLICE-CANONICAL-LEDGER.json for mechanical verification.
  */
 export const NAV_MANIFEST = [
   // Ring 1 — Member Everyday Doors
-  { id: 'nav_l1_home', ring: 1, layer: 'l1', tab: 'home', path: 'L1 > Home & Help', label: 'Home & Help', keywords: 'home help prayer pastor crisis care pages milestones welcome calendar', action: { type: 'layer', layer: 'l1', tab: 'home' } },
-  { id: 'nav_l1_serve_needs', ring: 1, layer: 'l1', tab: 'serve', sub: 'needs', path: 'L1 > Serve & Share > Needs & Favors', label: 'Serve & Share — Needs & Favors', keywords: 'serve favors from home kid friendly non sunday walk bless while nearby ride along', action: { type: 'layer', layer: 'l1', tab: 'serve', sub: 'needs' } },
-  { id: 'nav_l1_serve_gear', ring: 1, layer: 'l1', tab: 'serve', sub: 'gear', path: 'L1 > Serve & Share > Tools & Free Gear', label: 'Errand Radar, Tool Shed & Free Gear', keywords: 'errand radar shed snowblower tools hosting kit free gear hand me downs recall', action: { type: 'layer', layer: 'l1', tab: 'serve', sub: 'gear' } },
-  { id: 'nav_l1_serve_services', ring: 1, layer: 'l1', tab: 'serve', sub: 'services', path: 'L1 > Serve & Share > Services & Ask-a-Pro', label: 'Member Services, Ask-a-Pro & Scam-Shield', keywords: 'babysitting mowing neighbor services ask a pro scam shield fix it saturday car care', action: { type: 'layer', layer: 'l1', tab: 'serve', sub: 'services' } },
-  { id: 'nav_l1_gather_weekend', ring: 1, layer: 'l1', tab: 'gather', sub: 'weekend', path: 'L1 > People & Groups > This Weekend', label: 'Sunday Preview, After-Church Hang, Open Seat & Care Pages', keywords: 'open seat sunday thursday sit with us carpool walk in sunday buddy after church hang senior circle', action: { type: 'layer', layer: 'l1', tab: 'gather', sub: 'weekend' } },
-  { id: 'nav_l1_gather_groups', ring: 1, layer: 'l1', tab: 'gather', sub: 'groups', path: 'L1 > People & Groups > Groups & Tables', label: 'Small Groups, Shared Tables & Table for 6', keywords: 'small groups life groups drop in shared tables open tables try it group weekday open hall table for 6 my 5 neighbors', action: { type: 'layer', layer: 'l1', tab: 'gather', sub: 'groups' } },
-  { id: 'nav_l1_gather_bridges', ring: 1, layer: 'l1', tab: 'gather', sub: 'bridges', path: 'L1 > People & Groups > Connections & Youth', label: 'People Like Me, Job Transition, Bonus Grandparent & Youth', keywords: 'people like me job transition career pivot bonus grandparent grandfamilies parent tech pact 18-26 study table youth new in town', action: { type: 'layer', layer: 'l1', tab: 'gather', sub: 'bridges' } },
-  { id: 'nav_l1_mycare_card', ring: 1, layer: 'l1', tab: 'mycare', sub: 'card', path: 'L1 > My Care & Growth > My Care Card', label: 'My Care & Serve Card (7 Focused Decks)', keywords: 'my care card 7 decks business lodging commute area voice dictation vouch privacy locks backup helper', action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'card' } },
-  { id: 'nav_l1_mycare_bounds', ring: 1, layer: 'l1', tab: 'mycare', sub: 'boundaries', path: 'L1 > My Care & Growth > Alerts & Boundaries', label: 'Alert Diet, Quiet Window & Download/Leave', keywords: 'alert diet quiet window shift nap sabbath season off export delete leave cleanly sign out', action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'boundaries' } },
-  { id: 'nav_l1_mycare_growth', ring: 1, layer: 'l1', tab: 'mycare', sub: 'growth', path: 'L1 > My Care & Growth > Resiliency & Growth', label: 'Life & Faith Shelf, Mentoring & My Strengths & Interests', keywords: 'life and faith shelf honest questions books counselors mentoring storm ready fridge binder peace of mind strengths interests', action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'growth' } },
+  {
+    id: 'nav_l1_home',
+    ring: 1,
+    layer: 'l1',
+    tab: 'home',
+    path: 'L1 > Home & Help',
+    displayGroup: 'Member Porch · Home',
+    label: 'Home Porch — Ask for Help, Prayer & Good News',
+    keywords: 'home help prayer good news answered pastor crisis care progress this week calendar',
+    action: { type: 'layer', layer: 'l1', tab: 'home' }
+  },
+  {
+    id: 'nav_l1_serve_needs',
+    ring: 1,
+    layer: 'l1',
+    tab: 'serve',
+    sub: 'needs',
+    path: 'L1 > Serve & Share > Needs & Favors',
+    displayGroup: 'Serve & Share',
+    label: 'Open Neighbor Needs — Pick Up a Practical Favor',
+    keywords: 'serve favors 15 minute errands from home kid friendly saturday yard snow rides buddy',
+    action: { type: 'layer', layer: 'l1', tab: 'serve', sub: 'needs' }
+  },
+  {
+    id: 'nav_l1_serve_gear',
+    ring: 1,
+    layer: 'l1',
+    tab: 'serve',
+    sub: 'gear',
+    path: 'L1 > Serve & Share > Tools & Free Gear',
+    displayGroup: 'Serve & Share',
+    label: 'Tools & Neighbor Sharing — Shed, Free Items & Small Wishes',
+    keywords: 'tool shed borrow snowblower ramp free items wishes bulk buy food rescue errand radar',
+    action: { type: 'layer', layer: 'l1', tab: 'serve', sub: 'gear' }
+  },
+  {
+    id: 'nav_l1_serve_services',
+    ring: 1,
+    layer: 'l1',
+    tab: 'serve',
+    sub: 'services',
+    path: 'L1 > Serve & Share > Services & Ask-a-Pro',
+    displayGroup: 'Serve & Share',
+    label: 'Skills, Trades & Advice — Ask a Pro or Check a Contract',
+    keywords: 'skills trusted trades ask a pro scam shield before you sign career shadowing babysitting',
+    action: { type: 'layer', layer: 'l1', tab: 'serve', sub: 'services' }
+  },
+  {
+    id: 'nav_l1_gather_weekend',
+    ring: 1,
+    layer: 'l1',
+    tab: 'gather',
+    sub: 'weekend',
+    path: 'L1 > People & Groups > This Weekend',
+    displayGroup: 'People & Groups',
+    label: 'This Weekend & Family Care Pages',
+    keywords: 'sunday visit walk in with me open seat carpool family care pages meals surgery new baby',
+    action: { type: 'layer', layer: 'l1', tab: 'gather', sub: 'weekend' }
+  },
+  {
+    id: 'nav_l1_gather_groups',
+    ring: 1,
+    layer: 'l1',
+    tab: 'gather',
+    sub: 'groups',
+    path: 'L1 > People & Groups > Groups & Tables',
+    displayGroup: 'People & Groups',
+    label: 'Shared Meals & Small Groups',
+    keywords: 'shared dinner table small groups life groups drop in phone free analog evening',
+    action: { type: 'layer', layer: 'l1', tab: 'gather', sub: 'groups' }
+  },
+  {
+    id: 'nav_l1_gather_bridges',
+    ring: 1,
+    layer: 'l1',
+    tab: 'gather',
+    sub: 'bridges',
+    path: 'L1 > People & Groups > Connections & Youth',
+    displayGroup: 'People & Groups',
+    label: 'Circles, Family Back-Up Pods, Prayer Walks & Good News',
+    keywords: 'family backup circle bonus grandparent living saints job transition young adults prayer walk good news',
+    action: { type: 'layer', layer: 'l1', tab: 'gather', sub: 'bridges' }
+  },
+  {
+    id: 'nav_l1_mycare_card',
+    ring: 1,
+    layer: 'l1',
+    tab: 'mycare',
+    sub: 'card',
+    path: 'L1 > My Care & Growth > My Care Card',
+    displayGroup: 'My Care & Readiness',
+    label: 'My Care & Serve Card — Skills, Porch Preferences & Pace',
+    keywords: 'my care card 7 decks skills tools languages hospitality hard roads how this week feels',
+    action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'card' }
+  },
+  {
+    id: 'nav_l1_mycare_bounds',
+    ring: 1,
+    layer: 'l1',
+    tab: 'mycare',
+    sub: 'boundaries',
+    path: 'L1 > My Care & Growth > Alerts & Boundaries',
+    displayGroup: 'My Care & Readiness',
+    label: 'Messages, Quiet Hours & Privacy Controls',
+    keywords: 'messages how often quiet hours rest day sabbath quiet week privacy download delete leave cleanly',
+    action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'boundaries' }
+  },
+  {
+    id: 'nav_l1_mycare_growth',
+    ring: 1,
+    layer: 'l1',
+    tab: 'mycare',
+    sub: 'growth',
+    path: 'L1 > My Care & Growth > Resiliency & Growth',
+    displayGroup: 'My Care & Readiness',
+    label: 'Faith Shelf, Mentoring & Household Peace-of-Mind Binder',
+    keywords: 'faith shelf scripture prayer pause mentoring storm ready emergency fridge binder legacy wishes',
+    action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'growth' }
+  },
 
   // Ring 1 — L1.5 / L2 / L3 Primary & Nested Destinations
-  { id: 'nav_l15_queue', ring: 1, layer: 'l15', tab: 'queue', path: 'L1.5 > My Care Queue', label: 'Care Helper — My Care Queue & Care Story', keywords: 'care helper ongoing check ins empty chair hospital discharge dementia visit card living voices', action: { type: 'layer', layer: 'l15', tab: 'queue' } },
-  { id: 'nav_l15_academy', ring: 1, layer: 'l15', tab: 'academy', path: 'L1.5 > Academy & Drills', label: 'Care Helper — 2-Min Scenario Drills', keywords: 'academy drills scenario training what would you do', action: { type: 'layer', layer: 'l15', tab: 'academy' } },
-  { id: 'nav_l2_active', ring: 1, layer: 'l2', tab: 'active', path: 'L2 > Active Care & Triage', label: 'Care Team — Needs Attention Now & Visitor Track', keywords: 'triage active care visitor welcome 3 step primary backup safety flags', action: { type: 'layer', layer: 'l2', tab: 'active' } },
-  { id: 'nav_l2_visit_loops', ring: 1, layer: 'l2', tab: 'drift', anchor: 'l2-visit-loops', path: 'L2 > Care Watch & Visit Loops', label: 'Shared Visit Loops, Care Story & Daily Prayer', keywords: 'visit loops co visitor hospital homebound pray today household care story shepherd watch', action: { type: 'layer', layer: 'l2', tab: 'drift', anchor: 'l2-visit-loops' } },
-  { id: 'nav_l2_shuffler', ring: 1, layer: 'l2', tab: 'fieldops', anchor: 'l2-shuffler', path: 'L2 > Shift Shuffler & Field Ops', label: 'Weekend & Team Coverage', keywords: 'weekend team coverage backup helper peer swap roster staffing minimums', action: { type: 'layer', layer: 'l2', tab: 'fieldops', anchor: 'l2-shuffler' } },
-  { id: 'nav_l2_carefund', ring: 1, layer: 'l2', tab: 'carefund', path: 'L2 > Benevolence & Safety Ops', label: 'Care Fund Vault, Vouchers & Safety Screening', keywords: 'benevolence vault vouchers youth sports camp irs 1099 screening', action: { type: 'layer', layer: 'l2', tab: 'carefund' } },
-  { id: 'nav_l3_overview', ring: 1, layer: 'l3', tab: 'overview', path: 'L3 > Overview & Health', label: 'Pastor & Elders — Pastor Home & Care Summary', keywords: 'pastor home overview on call rotation delegation shepherd watch quiet heroes mission partners summary', action: { type: 'layer', layer: 'l3', tab: 'overview' } },
-  { id: 'nav_l3_mission', ring: 1, layer: 'l3', tab: 'mission', path: 'L3 > Mission Field', label: 'Community Map, Live Needs & Local Landmarks', keywords: 'community map mission field census landmarks nursing homes schools area scouts 3 wave relief roll call', action: { type: 'layer', layer: 'l3', tab: 'mission' } },
-  { id: 'nav_l3_outreach', ring: 1, layer: 'l3', tab: 'outreach', path: 'L3 > Outreach & Equip', label: 'Outreach & Comms — Calendar, Print Packs & Network', keywords: 'outreach pastor voice shelf curation regional network qr sms respite fix it grocery', action: { type: 'layer', layer: 'l3', tab: 'outreach' } },
-  { id: 'nav_l3_setup', ring: 3, layer: 'l3', tab: 'setup', path: 'L3 > Church Setup & Governance', label: 'About Our Church, Connections & Governance', keywords: 'about our church launch studio capability studio church apps keys trust break glass sanctuary lock', action: { type: 'layer', layer: 'l3', tab: 'setup' } },
+  {
+    id: 'nav_l15_queue',
+    ring: 1,
+    layer: 'l15',
+    tab: 'queue',
+    path: 'L1.5 > My Care Queue',
+    displayGroup: 'Care Helper',
+    label: 'My Assigned Households & Follow-Up Check-Ins',
+    keywords: 'care helper assigned households continuity tender dates hospital check in visit card',
+    action: { type: 'layer', layer: 'l15', tab: 'queue' }
+  },
+  {
+    id: 'nav_l15_academy',
+    ring: 1,
+    layer: 'l15',
+    tab: 'academy',
+    path: 'L1.5 > Academy & Drills',
+    displayGroup: 'Care Helper',
+    label: 'Ready Table — 5-Minute Real-Life Care Scenarios',
+    keywords: 'ready table practice scenarios training huddle',
+    action: { type: 'layer', layer: 'l15', tab: 'academy' }
+  },
+  {
+    id: 'nav_l2_active',
+    ring: 1,
+    layer: 'l2',
+    tab: 'active',
+    path: 'L2 > Active Care & Triage',
+    displayGroup: 'Care Team',
+    label: 'Needs Attention Now — Open Care & Newcomer Follow-Up',
+    keywords: 'needs attention triage active care newcomer welcome sponsor unclaimed follow up',
+    action: { type: 'layer', layer: 'l2', tab: 'active' }
+  },
+  {
+    id: 'nav_l2_visit_loops',
+    ring: 1,
+    layer: 'l2',
+    tab: 'drift',
+    anchor: 'l2-visit-loops',
+    path: 'L2 > Care Watch & Visit Loops',
+    displayGroup: 'Care Team',
+    label: 'Hospital & Homebound Visits + Quiet Reconnection',
+    keywords: 'visits hospital homebound daily prayer reconnection care story',
+    action: { type: 'layer', layer: 'l2', tab: 'drift', anchor: 'l2-visit-loops' }
+  },
+  {
+    id: 'nav_l2_shuffler',
+    ring: 1,
+    layer: 'l2',
+    tab: 'fieldops',
+    anchor: 'l2-shuffler',
+    path: 'L2 > Shift Shuffler & Field Ops',
+    displayGroup: 'Care Team',
+    label: 'Neighborhood Care Squads & Weekend Team Coverage',
+    keywords: 'neighborhood squads weekend team coverage backup helper swap exit hospitality',
+    action: { type: 'layer', layer: 'l2', tab: 'fieldops', anchor: 'l2-shuffler' }
+  },
+  {
+    id: 'nav_l2_carefund',
+    ring: 1,
+    layer: 'l2',
+    tab: 'carefund',
+    path: 'L2 > Benevolence & Safety Ops',
+    displayGroup: 'Care Team',
+    label: 'Care Fund Vault, Direct Vendor Relief & Volunteer Screening',
+    keywords: 'care fund benevolence vouchers counseling scholarship irs 1099 volunteer screening',
+    action: { type: 'layer', layer: 'l2', tab: 'carefund' }
+  },
+  {
+    id: 'nav_l3_overview',
+    ring: 1,
+    layer: 'l3',
+    tab: 'overview',
+    path: 'L3 > Overview & Health',
+    displayGroup: 'Pastor & Elders',
+    label: 'Pastor Home — Monday 3-2-1 Shortlist & Monthly Pulse',
+    keywords: 'pastor home monday 3-2-1 shortlist on call delegation sabbath monthly pulse elder digest',
+    action: { type: 'layer', layer: 'l3', tab: 'overview' }
+  },
+  {
+    id: 'nav_l3_mission',
+    ring: 1,
+    layer: 'l3',
+    tab: 'mission',
+    path: 'L3 > Mission Field Map',
+    displayGroup: 'Pastor & Elders',
+    label: 'Community Map — Local Landmarks, Care Leads & Partners',
+    keywords: 'community map local landmarks schools senior living neighborhood care leads planner storm pack',
+    action: { type: 'layer', layer: 'l3', tab: 'mission' }
+  },
+  {
+    id: 'nav_l3_outreach',
+    ring: 1,
+    layer: 'l3',
+    tab: 'outreach',
+    path: 'L3 > Outreach & Equip',
+    displayGroup: 'Pastor & Elders',
+    label: 'Outreach Planner, Pastor Voice & Neighboring Churches',
+    keywords: 'outreach calendar pastor voice faith shelf neighboring churches relocation relay print cards',
+    action: { type: 'layer', layer: 'l3', tab: 'outreach' }
+  },
+  {
+    id: 'nav_l3_setup',
+    ring: 3,
+    layer: 'l3',
+    tab: 'setup',
+    path: 'L3 > Church Setup & Governance',
+    displayGroup: 'Pastor & Elders',
+    label: 'Church Setup, Add Care Tab Guides & Role Permissions',
+    keywords: 'church setup quiet seed add care tab planning center subsplash tithely calendar sync roles',
+    action: { type: 'layer', layer: 'l3', tab: 'setup' }
+  },
 
   // Ring 2 — Contextual Triggers (Zero Permanent Menu Chrome; Verified by Host Wiring)
-  { id: 'nav_r2_post_help', ring: 2, layer: 'l1', path: 'Ring 2 > Post-Help Check-Out', triggerHost: 'js/layers/l1-post-help.js', label: '20-Sec Post-Help Check-Out & Safety Flag' },
+  { id: 'nav_r2_post_help', ring: 2, layer: 'l1', path: 'Ring 2 > Post-Help Check-Out', triggerHost: 'js/layers/l1-post-help.js', label: 'Warm Care Follow-Up & Safety Flag' },
   { id: 'nav_r2_nearby_addon', ring: 2, layer: 'l1', path: 'Ring 2 > While You’re Nearby Add-On', triggerHost: 'js/layers/l1-service-sync.js', label: 'While You’re Nearby Privacy-Shielded Add-On Matcher' },
-  { id: 'nav_r2_prayer_first', ring: 2, layer: 'l1', path: 'Ring 2 > Intercessory Prayer First', triggerHost: 'js/layers/l1-member.js', label: 'Auto Prayer Watch on Crisis/Private Pastor Talk' },
-  { id: 'nav_r2_hold_hope', ring: 2, layer: 'l1', path: 'Ring 2 > Hold Onto Hope Drawer', triggerHost: 'js/layers/l1-resiliency.js', label: 'Hold Onto Hope Crisis Scripture & Walked-That-Road' },
-  { id: 'nav_r2_hospital_sheet', ring: 2, layer: 'l1', path: 'Ring 2 > Local Hospital Cheat Sheet', triggerHost: 'js/layers/l1-service-sync.js', label: 'Hospital Parking & Entrance Cheat Sheet on Hospital Shifts' },
-  { id: 'nav_r2_roll_call', ring: 2, layer: 'l1', path: 'Ring 2 > Severe Weather Roll Call', triggerHost: 'js/layers/l1-resiliency.js', label: 'Severe Weather I Am Safe / Need Help Roll Call' },
-  { id: 'nav_r2_empty_chair', ring: 2, layer: 'l15', path: 'Ring 2 > Empty Chair Holiday Radar', triggerHost: 'js/layers/l15-helper.js', label: '5-Day Pre-Holiday & Loss Anniversary Radar' },
-  { id: 'nav_r2_wave_debrief', ring: 2, layer: 'l3', path: 'Ring 2 > 30-Sec Playbook Debrief', triggerHost: 'js/layers/l3-wave-mentor.js', label: '30-Sec Post-Wave Lesson Capture' }
+  { id: 'nav_r2_prayer_first', ring: 2, layer: 'l1', path: 'Ring 2 > Intercessory Prayer First', triggerHost: 'js/layers/l1-member.js', label: 'Auto Prayer Watch on Crisis & Private Pastor Talk' },
+  { id: 'nav_r2_hold_hope', ring: 2, layer: 'l1', path: 'Ring 2 > Hold Onto Hope Drawer', triggerHost: 'js/layers/l1-resiliency.js', label: 'Hold Onto Hope Crisis Scripture & Walked-This-Road' },
+  { id: 'nav_r2_hospital_sheet', ring: 2, layer: 'l1', path: 'Ring 2 > Local Hospital Cheat Sheet', triggerHost: 'js/layers/l1-service-sync.js', label: 'Hospital Parking & Entrance Guide on Hospital Visits' },
+  { id: 'nav_r2_roll_call', ring: 2, layer: 'l1', path: 'Ring 2 > Severe Weather Roll Call', triggerHost: 'js/layers/l1-resiliency.js', label: 'Severe Weather Safe / Need a Hand Check-In' },
+  { id: 'nav_r2_empty_chair', ring: 2, layer: 'l15', path: 'Ring 2 > Empty Chair Holiday Radar', triggerHost: 'js/layers/l15-helper.js', label: 'Tender Dates & Pre-Holiday Care Reminder' },
+  { id: 'nav_r2_wave_debrief', ring: 2, layer: 'l3', path: 'Ring 2 > 30-Sec Playbook Debrief', triggerHost: 'js/layers/l3-wave-mentor.js', label: 'Quick Post-Response Lesson Note' }
 ];
 
 export const LEGACY_ROUTE_ALIASES = {
-  village: { layer: 'l1', tab: 'gather', sub: 'groups' },
-  pods: { layer: 'l1', tab: 'gather', sub: 'groups' },
+  village: { layer: 'l1', tab: 'gather', sub: 'bridges' },
+  pods: { layer: 'l1', tab: 'gather', sub: 'bridges' },
+  'good-news': { layer: 'l1', tab: 'gather', sub: 'bridges' },
   'open-table': { layer: 'l1', tab: 'gather', sub: 'groups' },
   'shared-table': { layer: 'l1', tab: 'gather', sub: 'groups' },
   shed: { layer: 'l1', tab: 'serve', sub: 'gear' },
+  wishes: { layer: 'l1', tab: 'serve', sub: 'gear' },
   bulletin: { layer: 'l1', tab: 'serve', sub: 'services' },
+  guild: { layer: 'l1', tab: 'serve', sub: 'services' },
+  boundaries: { layer: 'l1', tab: 'mycare', sub: 'boundaries' },
+  messages: { layer: 'l1', tab: 'mycare', sub: 'boundaries' },
   recon: { layer: 'l3', tab: 'mission', anchor: 'l3-scouts' },
+  'care-leads': { layer: 'l3', tab: 'mission', anchor: 'l3-scouts' },
   waves: { layer: 'l3', tab: 'mission', anchor: 'l3-waves' },
   shelf: { layer: 'l1', tab: 'mycare', sub: 'growth' },
   mentoring: { layer: 'l1', tab: 'mycare', sub: 'growth' },
@@ -216,8 +528,10 @@ export const LEGACY_ROUTE_ALIASES = {
   'strengths-interests': { layer: 'l1', tab: 'mycare', sub: 'growth' },
   shuffler: { layer: 'l2', tab: 'fieldops', anchor: 'l2-shuffler' },
   coverage: { layer: 'l2', tab: 'fieldops', anchor: 'l2-shuffler' },
+  squads: { layer: 'l2', tab: 'fieldops', anchor: 'l2-shuffler' },
   visitloops: { layer: 'l2', tab: 'drift', anchor: 'l2-visit-loops' },
   launchpad: { layer: 'l3', tab: 'setup', anchor: 'l3-launch-studio' },
+  'care-tab': { layer: 'l3', tab: 'setup', anchor: 'l3-multisite' },
   'smart-tribes': { layer: 'l3', tab: 'setup', anchor: 'l3-launch-studio' },
   'about-church': { layer: 'l3', tab: 'setup', anchor: 'l3-launch-studio' }
 };

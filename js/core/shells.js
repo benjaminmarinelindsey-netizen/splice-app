@@ -1,3 +1,8 @@
+/**
+ * Splice™ v20.1 — Zero-Jump Modal/Sheet Shells, Predictability Receipts,
+ * Hesitation Lifeline, Non-Sensitive Draft Persistence & Safe Quick-Exit Cover
+ */
+
 import {
   el, clear, acquireWakeLock, releaseWakeLock, isWakeLockActive, nativeShareOrCopy
 } from './dom.js';
@@ -15,7 +20,9 @@ let activeState = {
   wakeLocked: false,
   promptDiscard: null,
   openerEl: null,
-  keyHandler: null
+  keyHandler: null,
+  savedScrollY: 0,
+  cleanupTimers: []
 };
 
 export function isShellOpen() {
@@ -29,25 +36,94 @@ export function createDignityPledgeBanner(customText = DIGNITY_PLEDGE_TEXT) {
   ]);
 }
 
-export function quickExitSafe() {
-  // Wave 2: Flush unsaved crisis drafts, synchronize across tabs, and scrub history state
-  try {
-    sessionStorage.removeItem('splice_active_crisis_draft');
-    emitBus('quick_exit', { ts: Date.now() });
-    if (window.history && typeof window.history.replaceState === 'function') {
-      window.history.replaceState(null, 'Local Weather', window.location.pathname);
-    }
-  } catch { /* ignore */ }
+/**
+ * 3-Line Trauma-Informed "What Happens Next" Predictability Receipt (Idea #22)
+ * Rendered directly above submit actions so members never wonder who sees their request.
+ */
+export function createPredictabilityReceipt({
+  seenBy = 'Your church Care Team Lead',
+  replyChannel = 'Text or call from your church Care Desk',
+  replyWindow = 'Within 24 hours',
+  cancelNote = 'You can pause, update, or cancel in 1 tap anytime.'
+} = {}) {
+  return el('div', { class: 'predictability-box block-gap-sm', role: 'note' }, [
+    el('div', { class: 'predictability-title', text: 'What happens when you send this' }),
+    el('div', { class: 'predictability-line' }, [
+      el('strong', { text: 'Who sees it: ' }),
+      el('span', { text: seenBy })
+    ]),
+    el('div', { class: 'predictability-line' }, [
+      el('strong', { text: 'How we reach out: ' }),
+      el('span', { text: `${replyChannel} (${replyWindow})` })
+    ]),
+    el('div', { class: 'predictability-line' }, [
+      el('strong', { text: 'Your control: ' }),
+      el('span', { text: cancelNote })
+    ])
+  ]);
+}
 
-  if (navigator.onLine) {
-    window.location.replace('https://www.weather.gov');
-    return;
-  }
+/**
+ * Calm 45-Second Hesitation Lifeline (Idea #8)
+ * If someone struggles to fill out a multi-step Help or Crisis form, offers a gentle 1-tap call option.
+ */
+export function attachHesitationLifeline(hostEl, {
+  afterMs = 45000,
+  carePhone = '',
+  message = 'Hard to put everything into words right now?',
+  actionLabel = 'Call the Care Desk Directly',
+  onRequestCallback = null
+} = {}) {
+  if (!hostEl) return () => {};
+  const bar = el('div', { class: 'notice-bar notice-amber block-gap-sm', hidden: true }, [
+    el('div', { class: 'stack-row' }, [
+      el('span', { text: message }),
+      onRequestCallback
+        ? el('button', {
+            type: 'button',
+            class: 'btn btn-amber btn-sm',
+            text: actionLabel,
+            onClick: () => onRequestCallback()
+          })
+        : (carePhone && !String(carePhone).includes('555-')
+            ? el('a', { href: `tel:${String(carePhone).replace(/[^\d+]/g, '')}`, class: 'btn btn-amber btn-sm', text: actionLabel })
+            : null)
+    ])
+  ]);
+  hostEl.appendChild(bar);
+
+  const timerId = window.setTimeout(() => {
+    if (bar.isConnected) bar.hidden = false;
+  }, Math.max(10000, Number(afterMs) || 45000));
+
+  const clearFn = () => window.clearTimeout(timerId);
+  activeState.cleanupTimers.push(clearFn);
+  return clearFn;
+}
+
+export function quickExitSafe() {
+  // 1. Immediately engage local neutral cover first (protects embedded church-app WebViews that block external redirects)
   const cover = document.getElementById('offlineCover');
   const mask = document.getElementById('inactivityMask');
   if (mask) mask.hidden = true;
   if (cover) cover.hidden = false;
+
+  // 2. Flush any temporary session state, notify sibling tabs, and scrub URL history
+  try {
+    sessionStorage.removeItem('splice_active_crisis_draft');
+    sessionStorage.clear();
+    emitBus('quick_exit', { ts: Date.now() });
+    if (window.history && typeof window.history.replaceState === 'function') {
+      window.history.replaceState(null, 'Local Weather', window.location.pathname);
+    }
+  } catch { /* ignore storage errors */ }
+
   closeShell(true);
+
+  const isEmbedded = new URLSearchParams(window.location.search).get('embed') === '1';
+  if (navigator.onLine && !isEmbedded) {
+    window.location.replace('https://www.weather.gov');
+  }
 }
 
 export function closeShell(force = false) {
@@ -58,10 +134,18 @@ export function closeShell(force = false) {
   if (activeState.keyHandler) {
     document.removeEventListener('keydown', activeState.keyHandler, true);
   }
+  if (Array.isArray(activeState.cleanupTimers)) {
+    for (const fn of activeState.cleanupTimers) {
+      try { fn(); } catch { /* ignore */ }
+    }
+  }
   if (activeState.wakeLocked) {
     releaseWakeLock().catch(() => {});
   }
+
   const returnFocusTo = activeState.openerEl;
+  const restoreY = activeState.savedScrollY;
+
   const root = document.getElementById('shellRoot');
   if (root) {
     clear(root);
@@ -69,6 +153,7 @@ export function closeShell(force = false) {
   }
   document.body.classList.remove('shell-open');
   if (activeState.calm) setCalmMode(false);
+
   activeState = {
     open: false,
     isWizard: false,
@@ -77,12 +162,21 @@ export function closeShell(force = false) {
     wakeLocked: false,
     promptDiscard: null,
     openerEl: null,
-    keyHandler: null
+    keyHandler: null,
+    savedScrollY: 0,
+    cleanupTimers: []
   };
+
   document.dispatchEvent(new CustomEvent('splice:shell-closed'));
-  if (returnFocusTo && typeof returnFocusTo.focus === 'function' && returnFocusTo.isConnected) {
-    requestAnimationFrame(() => returnFocusTo.focus());
-  }
+
+  requestAnimationFrame(() => {
+    if (Math.abs(window.scrollY - restoreY) > 4) {
+      window.scrollTo({ top: restoreY, behavior: 'auto' });
+    }
+    if (returnFocusTo && typeof returnFocusTo.focus === 'function' && returnFocusTo.isConnected) {
+      returnFocusTo.focus({ preventScroll: true });
+    }
+  });
 }
 
 function wireFocusTrap(panel) {
@@ -98,10 +192,10 @@ function wireFocusTrap(panel) {
     const last = focusables[focusables.length - 1];
     if (e.shiftKey && document.activeElement === first) {
       e.preventDefault();
-      last.focus();
+      last.focus({ preventScroll: true });
     } else if (!e.shiftKey && document.activeElement === last) {
       e.preventDefault();
-      first.focus();
+      first.focus({ preventScroll: true });
     }
   };
   document.addEventListener('keydown', handler, true);
@@ -122,13 +216,23 @@ function mountShell({
 }) {
   const root = document.getElementById('shellRoot');
   if (!root) return null;
+
+  const preservedScrollY = activeState.open ? activeState.savedScrollY : window.scrollY;
+  const preservedOpener = activeState.open && activeState.openerEl
+    ? activeState.openerEl
+    : (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+
   if (activeState.keyHandler) {
     document.removeEventListener('keydown', activeState.keyHandler, true);
+  }
+  if (Array.isArray(activeState.cleanupTimers)) {
+    for (const fn of activeState.cleanupTimers) {
+      try { fn(); } catch { /* ignore */ }
+    }
   }
   if (activeState.wakeLocked) {
     releaseWakeLock().catch(() => {});
   }
-  const openerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   clear(root);
 
   const shouldWakeLock = Boolean(calm || wakeLock);
@@ -178,7 +282,7 @@ function mountShell({
       ? el('div', { class: 'calm-bar' }, [
           el('div', { class: 'stack-row' }, [
             el('a', { href: 'tel:911', class: 'btn btn-rose btn-sm', text: '911 Emergency' }),
-            el('a', { href: 'tel:988', class: 'btn btn-harbor btn-sm', text: '988 Crisis Line' })
+            el('a', { href: 'tel:988', class: 'btn btn-harbor btn-sm', text: '988 Lifeline' })
           ]),
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Quick Exit', onClick: quickExitSafe })
         ])
@@ -222,14 +326,16 @@ function mountShell({
     dirty: false,
     calm,
     wakeLocked: shouldWakeLock,
-    openerEl,
+    openerEl: preservedOpener,
     keyHandler,
+    savedScrollY: preservedScrollY,
+    cleanupTimers: [],
     promptDiscard: () => {
       clear(discardSlot);
       discardSlot.append(
-        el('span', { text: 'Leave this unfinished request?' }),
+        el('span', { text: 'Close before finishing? Anything unsent will be cleared.' }),
         el('div', { class: 'stack-row' }, [
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Keep Editing', onClick: () => { discardSlot.hidden = true; } }),
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Keep Going', onClick: () => { discardSlot.hidden = true; } }),
           el('button', { type: 'button', class: 'btn btn-rose btn-sm', text: 'Discard & Close', onClick: () => closeShell(true) })
         ])
       );
@@ -237,7 +343,7 @@ function mountShell({
     }
   };
 
-  requestAnimationFrame(() => closeBtn.focus());
+  requestAnimationFrame(() => closeBtn.focus({ preventScroll: true }));
   return panel;
 }
 
@@ -270,17 +376,52 @@ export function openIntakeWizard({
   subtitle = '',
   steps = [],
   calm = false,
+  sensitive = false,
+  draftKey = '',
   wakeLock = false,
   showDignityPledge = false,
+  hesitationPhone = '',
   onComplete
 }) {
+  // Security Law: Never persist drafts on calm/crisis/pastor/sensitive wizards
+  const safeDraftStorageKey = (!calm && !sensitive && draftKey)
+    ? `splice_draft_${draftKey}`
+    : '';
+
   const formState = {};
+  if (safeDraftStorageKey) {
+    try {
+      const raw = localStorage.getItem(safeDraftStorageKey);
+      if (raw) Object.assign(formState, JSON.parse(raw));
+    } catch { /* ignore corrupt draft */ }
+  }
+
   let idx = 0;
 
   const progressEl = el('div', { class: 'wizard-progress' });
+  const draftBanner = safeDraftStorageKey && Object.keys(formState).length > 0
+    ? el('div', { class: 'notice-bar block-gap-end' }, [
+        el('div', { class: 'stack-row' }, [
+          el('span', { text: 'Picked up right where you left off.' }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-neutral btn-sm',
+            text: 'Start Fresh',
+            onClick: () => {
+              for (const k of Object.keys(formState)) delete formState[k];
+              try { localStorage.removeItem(safeDraftStorageKey); } catch { /* ignore */ }
+              draftBanner.hidden = true;
+              renderStep(true);
+            }
+          })
+        ])
+      ])
+    : null;
+
   const stepHost = el('div', {});
-  const backBtn = el('button', { type: 'button', class: 'btn btn-neutral', text: 'Back' });
-  const nextBtn = el('button', { type: 'button', class: 'btn btn-amber', text: 'Continue' });
+  const lifelineHost = el('div', {});
+  const backBtn = el('button', { type: 'button', class: 'btn btn-neutral', text: '← Back' });
+  const nextBtn = el('button', { type: 'button', class: 'btn btn-amber', text: 'Continue →' });
 
   const panel = mountShell({
     title,
@@ -290,11 +431,22 @@ export function openIntakeWizard({
     showDignityPledge,
     isWizard: true,
     allowBackdropClose: false,
-    bodyNodes: [progressEl, stepHost],
+    bodyNodes: [progressEl, draftBanner, stepHost, lifelineHost],
     footerNodes: [backBtn, nextBtn]
   });
 
+  if (hesitationPhone || calm) {
+    attachHesitationLifeline(lifelineHost, { carePhone: hesitationPhone });
+  }
+
   const shellBody = panel ? panel.querySelector('.shell-body') : null;
+
+  const persistDraftIfAllowed = () => {
+    if (!safeDraftStorageKey) return;
+    try {
+      localStorage.setItem(safeDraftStorageKey, JSON.stringify(formState));
+    } catch { /* ignore quota */ }
+  };
 
   const renderStep = (resetScroll = false) => {
     const step = steps[idx];
@@ -302,17 +454,26 @@ export function openIntakeWizard({
     const savedScroll = shellBody ? shellBody.scrollTop : 0;
     progressEl.textContent = `Step ${idx + 1} of ${steps.length}`;
     clear(stepHost);
-    const rendered = step.render(formState, () => renderStep(false));
+    const rendered = step.render(formState, () => {
+      persistDraftIfAllowed();
+      renderStep(false);
+    });
     if (rendered) stepHost.appendChild(rendered);
     backBtn.hidden = idx === 0;
-    nextBtn.textContent = idx === steps.length - 1 ? (step.submitLabel || 'Submit ✓') : 'Continue →';
+    nextBtn.textContent = idx === steps.length - 1 ? (step.submitLabel || 'Send Request ✓') : 'Continue →';
     if (shellBody) {
       shellBody.scrollTop = resetScroll ? 0 : savedScroll;
     }
   };
 
-  stepHost.addEventListener('input', () => { activeState.dirty = true; });
-  stepHost.addEventListener('change', () => { activeState.dirty = true; });
+  stepHost.addEventListener('input', () => {
+    activeState.dirty = true;
+    persistDraftIfAllowed();
+  });
+  stepHost.addEventListener('change', () => {
+    activeState.dirty = true;
+    persistDraftIfAllowed();
+  });
 
   backBtn.addEventListener('click', () => {
     if (idx > 0) { idx -= 1; renderStep(true); }
@@ -322,11 +483,17 @@ export function openIntakeWizard({
     if (idx < steps.length - 1) {
       idx += 1;
       activeState.dirty = true;
+      persistDraftIfAllowed();
       renderStep(true);
       return;
     }
     const handled = typeof onComplete === 'function' ? onComplete(formState) : false;
-    if (!handled) closeShell(true);
+    if (!handled) {
+      if (safeDraftStorageKey) {
+        try { localStorage.removeItem(safeDraftStorageKey); } catch { /* ignore */ }
+      }
+      closeShell(true);
+    }
   });
 
   renderStep(true);
@@ -335,7 +502,7 @@ export function openIntakeWizard({
 export function openSafetyGate({ title, warning, confirmLabel = 'Confirm', onConfirm }) {
   openSheet({
     title,
-    subtitle: 'Please confirm this action',
+    subtitle: 'Please confirm before continuing',
     bodyNodes: [el('div', { class: 'notice-bar notice-rose', text: warning })],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
@@ -350,19 +517,19 @@ export function openSafetyGate({ title, warning, confirmLabel = 'Confirm', onCon
 }
 
 /**
- * Immediate 1-tap confirmation sheet for urgent alerts (Crisis, Ping On-Call Pastor, Safe Harbor).
- * Never delays urgent alerts in a client-side setTimeout that iOS/Android can freeze on screen lock.
+ * Immediate 1-tap confirmation sheet for urgent alerts (Crisis, On-Call Pastor).
+ * Never delays urgent alerts in a client-side setTimeout that mobile OSes freeze on screen lock.
  */
 export function openUrgentConfirmSheet({
   title = 'Send Urgent Care Alert Now?',
   summary = '',
-  warning = 'This notifies the on-call pastor immediately so someone can follow up right away.',
-  confirmLabel = 'Send Alert Immediately',
+  warning = 'This notifies the on-call pastor right away so someone can reach out promptly.',
+  confirmLabel = 'Send Alert Now',
   onConfirm
 }) {
   openSheet({
     title,
-    subtitle: 'Sent immediately upon confirmation — zero timer delay',
+    subtitle: 'Sent immediately when you confirm',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         summary ? el('div', { class: 'data-row' }, [el('span', { text: summary })]) : null,
@@ -426,7 +593,7 @@ export function openConflictRedirect({ claimedBy, alternates = [], onPickAlterna
       ? alternates.slice(0, 3).map(alt => el('div', { class: 'data-row' }, [
           el('div', {}, [
             el('strong', { text: alt.title }),
-            el('p', { class: 'muted', text: `${alt.window_label} · ${alt.tier}` })
+            el('p', { class: 'muted', text: `${alt.window_label || 'Flexible'} · ${alt.tier || 'Neighbor Favor'}` })
           ]),
           el('button', {
             type: 'button',
@@ -435,14 +602,14 @@ export function openConflictRedirect({ claimedBy, alternates = [], onPickAlterna
             onClick: () => { closeShell(true); if (onPickAlternate) onPickAlternate(alt); }
           })
         ]))
-      : [el('p', { class: 'muted', text: 'All other open needs are currently covered — thank you!' })]
+      : [el('p', { class: 'muted', text: 'Every other open request is covered right now — thank you for stepping up!' })]
   );
 
   openSheet({
     title: 'Good News — Just Covered!',
-    subtitle: `${claimedBy} claimed this slot a moment ago so nobody duplicates the trip.`,
+    subtitle: `${claimedBy} stepped in a moment ago so nobody makes a duplicate trip.`,
     bodyNodes: [
-      el('p', { class: 'muted', text: 'Here are nearby open needs that could still use a hand:' }),
+      el('p', { class: 'muted', text: 'Here are other neighbors who could still use a hand:' }),
       altRows
     ],
     footerNodes: [

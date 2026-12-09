@@ -1,7 +1,7 @@
 /**
- * Splice™ v20.0 (F-080) — Self-Hosted R2 PMTiles, Overture GeoParquet / DuckDB-Wasm,
- * Workers AI Spatial Copilot & Offline County Storm Cache (Tier 3 Lazy Runtime)
- * Zero PII: sends only k>=5 / k>=11 coarse corridor bands to /api/gis/copilot.
+ * Splice™ v20.1 (F-080) — Self-Hosted R2 PMTiles, Overture Civic Landmarks,
+ * Neighborhood Care Planner & Offline County Storm Pack (Tier 3 Lazy Runtime)
+ * Zero PII: sends only k>=5 / k>=11 coarse area bands to /api/gis/copilot.
  */
 
 import { el, showToast } from '../core/dom.js';
@@ -10,9 +10,12 @@ import { idbGet, idbSet } from '../core/storage-idb.js';
 import { openSheet, closeShell } from '../core/shells.js';
 
 const PMTILES_JS = 'https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js';
+const PROTOMAPS_GLYPHS = 'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf';
 const STORM_CACHE_PREFIX = 'splice_v200_storm_cache_';
+const CDN_TIMEOUT_MS = 4000;
 
 let pmtilesLoader = null;
+const registeredMaplibreInstances = new WeakSet();
 
 export function isDeviceCapableForHeavySpatial() {
   if (typeof window === 'undefined') return false;
@@ -22,25 +25,142 @@ export function isDeviceCapableForHeavySpatial() {
 }
 
 function ensurePmtilesLoaded() {
-  if (window.pmtiles) return Promise.resolve(window.pmtiles);
-  if (!navigator.onLine) return Promise.reject(new Error('offline'));
+  if (typeof window !== 'undefined' && window.pmtiles) {
+    return Promise.resolve(window.pmtiles);
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return Promise.reject(new Error('offline'));
+  }
   if (pmtilesLoader) return pmtilesLoader;
 
   pmtilesLoader = new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      pmtilesLoader = null;
+      reject(new Error('pmtiles_load_timeout'));
+    }, CDN_TIMEOUT_MS);
+    if (typeof timer?.unref === 'function') timer.unref();
+
+    const finishOk = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (window.pmtiles) resolve(window.pmtiles);
+      else {
+        pmtilesLoader = null;
+        reject(new Error('pmtiles_missing'));
+      }
+    };
+
+    const finishErr = (code) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      pmtilesLoader = null;
+      reject(new Error(code));
+    };
+
     const existing = document.querySelector(`script[src="${PMTILES_JS}"]`);
     if (existing) {
-      existing.addEventListener('load', () => resolve(window.pmtiles));
+      existing.addEventListener('load', finishOk, { once: true });
+      existing.addEventListener('error', () => finishErr('pmtiles_load_failed'), { once: true });
       return;
     }
+
     const s = document.createElement('script');
     s.src = PMTILES_JS;
     s.async = true;
-    s.onload = () => (window.pmtiles ? resolve(window.pmtiles) : reject(new Error('pmtiles_missing')));
-    s.onerror = () => reject(new Error('pmtiles_load_failed'));
+    s.onload = finishOk;
+    s.onerror = () => finishErr('pmtiles_load_failed');
     document.head.appendChild(s);
   });
 
   return pmtilesLoader;
+}
+
+/**
+ * Generates a self-contained Protomaps v4 MapLibre Style v8 JSON object
+ * matching Warm Daylight or Warm Evening themes with zero third-party API keys.
+ */
+export function buildProtomapsStyleJson(pmtilesArchiveUrl, themeMode = state.theme) {
+  const isDark = themeMode === 'dark';
+  const palette = isDark
+    ? {
+        earth: '#181d1a',
+        water: '#1c303c',
+        park: '#1e2b23',
+        buildings: '#232925',
+        minorRoad: '#313a35',
+        majorRoad: '#46534c',
+        highway: '#5b6d63',
+        label: '#e6e2da',
+        halo: '#161917'
+      }
+    : {
+        earth: '#f6f2ea',
+        water: '#cfe3ef',
+        park: '#e3eee6',
+        buildings: '#eae4da',
+        minorRoad: '#ffffff',
+        majorRoad: '#efe6d8',
+        highway: '#e3cfb4',
+        label: '#262d28',
+        halo: '#faf8f5'
+      };
+
+  return {
+    version: 8,
+    glyphs: PROTOMAPS_GLYPHS,
+    sources: {
+      protomaps: {
+        type: 'vector',
+        url: pmtilesArchiveUrl,
+        attribution: '© OpenStreetMap contributors'
+      }
+    },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': palette.earth } },
+      { id: 'earth', type: 'fill', source: 'protomaps', 'source-layer': 'earth', paint: { 'fill-color': palette.earth } },
+      { id: 'landuse-park', type: 'fill', source: 'protomaps', 'source-layer': 'landuse', paint: { 'fill-color': palette.park, 'fill-opacity': 0.7 } },
+      { id: 'water', type: 'fill', source: 'protomaps', 'source-layer': 'water', paint: { 'fill-color': palette.water } },
+      { id: 'buildings', type: 'fill', source: 'protomaps', 'source-layer': 'buildings', minzoom: 13, paint: { 'fill-color': palette.buildings, 'fill-opacity': 0.8 } },
+      { id: 'roads-minor', type: 'line', source: 'protomaps', 'source-layer': 'roads', paint: { 'line-color': palette.minorRoad, 'line-width': 1.2 } },
+      {
+        id: 'roads-major',
+        type: 'line',
+        source: 'protomaps',
+        'source-layer': 'roads',
+        filter: ['in', 'kind', 'major_road', 'highway'],
+        paint: { 'line-color': palette.majorRoad, 'line-width': 2.4 }
+      },
+      {
+        id: 'roads-highway',
+        type: 'line',
+        source: 'protomaps',
+        'source-layer': 'roads',
+        filter: ['==', 'kind', 'highway'],
+        paint: { 'line-color': palette.highway, 'line-width': 3.2 }
+      },
+      {
+        id: 'places-labels',
+        type: 'symbol',
+        source: 'protomaps',
+        'source-layer': 'places',
+        layout: {
+          'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+          'text-font': ['Noto Sans Regular'],
+          'text-size': 12
+        },
+        paint: {
+          'text-color': palette.label,
+          'text-halo-color': palette.halo,
+          'text-halo-width': 1.5
+        }
+      }
+    ]
+  };
 }
 
 export async function fetchSpatialManifest(regionCode = getActiveStateCode()) {
@@ -59,8 +179,8 @@ export async function fetchSpatialManifest(regionCode = getActiveStateCode()) {
 }
 
 /**
- * Registers the `pmtiles://` protocol on MapLibre when an R2 PMTiles archive is staged
- * and the device meets the >=4 GB RAM & non-low-signal threshold.
+ * Registers the `pmtiles://` protocol once per MapLibre instance when an R2 PMTiles archive
+ * is staged and the device meets the >=4 GB RAM & non-low-signal threshold.
  */
 export async function resolvePmtilesStyleOrFallback(maplibregl, defaultStyleUrl, regionCode = getActiveStateCode()) {
   if (!isDeviceCapableForHeavySpatial()) {
@@ -72,13 +192,23 @@ export async function resolvePmtilesStyleOrFallback(maplibregl, defaultStyleUrl,
   }
   try {
     const pmtilesLib = await ensurePmtilesLoaded();
-    if (pmtilesLib && typeof maplibregl.addProtocol === 'function') {
-      const protocol = new pmtilesLib.Protocol();
-      maplibregl.addProtocol('pmtiles', protocol.tile);
-      const absPmtiles = new URL(manifest.pmtilesUrl, window.location.origin).href;
+    if (pmtilesLib && maplibregl && typeof maplibregl.addProtocol === 'function') {
+      if (!registeredMaplibreInstances.has(maplibregl)) {
+        const protocol = new pmtilesLib.Protocol();
+        maplibregl.addProtocol('pmtiles', protocol.tile);
+        if (typeof maplibregl === 'object') {
+          registeredMaplibreInstances.add(maplibregl);
+        }
+      }
+      const origin = (typeof window !== 'undefined' && window.location?.origin)
+        ? window.location.origin
+        : 'https://www.splicetogether.com';
+      const absPmtiles = new URL(manifest.pmtilesUrl, origin).href;
+      const pmtilesArchiveUrl = `pmtiles://${absPmtiles}`;
       return {
         style: defaultStyleUrl,
-        pmtilesArchiveUrl: `pmtiles://${absPmtiles}`,
+        pmtilesStyle: buildProtomapsStyleJson(pmtilesArchiveUrl, state.theme),
+        pmtilesArchiveUrl,
         mode: 'r2_pmtiles_ready',
         manifest
       };
@@ -95,7 +225,7 @@ export async function syncOfflineCountyStormPack(regionCode = getActiveStateCode
   const cacheKey = `${STORM_CACHE_PREFIX}${code}`;
   const cached = idbGet(cacheKey, null);
 
-  if (!navigator.onLine && cached) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false && cached) {
     return { ...cached, fromCache: true };
   }
 
@@ -117,7 +247,7 @@ export async function syncOfflineCountyStormPack(regionCode = getActiveStateCode
     warmingCenters: [
       { id: 'wc_local', name: 'Church Fellowship Hall & Warming Commons', access: 'Step-Free Main Entrance' }
     ],
-    advisorySummary: `Offline Storm Cache (${code}) active — 911 / 988 / 211 direct lines pinned.`
+    advisorySummary: `Offline Storm Pack (${code}) ready — 911, 988, and 211 direct lines stay available without cell data.`
   };
 }
 
@@ -131,17 +261,19 @@ export async function queryOvertureCivicSummary(regionCode = getActiveStateCode(
     overtureRelease: manifest.overtureRelease || '2026-11-18.0',
     r2ParquetStaged: Boolean(manifest.r2Staged),
     landmarkCount: Array.isArray(hubs) ? hubs.length : 0,
-    privacyGuarantee: 'Public civic landmarks & aggregated density bands only — zero residential parcels.'
+    privacyGuarantee: 'Public community landmarks and general area trends only — zero residential parcels or private home addresses.'
   };
 }
 
 /**
- * Zero-PII Workers AI Spatial Copilot Sheet
- * Sends ONLY k>=5 / k>=11 banded corridor metrics to /api/gis/copilot.
+ * Zero-PII Neighborhood Care Planner Sheet (preserves `openSpatialCopilotSheet` export for F-080 ledger/tests)
+ * Sends ONLY k>=5 / k>=11 banded area counts to /api/gis/copilot.
  */
 export async function openSpatialCopilotSheet({ corridors = [], hubs = [] } = {}) {
   const stCode = getActiveStateCode();
   const cfg = getConfig();
+  const zip = cfg.zipCode || cfg.churchZip || '55376';
+
   const bandedCorridors = (corridors || []).map(c => ({
     id: c.id,
     name: c.name,
@@ -156,35 +288,51 @@ export async function openSpatialCopilotSheet({ corridors = [], hubs = [] } = {}
     fetch('/api/gis/copilot', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ stateCode: stCode, churchZip: cfg.churchZip || '55376', corridors: bandedCorridors })
+      body: JSON.stringify({ stateCode: stCode, churchZip: zip, corridors: bandedCorridors })
     })
       .then(r => (r.ok ? r.json() : null))
       .catch(() => null),
     queryOvertureCivicSummary(stCode, hubs)
   ]);
 
-  const recs = copilotData?.recommendations || [
+  const sortedByNeed = [...bandedCorridors].sort((a, b) => b.vulnScore - a.vulnScore);
+  const topArea = sortedByNeed[0];
+  const secondArea = sortedByNeed[1];
+
+  const fallbackRecs = [
     {
       priority: 1,
-      corridorName: bandedCorridors[0]?.name || 'Primary High-Need Area',
-      title: 'Stage Neighbor Help Crew in Highest-Need Corridor',
-      rationale: 'Focuses Shed snowblowers and porch meal drops where helper coverage is under 5 households.'
-    }
-  ];
+      corridorName: topArea?.name || 'Highest-Need Neighborhood Area',
+      title: 'Invite 2–3 Nearby Households Into a Neighborhood Care Squad',
+      rationale: 'Places snowblowers, porch meal helpers, and a Neighborhood Care Lead closer to areas where helper coverage is thin.'
+    },
+    secondArea
+      ? {
+          priority: 2,
+          corridorName: secondArea.name,
+          title: 'Check In With Nearby Schools, Senior Living & Food Partners',
+          rationale: `Pairs your ${overtureInfo.landmarkCount || 'local'} mapped community landmarks with practical Friday lunch or supply drops.`
+        }
+      : null
+  ].filter(Boolean);
+
+  const recs = (Array.isArray(copilotData?.recommendations) && copilotData.recommendations.length)
+    ? copilotData.recommendations
+    : fallbackRecs;
 
   openSheet({
-    title: `Spatial Copilot — ${stCode} Community Care Plan`,
-    subtitle: `Zero-PII Banded Analysis (k≥5 / k≥11) · Overture ${overtureInfo.overtureRelease}`,
+    title: `Neighborhood Care Planner — ${stCode} Next Steps`,
+    subtitle: `${overtureInfo.landmarkCount} local landmarks mapped · Zero home addresses used`,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: `Privacy Verified ✓ Only banded corridor counts were analyzed (${overtureInfo.privacyGuarantee})`
+          text: `Privacy Shield Verified ✓ ${overtureInfo.privacyGuarantee}`
         }),
         ...recs.map(r =>
           el('div', { class: 'brief-box' }, [
             el('div', { class: 'stack-row' }, [
-              el('span', { class: 'badge badge-amber', text: `Priority #${r.priority}` }),
+              el('span', { class: 'badge badge-amber', text: `Step #${r.priority}` }),
               el('strong', { text: `${r.corridorName} — ${r.title}` })
             ]),
             el('p', { class: 'muted block-gap-sm', text: r.rationale })
@@ -198,17 +346,19 @@ export async function openSpatialCopilotSheet({ corridors = [], hubs = [] } = {}
   });
 }
 
+export const openNeighborhoodCarePlannerSheet = openSpatialCopilotSheet;
+
 export async function openOfflineStormPackSheet(regionCode = getActiveStateCode()) {
   const pack = await syncOfflineCountyStormPack(regionCode);
-  showToast(`Offline County Storm Pack (${pack.regionCode}) cached to device.`);
+  showToast(`Saved Offline Storm Pack (${pack.regionCode}) to this device.`);
 
   openSheet({
-    title: `Offline County Storm Pack — ${pack.regionCode}`,
-    subtitle: `Cached on device (${pack.ttlHours || 72}h offline resilience) · Works with zero signal`,
+    title: `Offline Storm & Shelter Pack — ${pack.regionCode}`,
+    subtitle: `Saved on this device (${pack.ttlHours || 72} hours offline readiness) · Works with zero signal`,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'notice-bar notice-rose', text: pack.advisorySummary }),
-        el('strong', { text: 'Warming Centers & Civic Shelters' }),
+        el('strong', { text: 'Local Warming Centers & Step-Free Shelters' }),
         ...(pack.warmingCenters || []).map(wc =>
           el('div', { class: 'data-row' }, [
             el('strong', { text: wc.name }),

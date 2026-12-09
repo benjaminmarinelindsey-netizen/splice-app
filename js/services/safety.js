@@ -1,9 +1,9 @@
 /**
- * Splice™ v19.8 — Centralized Safety, Separation & Clearance Guard (Tier 2 Service)
+ * Splice™ v20.1 — Centralized Safety, Separation, Overshare & Fiduciary Guard (Tier 2 Service)
  * Strictly imports from ../core/* only (acyclic 3-tier rule).
  */
 
-import { state, getTenant } from '../core/state.js';
+import { state, getTenant, getActiveStateCode } from '../core/state.js';
 import { isSafetySeparated } from '../core/bus.js';
 
 export const SENSITIVE_ROLES = new Set([
@@ -14,7 +14,13 @@ export const SENSITIVE_ROLES = new Set([
   'driving',
   'rides',
   'vulnerable_adult',
-  'homebound_visit'
+  'homebound_visit',
+  'live_eyes',
+  'quick_look',
+  'medical_notetaker',
+  'foster_rapid_drop',
+  'hospital_vigil',
+  'mentor_youth'
 ]);
 
 const BREAK_GLASS_BLOCKED_LANES = new Set([
@@ -22,15 +28,39 @@ const BREAK_GLASS_BLOCKED_LANES = new Set([
   'deck7_hard_roads',
   'ordained_notes',
   'clergy_vault',
-  'safe_harbor_private'
+  'safe_harbor_private',
+  'honest_confession',
+  'counseling_voucher_client'
 ]);
 
 const REGULATED_OR_SOLICITATION_PATTERNS = [
-  { re: /\b(financial\s+advis|invest(ing|ment)|portfolio|insurance\s+sales|mlm|crypto|forex)\b/i, reason: 'commercial_solicitation' },
-  { re: /\b(licensed\s+(plumb|electr|hvac|contract|counsel|therap)|medical\s+advice|prescrib)\b/i, reason: 'regulated_professional' },
-  { re: /\b((overnight\s+)?overnight\\s+(babysit|child)|babysit(ting)?\\s+at\\s+my|overnight\s+(babysit|child)|in-?home\s+daycare)\b/i, reason: 'unsupervised_childcare' },
-  { re: /\b(armed\s+security|concealed\s+carry|firearm|weapon|bodyguard)\b/i, reason: 'armed_security' }
+  {
+    re: /\b(financial\s+advis\w*|invest(ing|ment)\w*|portfolio|insurance\s+sales|mlm|multi-?level\s+market\w*|crypto\w*|forex)\b/i,
+    reason: 'commercial_solicitation'
+  },
+  {
+    re: /\b(licensed\s+(plumb\w*|electr\w*|hvac|contract\w*|counsel\w*|therap\w*)|medical\s+advice|prescrib\w*)\b/i,
+    reason: 'regulated_professional'
+  },
+  {
+    re: /\b(overnight\s+(babysit\w*|child\w*|kids?\b|care\b)|babysit\w*\s+at\s+my|unsupervised\s+(babysit\w*|child\w*)|in-?home\s+daycare)\b/i,
+    reason: 'unsupervised_childcare'
+  },
+  {
+    re: /\b(armed\s+security|concealed\s+carry|firearms?|weapons?|bodyguards?)\b/i,
+    reason: 'armed_security'
+  }
 ];
+
+const PEER_OVERSHARE_PATTERNS = [
+  { re: /\b\d{2,6}\s+[A-Za-z0-9.]+\s+(Street|St|Avenue|Ave|Road|Rd|Drive|Dr|Lane|Ln|Court|Ct|Boulevard|Blvd|Way|Circle|Cir)\b/i, reason: 'street_address' },
+  { re: /(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/, reason: 'phone_number' },
+  { re: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/, reason: 'email_address' },
+  { re: /\b(affair|infidelity|divorc\w*|addict\w*|rehab|detox|arrest\w*|evict\w*|suicid\w*|self-?harm|abus\w*|psychiatric|biopsy|oncolog\w*)\b/i, reason: 'sensitive_personal_detail' }
+];
+
+const PROXY_GOOD_NEWS_PATTERNS =
+  /\b(rehab|detox|sober|addict\w*|foster\s+child\w*|placed\s+with|divorc\w*|left\s+(her|him)|arrest\w*|parole|psychiatric|hospitalized|icu)\b/i;
 
 export const DIGNITY_MICRO_PLEDGE =
   'Protect their dignity: no photos of homes or faces, no social-media posts about who you helped, and no sharing details outside the care circle.';
@@ -113,7 +143,7 @@ export function sanitizeCustomGiftTag(rawText) {
         visibility: 'pastors_only',
         reason: rule.reason,
         warning:
-          'Reminder: Custom skills stay private to Pastors & Care Leads and follow our 30-Day No-Pitch and non-licensed/child-safety boundaries. Please describe a neighborly non-commercial skill instead.'
+          'Custom items stay private to Pastors & Care Leads and follow our non-commercial, non-licensed, and child-safety boundaries. Please describe an everyday neighborly skill instead.'
       };
     }
   }
@@ -124,6 +154,105 @@ export function sanitizeCustomGiftTag(rawText) {
     visibility: 'pastors_only',
     warning: ''
   };
+}
+
+/**
+ * Safeguard #5 — Prevents Accidental Peer Oversharing on Open Neighbor Cards
+ * Caps peer-visible text at 120 chars and flags street addresses, phone numbers, or sensitive personal drama
+ * so members keep peer cards practical and save personal details for their Care Lead.
+ */
+export function detectPeerOvershare(rawText, { maxChars = 120 } = {}) {
+  const cleanText = String(rawText || '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+    .slice(0, maxChars);
+
+  const reasons = [];
+  for (const rule of PEER_OVERSHARE_PATTERNS) {
+    if (rule.re.test(cleanText)) reasons.push(rule.reason);
+  }
+
+  return {
+    cleanText,
+    flagged: reasons.length > 0,
+    reasons,
+    nudge: reasons.includes('street_address') || reasons.includes('phone_number') || reasons.includes('email_address')
+      ? 'Keep street addresses and phone numbers out of the public summary—approved helpers receive drop-off details privately.'
+      : (reasons.length > 0
+          ? 'Share only what a neighbor needs to say yes—save personal or medical details for the private Care Lead box below.'
+          : '')
+  };
+}
+
+/**
+ * Prevents Well-Meaning "Proxy Doxxing" on Good News & Answered Prayers
+ * Routes posts mentioning sensitive medical/recovery/foster details to a quick Care Lead glance first.
+ */
+export function detectGoodNewsProxyRisk(rawText, { hasHouseholdPermission = true } = {}) {
+  const clean = String(rawText || '').trim().slice(0, 240);
+  const sensitiveHit = PROXY_GOOD_NEWS_PATTERNS.test(clean);
+  const requiresReview = !hasHouseholdPermission || sensitiveHit;
+  return {
+    cleanText: clean,
+    requiresReview,
+    reason: !hasHouseholdPermission
+      ? 'missing_permission'
+      : (sensitiveHit ? 'sensitive_third_party_topic' : '')
+  };
+}
+
+/**
+ * IRS Accountable Reimbursement Guard for Frontline $50 Micro-Blessings (#13)
+ * Enforces zero cash/open-loop gift cards, zero self-dealing, itemized receipt requirement, and monthly cap.
+ */
+export function validateMicroBlessingReimbursement({
+  helperHash = '',
+  recipientHash = '',
+  amountCents = 0,
+  hasItemizedReceipt = false,
+  isCashOrGiftCard = false,
+  monthlyUsedCents = 0,
+  monthlyCapCents = 5000
+} = {}) {
+  if (isCashOrGiftCard) {
+    return {
+      ok: false,
+      reason: 'taxable_cash_equivalent',
+      message: 'Cash and open-loop Visa/Mastercard gift cards cannot be reimbursed under IRS accountable rules. Purchase tangible groceries, pharmacy copays, or household supplies directly.'
+    };
+  }
+  if (helperHash && recipientHash && String(helperHash) === String(recipientHash)) {
+    return {
+      ok: false,
+      reason: 'self_dealing_blocked',
+      message: 'Micro-blessing reimbursements cannot be submitted for your own household.'
+    };
+  }
+  const amt = Number(amountCents) || 0;
+  if (amt <= 0 || amt + (Number(monthlyUsedCents) || 0) > (Number(monthlyCapCents) || 5000)) {
+    return {
+      ok: false,
+      reason: 'monthly_cap_exceeded',
+      message: 'This exceeds your pre-approved monthly micro-blessing limit—route larger needs to the Care Fund Vault.'
+    };
+  }
+  if (!hasItemizedReceipt) {
+    return {
+      ok: false,
+      reason: 'receipt_required',
+      message: 'Attach an itemized receipt photo and brief care purpose note so the Treasurer can reimburse this tax-free.'
+    };
+  }
+  return { ok: true, reason: '', message: '' };
+}
+
+/**
+ * State Childcare Licensing & Insurance Boundary Notice for 4-Family Back-Up Circles
+ */
+export function getFamilyCircleComplianceNotice(stateCode = getActiveStateCode()) {
+  const st = String(stateCode || 'MN').toUpperCase();
+  return `Private parent-to-parent mutual aid (${st}): occasional unpaid school-run, errand, or sick-day backup among neighbor families—not a church-operated or supervised childcare program. Always follow ${st} limits on unrelated children cared for in a private home.`;
 }
 
 export function isBreakGlassAllowed(laneKey) {

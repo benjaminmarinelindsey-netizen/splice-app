@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 19.8;
+export const SPLICE_VERSION = 20.1;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -9,6 +9,49 @@ export const AREA_LABELS = ['Neighborhood', 'Local Area', 'Campus'];
 export const THEME_MODES = ['daylight', 'dark', 'contrast'];
 export const FONT_SCALES = [100, 120, 140];
 export const ACCENT_PRESETS = ['evergreen', 'navy', 'amber', 'terracotta', 'sage'];
+export const LAUNCH_STAGES = ['practice', 'quiet_seed_14d', 'live_church'];
+
+export const WEEK_FEELING_OPTIONS = [
+  { id: 'steady', label: 'Steady This Week', hint: 'Open to normal rhythm' },
+  { id: 'thin_margin', label: 'Thin Margin', hint: 'Light or quick favors only' },
+  { id: 'heavy_week', label: 'Heavy Week (Pray for Us)', hint: 'Pauses routine asks cleanly' },
+  { id: 'quiet_checkin', label: 'Could Use a Quiet Check-In', hint: 'Lets a Care Lead reach out gently' }
+];
+
+export const VOCAB_PRESETS = {
+  care_team: {
+    label: 'Care Team & Small Groups (General / Non-Denominational)',
+    pastor: 'Pastor',
+    careLead: 'Care Lead',
+    careTeam: 'Care Team',
+    smallGroup: 'Small Group',
+    careFund: 'Care Fund'
+  },
+  deacons_sunday: {
+    label: 'Deacons & Sunday Groups (Baptist / Congregational)',
+    pastor: 'Pastor',
+    careLead: 'Deacon',
+    careTeam: 'Deacon Care Team',
+    smallGroup: 'Sunday Group',
+    careFund: 'Benevolence Fund'
+  },
+  elders_shepherds: {
+    label: 'Elders, Deacons & Study Groups (Presbyterian / Reformed / Lutheran)',
+    pastor: 'Pastor',
+    careLead: 'Shepherding Elder',
+    careTeam: 'Elders & Deacons',
+    smallGroup: 'Fellowship Group',
+    careFund: 'Mercy & Deacon Fund'
+  },
+  ministry_life: {
+    label: 'Ministry Leads & Life Groups (Contemporary / Multi-Site)',
+    pastor: 'Pastor',
+    careLead: 'Ministry Care Lead',
+    careTeam: 'Care Ministry Team',
+    smallGroup: 'Life Group',
+    careFund: 'Neighbor Relief Fund'
+  }
+};
 
 export const LEGACY_GO_ALIASES = {
   'open-table': 'shared-table',
@@ -50,49 +93,134 @@ const TAB_ALIASES = {
 export const LAYERS = {
   guest: {
     id: 'guest',
-    label: 'Guest Welcome',
+    label: 'Sunday Welcome',
     tabs: [
-      { id: 'welcome', icon: '👋', label: 'Welcome', purpose: 'Say hello, request prayer, or save a seat — no account required.' }
+      {
+        id: 'welcome',
+        icon: '👋',
+        label: 'Welcome',
+        purpose: 'Say hello, share a prayer request, or ask a question about faith in 15 seconds—no account required.'
+      }
     ]
   },
   l1: {
     id: 'l1',
     label: 'Member',
     tabs: [
-      { id: 'home', icon: '🏠', label: 'Home', purpose: 'Ask for help, request prayer, speak privately with a pastor, or check this week at church.' },
-      { id: 'serve', icon: '🤝', label: 'Serve', purpose: 'Cover an open need, browse member services, borrow gear, or ask a neighbor pro.' },
-      { id: 'gather', icon: '🍽', label: 'Gather', purpose: 'Coordinate Family Care Pages, host or join a Shared Table, explore Small Groups, or pray together.' },
-      { id: 'mycare', icon: '💛', label: 'My Care', purpose: 'Set your care pace, update your Care & Serve Card, explore My Strengths & Interests, or send thanks.' }
+      {
+        id: 'home',
+        icon: '🏠',
+        label: 'Home',
+        purpose: 'Ask for a practical hand, share prayer or good news, talk privately with a pastor, or see this week at church.'
+      },
+      {
+        id: 'serve',
+        icon: '🤝',
+        label: 'Serve & Share',
+        purpose: 'Help a neighbor on your schedule, borrow from the church tool shed, or offer practical everyday advice.'
+      },
+      {
+        id: 'gather',
+        icon: '🍽',
+        label: 'People & Groups',
+        purpose: 'Share an unhurried meal, rally around a recovering family’s Care Page, or connect with nearby households.'
+      },
+      {
+        id: 'mycare',
+        icon: '💛',
+        label: 'My Care',
+        purpose: 'Update your Care & Serve Card, choose how often we message you, and keep your private household binders ready.'
+      }
     ]
   },
   l15: {
     id: 'l15',
     label: 'Care Helper',
     tabs: [
-      { id: 'queue', icon: '🗓', label: 'Ongoing Check-Ins', purpose: 'Your 2 starter households, ongoing 30–365 day check-ins, and coach support.' },
-      { id: 'kit', icon: '📋', label: 'Field Kit', purpose: 'Printable Pocket Visit Card, 7-Step High-Risk Card, Care Fund Step 1, and private Soul-Care.' },
-      { id: 'residency', icon: '🌱', label: 'Residency', purpose: '4-stage 90-day mentored onboarding path and Observed-Visit Ready Checklist.' },
-      { id: 'academy', icon: '🎓', label: 'Academy', purpose: 'Short practical care drills covering listening posture, boundaries, and crisis handoff.' }
+      {
+        id: 'queue',
+        icon: '🗓',
+        label: 'My Households',
+        purpose: 'Keep up with the households entrusted to you, view logistical care history, and remember tender dates.'
+      },
+      {
+        id: 'kit',
+        icon: '📋',
+        label: 'Visit Tools',
+        purpose: 'Open your pocket visit guide, log a quick voice check-in, or send a private question to your Care Coach.'
+      },
+      {
+        id: 'residency',
+        icon: '🌱',
+        label: 'First 90 Days',
+        purpose: 'Walk step by step through mentored visits at a steady, sustainable pace.'
+      },
+      {
+        id: 'academy',
+        icon: '🎓',
+        label: 'Ready Table',
+        purpose: 'Practice 5-minute real-life care scenarios so you feel calm and prepared before hard moments happen.'
+      }
     ]
   },
   l2: {
     id: 'l2',
     label: 'Care Team',
     tabs: [
-      { id: 'active', icon: '🚨', label: 'Needs Attention Now', purpose: 'Live care requests, Weekend Quick Help, Peer Care triage, and helper continuity cues.' },
-      { id: 'carefund', icon: '💛', label: 'Care Fund & 211', purpose: 'Closed-loop electronic business vouchers, 50-state 2026 IRS W-9 checks, and live 211 referral status.' },
-      { id: 'drift', icon: '🧭', label: 'Check-Ins & Drift', purpose: 'Shepherd’s Watch 3-stage drift check-ins and Care Helper continuity updates.' },
-      { id: 'fieldops', icon: '📘', label: 'Field Ops & How-Tos', purpose: 'Weekend & Team Coverage, 6 Day-Of Field Boards, Private School Bridge, Restoration Roadmap, and Field Manual.' }
+      {
+        id: 'active',
+        icon: '🚨',
+        label: 'Needs Attention Now',
+        purpose: 'Coordinate incoming care requests, match newcomers with 90-day sponsors, and guide families from crisis to strength.'
+      },
+      {
+        id: 'carefund',
+        icon: '💛',
+        label: 'Care Fund & Safety',
+        purpose: 'Issue direct-to-vendor relief and counseling scholarships with built-in 2026 IRS guards and volunteer screening checks.'
+      },
+      {
+        id: 'drift',
+        icon: '🧭',
+        label: 'Care Watch & Visits',
+        purpose: 'Coordinate hospital and homebound visits while reaching out gently to households we haven’t seen lately.'
+      },
+      {
+        id: 'fieldops',
+        icon: '📘',
+        label: 'Squads & Coverage',
+        purpose: 'Support 12-home Neighborhood Care Squads, fill weekend team spots, and equip apprentices to co-lead.'
+      }
     ]
   },
   l3: {
     id: 'l3',
     label: 'Pastor & Elders',
     tabs: [
-      { id: 'overview', icon: '📊', label: 'Pastor Home', purpose: 'Weekly care pace, Pastor Load Guard, Mission Partners, and Shepherd’s Watch summary.' },
-      { id: 'mission', icon: '🗺', label: 'Community Map', purpose: 'Privacy-shielded Community Map, local landmarks, neighborhood needs, Area Scouts, and 3-Wave Relief.' },
-      { id: 'outreach', icon: '🌍', label: 'Outreach & Comms', purpose: 'Synced calendar, Print Pack, Lobby Kiosk, Outreach Planner, Regional Network, and Civic Impact.' },
-      { id: 'setup', icon: '⚙', label: 'Church Setup', purpose: 'About Our Church, Pastor Delegation, Capability Studio, Church App Connections, and Keys & Trust.' }
+      {
+        id: 'overview',
+        icon: '📊',
+        label: 'Pastor Home',
+        purpose: 'Start your week with the 5-minute Monday 3-2-1 shortlist, protect pastoral rest, and share monthly care impact.'
+      },
+      {
+        id: 'mission',
+        icon: '🗺',
+        label: 'Community Map',
+        purpose: 'View privacy-shielded neighborhood needs alongside real local landmarks, Neighborhood Care Leads, and storm shelters.'
+      },
+      {
+        id: 'outreach',
+        icon: '🌍',
+        label: 'Outreach & Guides',
+        purpose: 'Shape guides in your pastoral voice, plan seasonal neighborhood care, and coordinate with nearby partner churches.'
+      },
+      {
+        id: 'setup',
+        icon: '⚙',
+        label: 'Church Setup',
+        purpose: 'Complete the 3-minute church setup, add a Care Tab to your existing church app, and manage role permissions.'
+      }
     ]
   }
 };
@@ -104,8 +232,10 @@ const TENANT_CATALOG = {
     name: 'Westbridge Church',
     city: 'St. Michael, MN',
     stateCode: 'MN',
+    zipCode: '55376',
     timezone: 'America/Chicago',
-    carePhone: '(763) 555-0190'
+    carePhone: '(763) 555-0190',
+    inviteCode: 'WESTBRIDGE-CARE'
   },
   grace: {
     id: 'grace',
@@ -113,8 +243,10 @@ const TENANT_CATALOG = {
     name: 'Grace Community (Demo)',
     city: 'Rogers, MN',
     stateCode: 'MN',
+    zipCode: '55374',
     timezone: 'America/Chicago',
-    carePhone: '(763) 555-0142'
+    carePhone: '(763) 555-0142',
+    inviteCode: 'GRACE-CARE'
   }
 };
 
@@ -126,27 +258,54 @@ function detectLocalTimezone() {
   }
 }
 
+function defaultCustomByDeck() {
+  return {
+    rhythm: [],
+    skills: [],
+    shed: [],
+    business: [],
+    languages: [],
+    heart: [],
+    roads: []
+  };
+}
+
 function defaultConfig() {
   return {
     welcomeLine: 'Carry each other’s burdens, and in this way you will fulfill the law of Christ.',
     areaLabel: 'Neighborhood',
     stateCodeOverride: 'MN',
+    zipCode: '55376',
     campusStateCodes: { main: 'MN' },
     timezone: 'America/Chicago',
     practiceMode: true,
+    launchStage: 'quiet_seed_14d',
+    quietSeedStartedAt: '2026-12-01',
     coreCareStart: true,
     accentPreset: 'evergreen',
+    vocabPreset: 'care_team',
     porchPhoto: null,
     bivocationalMode: false,
     resilienceHubOpen: false,
     auracastChannels: [],
     mediaEdgeCaptionsEnabled: false,
     calendarIcsUrl: '',
+    externalGivingUrl: '',
+    inviteCode: 'WESTBRIDGE-CARE',
+    mondayStepPrompt: 'Reach out to one neighbor or coworker you haven’t spoken with lately and ask how their week is truly going.',
+    dinnerQuestions: [
+      'Where did you notice unexpected kindness or grace this week?',
+      'What felt heavy this week that you don’t need to carry alone?',
+      'Who is one neighbor near us we can pray for or encourage before Sunday?'
+    ],
     syncedEvents: [],
     hnoaVerified: false,
     motorizedGearAllowed: false,
     mentoringInsuranceChecked: false,
     prayerModerationMode: 'queue',
+    unclaimedEscalationHours: 8,
+    repeatAskThreshold30d: 2,
+    routeSquadFirstHours: 4,
     carePhoneOverride: '',
     turnstileSiteKey: '',
     enabledLanguages: ['en', 'es', 'so', 'hmn', 'vi', 'ar', 'ru', 'zh'],
@@ -197,7 +356,9 @@ function defaultProfile() {
     blockoutDates: '',
     householdSyncMode: 'Serve Together',
     porchNotes: '',
+    allergiesNotes: '',
     workCorridor: '',
+    squadId: 'corridor_north',
     timezone: detectLocalTimezone(),
     alertDiet: 'weekly',
     maxRoutineNudgesPerWeek: 2,
@@ -211,9 +372,15 @@ function defaultProfile() {
     seasonOffUntil: '',
     consentHealthSave: false,
     consentHealthShare: false,
+    consentSensitiveRoads: false,
     hasLocalKeyHolder: false,
     pinchHitterOptIn: false,
     rotatingShifts: false,
+    anonymousByDefault: true,
+    driverInsuranceConfirmed: false,
+    driverAttestedAt: '',
+    howThisWeekFeels: 'steady',
+    recentHelpAskTimestamps: [],
     missionPacks: { meals: true, yard: true, hospitality: false, rides: false },
     spokenLanguages: ['English'],
     languageLevels: { English: 'fluent' },
@@ -222,6 +389,7 @@ function defaultProfile() {
     communityBridges: [],
     gateObserverRoles: [],
     customGifts: [],
+    customByDeck: defaultCustomByDeck(),
     keepSeparateHashes: [],
     clearances: {
       backgroundChecked: false,
@@ -272,19 +440,42 @@ function createDemoCollections() {
   return {
     myUpcoming: [
       { id: 'u1', type: 'serve', title: 'Porch Meal Drop — Peterson Family', when: 'Thu · 5:00–6:00 PM', daysOut: 2, status: 'active' },
-      { id: 'u2', type: 'table', title: 'Friday Porch Chili & Firepit', when: 'Fri · 6:00 PM', daysOut: 4, status: 'active' },
+      { id: 'u2', type: 'table', title: 'Friday Porch Chili & Firepit (Phone-Free)', when: 'Fri · 6:00 PM', daysOut: 4, status: 'active' },
       { id: 'u3', type: 'serve', title: 'Care Closet Check-In', when: 'Next Tue · 10:00 AM', daysOut: 10, status: 'active' }
     ],
     careQueue: [
-      { id: 'q1', label: 'Meal Support — Post-Surgery Recovery', tier: 'Care Team', category: 'meals', status: 'open', waitingMins: 14, isProxy: false, proxyConsented: true },
-      { id: 'q2', label: 'Quiet Check-In — Family Stress', tier: 'Care Team Warm Check-In', category: 'crisis', status: 'open', waitingMins: 28, isProxy: true, proxyConsented: false }
+      { id: 'q1', label: 'Meal Support — Post-Surgery Recovery', tier: 'Care Team', category: 'meals', status: 'open', waitingMins: 14, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
+      { id: 'q2', label: 'Quiet Check-In — Family Stress', tier: 'Care Team Warm Check-In', category: 'crisis', status: 'open', waitingMins: 28, isProxy: true, proxyConsented: false, careStage: 'stabilize' }
     ],
     valleyBridgeQueue: [
       { id: 'vb1', valleyLabel: 'First Responder Critical-Incident Stress', safeWindow: 'Weekday mornings (Text first)', status: 'triage', createdAt: 'Today' }
     ],
     impactLog: [
-      { id: 'imp1', date: 'This Week', title: 'Porch Meal Drop — Peterson Family', summary: 'Covered first night home from hospital — no extra needs flagged.', concern: false }
+      { id: 'imp1', date: 'This Week', title: 'Porch Meal Drop — Peterson Family', summary: 'Covered first night home from hospital — prayed briefly on the porch.', concern: false }
     ],
+    goodNewsFeed: [
+      {
+        id: 'gn1',
+        kind: 'Answered Prayer',
+        author: 'David & Claire',
+        text: 'Thanking God—pathology came back clear this week and our whole street helped keep the kids on rhythm.',
+        visibility: 'sunday_ok',
+        rejoiceCount: 14,
+        status: 'approved',
+        createdAt: '2 days ago'
+      },
+      {
+        id: 'gn2',
+        kind: 'Everyday Grace',
+        author: 'Marcus T.',
+        text: 'Started the new HVAC apprenticeship Monday morning after shadowing through the church guild. Grateful for this church family.',
+        visibility: 'church_wall',
+        rejoiceCount: 11,
+        status: 'approved',
+        createdAt: '4 days ago'
+      }
+    ],
+    activeMyRequests: [],
     teamKeys: DEFAULT_TEAM_KEYS.map(k => ({ ...k })),
     auditLog: [
       { id: 'aud1', date: '2026-12-01', actor: 'Senior Pastor', action: 'Verified Ordained Pastor Clergy Lock (Dual-Leader Approved)' }
@@ -298,6 +489,8 @@ function createEmptyLiveCollections() {
     careQueue: [],
     valleyBridgeQueue: [],
     impactLog: [],
+    goodNewsFeed: [],
+    activeMyRequests: [],
     teamKeys: [],
     auditLog: []
   };
@@ -350,6 +543,8 @@ export const state = {
   careQueue: demoCollections.careQueue,
   valleyBridgeQueue: demoCollections.valleyBridgeQueue,
   impactLog: demoCollections.impactLog,
+  goodNewsFeed: demoCollections.goodNewsFeed,
+  activeMyRequests: demoCollections.activeMyRequests,
   teamKeys: demoCollections.teamKeys,
   auditLog: demoCollections.auditLog
 };
@@ -386,12 +581,51 @@ export function isPracticeMode() {
   return Boolean(getConfig().practiceMode);
 }
 
+export function isEmbeddedAppMode() {
+  try {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('embed') === '1') return true;
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('splice_embed_mode') === '1') return true;
+    const ua = String(navigator?.userAgent || '');
+    return /\b(Subsplash|ChurchCenter|Tithely)\b/i.test(ua);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Denominational Vocabulary Resolver (`pastor` | `careLead` | `careTeam` | `smallGroup` | `careFund`)
+ * Respects custom church overrides first, then the church's chosen denominational preset.
+ */
+export function getTerm(termKey, fallback = '') {
+  const cfg = getConfig();
+  const custom = cfg.terminologyOverrides?.[termKey];
+  if (custom && String(custom).trim()) return String(custom).trim();
+  const preset = VOCAB_PRESETS[cfg.vocabPreset] || VOCAB_PRESETS.care_team;
+  return preset[termKey] || fallback || termKey;
+}
+
+export function setLaunchStage(stage) {
+  if (!LAUNCH_STAGES.includes(stage)) return;
+  const patch = {
+    launchStage: stage,
+    practiceMode: stage === 'practice'
+  };
+  if (stage === 'quiet_seed_14d' && !getConfig().quietSeedStartedAt) {
+    patch.quietSeedStartedAt = new Date().toISOString().slice(0, 10);
+  }
+  updateTenantConfig(patch);
+}
+
 function syncActiveCollections() {
   const active = isPracticeMode() ? demoCollections : getLiveCollections(state.tenantId);
   state.myUpcoming = active.myUpcoming;
   state.careQueue = active.careQueue;
   state.valleyBridgeQueue = active.valleyBridgeQueue;
   state.impactLog = active.impactLog;
+  state.goodNewsFeed = active.goodNewsFeed;
+  state.activeMyRequests = active.activeMyRequests;
   state.teamKeys = active.teamKeys;
   state.auditLog = active.auditLog;
 }
@@ -419,6 +653,9 @@ function deepMergeConfig(base, incoming) {
   return {
     ...base,
     ...incoming,
+    dinnerQuestions: Array.isArray(incoming.dinnerQuestions) && incoming.dinnerQuestions.length
+      ? incoming.dinnerQuestions.slice(0, 5)
+      : base.dinnerQuestions,
     campusStateCodes: { ...base.campusStateCodes, ...(incoming.campusStateCodes || {}) },
     terminologyOverrides: { ...base.terminologyOverrides, ...(incoming.terminologyOverrides || {}) },
     pastorDelegations: { ...base.pastorDelegations, ...(incoming.pastorDelegations || {}) },
@@ -439,6 +676,28 @@ function deepMergeConfig(base, incoming) {
       }
     }
   };
+}
+
+function normalizeCustomByDeck(rawCustomByDeck, legacyCustomGifts = []) {
+  const base = defaultCustomByDeck();
+  if (rawCustomByDeck && typeof rawCustomByDeck === 'object') {
+    for (const key of Object.keys(base)) {
+      if (Array.isArray(rawCustomByDeck[key])) {
+        base[key] = rawCustomByDeck[key].map(v => String(v || '').trim()).filter(Boolean).slice(0, 6);
+      }
+    }
+  }
+  // Forward-safe migration: preserve any legacy customGifts inside Deck 2 (`skills`) if not yet placed
+  if (Array.isArray(legacyCustomGifts) && legacyCustomGifts.length) {
+    const existingAll = new Set(Object.values(base).flat().map(s => s.toLowerCase()));
+    for (const item of legacyCustomGifts) {
+      const clean = String(item || '').trim();
+      if (clean && !existingAll.has(clean.toLowerCase()) && base.skills.length < 6) {
+        base.skills.push(clean);
+      }
+    }
+  }
+  return base;
 }
 
 function persistState() {
@@ -466,6 +725,8 @@ function persistState() {
       liveCollections: live,
       valleyBridgeQueue: demoCollections.valleyBridgeQueue,
       impactLog: demoCollections.impactLog,
+      goodNewsFeed: demoCollections.goodNewsFeed,
+      activeMyRequests: demoCollections.activeMyRequests,
       teamKeys: demoCollections.teamKeys,
       auditLog: demoCollections.auditLog
     };
@@ -494,6 +755,10 @@ function hydrateSavedSnapshot(saved) {
 
   if (saved.profile && typeof saved.profile === 'object') {
     const baseP = defaultProfile();
+    const legacyGifts = Array.isArray(saved.profile.customGifts) ? saved.profile.customGifts.slice(0, 8) : [];
+    const customByDeck = normalizeCustomByDeck(saved.profile.customByDeck, legacyGifts);
+    const mergedGifts = [...new Set([...legacyGifts, ...Object.values(customByDeck).flat()])].slice(0, 18);
+
     state.profile = {
       ...baseP,
       ...saved.profile,
@@ -506,7 +771,11 @@ function hydrateSavedSnapshot(saved) {
       goodMorningTap: { ...baseP.goodMorningTap, ...(saved.profile.goodMorningTap || {}) },
       communityBridges: Array.isArray(saved.profile.communityBridges) ? saved.profile.communityBridges : [],
       gateObserverRoles: Array.isArray(saved.profile.gateObserverRoles) ? saved.profile.gateObserverRoles : [],
-      customGifts: Array.isArray(saved.profile.customGifts) ? saved.profile.customGifts.slice(0, 5) : [],
+      customGifts: mergedGifts,
+      customByDeck,
+      recentHelpAskTimestamps: Array.isArray(saved.profile.recentHelpAskTimestamps)
+        ? saved.profile.recentHelpAskTimestamps
+        : [],
       keepSeparateHashes: Array.isArray(saved.profile.keepSeparateHashes) ? saved.profile.keepSeparateHashes : [],
       valleys: { ...(saved.profile.valleys || {}) }
     };
@@ -523,12 +792,16 @@ function hydrateSavedSnapshot(saved) {
       careQueue: Array.isArray(saved.liveCollections.careQueue) ? saved.liveCollections.careQueue : baseLive.careQueue,
       valleyBridgeQueue: Array.isArray(saved.liveCollections.valleyBridgeQueue) ? saved.liveCollections.valleyBridgeQueue : baseLive.valleyBridgeQueue,
       impactLog: Array.isArray(saved.liveCollections.impactLog) ? saved.liveCollections.impactLog : baseLive.impactLog,
+      goodNewsFeed: Array.isArray(saved.liveCollections.goodNewsFeed) ? saved.liveCollections.goodNewsFeed : baseLive.goodNewsFeed,
+      activeMyRequests: Array.isArray(saved.liveCollections.activeMyRequests) ? saved.liveCollections.activeMyRequests : baseLive.activeMyRequests,
       teamKeys: Array.isArray(saved.liveCollections.teamKeys) ? saved.liveCollections.teamKeys : baseLive.teamKeys,
       auditLog: Array.isArray(saved.liveCollections.auditLog) ? saved.liveCollections.auditLog : baseLive.auditLog
     };
   }
   if (Array.isArray(saved.valleyBridgeQueue)) demoCollections.valleyBridgeQueue = saved.valleyBridgeQueue;
   if (Array.isArray(saved.impactLog)) demoCollections.impactLog = saved.impactLog;
+  if (Array.isArray(saved.goodNewsFeed)) demoCollections.goodNewsFeed = saved.goodNewsFeed;
+  if (Array.isArray(saved.activeMyRequests)) demoCollections.activeMyRequests = saved.activeMyRequests;
   if (Array.isArray(saved.teamKeys)) demoCollections.teamKeys = saved.teamKeys;
   if (Array.isArray(saved.auditLog)) demoCollections.auditLog = saved.auditLog;
 }
@@ -550,12 +823,17 @@ export function migrateStorageToV198() {
   } catch { /* keep clean defaults */ }
 }
 
-// Preserved export name for backward compatibility across existing modules
+// Preserved export names for backward compatibility across existing modules
 export function migrateStorageToV196() {
   migrateStorageToV198();
 }
 
+export function migrateStorageToV201() {
+  migrateStorageToV198();
+}
+
 function applyDocumentFlags() {
+  if (typeof document === 'undefined' || !document.documentElement) return;
   const root = document.documentElement;
   const themeVal = THEME_MODES.includes(state.theme) ? state.theme : 'daylight';
   const cfg = getConfig();
@@ -572,7 +850,9 @@ function applyDocumentFlags() {
   root.setAttribute('data-low-signal', String(Boolean(state.lowSignal)));
   root.lang = state.lang || 'en';
   root.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
-  window.__SPLICE_LOW_SIGNAL__ = Boolean(state.lowSignal);
+  if (typeof window !== 'undefined') {
+    window.__SPLICE_LOW_SIGNAL__ = Boolean(state.lowSignal);
+  }
 
   const meta = document.getElementById('themeColorMeta');
   if (meta) {
@@ -593,7 +873,10 @@ function showPrivacyMask() {
   if (mask) mask.hidden = false;
 }
 
+let calmWatchdogWired = false;
 function wireCalmWatchdog() {
+  if (calmWatchdogWired || typeof window === 'undefined') return;
+  calmWatchdogWired = true;
   ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(evt => {
     window.addEventListener(evt, touchActivity, { passive: true });
   });
@@ -622,6 +905,12 @@ export function initState() {
   const campusParam = params.get('campus');
   if (campusParam) {
     state.campusId = String(campusParam).replace(/[^a-z0-9_-]/gi, '') || 'main';
+  }
+
+  const roleParam = params.get('role');
+  if (state.opsEnabled && roleParam && LAYERS[roleParam]) {
+    state.layer = roleParam;
+    state.tab = LAYERS[roleParam].tabs[0].id;
   }
 
   const modeParam = params.get('mode');
@@ -658,8 +947,14 @@ export async function initStateAsync() {
 
 export function getTenant() {
   const base = TENANT_CATALOG[state.tenantId] || TENANT_CATALOG.westbridge;
-  const override = getConfig().carePhoneOverride?.trim();
-  return override ? { ...base, carePhone: override } : base;
+  const cfg = getConfig();
+  const overridePhone = cfg.carePhoneOverride?.trim();
+  const overrideInvite = cfg.inviteCode?.trim();
+  return {
+    ...base,
+    carePhone: overridePhone || base.carePhone,
+    inviteCode: overrideInvite || base.inviteCode
+  };
 }
 
 export function getAllTenants() {
@@ -860,14 +1155,16 @@ export function setHorizonDays(days) {
 
 export function setCalmMode(active) {
   state.calmMode = Boolean(active);
-  document.body.classList.toggle('calm-active', state.calmMode);
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('calm-active', state.calmMode);
+  }
   touchActivity();
 
   if (calmInterval) {
     window.clearInterval(calmInterval);
     calmInterval = null;
   }
-  if (state.calmMode) {
+  if (state.calmMode && typeof window !== 'undefined') {
     calmInterval = window.setInterval(() => {
       if (state.calmMode && Date.now() - state.lastActiveAt >= 5 * 60 * 1000) {
         showPrivacyMask();
@@ -877,6 +1174,136 @@ export function setCalmMode(active) {
 }
 
 export function saveProfile() {
+  notify();
+}
+
+/**
+ * Zero-Bounce In-Place Profile Persistence:
+ * Saves `state.profile` immediately without firing global `notify()` listeners,
+ * preventing `<main>` teardown and eliminating scroll jumps on chip/deck clicks.
+ */
+export function saveProfileSilent() {
+  if (state.profile?.customByDeck) {
+    state.profile.customGifts = [
+      ...new Set(Object.values(state.profile.customByDeck).flat().filter(Boolean))
+    ].slice(0, 18);
+  }
+  syncActiveCollections();
+  persistState();
+}
+
+export function setWeekFeeling(feelingId, { silent = true } = {}) {
+  const valid = WEEK_FEELING_OPTIONS.some(o => o.id === feelingId) ? feelingId : 'steady';
+  state.profile.howThisWeekFeels = valid;
+  state.profile.lowEnergyDay = valid === 'heavy_week' || valid === 'quiet_checkin';
+  if (valid === 'quiet_checkin') {
+    const active = isPracticeMode() ? demoCollections : getLiveCollections(state.tenantId);
+    const alreadyOpen = active.careQueue.some(q => q.category === 'quiet_signal' && q.status === 'open');
+    if (!alreadyOpen) {
+      active.careQueue.unshift({
+        id: `q_feel_${Date.now()}`,
+        label: 'Quiet Check-In Signal — Household Requested Gentle Reach-Out',
+        tier: `${getTerm('careLead', 'Care Lead')} Quiet Touch`,
+        category: 'quiet_signal',
+        status: 'open',
+        waitingMins: 0,
+        isProxy: false,
+        proxyConsented: true,
+        careStage: 'stabilize'
+      });
+    }
+  }
+  if (silent) saveProfileSilent();
+  else notify();
+}
+
+export function attestVolunteerDriver() {
+  state.profile.driverInsuranceConfirmed = true;
+  state.profile.driverAttestedAt = new Date().toISOString().slice(0, 10);
+  saveProfileSilent();
+}
+
+/**
+ * Soft Care-Lead Cooldown Check (>2 non-crisis peer asks in 30 days)
+ * Never blocks a member; simply flags Ask #3+ for warm L2 Care Lead triage before open-board broadcast.
+ */
+export function recordAndEvaluatePeerHelpAsk() {
+  const now = Date.now();
+  const window30d = 30 * 86400000;
+  const threshold = Math.max(1, Number(getConfig().repeatAskThreshold30d) || 2);
+  const history = Array.isArray(state.profile.recentHelpAskTimestamps)
+    ? state.profile.recentHelpAskTimestamps.filter(ts => now - Number(ts) <= window30d)
+    : [];
+  const nextCount = history.length + 1;
+  state.profile.recentHelpAskTimestamps = [...history, now];
+  saveProfileSilent();
+  return {
+    countIn30d: nextCount,
+    threshold,
+    routeToTriageHold: nextCount > threshold
+  };
+}
+
+export function pushGoodNewsItem({ kind = 'Answered Prayer', author = 'Church Neighbor', text = '', visibility = 'church_wall', requiresReview = false } = {}) {
+  const cleanText = String(text || '').trim().slice(0, 240);
+  if (!cleanText) return null;
+  const active = isPracticeMode() ? demoCollections : getLiveCollections(state.tenantId);
+  const entry = {
+    id: `gn_${Date.now()}`,
+    kind: String(kind || 'Answered Prayer'),
+    author: String(author || 'Church Neighbor').trim().slice(0, 40),
+    text: cleanText,
+    visibility,
+    rejoiceCount: 1,
+    status: requiresReview ? 'review_hold' : 'approved',
+    createdAt: 'Just now'
+  };
+  active.goodNewsFeed.unshift(entry);
+  active.goodNewsFeed = active.goodNewsFeed.slice(0, 30);
+  syncActiveCollections();
+  notify();
+  return entry;
+}
+
+export function celebrateGoodNewsItem(id, { silent = true } = {}) {
+  syncActiveCollections();
+  const found = state.goodNewsFeed.find(g => g.id === id);
+  if (!found) return 0;
+  found.rejoiceCount = Number(found.rejoiceCount || 0) + 1;
+  if (silent) persistState();
+  else notify();
+  return found.rejoiceCount;
+}
+
+export function pushMyCareTracker({ id = `req_${Date.now()}`, title = 'Neighbor Support Request', windowLabel = 'This Week', stage = 1, helperName = '' } = {}) {
+  const active = isPracticeMode() ? demoCollections : getLiveCollections(state.tenantId);
+  const item = {
+    id,
+    title,
+    windowLabel,
+    stage: Math.min(3, Math.max(1, Number(stage) || 1)),
+    helperName,
+    createdAt: 'Today'
+  };
+  active.activeMyRequests.unshift(item);
+  active.activeMyRequests = active.activeMyRequests.slice(0, 5);
+  syncActiveCollections();
+  persistState();
+  return item;
+}
+
+export function advanceMyCareTracker(id, stage = 2, helperName = '') {
+  syncActiveCollections();
+  const found = state.activeMyRequests.find(r => r.id === id);
+  if (!found) return;
+  if (stage >= 4) {
+    const active = isPracticeMode() ? demoCollections : getLiveCollections(state.tenantId);
+    active.activeMyRequests = active.activeMyRequests.filter(r => r.id !== id);
+  } else {
+    found.stage = stage;
+    if (helperName) found.helperName = helperName;
+  }
+  syncActiveCollections();
   notify();
 }
 
@@ -904,6 +1331,7 @@ export function pushCareQueueItem(item) {
     waitingMins: 0,
     isProxy: false,
     proxyConsented: true,
+    careStage: 'stabilize',
     ...item
   });
   notify();
@@ -913,6 +1341,7 @@ export function pushCareQueueItem(item) {
 export function cancelCareQueueItem(id) {
   const active = isPracticeMode() ? demoCollections : getLiveCollections(state.tenantId);
   active.careQueue = active.careQueue.filter(q => q.id !== id);
+  active.activeMyRequests = active.activeMyRequests.filter(r => r.id !== id);
   syncActiveCollections();
   notify();
 }
@@ -995,8 +1424,10 @@ export function addTeamKey(name, roleKey, dualApproved = false) {
 }
 
 export function isIosNonStandalone() {
+  if (typeof navigator === 'undefined') return false;
   const ua = navigator.userAgent || '';
   const isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const standalone = (typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches) ||
+    navigator.standalone === true;
   return isIos && !standalone;
 }

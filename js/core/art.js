@@ -1,7 +1,7 @@
 /**
- * Splice™ v19.8 — Warm Front Porch SVG Iconography, Spot Art & Botanical Ornaments
+ * Splice™ v20.1 — Warm Front Porch SVG Iconography, 7-Deck Line Art & Botanical Ornaments
  * Tier 1 Core Module (zero external imports, zero innerHTML, zero inline styles).
- * All linework inherits currentColor so Warm Front Porch, Warm Dusk, and High Contrast adapt automatically.
+ * All linework inherits currentColor so Warm Daylight, Warm Evening, and High Contrast adapt automatically.
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -116,7 +116,56 @@ const UI_ICON_PATHS = {
   undo: [
     ['path', { d: 'M6.5 9.5H15a4.5 4.5 0 1 1 0 9h-2.5' }],
     ['path', { d: 'M9.5 6.5l-3 3 3 3' }]
+  ],
+  // 7-Deck Custom Line-Art Icons & Warm Everyday Controls
+  rhythm: [
+    ['circle', { cx: 12, cy: 12.5, r: 7.5 }],
+    ['path', { d: 'M12 8.5v4.2l2.8 1.8' }],
+    ['path', { d: 'M9 3h6' }]
+  ],
+  wrench: [
+    ['path', { d: 'M14.7 6.3a4.5 4.5 0 0 0-5.8 5.8L4.3 16.7a1.8 1.8 0 0 0 2.6 2.6l4.6-4.6a4.5 4.5 0 0 0 5.8-5.8l-2.4 2.4-2-2 1.8-3z' }]
+  ],
+  shed: [
+    ['rect', { x: 3.5, y: 8.5, width: 17, height: 11, rx: 2 }],
+    ['path', { d: 'M8.5 8.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2.5' }],
+    ['path', { d: 'M3.5 13h17' }]
+  ],
+  lantern: [
+    ['path', { d: 'M9 5h6l1.5 3h-9L9 5z' }],
+    ['rect', { x: 7.5, y: 8, width: 9, height: 10, rx: 2 }],
+    ['path', { d: 'M12 3v2M7 18h10M12 11.2c1.2 1.4 1.2 3 0 4.3-1.2-1.3-1.2-2.9 0-4.3z' }]
+  ],
+  globe: [
+    ['circle', { cx: 12, cy: 12, r: 8.5 }],
+    ['path', { d: 'M3.6 12h16.8' }],
+    ['path', { d: 'M12 3.5c2.4 2.3 3.7 5.3 3.7 8.5s-1.3 6.2-3.7 8.5c-2.4-2.3-3.7-5.3-3.7-8.5s1.3-6.2 3.7-8.5z' }]
+  ],
+  compass: [
+    ['circle', { cx: 12, cy: 12, r: 8.5 }],
+    ['path', { d: 'M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3 5.3-2.3z' }]
+  ],
+  mic: [
+    ['rect', { x: 9, y: 3.5, width: 6, height: 10.5, rx: 3 }],
+    ['path', { d: 'M5.5 11.5a6.5 6.5 0 0 0 13 0' }],
+    ['path', { d: 'M12 18v3M8.5 21h7' }]
+  ],
+  plus: [
+    ['path', { d: 'M12 5v14M5 12h14' }]
+  ],
+  spark: [
+    ['path', { d: 'M12 3.5l2.1 5.4 5.4 2.1-5.4 2.1-2.1 5.4-2.1-5.4-5.4-2.1 5.4-2.1L12 3.5z' }]
   ]
+};
+
+const DECK_ICON_MAP = {
+  rhythm: 'rhythm',
+  skills: 'wrench',
+  shed: 'shed',
+  business: 'lantern',
+  languages: 'globe',
+  heart: 'table',
+  roads: 'compass'
 };
 
 export function uiIcon(name, { size = 20, className = '', label = '' } = {}) {
@@ -139,6 +188,11 @@ export function uiIcon(name, { size = 20, className = '', label = '' } = {}) {
     attrs['aria-hidden'] = 'true';
   }
   return svgEl('svg', attrs, shapes.map(([tag, pAttrs]) => svgEl(tag, pAttrs)));
+}
+
+export function deckIcon(deckId, opts = {}) {
+  const mapped = DECK_ICON_MAP[deckId] || 'heart';
+  return uiIcon(mapped, opts);
 }
 
 const SPOT_ART_DEFS = {
@@ -227,6 +281,26 @@ const SPOT_ART_DEFS = {
     ink: [
       ['circle', { cx: 40, cy: 36, r: 18 }],
       ['path', { d: 'M31 36.5l6 6 12-13' }]
+    ]
+  },
+  'good-news': {
+    wash: [
+      ['circle', { cx: 40, cy: 36, r: 22, class: 'art-wash-alt' }],
+      ['ellipse', { cx: 40, cy: 48, rx: 24, ry: 8, class: 'art-wash' }]
+    ],
+    ink: [
+      ['path', { d: 'M14 48h52' }],
+      ['path', { d: 'M24 48a16 16 0 0 1 32 0' }],
+      ['path', { d: 'M40 16v7M22 24l5 5M58 24l-5 5' }],
+      ['path', { d: 'M28 56c8-3 16-3 24 0' }]
+    ]
+  },
+  'peace-binder': {
+    wash: [['rect', { x: 20, y: 16, width: 40, height: 44, rx: 6, class: 'art-wash' }]],
+    ink: [
+      ['rect', { x: 22, y: 14, width: 36, height: 46, rx: 4 }],
+      ['path', { d: 'M29 14v46' }],
+      ['path', { d: 'M35 28h16M35 36h16M35 44h11' }]
     ]
   }
 };

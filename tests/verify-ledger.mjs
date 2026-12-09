@@ -21,7 +21,7 @@ function walkJs(dir, out = []) {
   return out;
 }
 
-// 1. Verify Canonical Ledger LIVE hooks (+ Ring 1-3 navPath once nav-manifest.js lands)
+// 1. Verify Canonical Ledger LIVE hooks (+ Ring 1-3 navPath in nav-manifest.js)
 const ledgerRaw = read('docs/SPLICE-CANONICAL-LEDGER.json');
 const navManifestRaw = read('js/core/nav-manifest.js');
 if (!ledgerRaw) {
@@ -191,7 +191,7 @@ if (enLocaleRaw) {
   }
 }
 
-// 4a. Wave 1: Verify 51-Jurisdiction Compliance Pack (50 states + DC)
+// 4a. Verify 51-Jurisdiction Compliance Pack (50 states + DC)
 const statePacksRaw = read('data/state_compliance_packs.json');
 if (!statePacksRaw) {
   errors.push('Missing data/state_compliance_packs.json (Q-95 50-state pack)');
@@ -359,7 +359,7 @@ for (const sym of ['uiIcon', 'spotArt', 'botanicalDivider', 'lofiTourCard']) {
 }
 
 const safetySrc = read('js/services/safety.js');
-for (const sym of ['filterSafePairs', 'isVolunteerClearedForRole', 'formatChurchVerifiedBadge', 'sanitizeCustomGiftTag', 'isBreakGlassAllowed']) {
+for (const sym of ['filterSafePairs', 'isVolunteerClearedForRole', 'formatChurchVerifiedBadge', 'sanitizeCustomGiftTag', 'isBreakGlassAllowed', 'detectPeerOvershare']) {
   if (!safetySrc || !safetySrc.includes(sym)) errors.push(`js/services/safety.js missing required guard: ${sym}`);
 }
 
@@ -379,7 +379,11 @@ if (!ngSrc || !ngSrc.includes('SAFE_QUIET_START_HOUR = 20') || !ngSrc.includes('
 }
 
 const mfSrc = read('js/layers/l3-mission-field.js');
-if (!mfSrc || !mfSrc.includes('card.appendChild(liveBar)') || mfSrc.includes('schematicDetails.appendChild(liveBar)')) {
+const mfMountsLiveBarOnCard = Boolean(mfSrc) && (
+  mfSrc.includes('card.appendChild(liveBar)') ||
+  mfSrc.includes('card.append(liveBarHost')
+);
+if (!mfMountsLiveBarOnCard || mfSrc.includes('schematicDetails.appendChild(liveBar)')) {
   errors.push('js/layers/l3-mission-field.js still has schematicDetails placement bug (liveBar/header must mount on card)');
 }
 
@@ -456,7 +460,7 @@ if (navManifestRaw) {
 
 const JARGON_BANS = [
   { term: 'Barney-style', label: 'internal nickname "Barney-style"' },
-  { term: 'Recon Lead', label: 'military term "Recon Lead" (use "Area Scout")' },
+  { term: 'Recon Lead', label: 'military term "Recon Lead" (use "Neighborhood Care Lead")' },
   { term: 'Tactical Street', label: 'military term "Tactical Street" (use "Live Street")' },
   { term: 'Driveway Blitz', label: 'military term "Blitz" (use "Crew" or "Help Day")' },
   { term: 'Snow Blitz', label: 'military term "Blitz" (use "Crew" or "Help Day")' },
@@ -471,13 +475,31 @@ const JARGON_BANS = [
   { term: 'CRAFT Model', label: 'clinical acronym "CRAFT" (use "Loving Someone Through Addiction")' }
 ];
 
+// Hard voice-regression bans on Wave-1 scrubbed files
+const WAVE1_LOCKED_VOICE_BANS = [
+  { file: 'js/layers/l1-my-care.js', term: 'Alert Diet', replacement: 'How Often We Message You' },
+  { file: 'js/layers/l1-my-care.js', term: 'Zero guilt', replacement: 'Take a breather anytime' },
+  { file: 'js/layers/l3-recon-leads.js', term: 'Area Scout', replacement: 'Neighborhood Care Lead' },
+  { file: 'js/layers/l3-mission-field.js', term: 'Area Scouts', replacement: 'Neighborhood Care Leads' },
+  { file: 'js/layers/l3-maplibre-basemap.js', term: 'Spatial Copilot', replacement: 'Neighborhood Care Planner' }
+];
+
+for (const rule of WAVE1_LOCKED_VOICE_BANS) {
+  const src = read(rule.file);
+  if (src && src.includes(rule.term)) {
+    errors.push(`Editorial voice regression in ${rule.file}: found "${rule.term}" (use "${rule.replacement}")`);
+  }
+}
+
 const LEGACY_COPY_WARNINGS = [
   { term: 'Smart Tribes', replacement: 'About Our Church' },
   { term: 'Open Table', replacement: 'Shared Table' },
   { term: 'Senior Sitting', replacement: 'Senior Companionship Visit' },
   { term: 'Sent-Out Missionaries', replacement: 'Mission Partners' },
   { term: 'Pastor Command Brief', replacement: 'Weekly Pastor Care Summary' },
-  { term: 'Shift Shuffler', replacement: 'Weekend & Team Coverage' }
+  { term: 'Shift Shuffler', replacement: 'Weekend & Team Coverage' },
+  { term: 'Asking without shame', replacement: 'Let your church family step in' },
+  { term: 'Alert Diet', replacement: 'How Often We Message You' }
 ];
 
 for (const fname of fs.readdirSync(path.join(root, 'js/layers')).filter(f => f.endsWith('.js'))) {
@@ -489,7 +511,7 @@ for (const fname of fs.readdirSync(path.join(root, 'js/layers')).filter(f => f.e
   }
   for (const leg of LEGACY_COPY_WARNINGS) {
     if (src.includes(leg.term)) {
-      warnings.push(`Pending Chunk 2B copy scrub in js/layers/${fname}: "${leg.term}" -> "${leg.replacement}"`);
+      warnings.push(`Pending Wave 2 copy scrub in js/layers/${fname}: "${leg.term}" -> "${leg.replacement}"`);
     }
   }
 }
@@ -504,4 +526,4 @@ if (errors.length) {
   errors.forEach(e => console.error(`  x ${e}`));
   process.exit(1);
 }
-console.log('\nALL SPLICE v19.8 LEDGER, ARCHITECTURE, ANCHOR & QC CHECKS PASSED.');
+console.log('\nALL SPLICE v20.1 LEDGER, ARCHITECTURE, ANCHOR & QC CHECKS PASSED.');
