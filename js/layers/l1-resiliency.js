@@ -1,22 +1,26 @@
 /**
- * Splice™ v19.8 — Resiliency & Growth Engine (l1-resiliency.js)
- * Covers: Life & Faith Shelf 9-Season Library (Q-94), Pastor-Approved Life & Faith Mentoring (Q-85),
- * Hold Onto Hope Crisis Scripture & Walked-That-Road (Q-90), 5-Check Storm Ready (Q-66),
- * On-Device Fridge Binder + Local Key-Holder (Q-70), Caregiver Battery (Q-25),
- * Tight Month? Dignity Gate (Q-26), Chronic-Care Flare with WA MHMDA Split Consent (Q-54/Q-95),
- * Severe Weather Roll Call (Q-29), Shared Milestones (Q-48), Weekend Message to Monday Action (Q-51),
- * and 2-Question Church Check-In (Q-52).
+ * Splice™ v20.2 — Household Readiness, Unified Peace-of-Mind Binder & Resiliency Suite (Step 2B-3)
+ * Preserves all v19.6–v20.1 exports and canonical hooks while adding:
+ *  - Unified Household Peace-of-Mind Binder (Fridge Sheet + 15-Min Home Video Walk + Legacy Wishes + 1-Tap Backup)
+ *  - ?embed=1 Church App Tab WebView awareness
+ *  - Warm plain-English copy scrub (zero inline styles, zero innerHTML)
  */
 
 import { el, clear, showToast } from '../core/dom.js';
 import {
-  state, getConfig, isIosNonStandalone,
+  state, getTenant, getConfig, getTerm, isPlaceholderPhone,
+  isIosNonStandalone, isEmbeddedAppMode,
   saveProfile, pushCareQueueItem, notify
 } from '../core/state.js';
+import { spotArt } from '../core/art.js';
 import { emitBus } from '../core/bus.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import { openSheet, openUrgentConfirmSheet, closeShell } from '../core/shells.js';
 import { openEmergencyFridgeBinder, openPeaceOfMindSheet } from './l1-accessibility.js';
+
+const FRIDGE_KEY = 'splice_v194_emergency_fridge_binder';
+const PEACE_OF_MIND_KEY = 'splice_v197_peace_of_mind';
+const VIDEO_WALK_KEY = 'splice_v202_home_video_walk';
 
 const STORM_CHECK_KEY = 'splice_v196_storm_ready_5';
 const MENTORING_KEY = 'splice_v196_life_faith_mentoring';
@@ -44,8 +48,8 @@ const CURATED_SHELF_ADDITIONS = [
     category: 'Exploring Jesus & Faith Foundations',
     title: 'Who Is Jesus & Why Grace Changes Everything',
     scriptureRef: 'John 3:16–17 · Romans 5:8 · Ephesians 2:8–9',
-    summary: 'A clear, pressure-free overview of the Gospel for anyone asking honest questions about Jesus, forgiveness, and starting fresh.',
-    counselorNote: 'Want to talk through questions over coffee? Request a zero-pressure conversation with a pastor anytime.'
+    summary: 'A clear, unhurried overview of the Gospel for anyone asking honest questions about Jesus, forgiveness, and starting fresh.',
+    counselorNote: 'Want to talk through questions over coffee? Request an unhurried conversation with a pastor anytime.'
   },
   {
     id: 'sh_vet_1',
@@ -60,32 +64,278 @@ const CURATED_SHELF_ADDITIONS = [
     category: 'Caregiving & Aging',
     title: 'Sustaining Strength When Caring for Aging Parents or Chronic Illness',
     scriptureRef: 'Isaiah 40:29–31 · 2 Corinthians 12:9',
-    summary: 'Practical rhythms for respite, sibling communication, and releasing guilt when you cannot do everything alone.',
+    summary: 'Practical rhythms for respite, sibling communication, and finding a sustainable pace when one household cannot carry everything alone.',
     counselorNote: 'Independent Regional Resource: County Area Agency on Aging & Eldercare Locator (1-800-677-1116).'
   }
 ];
 
-// Public-domain / open-license Scripture anchors (zero copyrighted translation text)
 const HOPE_ANCHOR_CARDS = [
   { id: 'hp_fear', label: 'When Fear Won’t Let Go', ref: 'Isaiah 41:10 & Psalm 46:1 (WEB)', prompt: 'God is your refuge and strength right now. Breathe slowly and focus only on the next 60 minutes.' },
-  { id: 'hp_grief', label: 'When Grief Feels Heavy', ref: 'Psalm 34:18 & Revelation 21:4 (WEB)', prompt: 'The Lord is near to the brokenhearted. Tears are not weakness; let your church carry the logistics today.' },
+  { id: 'hp_grief', label: 'When Grief Feels Heavy', ref: 'Psalm 34:18 & Revelation 21:4 (WEB)', prompt: 'The Lord is near to the brokenhearted. Let trusted neighbors carry the errands while you rest today.' },
   { id: 'hp_exhausted', label: 'When You Are Too Tired to Pray', ref: 'Romans 8:26 & Matthew 11:28 (WEB)', prompt: 'The Holy Spirit intercedes even when words run out. Rest in Christ’s finished work today.' },
   { id: 'hp_waiting', label: 'When Waiting for Answers', ref: 'Psalm 27:14 & Lamentations 3:22–23 (WEB)', prompt: 'His mercies are new every morning. Take one small faithful step today and leave tomorrow in His hands.' }
 ];
 
 const STORM_FIVE_CHECKS = [
-  { id: 'st_heat', label: '1. Safe Backup Heat / Warmth Plan (or Neighbor Warm Room Identified)' },
+  { id: 'st_heat', label: '1. Safe Backup Heat Plan (or Trusted Neighbor Warm Room Identified)' },
   { id: 'st_power', label: '2. Flashlights, Charged Power Bank & 72-Hour Water / Pantry Basics' },
-  { id: 'st_meds', label: '3. 7-Day Essential Medications & Written Emergency Contact Card' },
-  { id: 'st_snow', label: '4. Driveway / Sidewalk Snow & Medical-Access Plan Confirmed' },
-  { id: 'st_binder', label: '5. On-Device Emergency Fridge Binder Printed & Trusted Key-Holder Noted' }
+  { id: 'st_meds', label: '3. 7-Day Essential Medications & Printed Emergency Contact Card' },
+  { id: 'st_snow', label: '4. Driveway, Sidewalk & Medical-Access Plan Confirmed' },
+  { id: 'st_binder', label: '5. Household Peace-of-Mind Binder Printed & Trusted Key-Holder Noted' }
 ];
+
+const HOME_VIDEO_WALK_STEPS = [
+  { id: 'vw_exterior', label: '1. Exterior, Roofline, Windows & Outbuildings (Slow 360° Walk Outside)' },
+  { id: 'vw_kitchen', label: '2. Kitchen, Major Appliances & Pantry Cabinets (Open Doors Briefly)' },
+  { id: 'vw_living', label: '3. Living Spaces, Bedrooms, Closets & Everyday Furniture' },
+  { id: 'vw_mech', label: '4. Basement, Furnace, Water Heater, Sump Pump & Electrical Panel Serial Plates' },
+  { id: 'vw_garage', label: '5. Garage, Tools, Snowblower/Mower & Bicycles (Read Brand/Model Out Loud)' },
+  { id: 'vw_cloud', label: '6. Saved Video to Personal Cloud / Off-Site USB Drive (Never Uploaded to Splice)' }
+];
+
+function loadLocalJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
+}
+
+function saveLocalJson(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* ignore */ }
+}
+
+// ===== UNIFIED HOUSEHOLD PEACE-OF-MIND BINDER (100% ON-DEVICE + 1-TAP BACKUP) =====
+export function openHouseholdPeaceOfMindBinder(initialSection = 'fridge') {
+  const tenant = getTenant();
+  let activeTab = ['fridge', 'video', 'legacy'].includes(initialSection) ? initialSection : 'fridge';
+
+  const fridgeData = loadLocalJson(FRIDGE_KEY, {
+    householdName: '',
+    emergencyContacts: '',
+    familySafeWord: '',
+    allergiesMeds: '',
+    shutoffsAndPets: '',
+    hospitalAndDoctor: '',
+    pastorOrNeighbor: ''
+  });
+
+  const legacyData = loadLocalJson(PEACE_OF_MIND_KEY, {
+    directiveLocation: '',
+    healthcareProxy: '',
+    pastorToCall: '',
+    favoriteScripturesHymns: '',
+    familyWishes: ''
+  });
+
+  const videoWalkData = loadLocalJson(VIDEO_WALK_KEY, {
+    checks: {},
+    recordedDate: '',
+    savedWhereNote: ''
+  });
+
+  const exportBinderBackupJson = () => {
+    const snapshot = {
+      exportedAt: new Date().toISOString(),
+      storageGuarantee: '100% On-Device Personal Household Binder — Never Uploaded to Splice Servers',
+      fridgeEmergencySheet: fridgeData,
+      homeInventoryVideoWalk: videoWalkData,
+      legacyAndServiceWishes: legacyData
+    };
+    const blob = new Blob([`${JSON.stringify(snapshot, null, 2)}\n`], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `splice-household-binder-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast('Downloaded local backup of your Household Peace-of-Mind Binder.');
+  };
+
+  const wipeAllBinderData = () => {
+    try {
+      localStorage.removeItem(FRIDGE_KEY);
+      localStorage.removeItem(PEACE_OF_MIND_KEY);
+      localStorage.removeItem(VIDEO_WALK_KEY);
+    } catch { /* ignore */ }
+  };
+
+  const host = el('div', { class: 'data-list' });
+
+  const makeBoundInput = (storeObj, storageKey, fieldKey, label, placeholder, multi = false) => {
+    const inp = multi
+      ? el('textarea', { class: 'textarea', placeholder })
+      : el('input', { class: 'input', value: storeObj[fieldKey] || '', placeholder });
+    if (multi) inp.value = storeObj[fieldKey] || '';
+    inp.addEventListener('input', () => {
+      storeObj[fieldKey] = inp.value;
+      saveLocalJson(storageKey, storeObj);
+    });
+    return el('div', { class: 'field' }, [el('label', { text: label }), inp]);
+  };
+
+  const draw = () => {
+    clear(host);
+    const walkCount = HOME_VIDEO_WALK_STEPS.filter(s => Boolean(videoWalkData.checks?.[s.id])).length;
+
+    host.appendChild(el('div', { class: 'notice-bar notice-emerald' }, [
+      el('strong', { text: '100% On-Device Privacy Lock: ' }),
+      el('span', {
+        text: 'Nothing typed in this binder is ever sent to church servers. Print a paper copy for your home folder or save a 1-tap backup file to your phone/computer.'
+      })
+    ]));
+
+    const tabBar = el('div', { class: 'stage-tabs' }, [
+      { id: 'fridge', label: '1. Fridge Emergency & Safe Word' },
+      { id: 'video', label: `2. 15-Min Home Video Walk (${walkCount}/6)` },
+      { id: 'legacy', label: '3. Legacy & Service Wishes' }
+    ].map(tab =>
+      el('button', {
+        type: 'button',
+        class: activeTab === tab.id ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
+        text: tab.label,
+        onClick: () => { activeTab = tab.id; draw(); }
+      })
+    ));
+    host.appendChild(tabBar);
+
+    if (activeTab === 'fridge') {
+      host.appendChild(el('div', { class: 'fridge-binder-grid' }, [
+        el('div', { class: 'fridge-box' }, [
+          el('strong', { text: 'Household, Emergency Contacts & Family Safe Word' }),
+          makeBoundInput(fridgeData, FRIDGE_KEY, 'householdName', 'Household Name & Street Address', 'e.g., Lindsey Home · 123 Oak Ln'),
+          makeBoundInput(fridgeData, FRIDGE_KEY, 'emergencyContacts', 'Emergency Contacts (2 Family / Neighbors)', 'Name + Mobile (1) & (2)', true),
+          makeBoundInput(fridgeData, FRIDGE_KEY, 'familySafeWord', 'Family Safe Word (AI Voice-Scam Shield)', 'Secret word for urgent calls — if caller cannot give it, hang up & dial saved number')
+        ]),
+        el('div', { class: 'fridge-box' }, [
+          el('strong', { text: 'Critical Allergies, Meds & Preferred Hospital' }),
+          makeBoundInput(fridgeData, FRIDGE_KEY, 'allergiesMeds', 'Critical Allergies & Key Meds (Optional)', 'e.g., Penicillin allergy · EpiPen in kitchen drawer', true),
+          makeBoundInput(fridgeData, FRIDGE_KEY, 'hospitalAndDoctor', 'Preferred Hospital / Clinic', 'e.g., Maple Grove Hospital · Primary Clinic')
+        ]),
+        el('div', { class: 'fridge-box' }, [
+          el('strong', { text: 'Utility Shutoffs, Pets & Key-Holder Reminder' }),
+          makeBoundInput(fridgeData, FRIDGE_KEY, 'shutoffsAndPets', 'Water/Gas Shutoff, Pets & Key-Holder Note', 'e.g., Main water valve under stairs; spare key with neighbor Tom', true),
+          makeBoundInput(fridgeData, FRIDGE_KEY, 'pastorOrNeighbor', 'Church Care Contact', isPlaceholderPhone(tenant.carePhone) ? `${tenant.name} Care Desk` : `${tenant.name} · ${tenant.carePhone}`)
+        ])
+      ]));
+      return;
+    }
+
+    if (activeTab === 'video') {
+      const dateIn = el('input', {
+        type: 'date',
+        class: 'input',
+        value: videoWalkData.recordedDate || '',
+        'aria-label': 'Date video walk was recorded'
+      });
+      dateIn.addEventListener('change', () => {
+        videoWalkData.recordedDate = dateIn.value;
+        saveLocalJson(VIDEO_WALK_KEY, videoWalkData);
+      });
+
+      const whereIn = el('input', {
+        class: 'input',
+        value: videoWalkData.savedWhereNote || '',
+        placeholder: 'Where YOU stored the video (e.g., Google Photos "Home 2026" album + fireproof USB)'
+      });
+      whereIn.addEventListener('input', () => {
+        videoWalkData.savedWhereNote = whereIn.value;
+        saveLocalJson(VIDEO_WALK_KEY, videoWalkData);
+      });
+
+      host.appendChild(el('div', { class: 'brief-box' }, [
+        el('strong', { text: '15-Minute Home Inventory Video Walk (Insurance Proof Before Fire or Storm)' }),
+        el('p', {
+          class: 'muted block-gap-sm',
+          text: 'Open your phone’s normal Camera app, walk slowly through each area below narrating brands and serial plates out loud, and back that video up to your own cloud or USB drive. Never upload home videos into Splice.'
+        }),
+        el('div', { class: 'check-grid block-gap-sm' }, HOME_VIDEO_WALK_STEPS.map(step => {
+          const cb = el('input', { type: 'checkbox', checked: Boolean(videoWalkData.checks?.[step.id]) });
+          cb.addEventListener('change', () => {
+            videoWalkData.checks = videoWalkData.checks || {};
+            videoWalkData.checks[step.id] = cb.checked;
+            saveLocalJson(VIDEO_WALK_KEY, videoWalkData);
+            draw();
+          });
+          return el('label', { class: 'check-tile' }, [cb, el('span', { text: step.label })]);
+        })),
+        el('div', { class: 'cols-2 card-grid block-gap-md' }, [
+          el('div', { class: 'field' }, [el('label', { text: 'Date Last Recorded' }), dateIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'Where My Video Copy Lives (Reminder Note)' }), whereIn])
+        ])
+      ]));
+      return;
+    }
+
+    // Tab 3: Legacy, Documents & Memorial Service Wishes
+    host.appendChild(el('div', { class: 'notice-bar notice-amber' }, [
+      el('span', {
+        text: 'Personal Family Notes Only: Helps loved ones locate your legal binder and honor comforting Scriptures or hymns without guesswork. Not a legal will or advance directive.'
+      })
+    ]));
+    host.appendChild(el('div', { class: 'data-list' }, [
+      makeBoundInput(legacyData, PEACE_OF_MIND_KEY, 'directiveLocation', 'Where My Will, Insurance & Healthcare Directive Folder Is Kept', 'e.g., Fireproof lockbox on top shelf of home office closet'),
+      makeBoundInput(legacyData, PEACE_OF_MIND_KEY, 'healthcareProxy', 'Named Healthcare Agent & Family Point Person', 'Name & mobile number'),
+      makeBoundInput(legacyData, PEACE_OF_MIND_KEY, 'pastorToCall', 'Pastor or Elder to Contact', 'Name & church'),
+      makeBoundInput(legacyData, PEACE_OF_MIND_KEY, 'favoriteScripturesHymns', 'Favorite Scriptures, Psalms & Hymns', 'e.g., Psalm 23, Romans 8:38–39, Great Is Thy Faithfulness', true),
+      makeBoundInput(legacyData, PEACE_OF_MIND_KEY, 'familyWishes', 'Simple Notes for Family & Service', 'Preferences or encouraging words to spare loved ones guesswork in a tender week…', true)
+    ]));
+  };
+
+  draw();
+
+  openSheet({
+    title: 'Household Peace-of-Mind Binder (100% On-Device)',
+    subtitle: 'Fridge Emergency Sheet · 15-Min Home Video Walk · Legacy & Service Wishes',
+    wakeLock: true,
+    bodyNodes: [host],
+    footerNodes: [
+      el('button', {
+        type: 'button',
+        class: 'btn btn-rose-outline btn-sm',
+        text: 'Print & Clear Shared Device',
+        onClick: () => {
+          window.print();
+          wipeAllBinderData();
+          closeShell(true);
+          showToast('Printed & cleared from this browser.');
+        }
+      }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-harbor btn-sm',
+        text: 'Save Backup File (.json)',
+        onClick: exportBinderBackupJson
+      }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber btn-sm',
+        text: 'Print / Save PDF',
+        onClick: () => window.print()
+      }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: 'Done ✓',
+        onClick: () => {
+          closeShell(true);
+          showToast('Saved locally on this device.');
+        }
+      })
+    ]
+  });
+}
 
 // ===== Q-90: HOLD ONTO HOPE DRAWER =====
 export function openHoldOntoHopeDrawer() {
   let selectedId = HOPE_ANCHOR_CARDS[0].id;
   const cardHost = el('div', { class: 'data-list block-gap-sm' });
-  const graceIn = el('input', { class: 'input', maxlength: '140', placeholder: 'Optional 1-line Look-Back Grace Log: One small mercy I noticed today…' });
+  const graceIn = el('input', {
+    class: 'input',
+    maxlength: '140',
+    placeholder: 'Optional 1-line Look-Back Grace Note: One small mercy I noticed today…'
+  });
 
   const renderAnchor = () => {
     clear(cardHost);
@@ -109,14 +359,14 @@ export function openHoldOntoHopeDrawer() {
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',
-          text: 'Walked-That-Road Connection',
+          text: 'Talk With Someone Who Walked This Road',
           onClick: () => {
             pushCareQueueItem({
-              label: `Walked-That-Road Hope Pairing Requested (${active.label})`,
+              label: `Walked-This-Road Hope Pairing Requested (${active.label})`,
               tier: 'Ordained Pastor / Care Lead',
               category: 'care'
             });
-            showToast('Requested quietly — a pastor will check in before making any double-blind peer intro.');
+            showToast('Requested quietly — a pastor will check in before making any private introduction.');
           }
         })
       ])
@@ -131,7 +381,9 @@ export function openHoldOntoHopeDrawer() {
       text: c.label,
       onClick: () => {
         selectedId = c.id;
-        [...chips.children].forEach((btn, idx) => btn.setAttribute('aria-pressed', String(HOPE_ANCHOR_CARDS[idx].id === selectedId)));
+        [...chips.children].forEach((btn, idx) =>
+          btn.setAttribute('aria-pressed', String(HOPE_ANCHOR_CARDS[idx].id === selectedId))
+        );
         renderAnchor();
       }
     })
@@ -142,7 +394,7 @@ export function openHoldOntoHopeDrawer() {
 
   openSheet({
     title: 'Hold Onto Hope (Storm & Recovery Companion)',
-    subtitle: 'One day at a time · Scripture anchors, audio comfort & private Look-Back Grace Log',
+    subtitle: 'One hour at a time · Scripture promises, audio reading & private Grace Log',
     wakeLock: true,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
@@ -153,14 +405,14 @@ export function openHoldOntoHopeDrawer() {
           el('button', {
             type: 'button',
             class: 'btn btn-emerald btn-sm',
-            text: 'Save Mercy',
+            text: 'Save Note',
             onClick: () => {
               const txt = graceIn.value.trim();
               if (!txt) return;
               const next = [{ date: new Date().toLocaleDateString(), text: txt }, ...mercies].slice(0, 20);
               idbSet(HOPE_LOG_KEY, next);
               graceIn.value = '';
-              showToast('Saved privately to your on-device Look-Back Grace Log.');
+              showToast('Saved privately to your on-device Grace Log.');
             }
           })
         ])
@@ -185,7 +437,7 @@ function openLifeFaithMentoringSheet() {
   const trackSel = el('select', { class: 'select', 'aria-label': 'Mentoring track' }, [
     el('option', { value: 'New in Faith & Foundations', text: '1. New in Faith & Foundations (6-Month Track)' }),
     el('option', { value: 'Marriage & Family Rhythm', text: '2. Marriage & Family Rhythm (Couples-to-Couples)' }),
-    el('option', { value: 'Life, Work & Fatherhood/Motherhood', text: '3. Life, Work & Parenting Transition' }),
+    el('option', { value: 'Life, Work & Parenting Transition', text: '3. Life, Work & Parenting Transition' }),
     el('option', { value: 'Walking Through Hardship Steadily', text: '4. Walking Through Hardship Steadily' })
   ]);
   const formatSel = el('select', { class: 'select', 'aria-label': 'Pairing preference' }, [
@@ -196,18 +448,18 @@ function openLifeFaithMentoringSheet() {
 
   openSheet({
     title: 'Life & Faith Mentoring (Pastor-Approved)',
-    subtitle: 'Structured 6-month discipleship pairing · Screened & approved by pastors/elders',
+    subtitle: 'Structured 6-month discipleship pairing · Screened & approved by pastors and elders',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar',
-          text: 'Clear Boundary Agreement: Splice mentors are vetted, mature believers offering biblical encouragement and life wisdom — NOT licensed therapists, doctors, lawyers, or financial advisors. Zero unproxied under-18 pairings, and mandatory child/vulnerable-adult reporting laws always apply.'
+          text: 'Mentoring Scope: Mentors are screened, mature believers offering Scripture encouragement and practical life wisdom — not licensed therapists, physicians, attorneys, or financial advisors. Strictly adults 18+, and mandatory child/vulnerable-adult reporting laws always apply.'
         }),
         el('div', { class: 'field' }, [el('label', { text: 'Choose a 6-Month Track' }), trackSel]),
         el('div', { class: 'field' }, [el('label', { text: 'Pairing Format' }), formatSel]),
         el('label', { class: 'check-tile' }, [
           covenantCb,
-          el('span', { text: 'I am 18+ and understand this is peer/biblical mentoring (not clinical counseling) with a 90-day check-in and 6-month renewal.' })
+          el('span', { text: 'I am 18 or older and understand this is peer biblical mentoring (not clinical counseling) with a 90-day check-in.' })
         ])
       ])
     ],
@@ -216,15 +468,15 @@ function openLifeFaithMentoringSheet() {
       el('button', {
         type: 'button',
         class: 'btn btn-amber',
-        text: 'Request Pastor-Approved Match ✓',
+        text: 'Request Mentor Pairing ✓',
         onClick: () => {
-          if (!covenantCb.checked) { showToast('Please check the 18+ peer-mentoring acknowledgment first.'); return; }
+          if (!covenantCb.checked) { showToast('Please check the 18+ peer-mentoring confirmation first.'); return; }
           const reqs = idbGet(MENTORING_KEY, []);
           reqs.unshift({
             id: `lfm_${Date.now()}`,
             track: trackSel.value,
             format: formatSel.value,
-            status: 'Pending Pastor Approval',
+            status: 'Awaiting Pastor Match',
             createdAt: new Date().toISOString().slice(0, 10)
           });
           idbSet(MENTORING_KEY, reqs.slice(0, 20));
@@ -234,7 +486,7 @@ function openLifeFaithMentoringSheet() {
             category: 'mentor'
           });
           closeShell(true);
-          showToast('Request sent to Pastors for vetted mentor pairing.');
+          showToast('Mentoring request sent to Pastors for a thoughtful match.');
           notify();
         }
       })
@@ -242,34 +494,36 @@ function openLifeFaithMentoringSheet() {
   });
 }
 
-// ===== Q-54 & Q-95: CHRONIC-CARE FLARE WITH WA MHMDA SPLIT CONSENT =====
+// ===== Q-54 & Q-95: CHRONIC-CARE FLARE WITH SPLIT HEALTH CONSENT =====
 function openChronicFlareSheet() {
   const p = state.profile;
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
   const savePrivateCb = el('input', { type: 'checkbox', checked: Boolean(p.consentHealthSave) });
   const shareHelpersCb = el('input', { type: 'checkbox', checked: Boolean(p.consentHealthShare) });
   const flareNoteIn = el('input', {
     class: 'input',
-    placeholder: 'Practical support only (e.g., "Porch meal drop + dog walk this week; no knocking")'
+    maxlength: '140',
+    placeholder: 'Practical support only (e.g., "Porch meal drop + dog walk this week; resting quietly")'
   });
 
   openSheet({
-    title: 'Chronic-Care Flare & Low-Energy Support',
-    subtitle: '1-tap practical care without re-explaining your whole story (WA MHMDA & 50-state privacy protected)',
+    title: 'Chronic-Care Flare & Resting-Day Support',
+    subtitle: '1-tap practical help without re-explaining your whole story (split opt-in privacy protected)',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar',
-          text: 'Your Privacy Control: Health & recovery notes are strictly optional, never sold or geofenced, and can be wiped anytime in Alerts & Boundaries.'
+          text: 'Your Privacy Control: Recovery and mobility notes are strictly optional, never sold or location-tracked, and can be cleared anytime in Messages, Quiet Hours & Privacy.'
         }),
         el('label', { class: 'check-tile' }, [
           savePrivateCb,
-          el('span', { text: 'Consent 1 (Optional): Save my flare/mobility preference privately on my Care Card.' })
+          el('span', { text: 'Opt-In 1 (Optional): Save my resting-day preference privately on my Care Card.' })
         ]),
         el('label', { class: 'check-tile' }, [
           shareHelpersCb,
-          el('span', { text: 'Consent 2 (Separate Opt-In): Share practical porch/allergy instructions with assigned Care Leads & Helpers.' })
+          el('span', { text: `Opt-In 2 (Separate Choice): Share practical porch and allergy cues with assigned ${careTeamTerm} helpers.` })
         ]),
-        el('div', { class: 'field' }, [el('label', { text: 'What Would Help Most Right Now?' }), flareNoteIn])
+        el('div', { class: 'field' }, [el('label', { text: 'What Would Help Most This Week?' }), flareNoteIn])
       ])
     ],
     footerNodes: [
@@ -277,19 +531,19 @@ function openChronicFlareSheet() {
       el('button', {
         type: 'button',
         class: 'btn btn-amber',
-        text: 'Activate Quiet Flare Care ✓',
+        text: 'Turn On Resting-Day Support ✓',
         onClick: () => {
           p.consentHealthSave = savePrivateCb.checked;
           p.consentHealthShare = shareHelpersCb.checked;
           p.lowEnergyDay = true;
           saveProfile();
           pushCareQueueItem({
-            label: `Chronic-Care Flare Support (Low-Energy Porch Drop): ${flareNoteIn.value.trim() || 'Meals & errands check-in'}`,
-            tier: 'Care Team Quiet Support',
+            label: `Chronic-Care Flare Support (Porch Drop Only): ${flareNoteIn.value.trim() || 'Meals & errands check-in'}`,
+            tier: `${careTeamTerm} Quiet Support`,
             category: 'meals'
           });
           closeShell(true);
-          showToast('Low-Energy Flare Care activated — porch-drop only, zero knocking.');
+          showToast('Resting-day support active — contactless porch drops only.');
           notify();
         }
       })
@@ -297,23 +551,35 @@ function openChronicFlareSheet() {
   });
 }
 
-// ===== MAIN RENDERER FOR RESILIENCY & GROWTH =====
+// ===== MAIN RENDERER FOR FAITH & HOUSEHOLD READINESS =====
 export function renderResiliencyAndGrowthSuite(container) {
   const cfg = getConfig();
   const p = state.profile;
+  const embedded = isEmbeddedAppMode();
+  const careLeadTerm = getTerm('careLead', 'Care Lead');
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
+  const careFundTerm = getTerm('careFund', 'Care Fund');
+
   const stormState = idbGet(STORM_CHECK_KEY, { st_heat: true });
   const stormDone = STORM_FIVE_CHECKS.filter(c => Boolean(stormState[c.id])).length;
   const rollCall = idbGet(ROLL_CALL_KEY, { status: 'unset', updatedAt: '' });
   const mondayAction = idbGet(MONDAY_ACTION_KEY, { selected: '' });
   const pulseSaved = idbGet(PULSE_CHECK_KEY, { q1: '', q2: '' });
   const mentoringList = idbGet(MENTORING_KEY, []);
+  const walkData = loadLocalJson(VIDEO_WALK_KEY, { checks: {} });
+  const walkCount = HOME_VIDEO_WALK_STEPS.filter(s => Boolean(walkData.checks?.[s.id])).length;
 
-  // 1. Severe Weather Roll Call (surfaces prominently when surge/storm active, or accessible quietly anytime)
+  // 1. Severe Weather Roll Call (Q-29 / Ring 2 Contextual Trigger)
   if (cfg.disasterSurgeActive || rollCall.status !== 'unset') {
     container.appendChild(el('div', { class: 'surge-banner' }, [
       el('div', {}, [
         el('strong', { text: '⛈️ Severe Weather & Outage Roll Call (72-Hr Auto-Clear)' }),
-        el('p', { class: 'muted', text: rollCall.status === 'unset' ? 'Let your Care Team know if your household is safe or needs generator/snow/medical backup.' : `Current Status: ${rollCall.status} (${rollCall.updatedAt})` })
+        el('p', {
+          class: 'muted',
+          text: rollCall.status === 'unset'
+            ? `Let our ${careTeamTerm} know if your household is safe or needs generator, snow, or medical backup.`
+            : `Current Status: ${rollCall.status} (${rollCall.updatedAt})`
+        })
       ]),
       el('div', { class: 'stack-row' }, [
         el('button', {
@@ -334,12 +600,12 @@ export function renderResiliencyAndGrowthSuite(container) {
             openUrgentConfirmSheet({
               title: 'Send Urgent Weather Help Request?',
               summary: 'Flags your household on the Severe Weather Roll Call for generator, warmth, snow, or medical backup.',
-              warning: 'For life-threatening emergencies, always call 911 first. Confirming notifies the On-Call Care Team immediately.',
+              warning: `For life-threatening emergencies, always call 911 first. Confirming notifies our On-Call ${careTeamTerm} immediately.`,
               confirmLabel: 'Send Urgent Weather Alert',
               onConfirm: () => {
                 idbSet(ROLL_CALL_KEY, { status: 'Need Help', updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
                 pushCareQueueItem({ label: 'URGENT Weather Roll Call: Household Needs Backup', tier: 'On-Call Care Team', category: 'crisis' });
-                showToast('Urgent weather check-in routed to On-Call Care Team!');
+                showToast(`Urgent weather check-in routed to On-Call ${careTeamTerm}.`);
                 notify();
               }
             });
@@ -349,28 +615,71 @@ export function renderResiliencyAndGrowthSuite(container) {
     ]));
   }
 
-  // 2. Resiliency Track: 5-Check Storm Ready, Family Emergency Binders, Caregiver Battery, Tight Month? & Flare
+  // 2. Unified Household Peace-of-Mind Binder Hero Card (100% On-Device)
+  container.appendChild(el('div', { class: 'card card-amber card-spaced' }, [
+    el('div', { class: 'card-head' }, [
+      el('div', { class: 'stack-row' }, [
+        spotArt('peace-binder', { variant: 'two-tone' }),
+        el('div', {}, [
+          el('h2', { text: 'Household Peace-of-Mind Binder (100% On-Device)' }),
+          el('p', {
+            class: 'muted',
+            text: `One private printable binder for your Emergency Fridge Sheet, 15-Minute Home Video Walk (${walkCount}/6 rooms), and Legacy Wishes — never uploaded to church servers.`
+          })
+        ])
+      ]),
+      el('span', { class: 'badge badge-emerald', text: 'Zero-Cloud Lock' })
+    ]),
+    (isIosNonStandalone() && !embedded)
+      ? el('div', {
+          class: 'notice-bar notice-amber block-gap-sm',
+          text: 'Browser Backup Tip: Print a copy or tap "Save Backup File (.json)" inside the binder so mobile browser cache clears never erase your notes.'
+        })
+      : null,
+    el('div', { class: 'stack-row block-gap-sm' }, [
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber btn-sm',
+        text: 'Open Complete Peace-of-Mind Binder →',
+        onClick: () => openHouseholdPeaceOfMindBinder('fridge')
+      }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: `📹 15-Min Home Video Walk (${walkCount}/6)`,
+        onClick: () => openHouseholdPeaceOfMindBinder('video')
+      }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: '🧊 Quick Fridge Sheet',
+        onClick: openEmergencyFridgeBinder
+      }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: '🕊️ Legacy Wishes',
+        onClick: openPeaceOfMindSheet
+      })
+    ])
+  ].filter(Boolean)));
+
+  // 3. 5-Check Storm Ready, Key-Holder, Caregiver Breather, Tight Month & Flare Care
   const keyHolderCb = el('input', { type: 'checkbox', checked: Boolean(p.hasLocalKeyHolder) });
   keyHolderCb.addEventListener('change', () => {
     p.hasLocalKeyHolder = keyHolderCb.checked;
     saveProfile();
-    showToast(keyHolderCb.checked ? 'Local Key-Holder noted (keep exact name & key in your on-device Fridge Binder).' : 'Updated.');
+    showToast(keyHolderCb.checked ? 'Trusted key-holder noted (record exact name only inside your on-device binder).' : 'Updated.');
   });
 
   container.appendChild(el('div', { class: 'card card-harbor card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Resiliency Track · Storm Ready, Caregiver Battery & Practical Bridges' }),
-        el('p', { class: 'muted', text: 'Prepare before storms hit, protect exhausted caregivers, and ask for help with dignity.' })
+        el('h2', { text: '5-Check Storm Readiness & Quiet Household Bridges' }),
+        el('p', { class: 'muted', text: 'Prepare ahead of winter outages, protect tired caregivers, and request confidential practical bridges.' })
       ]),
       el('span', { class: stormDone === 5 ? 'badge badge-emerald' : 'badge badge-amber', text: `Storm Ready: ${stormDone}/5` })
     ]),
-    isIosNonStandalone()
-      ? el('div', {
-          class: 'notice-bar notice-amber block-gap-sm',
-          text: 'iPhone Tip: Print or Save as PDF (Recommended) — Apple Safari clears un-installed browser data after 7 quiet days. Add Splice to your Home Screen to protect on-device binders.'
-        })
-      : null,
     el('div', { class: 'check-grid block-gap-sm' }, STORM_FIVE_CHECKS.map(chk => {
       const cb = el('input', { type: 'checkbox', checked: Boolean(stormState[chk.id]) });
       cb.addEventListener('change', () => {
@@ -382,45 +691,43 @@ export function renderResiliencyAndGrowthSuite(container) {
     })),
     el('label', { class: 'check-tile block-gap-sm' }, [
       keyHolderCb,
-      el('span', { text: 'Local Trusted Key-Holder Confirmed: A neighbor or family member has a spare key for wellness/EMS checks (stored 100% on-device in your Fridge Binder, never on church servers).' })
+      el('span', { text: 'Trusted Local Key-Holder Confirmed: A nearby friend or relative holds a spare key for wellness/EMS checks (names stay on-device only).' })
     ]),
     el('div', { class: 'stack-row block-gap-md' }, [
-      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '🧊 Emergency Fridge Binder', onClick: openEmergencyFridgeBinder }),
-      el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: '🕊️ Peace of Mind Sheet', onClick: openPeaceOfMindSheet }),
-      el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: '🕯️ Hold Onto Hope Drawer', onClick: openHoldOntoHopeDrawer }),
-      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '🩺 Chronic-Care Flare (1-Tap)', onClick: openChronicFlareSheet }),
+      el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: '🕯️ Hold Onto Hope Companion', onClick: openHoldOntoHopeDrawer }),
+      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '🩺 Resting-Day / Flare Support', onClick: openChronicFlareSheet }),
       el('button', {
         type: 'button',
         class: 'btn btn-neutral btn-sm',
-        text: '🔋 Caregiver Battery Low',
+        text: '🔋 Caregiver Needs a Breather',
         onClick: () => {
-          pushCareQueueItem({ label: 'Caregiver Battery Low — 2–4 Hr Respite / Meal Check-In', tier: 'Care Team Respite', category: 'care' });
-          showToast('Care Team notified quietly to arrange a caregiver breather.');
+          pushCareQueueItem({ label: 'Caregiver Breather Requested — 2–4 Hr Respite / Meal Check-In', tier: `${careTeamTerm} Respite`, category: 'care' });
+          showToast(`${careTeamTerm} notified quietly to arrange a caregiver breather.`);
         }
       }),
       el('button', {
         type: 'button',
         class: 'btn btn-neutral btn-sm',
-        text: '💛 Tight Month? (Groceries / Bills)',
+        text: `💛 Tight Month? (${careFundTerm} Check-In)`,
         onClick: () => {
-          pushCareQueueItem({ label: 'Tight Month Quiet Check-In (Groceries / Utility Bridge)', tier: 'Care Fund / Deacon Review', category: 'finance' });
-          showToast('Sent privately to Care Leads — zero shame, zero public board.');
+          pushCareQueueItem({ label: 'Tight Month Confidential Check-In (Groceries / Utility Bridge)', tier: `${careFundTerm} / ${careLeadTerm} Review`, category: 'finance' });
+          showToast(`Sent privately to ${careLeadTerm}s — never posted on a public board.`);
         }
       })
     ])
-  ].filter(Boolean)));
+  ]));
 
-  // 3. Pastor-Approved Life & Faith Mentoring + Weekend Message to Monday Action + 2-Question Check-In
+  // 4. Pastor-Approved Life & Faith Mentoring + Everyday Monday Step + 2-Question Check-In
   const mondayOptions = [
-    'Pray for & bless 1 neighbor on my block this week',
+    'Pray for & encourage 1 neighbor on my street this week',
     'Offer 1 Open Seat or invite a newcomer to coffee',
-    'Cover 1 practical favor or meal drop',
-    'Take an unhurried Sabbath & read Scripture with a friend'
+    'Cover 1 practical favor or porch meal drop',
+    'Protect an unhurried rest day & read Scripture with a friend'
   ];
 
   const milestones = idbGet(MILESTONES_KEY, [
-    { id: 'ms1', label: 'First Sunday Visit → Joined Northside Small Group', date: 'Fall 2026' },
-    { id: 'ms2', label: 'Served First Porch Meal Drop', date: 'Nov 2026' }
+    { id: 'ms1', label: 'First Sunday Visit → Connected With Local Group', date: 'Fall 2026' },
+    { id: 'ms2', label: 'Covered First Porch Meal Drop', date: 'Nov 2026' }
   ]);
 
   container.appendChild(el('div', { class: 'card-grid cols-2 card-spaced' }, [
@@ -429,7 +736,7 @@ export function renderResiliencyAndGrowthSuite(container) {
         el('h2', { text: 'Life & Faith Mentoring (Pastor-Approved)' }),
         el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ Request Mentor', onClick: openLifeFaithMentoringSheet })
       ]),
-      el('p', { class: 'muted', text: '6-month relational discipleship pairings vetted and approved by pastors/elders (18+ peer mentoring).' }),
+      el('p', { class: 'muted', text: '6-month relational discipleship pairings screened and approved by pastors and elders (adults 18+).' }),
       mentoringList.length
         ? el('div', { class: 'data-list block-gap-sm' }, mentoringList.slice(0, 2).map(m =>
             el('div', { class: 'data-row' }, [
@@ -443,12 +750,12 @@ export function renderResiliencyAndGrowthSuite(container) {
                 text: 'Bring in a Pastor',
                 onClick: () => {
                   pushCareQueueItem({ label: `Mentoring Escalation: Bring in a Pastor (${m.track})`, tier: 'Ordained Pastor', category: 'pastor' });
-                  showToast('Private note sent to an Ordained Pastor to step alongside you.');
+                  showToast('Private note sent to an Ordained Pastor to walk alongside you.');
                 }
               })
             ])
           ))
-        : el('p', { class: 'muted block-gap-sm', text: 'No active mentoring track yet — tap "+ Request Mentor" to start a 6-month walk.' }),
+        : el('p', { class: 'muted block-gap-sm', text: 'No active mentoring track yet — tap "+ Request Mentor" whenever you would like a 6-month walk.' }),
       el('strong', { class: 'block-gap-md', text: 'Shared Faith & Care Milestones' }),
       el('div', { class: 'data-list block-gap-sm' }, milestones.map(ms =>
         el('div', { class: 'data-row' }, [
@@ -458,8 +765,8 @@ export function renderResiliencyAndGrowthSuite(container) {
       ))
     ]),
     el('div', { class: 'card' }, [
-      el('h2', { text: 'Weekend Message → Monday Action' }),
-      el('p', { class: 'muted', text: 'Turn Sunday’s message into one concrete, zero-guilt step on Monday morning:' }),
+      el('h2', { text: 'Sunday Message → Monday Step' }),
+      el('p', { class: 'muted', text: 'Choose one practical everyday step to carry into Monday morning:' }),
       el('div', { class: 'chip-row block-gap-sm' }, mondayOptions.map(opt =>
         el('button', {
           type: 'button',
@@ -469,17 +776,17 @@ export function renderResiliencyAndGrowthSuite(container) {
           onClick: () => {
             idbSet(MONDAY_ACTION_KEY, { selected: opt, date: new Date().toISOString().slice(0, 10) });
             emitBus('monday_action_picked', { action: opt });
-            showToast('Monday Action saved!');
+            showToast('Monday step saved!');
             notify();
           }
         })
       )),
-      el('strong', { class: 'block-gap-md', text: '2-Question Church Check-In (Anonymous Aggregate)' }),
-      el('p', { class: 'muted', text: 'Helps elders spot silent barriers without singling anyone out:' }),
+      el('strong', { class: 'block-gap-md', text: '2-Question Church Check-In (Anonymous Summary)' }),
+      el('p', { class: 'muted', text: 'Helps pastors and elders spot quiet schedule barriers across the congregation:' }),
       el('div', { class: 'chip-row block-gap-sm' }, [
         'Connected & Supported ✓',
-        'Schedule / Shift Conflict',
-        'Hard to Find a Group',
+        'Work / Shift Conflict',
+        'Looking for a Group Fit',
         'Walking Through a Heavy Season'
       ].map(ans =>
         el('button', {
@@ -489,7 +796,7 @@ export function renderResiliencyAndGrowthSuite(container) {
           text: pulseSaved.q1 === ans ? `${ans} ✓` : ans,
           onClick: () => {
             idbSet(PULSE_CHECK_KEY, { q1: ans, updatedAt: new Date().toISOString().slice(0, 10) });
-            showToast('Anonymous 2-question check-in recorded — thank you!');
+            showToast('Anonymous check-in recorded — thank you!');
             notify();
           }
         })
@@ -497,7 +804,7 @@ export function renderResiliencyAndGrowthSuite(container) {
     ])
   ]));
 
-  // 4. Expanded 9-Season Life & Faith Shelf Quick Directory (Complements data/faith_shelf.json)
+  // 5. 9-Season Life & Faith Shelf Directory & Independent Referrals
   const shelfCatSel = el('select', { class: 'select', 'aria-label': 'Browse all 9 Life & Faith Shelf seasons' }, [
     el('option', { value: 'All', text: 'All 9 Life & Faith Seasons' }),
     ...NINE_SHELF_CATEGORIES.map(c => el('option', { value: c, text: c }))
@@ -531,7 +838,7 @@ export function renderResiliencyAndGrowthSuite(container) {
     el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: '9-Season Life & Faith Shelf Directory & Independent Referrals' }),
-        el('p', { class: 'muted', text: 'State-licensed providers listed are independent of this church — verify credentials and insurance directly.' })
+        el('p', { class: 'muted', text: 'Licensed clinicians and regional resources listed here operate independently of this church — confirm credentials and coverage directly.' })
       ]),
       el('span', { class: 'badge badge-harbor', text: '9 Seasons' })
     ]),

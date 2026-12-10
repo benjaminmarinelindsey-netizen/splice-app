@@ -1,4 +1,4 @@
-const CACHE_NAME = 'splice-v20.1.1';
+const CACHE_NAME = 'splice-v20.2.0';
 const HTML_NAV_TIMEOUT_MS = 1500;
 
 const PRECACHE_URLS = [
@@ -7,9 +7,9 @@ const PRECACHE_URLS = [
   '/manifest.json',
   '/assets/splice.css',
   '/assets/splice-arch.svg',
-  '/assets/icon-192.png',
-  '/assets/icon-512.png',
-  '/assets/icon-maskable-512.png',
+  '/assets/icon-v202-icon-192.png',
+  '/assets/icon-v202-icon-512.png',
+  '/assets/icon-v202-icon-maskable-512.png',
   '/assets/fonts/SourceSerif4-Variable.woff2',
   '/assets/fonts/Inter-Variable.woff2',
   '/js/app.js',
@@ -203,8 +203,8 @@ self.addEventListener('push', event => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: '/assets/icon-192.png',
-      badge: '/assets/icon-192.png',
+      icon: '/assets/icon-v202-icon-192.png',
+      badge: '/assets/icon-v202-icon-192.png',
       data: { url: payload.url || '/' }
     })
   );

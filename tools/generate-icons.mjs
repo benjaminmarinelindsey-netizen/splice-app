@@ -19,7 +19,7 @@ const CANONICAL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 8
 
 fs.writeFileSync(path.join(assetsDir, 'splice-arch.svg'), CANONICAL_SVG, 'utf8');
 
-// 2. Pure-Node RGBA PNG encoder (zero dependencies)
+// 2. Pure-Node RGBA PNG encoder (zero external dependencies)
 const crcTable = new Uint32Array(256);
 for (let n = 0; n < 256; n++) {
   let c = n;
@@ -55,7 +55,7 @@ function encodePng(size, rgba) {
   return Buffer.concat([sig, chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-function sampleCubic(p0, p1, p2, p3, steps = 40) {
+function sampleCubic(p0, p1, p2, p3, steps = 48) {
   const pts = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
@@ -104,30 +104,58 @@ function distToSegmentSq(px, py, ax, ay, bx, by) {
   return (px - cx) * (px - cx) + (py - cy) * (py - cy);
 }
 
-function blendPx(buf, idx, r, g, b, alpha) {
+// Signed distance to the 80x80 rx=20 rounded square centered at (40, 40)
+function roundedRectSdf(sx, sy, halfSide = 40, radius = 20) {
+  const qx = Math.abs(sx - 40) - (halfSide - radius);
+  const qy = Math.abs(sy - 40) - (halfSide - radius);
+  const outDist = Math.hypot(Math.max(qx, 0), Math.max(qy, 0));
+  const inDist = Math.min(Math.max(qx, qy), 0);
+  return outDist + inDist - radius;
+}
+
+function blendOverOpaqueBg(buf, idx, r, g, b, alpha) {
   if (alpha <= 0) return;
+  const baseA = buf[idx + 3] / 255;
+  if (baseA <= 0) return;
   const a = alpha > 1 ? 1 : alpha;
   const inv = 1 - a;
   buf[idx] = Math.round(r * a + buf[idx] * inv);
   buf[idx + 1] = Math.round(g * a + buf[idx + 1] * inv);
   buf[idx + 2] = Math.round(b * a + buf[idx + 2] * inv);
-  buf[idx + 3] = 255;
 }
 
-function renderCanonicalPng(size, { maskable = false } = {}) {
+function renderCanonicalPng(size, { maskable = false, fullBleed = false } = {}) {
   const buf = Buffer.alloc(size * size * 4);
-  for (let i = 0; i < buf.length; i += 4) {
-    buf[i] = 22; buf[i + 1] = 24; buf[i + 2] = 29; buf[i + 3] = 255; // #16181D
-  }
-
-  const scale = maskable ? 0.78 : 0.96;
+  const useFullBleed = Boolean(maskable || fullBleed);
+  const scale = maskable ? 0.78 : 1.0;
   const unitsPerPx = 80 / (size * scale);
   const aa = unitsPerPx * 0.75;
 
   const toSvg = p => 40 + (p - size * 0.5) * unitsPerPx;
   const toPx = u => Math.round(size * 0.5 + (u - 40) / unitsPerPx);
 
-  // Draw interwoven strands, white arch & foundation line in exact painter order
+  // 1. Base plate: full-bleed #16181D for maskable/iOS, or exact rx="20" rounded tile for "any" shortcuts & splash
+  for (let y = 0; y < size; y++) {
+    const sy = toSvg(y + 0.5);
+    for (let x = 0; x < size; x++) {
+      const idx = (y * size + x) * 4;
+      if (useFullBleed) {
+        buf[idx] = 22; buf[idx + 1] = 24; buf[idx + 2] = 29; buf[idx + 3] = 255;
+      } else {
+        const sx = toSvg(x + 0.5);
+        const sdf = roundedRectSdf(sx, sy, 40, 20);
+        if (sdf < aa) {
+          const cov = Math.min(1, Math.max(0, (aa - sdf) / (2 * aa)));
+          buf[idx] = 22;
+          buf[idx + 1] = 24;
+          buf[idx + 2] = 29;
+          buf[idx + 3] = Math.round(255 * cov);
+        }
+      }
+    }
+  }
+
+  // 2. Splicing threads, white parabolic arch & foundation line in exact SVG painter order
   for (const st of STROKES) {
     const half = st.width * 0.5;
     const pad = half + aa + 0.5;
@@ -150,13 +178,13 @@ function renderCanonicalPng(size, { maskable = false } = {}) {
         const dist = Math.sqrt(minSq);
         if (dist < half + aa) {
           const cov = Math.min(1, Math.max(0, (half + aa - dist) / (2 * aa)));
-          blendPx(buf, (y * size + x) * 4, r, g, b, cov * baseA);
+          blendOverOpaqueBg(buf, (y * size + x) * 4, r, g, b, cov * baseA);
         }
       }
     }
   }
 
-  // Draw Amber Keystone Diamond (points="40,10 46.5,18.5 40,27 33.5,18.5")
+  // 3. Amber Crown / Keystone Diamond (points="40,10 46.5,18.5 40,27 33.5,18.5")
   const dCx = 40, dCy = 18.5, rx = 6.5, ry = 8.5, hyp = Math.hypot(rx, ry);
   const dx0 = Math.max(0, toPx(dCx - rx - 2.5));
   const dx1 = Math.min(size - 1, toPx(dCx + rx + 2.5));
@@ -171,12 +199,12 @@ function renderCanonicalPng(size, { maskable = false } = {}) {
       const idx = (y * size + x) * 4;
       if (sd < aa) {
         const fillCov = Math.min(1, Math.max(0, (aa - sd) / (2 * aa)));
-        blendPx(buf, idx, 245, 158, 11, fillCov); // #F59E0B
+        blendOverOpaqueBg(buf, idx, 245, 158, 11, fillCov); // #F59E0B
       }
       const edgeDist = Math.abs(sd);
       if (edgeDist < 0.9 + aa) {
         const strokeCov = Math.min(1, Math.max(0, (0.9 + aa - edgeDist) / (2 * aa)));
-        blendPx(buf, idx, 22, 24, 29, strokeCov); // #16181D outline
+        blendOverOpaqueBg(buf, idx, 22, 24, 29, strokeCov); // #16181D outline
       }
     }
   }
@@ -184,8 +212,23 @@ function renderCanonicalPng(size, { maskable = false } = {}) {
   return encodePng(size, buf);
 }
 
-fs.writeFileSync(path.join(assetsDir, 'icon-192.png'), renderCanonicalPng(192));
-fs.writeFileSync(path.join(assetsDir, 'icon-512.png'), renderCanonicalPng(512));
-fs.writeFileSync(path.join(assetsDir, 'icon-maskable-512.png'), renderCanonicalPng(512, { maskable: true }));
-fs.writeFileSync(path.join(assetsDir, 'apple-touch-icon-180.png'), renderCanonicalPng(180));
-console.log('Restored canonical Splice woven emblem SVG & PNG icons in /assets/');
+const png192 = renderCanonicalPng(192);
+const png512 = renderCanonicalPng(512);
+const pngMaskable512 = renderCanonicalPng(512, { maskable: true });
+const pngApple180 = renderCanonicalPng(180, { fullBleed: true });
+
+// Write both versioned v202 URLs (busts OS/browser shortcut & splash caches) and legacy paths
+for (const [fname, data] of [
+  ['icon-v202-icon-192.png', png192],
+  ['icon-v202-icon-512.png', png512],
+  ['icon-v202-icon-maskable-512.png', pngMaskable512],
+  ['apple-touch-icon-v202-180.png', pngApple180],
+  ['icon-192.png', png192],
+  ['icon-512.png', png512],
+  ['icon-maskable-512.png', pngMaskable512],
+  ['apple-touch-icon-180.png', pngApple180]
+]) {
+  fs.writeFileSync(path.join(assetsDir, fname), data);
+}
+
+console.log('Generated canonical Splice emblem SVG + cache-busted v202 PNG icons in /assets/');

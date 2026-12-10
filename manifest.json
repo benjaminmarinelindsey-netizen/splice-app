@@ -1,22 +1,23 @@
 {
-  "name": "Splice — Church Care & Community",
+  "name": "Splice™ — Church Care & Community",
   "short_name": "Splice",
   "description": "Calm, private neighborly care, prayer, pastoral connection, and local outreach for your church family.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b1120",
-  "theme_color": "#0b1120",
+  "background_color": "#faf8f5",
+  "theme_color": "#faf8f5",
   "icons": [
-    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/assets/splice-arch.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/assets/icon-v202-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icon-v202-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icon-v202-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
     { "name": "Ask for Practical Help", "short_name": "Help", "url": "/?door=help" },
-    { "name": "Request Prayer", "short_name": "Prayer", "url": "/?door=prayer" },
+    { "name": "Prayer & Good News", "short_name": "Prayer", "url": "/?door=prayer" },
     { "name": "Private Pastor Talk", "short_name": "Pastor", "url": "/?door=pastor" },
-    { "name": "Crisis & Care", "short_name": "Crisis", "url": "/?door=crisis" }
+    { "name": "Urgent Crisis & Care", "short_name": "Crisis", "url": "/?door=crisis" }
   ]
 }

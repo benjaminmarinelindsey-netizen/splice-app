@@ -1,6 +1,14 @@
+/**
+ * Splice™ v20.2 — Layer 2 Care Fund Stewardship, 2026 IRS Benevolence Vault,
+ * Accountable $50 Micro-Blessings, 30/60/90-Day Bridge-Not-Crutch Rebuild Plans,
+ * Dynamic 50-State Volunteer Screening & Continuity Vault (Step 2C-3)
+ * Zero innerHTML · Zero inline styles · Zero SSN/TIN/Bank PII stored.
+ */
+
 import { el, clear, showToast } from '../core/dom.js';
 import {
-  state, getTenant, getConfig, getActiveStateCode, pushCareQueueItem, addAuditEntry
+  state, getTenant, getConfig, getTerm, getActiveStateCode,
+  pushCareQueueItem, addAuditEntry, notify
 } from '../core/state.js';
 import {
   getVouchers, getVaultEntries, recordBenevolenceVaultEntry,
@@ -8,14 +16,26 @@ import {
   getBenevolenceBudgetCap, setBenevolenceBudgetCap,
   IRS_2026_W9_UNIVERSAL_FLOOR_CENTS
 } from '../core/bus.js';
+import { idbGet, idbSet } from '../core/storage-idb.js';
 import { openSheet, openQuickCard, closeShell } from '../core/shells.js';
 import { makeHowLinkBtn } from './l3-field-manual.js';
-import { filterSafePairs, formatChurchVerifiedBadge } from '../services/safety.js';
+import {
+  filterSafePairs, formatChurchVerifiedBadge, detectPeerOvershare
+} from '../services/safety.js';
 
 const SCREENING_KEY = 'splice_v194_screening_radar';
 const STAFFING_KEY = 'splice_v194_staffing_mins';
 const SAFETY_CONT_KEY = 'splice_v194_safety_continuity';
+const MICRO_BLESSING_KEY = 'splice_v202_micro_blessings';
+const REBUILD_PLANS_KEY = 'splice_v202_bridge_rebuild_plans';
+
 const W9_HEADSUP_2026_CENTS = 150000; // $1,500 YTD heads-up before $2,000 federal 1099-NEC/MISC
+const MAX_MICRO_BLESSING_CENTS = 5000; // $50.00 single-receipt accountable ceiling
+const MONTHLY_MICRO_CAP_CENTS = 15000; // $150.00 rolling 30-day per-volunteer ceiling
+const ACCOUNTABLE_RECEIPT_MAX_DAYS = 60; // Treas. Reg. § 1.62-2(g)(2)(i) 60-day safe harbor
+
+const PROHIBITED_MICRO_ITEMS_RE =
+  /\b(cash|gift\s*card|visa\s*card|mastercard|amex|prepaid\s*card|venmo|zelle|cash\s*app|paypal|alcohol|beer|wine|liquor|tobacco|cigarette|vape|lottery)\b/i;
 
 const US_STATE_CODES = [
   'AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME',
@@ -49,16 +69,16 @@ function getJurisdictionSync(code) {
     tax1099: {
       stateThreshold: 2000,
       directFile: false,
-      note: '2026 federal 1099-NEC/MISC threshold is $2,000 ($600 attorney Box 10 & strict-state floor).'
+      note: '2026 federal 1099-NEC/MISC threshold is $2,000 ($600 Medical/Counseling Box 6, Attorney Box 10 & strict-state floor).'
     }
   };
 }
 
 const DEFAULT_SCREENINGS = [
   { id: 'sc_1', memberHash: 'sc_sarah', name: 'Sarah M.', lane: 'Kids / Youth & Care Team', status: 'Cleared', verifiedAt: '2025-08-15', expiresAt: '2027-08-15', termEnds: '2027-05-01', roleTerm: '2-Yr Term', stateChecklist: 'Church-Verified ✓' },
-  { id: 'sc_2', memberHash: 'sc_mark', name: 'Mark D.', lane: 'Care Helper & Youth Ride-Along', status: 'Expiring Soon', verifiedAt: '2025-01-12', expiresAt: '2027-01-12', termEnds: '2027-01-31', roleTerm: '1-Yr Term', stateChecklist: 'Renewal Due' },
+  { id: 'sc_2', memberHash: 'sc_mark', name: 'Mark D.', lane: 'Care Helper & Youth Buddy', status: 'Expiring Soon', verifiedAt: '2025-01-12', expiresAt: '2027-01-12', termEnds: '2027-01-31', roleTerm: '1-Yr Term', stateChecklist: 'Renewal Due' },
   { id: 'sc_3', memberHash: 'sc_david', name: 'David R.', lane: 'Vetted Church Driver (MVR)', status: 'Cleared', verifiedAt: '2025-04-20', expiresAt: '2027-04-20', termEnds: '2027-06-01', roleTerm: '2-Yr Term', stateChecklist: 'MVR Verified ✓' },
-  { id: 'sc_4', memberHash: 'sc_hannah', name: 'Hannah K.', lane: 'Nursery & Caregiver Respite', status: 'Renewal Needed', verifiedAt: '2024-11-30', expiresAt: '2026-11-30', termEnds: '2026-12-31', roleTerm: 'Rest / Renewal Check', stateChecklist: 'Pending Renewal' }
+  { id: 'sc_4', memberHash: 'sc_hannah', name: 'Hannah K.', lane: 'Nursery & Caregiver Respite', status: 'Renewal Needed', verifiedAt: '2024-11-30', expiresAt: '2026-11-30', termEnds: '2026-12-31', roleTerm: 'Term Check-In', stateChecklist: 'Pending Renewal' }
 ];
 
 const DEFAULT_STAFFING = [
@@ -75,6 +95,18 @@ const DEFAULT_CONTINUITY = {
   safetyRadioChannel: 'Channel 2 · Medical / Door Lead'
 };
 
+const DEFAULT_REBUILD_PLANS = [
+  {
+    id: 'rbp_1',
+    householdLabel: 'SW Area Household — Winter Utility & Shift-Change Bridge',
+    stage: 2, // 1 = Days 1-30 Stabilize, 2 = Days 31-60 Margin & Ally, 3 = Days 61-90 Steady Ground
+    step30: 'Direct utility payment + County Energy Assistance (211) application submitted',
+    step60: 'Paired with Deck 4 Budget & Utility Equal-Pay Mentor (1 coffee check-in)',
+    step90: 'Confirm winter utility stability & extend low-pressure Shared Table welcome',
+    updatedAt: '2026-12-01'
+  }
+];
+
 function loadJson(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -86,20 +118,317 @@ function saveJson(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* ignore */ }
 }
 
-// ===== F-071: ONE-WAY ACCOUNTING BATCH EXPORTS (SPLIT ADDRESS COLUMNS + 2026 $2,000 IRS RULES + IRIS) =====
+// ===== 1. ACCOUNTABLE $50 MICRO-BLESSING RECEIPT VALIDATOR & REIMBURSEMENT SHEET =====
+export function validateMicroBlessingReimbursement(payload = {}, existingEntries = []) {
+  const volunteerName = String(payload.volunteerName || '').trim();
+  const approverName = String(payload.approverName || '').trim();
+  const merchantName = String(payload.merchantName || '').trim();
+  const itemsSummary = String(payload.itemsSummary || '').trim();
+  const purchaseDate = String(payload.purchaseDate || '').trim();
+  const amountNum = Number(payload.amountDollars);
+  const amountCents = Number.isFinite(amountNum) ? Math.round(amountNum * 100) : 0;
+
+  if (payload.isEmployeeOrStaff || payload.isOfficerOrBoard) {
+    return {
+      ok: false,
+      reason: 'staff_or_officer_blocked',
+      message: 'Assistance for church staff (IRC § 102(c)) or officers/board (§ 4958) cannot use Micro-Blessing reimbursements.'
+    };
+  }
+  if (!volunteerName || !approverName) {
+    return {
+      ok: false,
+      reason: 'missing_names',
+      message: 'Enter both the volunteer submitting the receipt and the approving Care Lead / Treasurer.'
+    };
+  }
+  if (volunteerName.toLowerCase() === approverName.toLowerCase()) {
+    return {
+      ok: false,
+      reason: 'self_approval_blocked',
+      message: 'Two-person accountability: a different Care Lead or Treasurer must approve your receipt.'
+    };
+  }
+  if (!merchantName || merchantName.length < 2) {
+    return {
+      ok: false,
+      reason: 'missing_merchant',
+      message: 'Enter the store or pharmacy name printed on the itemized receipt.'
+    };
+  }
+  if (amountCents < 100 || amountCents > MAX_MICRO_BLESSING_CENTS) {
+    return {
+      ok: false,
+      reason: 'exceeds_50_cap',
+      message: 'Micro-Blessing reimbursements must be between $1.00 and $50.00 — use a Direct-to-Vendor Voucher above $50.'
+    };
+  }
+  if (PROHIBITED_MICRO_ITEMS_RE.test(`${merchantName} ${itemsSummary}`)) {
+    return {
+      ok: false,
+      reason: 'prohibited_cash_equivalent',
+      message: 'IRS Accountable Plan rules prohibit cash, gift cards, payment apps, or restricted items — reimburse tangible goods only.'
+    };
+  }
+  if (!payload.itemizedReceiptConfirmed) {
+    return {
+      ok: false,
+      reason: 'missing_itemized_receipt',
+      message: 'Confirm that an itemized store receipt (showing items & date) was provided to the Treasurer.'
+    };
+  }
+
+  const parsedTs = purchaseDate ? Date.parse(`${purchaseDate}T12:00:00`) : NaN;
+  if (!Number.isFinite(parsedTs)) {
+    return {
+      ok: false,
+      reason: 'invalid_date',
+      message: 'Select the purchase date printed on the store receipt.'
+    };
+  }
+  const ageDays = (Date.now() - parsedTs) / 86400000;
+  if (ageDays < -1.5 || ageDays > ACCOUNTABLE_RECEIPT_MAX_DAYS) {
+    return {
+      ok: false,
+      reason: 'receipt_over_60_days',
+      message: 'IRS Accountable Plan safe harbor (Treas. Reg. § 1.62-2) requires receipts within 60 days of purchase.'
+    };
+  }
+
+  const overshare = detectPeerOvershare(itemsSummary, { maxChars: 120 });
+  if (overshare.flagged) {
+    return {
+      ok: false,
+      reason: 'pii_in_summary',
+      message: 'Keep the item summary to tangible goods only (e.g., "Soup, diapers & ice melt") — omit home addresses or medical diagnoses.'
+    };
+  }
+
+  const thirtyDaysAgo = Date.now() - 30 * 86400000;
+  const recentVolunteerCents = (existingEntries || [])
+    .filter(e =>
+      String(e.volunteerName || '').toLowerCase() === volunteerName.toLowerCase() &&
+      Number(e.createdTs || 0) >= thirtyDaysAgo
+    )
+    .reduce((sum, e) => sum + (Number(e.amountCents) || 0), 0);
+
+  if (recentVolunteerCents + amountCents > MONTHLY_MICRO_CAP_CENTS) {
+    return {
+      ok: false,
+      reason: 'monthly_cap_exceeded',
+      message: `${volunteerName} has reached the $150.00 rolling 30-day Micro-Blessing limit — issue a Direct-to-Vendor Voucher instead.`
+    };
+  }
+
+  return {
+    ok: true,
+    record: {
+      id: `MB-${Date.now().toString(36).toUpperCase()}`,
+      createdTs: Date.now(),
+      date: purchaseDate,
+      volunteerName: volunteerName.slice(0, 48),
+      approverName: approverName.slice(0, 48),
+      merchantName: merchantName.slice(0, 64),
+      itemsSummary: overshare.cleanText || 'Emergency Porch Goods',
+      householdLabel: String(payload.householdLabel || 'Area Neighbor').trim().slice(0, 48),
+      receiptRef: String(payload.receiptRef || 'Itemized Receipt On File').trim().slice(0, 48),
+      amountCents,
+      payeeState: String(payload.payeeState || getActiveStateCode()).toUpperCase()
+    }
+  };
+}
+
+function openMicroBlessingReimbursementSheet(onSaved) {
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  const volIn = el('input', { class: 'input', maxlength: '48', placeholder: 'Volunteer who purchased the item(s) (e.g., Rachel M.)' });
+  const appIn = el('input', { class: 'input', maxlength: '48', placeholder: 'Approving Care Lead or Treasurer (must be a different person)' });
+  const merchIn = el('input', { class: 'input', maxlength: '64', placeholder: 'Store or Pharmacy name on receipt (e.g., Coborn’s or Walgreens)' });
+  const dateIn = el('input', { class: 'input', type: 'date', value: todayIso, 'aria-label': 'Receipt purchase date' });
+  const amtIn = el('input', { class: 'input', type: 'number', min: '1', max: '50', step: '0.01', placeholder: 'Exact receipt total up to $50.00 (e.g., 28.45)' });
+  const itemsIn = el('input', { class: 'input', maxlength: '110', placeholder: 'Tangible items only (e.g., Pediatric fever reducer, soup & bread — zero cash/gift cards)' });
+  const houseIn = el('input', { class: 'input', maxlength: '48', placeholder: 'General area reference only (e.g., Northside Newborn Household)' });
+  const refIn = el('input', { class: 'input', maxlength: '48', placeholder: 'Treasurer folder / receipt # (e.g., Envelope #124)' });
+
+  const itemizedCb = el('input', { type: 'checkbox' });
+  const empOfficerCb = el('input', { type: 'checkbox' });
+
+  openSheet({
+    title: 'Log Accountable $50 Micro-Blessing Receipt',
+    subtitle: 'Tax-free volunteer reimbursement under IRS Accountable Plan rules (Treas. Reg. § 1.62-2)',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar notice-emerald',
+          text: 'Accountable Plan Guardrails: Capped at $50.00 per itemized receipt ($150/month per volunteer) within 60 days of purchase. Tangible store goods only — never cash, gift cards, or Visa prepaid cards.'
+        }),
+        el('div', { class: 'cols-2 card-grid' }, [
+          el('div', { class: 'field' }, [el('label', { text: 'Volunteer Reimbursed' }), volIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'Approving Leader / Treasurer' }), appIn])
+        ]),
+        el('div', { class: 'cols-2 card-grid' }, [
+          el('div', { class: 'field' }, [el('label', { text: 'Store / Merchant Name' }), merchIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'Receipt Date (Within 60 Days)' }), dateIn])
+        ]),
+        el('div', { class: 'cols-2 card-grid' }, [
+          el('div', { class: 'field' }, [el('label', { text: 'Exact Amount ($1.00–$50.00)' }), amtIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'Treasurer Receipt Reference' }), refIn])
+        ]),
+        el('div', { class: 'field' }, [el('label', { text: 'Tangible Goods Purchased (Zero Medical Diagnoses)' }), itemsIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'General Area Reference' }), houseIn]),
+        el('label', { class: 'check-tile' }, [
+          itemizedCb,
+          el('span', { text: 'Itemized Store Receipt Verified: Original or clear photo of the itemized store receipt (no gift cards, alcohol, or cash back) is filed with the Treasurer.' })
+        ]),
+        el('label', { class: 'check-tile' }, [
+          empOfficerCb,
+          el('span', { text: 'Check ONLY if recipient household is church staff or an officer/elder (blocks Micro-Blessing per IRC § 102(c) / § 4958).' })
+        ])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber',
+        text: 'Approve & Log Receipt ✓',
+        onClick: () => {
+          const existing = idbGet(MICRO_BLESSING_KEY, []);
+          const check = validateMicroBlessingReimbursement({
+            volunteerName: volIn.value,
+            approverName: appIn.value,
+            merchantName: merchIn.value,
+            purchaseDate: dateIn.value,
+            amountDollars: amtIn.value,
+            itemsSummary: itemsIn.value,
+            householdLabel: houseIn.value,
+            receiptRef: refIn.value,
+            itemizedReceiptConfirmed: itemizedCb.checked,
+            isEmployeeOrStaff: empOfficerCb.checked,
+            isOfficerOrBoard: empOfficerCb.checked
+          }, existing);
+
+          if (!check.ok) {
+            showToast(check.message);
+            return;
+          }
+          const next = [check.record, ...existing].slice(0, 120);
+          idbSet(MICRO_BLESSING_KEY, next);
+          addAuditEntry(
+            careTeamTerm,
+            `Logged Accountable Micro-Blessing ${check.record.id} ($${(check.record.amountCents / 100).toFixed(2)} at ${check.record.merchantName})`
+          );
+          closeShell(true);
+          showToast(`Micro-Blessing ${check.record.id} logged ($${(check.record.amountCents / 100).toFixed(2)} — exempt accountable reimbursement).`);
+          if (onSaved) onSaved();
+          notify();
+        }
+      })
+    ]
+  });
+}
+
+// ===== 2. 30/60/90-DAY "BRIDGE, NOT CRUTCH" HOUSEHOLD REBUILD PLAN =====
+export function openBridgeRebuildPlanSheet(onSaved) {
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
+  const houseIn = el('input', {
+    class: 'input',
+    maxlength: '70',
+    placeholder: 'Area & general bridge label only (e.g., East Corridor Family — Auto & Utility Bridge)'
+  });
+  const s30In = el('input', {
+    class: 'input',
+    maxlength: '130',
+    value: 'Direct-to-vendor bridge paid + 211 / Energy Assistance / Hospital 501(r) relief checked',
+    placeholder: 'Days 1–30 stabilization step'
+  });
+  const s60In = el('input', {
+    class: 'input',
+    maxlength: '130',
+    value: 'Optional coffee check-in with Deck 4 Budget, Career, or Ask-a-Pro Ally',
+    placeholder: 'Days 31–60 practical margin step'
+  });
+  const s90In = el('input', {
+    class: 'input',
+    maxlength: '130',
+    value: '60/90-day stability check-in + warm Shared Table or Life-Stage Circle invitation',
+    placeholder: 'Days 61–90 steady-ground step'
+  });
+
+  openSheet({
+    title: 'Start a 30/60/90-Day Household Rebuild Plan ("Bridge, Not Crutch")',
+    subtitle: 'Pairs repeat financial bridges with practical allies and 211 multipliers — zero bank data stored',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar notice-emerald',
+          text: 'Grace-First Anti-Coercion Rule: Emergency food, warmth, and safety relief is never conditioned on worship attendance or group sign-ups. This 30/60/90-day plan is a supportive partnership so families gain lasting margin rather than facing next month’s bill alone.'
+        }),
+        el('div', { class: 'field' }, [el('label', { text: 'Area / Private Household Label (Zero Street Address or SSN)' }), houseIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Days 1–30 · Immediate Stabilization & Community Multipliers' }), s30In]),
+        el('div', { class: 'field' }, [el('label', { text: 'Days 31–60 · Practical Margin & Peer Mentor Ally' }), s60In]),
+        el('div', { class: 'field' }, [el('label', { text: 'Days 61–90 · Steady Ground & Belonging' }), s90In])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-emerald',
+        text: 'Save 30/60/90 Rebuild Plan ✓',
+        onClick: () => {
+          const label = houseIn.value.trim();
+          if (!label) {
+            showToast('Enter a general area/household reference first.');
+            return;
+          }
+          const check = detectPeerOvershare(`${label} ${s30In.value} ${s60In.value} ${s90In.value}`, { maxChars: 420 });
+          if (check.reasons.includes('street_address')) {
+            showToast('Omit street addresses from Rebuild Plan summaries — use general area labels only.');
+            return;
+          }
+          const plans = idbGet(REBUILD_PLANS_KEY, DEFAULT_REBUILD_PLANS);
+          const next = [
+            {
+              id: `rbp_${Date.now()}`,
+              householdLabel: label,
+              stage: 1,
+              step30: s30In.value.trim() || 'Immediate direct-to-vendor stabilization',
+              step60: s60In.value.trim() || 'Practical mentor ally check-in',
+              step90: s90In.value.trim() || '90-day stability & Shared Table welcome',
+              updatedAt: new Date().toISOString().slice(0, 10)
+            },
+            ...plans
+          ].slice(0, 40);
+          idbSet(REBUILD_PLANS_KEY, next);
+          addAuditEntry(careTeamTerm, `Started 30/60/90-Day Rebuild Plan for ${label}`);
+          closeShell(true);
+          showToast('30/60/90-Day Household Rebuild Plan saved.');
+          if (onSaved) onSaved();
+          notify();
+        }
+      })
+    ]
+  });
+}
+
+// ===== 3. F-071: ONE-WAY ACCOUNTING BATCH EXPORTS (2026 $2,000 IRS RULES + $600 BOX 6/10 GUARD + IRIS) =====
 export function exportAccountingBatchCsv(preset = 'iris') {
   const tenant = getTenant();
   const entries = getVaultEntries();
   const vouchers = getVouchers();
+  const microBlessings = idbGet(MICRO_BLESSING_KEY, []);
   const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
   const formForItem = (vendorType, paymentMethod, paidToPropertyManager = false) => {
+    if (vendorType === 'micro_blessing') return 'Exempt Accountable Plan Reimbursement (<= $50 Itemized Receipt · Treas. Reg. 1.62-2)';
     if (paymentMethod === 'card_1099k') return '1099-K Processor ($20k & 200 txns — Exclude from NEC)';
     if (vendorType === 'landlord_rent' && paidToPropertyManager) return 'Exempt (Paid to Property Manager / Real Estate Agent)';
-    if (vendorType === 'attorney_gross') return '1099-MISC Box 10 (Attorney >= $600)';
-    if (vendorType === 'medical_provider') return '1099-MISC Box 6 (Medical >= $2000)';
-    if (vendorType === 'landlord_rent') return '1099-MISC Box 1 (Rent >= $2000)';
-    if (vendorType === 'auto_service' || vendorType === 'motel_lodging') return '1099-NEC Box 1a (>= $2000)';
+    if (vendorType === 'attorney_gross') return '1099-MISC Box 10 (Attorney >= $600 Lock)';
+    if (vendorType === 'medical_provider') return '1099-MISC Box 6 (Medical & Counseling — Includes Corps · $600 W-9 Guard)';
+    if (vendorType === 'landlord_rent') return '1099-MISC Box 1 (Rent >= $2,000 Federal)';
+    if (vendorType === 'auto_service' || vendorType === 'motel_lodging') return '1099-NEC Box 1a (>= $2,000 Federal)';
     if (vendorType === 'camp_scholarship') return 'Direct Youth Camp / Ministry Scholarship (Exempt)';
     return 'Goods / Exempt Direct Aid';
   };
@@ -148,6 +477,27 @@ export function exportAccountingBatchCsv(preset = 'iris') {
         recusal: 'Verified Closed-Loop',
         memo: `Closed-Loop Voucher (${v.householdLabel})`
       };
+    }),
+    ...microBlessings.map(mb => {
+      const pState = String(mb.payeeState || getActiveStateCode()).toUpperCase();
+      return {
+        date: mb.date,
+        ref: mb.id,
+        vendor: `${mb.volunteerName} (Receipt: ${mb.merchantName})`,
+        payeeStreet: '',
+        payeeCity: '',
+        payeeState: pState,
+        payeeZip: '',
+        stateRule: 'Accountable Plan Exempt (<= $50 Itemized)',
+        category: 'micro_blessing',
+        method: 'Accountable Reimbursement',
+        irsForm: formForItem('micro_blessing', 'check_ach', false),
+        amount: (mb.amountCents / 100).toFixed(2),
+        w9: 'EXEMPT',
+        approvers: `${mb.volunteerName} (Submitted) / ${mb.approverName} (Approved)`,
+        recusal: mb.receiptRef || 'Itemized Receipt Verified',
+        memo: `Micro-Blessing Goods: ${mb.itemsSummary} (${mb.householdLabel})`
+      };
     })
   ];
 
@@ -172,8 +522,8 @@ export function exportAccountingBatchCsv(preset = 'iris') {
     headers = ['TaxYear', 'FilingChannel', 'DueDate_2027', 'Date', 'PayeeVendor', 'PayeeStreet', 'PayeeCity', 'PayeeState', 'PayeeZip', 'StateRule_2026', 'Category', 'PaymentMethod', 'IRS_Form_Box_2026', 'AmountUSD', 'W9OnFile', 'DualApprovers', 'RecusalNote', 'CharitablePurpose'];
     rows = unified.map(u => [
       '2026',
-      'IRS IRIS ($2,000 federal 1099-NEC/MISC threshold; 10+ combined W-2/1099 e-file mandatory)',
-      u.category === 'landlord_rent' ? '2027-02-01 Recipient / 2027-03-31 IRIS' : '2027-02-01 (NEC Hard Deadline)',
+      'IRS IRIS ($2,000 federal 1099-NEC/MISC; $600 Box 6 Medical/Counseling & Box 10 Attorney W-9 guard; 10+ combined W-2/1099 e-file mandatory)',
+      u.category === 'landlord_rent' || u.category === 'medical_provider' ? '2027-02-01 Recipient / 2027-03-31 IRIS' : '2027-02-01 (NEC Hard Deadline)',
       u.date,
       u.vendor,
       u.payeeStreet,
@@ -201,15 +551,15 @@ export function exportAccountingBatchCsv(preset = 'iris') {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
-  showToast(`Exported ${suffix}.csv cleanly (split 2026 IRS address columns · zero member PII or giving data).`);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showToast(`Exported ${suffix}.csv (split 2026 IRS address columns · zero member SSNs or giving records).`);
 }
 
 export function exportBenevolenceCpaCsv() {
   exportAccountingBatchCsv('iris');
 }
 
-// ===== IRS PUB 1771 ($250+ UNREIMBURSED VOLUNTEER EXPENSE ACKNOWLEDGMENT LETTER) =====
+// ===== 4. IRS PUB 1771 ($250+ UNREIMBURSED VOLUNTEER EXPENSE ACKNOWLEDGMENT LETTER) =====
 function openPub1771VolunteerLetterSheet() {
   const tenant = getTenant();
   const volNameIn = el('input', { class: 'input', placeholder: 'Volunteer full name' });
@@ -218,12 +568,12 @@ function openPub1771VolunteerLetterSheet() {
 
   openSheet({
     title: 'IRS Pub 1771 Volunteer Service Acknowledgment ($250+)',
-    subtitle: 'Contemporaneous written acknowledgment for volunteers deducting >= $250 in single unreimbursed expenses',
+    subtitle: 'Contemporaneous written acknowledgment for volunteers deducting >= $250 in unreimbursed out-of-pocket expenses',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar',
-          text: 'Per IRS Publication 1771, the church confirms the nature of the volunteer service and that no goods or services were provided in return (the church does not verify or state the dollar value of the volunteer’s receipts).'
+          text: 'Per IRS Publication 1771, the church confirms the nature of the volunteer service and that no goods or services were provided in return (the church does not verify or state the dollar value of the volunteer’s personal receipts).'
         }),
         el('div', { class: 'field' }, [el('label', { text: 'Volunteer Name' }), volNameIn]),
         el('div', { class: 'field' }, [el('label', { text: 'Description of Volunteer Services Provided' }), serviceIn]),
@@ -244,27 +594,34 @@ function openPub1771VolunteerLetterSheet() {
   });
 }
 
+// ===== 5. RECORD DIRECT-TO-VENDOR BENEVOLENCE DISBURSEMENT =====
 function openRecordBenevolenceSheet(onSaved) {
   const defaultState = getActiveStateCode();
-  const vendorIn = el('input', { class: 'input', placeholder: 'Vendor / Landlord / Camp / Utility Payee Name' });
+  const vendorIn = el('input', { class: 'input', placeholder: 'Vendor / Landlord / Counseling Clinic / Utility Payee Name' });
   const typeSel = el('select', { class: 'select', 'aria-label': 'Disbursement type' }, [
     el('option', { value: 'landlord_rent', text: 'Direct Rent to Individual Landlord (1099-MISC Box 1 · $2,000 Federal)' }),
     el('option', { value: 'auto_service', text: 'Auto / Home Repair Service (1099-NEC Box 1a · $2,000 Federal)' }),
     el('option', { value: 'motel_lodging', text: 'Commercial Motel Emergency Lodging (1099-NEC Box 1a · $2,000 Federal)' }),
-    el('option', { value: 'medical_provider', text: 'Medical / Clinic Direct Pay (1099-MISC Box 6 — Includes Corps · $2,000 Federal)' }),
+    el('option', { value: 'medical_provider', text: 'Medical, Dental or Counseling Clinic Direct Pay (1099-MISC Box 6 · $600 W-9 Guard — Includes Corps)' }),
     el('option', { value: 'attorney_gross', text: 'Attorney / Legal Aid Gross Proceeds (1099-MISC Box 10 · $600 Lock)' }),
-    el('option', { value: 'camp_scholarship', text: 'Quietly Covered Youth Camp / Retreat Scholarship (Direct to Camp)' }),
+    el('option', { value: 'camp_scholarship', text: 'Need-Based Youth Camp / Retreat Scholarship (Direct to Camp)' }),
     el('option', { value: 'utility_direct', text: 'Utility Company Direct Pay (Exempt Corp)' }),
     el('option', { value: 'grocery_goods', text: 'Grocery / Pharmacy Goods (No 1099 Required)' })
   ]);
   const methodSel = el('select', { class: 'select', 'aria-label': 'Payment method' }, [
     el('option', { value: 'check_ach', text: 'Church Check / ACH / Direct Transfer (1099-NEC/MISC Tracked)' }),
-    el('option', { value: 'card_1099k', text: 'Church Credit Card / Payment App (1099-K $20k & 200 txns — Exclude from NEC)' })
+    el('option', { value: 'card_1099k', text: 'Church Credit Card / Processor (1099-K $20k & 200 txns — Exclude from NEC)' })
   ]);
   const payeeStateSel = el('select', { class: 'select', 'aria-label': 'Payee state for 1099 check' },
     US_STATE_CODES.map(code => el('option', { value: code, text: code, selected: code === defaultState }))
   );
   const stateRuleBanner = el('div', { class: 'notice-bar' });
+  const box6GuardBanner = el('div', {
+    class: 'notice-bar notice-amber',
+    hidden: true,
+    text: 'Box 6 Medical & Counseling W-9 Guard ($600 Floor — No Corporate Exemption): Unlike general services, IRS Form 1099-MISC Box 6 requires reporting payments to incorporated clinics, hospitals, and counseling practices. Collect Form W-9 at or before $600 YTD, and never record patient diagnoses in the memo.'
+  });
+
   const propMgrCb = el('input', { type: 'checkbox' });
   const propMgrRow = el('label', { class: 'check-tile' }, [
     propMgrCb,
@@ -277,18 +634,19 @@ function openRecordBenevolenceSheet(onSaved) {
     stateRuleBanner.textContent = `Payee State (${j.code}): 2026 Federal 1099-NEC/MISC threshold is $2,000 (W-9 heads-up at $1,500 YTD) · ${j.code} state threshold $${tInfo.stateThreshold || 2000}${tInfo.directFile ? ' · Direct state filing may apply' : ''}. ${tInfo.note || ''}`;
     propMgrRow.hidden = typeSel.value !== 'landlord_rent';
     if (typeSel.value !== 'landlord_rent') propMgrCb.checked = false;
+    box6GuardBanner.hidden = typeSel.value !== 'medical_provider';
   };
   payeeStateSel.addEventListener('change', updateStateRule);
   typeSel.addEventListener('change', updateStateRule);
   updateStateRule();
 
   const amtIn = el('input', { class: 'input', type: 'number', min: '10', step: '5', placeholder: 'Dollar amount (e.g., 350)' });
-  const streetIn = el('input', { class: 'input', placeholder: 'Payee/Unit street (zero SSNs or TINs here)' });
+  const streetIn = el('input', { class: 'input', placeholder: 'Payee/Unit street (never enter SSNs or TINs here)' });
   const unitIn = el('input', { class: 'input', placeholder: 'Apt / Unit #' });
   const cityIn = el('input', { class: 'input', placeholder: 'City' });
   const zipIn = el('input', { class: 'input', placeholder: 'ZIP' });
   const dupNotice = el('div', { class: 'notice-bar notice-amber', hidden: true });
-  const purposeIn = el('input', { class: 'input', placeholder: 'Verified charitable need (e.g., Utility shutoff prevention or Youth Camp Scholarship)' });
+  const purposeIn = el('input', { class: 'input', placeholder: 'Verified charitable need (e.g., Utility shutoff prevention or Counseling scholarship — zero diagnoses)' });
   const app1In = el('input', { class: 'input', placeholder: 'Approver 1 (Required — distinct name)' });
   const app2In = el('input', { class: 'input', placeholder: 'Approver 2 (Required — different leader)' });
   const recusalIn = el('input', { class: 'input', placeholder: 'Optional recusal log (e.g., Deacon X recused — relative)' });
@@ -296,6 +654,7 @@ function openRecordBenevolenceSheet(onSaved) {
   const officerCb = el('input', { type: 'checkbox' });
   const dualCb = el('input', { type: 'checkbox' });
   const w9Cb = el('input', { type: 'checkbox' });
+  const startRebuildCb = el('input', { type: 'checkbox' });
 
   const checkUnitDup = () => {
     const key = normalizeUnitAddress(streetIn.value, unitIn.value);
@@ -303,7 +662,7 @@ function openRecordBenevolenceSheet(onSaved) {
     const hits = getVaultEntries().filter(e => e.unitKey === key);
     if (hits.length) {
       dupNotice.hidden = false;
-      dupNotice.textContent = `Unit-Aware Duplicate Check: ${hits.length} prior disbursement(s) logged for exact unit "${key}" (most recent ${hits[0].date}). Review calmly — never auto-deny without pastoral conversation.`;
+      dupNotice.textContent = `Unit-Aware Repeat Bridge Check: ${hits.length} prior disbursement(s) logged for unit "${key}" (most recent ${hits[0].date}). Consider checking "Start 30/60/90-Day Rebuild Plan" below alongside pastoral review.`;
     } else {
       dupNotice.hidden = true;
     }
@@ -313,15 +672,16 @@ function openRecordBenevolenceSheet(onSaved) {
 
   openSheet({
     title: 'Record Direct-to-Vendor Benevolence Disbursement',
-    subtitle: '2026 IRS $2,000 Threshold & IRIS Ready · Zero SSN/TIN/Bank PII Stored',
+    subtitle: '2026 IRS $2,000 Threshold + $600 Box 6/10 Guard · Zero SSN/TIN/Bank PII Stored',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: 'Zero Breach-Trigger PII Lock: Store W-9 status ("On File ✓") and your CPA reference ID only — never type SSNs, EINs, driver’s licenses, or bank/routing numbers into Splice.'
+          text: 'Zero Breach-Trigger PII Lock: Store W-9 status ("On File ✓") and your accounting reference ID only — never enter SSNs, EINs, driver’s licenses, or bank/routing numbers into Splice.'
         }),
         el('div', { class: 'field' }, [el('label', { text: 'Payee / Vendor Name' }), vendorIn]),
         el('div', { class: 'field' }, [el('label', { text: 'Category & 2026 IRS Form Mapping' }), typeSel]),
+        box6GuardBanner,
         propMgrRow,
         el('div', { class: 'stack-row' }, [
           el('div', { class: 'field' }, [el('label', { text: 'Payment Method' }), methodSel]),
@@ -330,18 +690,19 @@ function openRecordBenevolenceSheet(onSaved) {
         stateRuleBanner,
         el('div', { class: 'field' }, [el('label', { text: 'Amount ($ USD)' }), amtIn]),
         el('div', { class: 'field' }, [
-          el('label', { text: 'Split Address Fields (2026 IRS CSV Format + Unit Duplicate Check)' }),
+          el('label', { text: 'Split Address Fields (2026 IRS CSV Format + Unit Repeat Check)' }),
           el('div', { class: 'stack-row' }, [streetIn, unitIn]),
           el('div', { class: 'stack-row block-gap-sm' }, [cityIn, zipIn])
         ]),
         dupNotice,
-        el('div', { class: 'field' }, [el('label', { text: 'Verified Hardship / Camp Note (No Medical Diagnoses)' }), purposeIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Verified Charitable Purpose (Omit Medical Diagnoses)' }), purposeIn]),
         el('div', { class: 'field' }, [el('label', { text: 'Two Distinct Leader Approvers' }), el('div', { class: 'stack-row' }, [app1In, app2In])]),
         el('div', { class: 'field' }, [el('label', { text: 'Conflict-of-Interest Recusal (If Applicable)' }), recusalIn]),
         el('label', { class: 'check-tile' }, [empCb, el('span', { text: 'Recipient is a paid church employee/staff member (IRC § 102(c) W-2 Tax Block)' })]),
         el('label', { class: 'check-tile' }, [officerCb, el('span', { text: 'Recipient is a church officer, elder, or board member (IRC § 4958 Excess-Benefit Block)' })]),
         el('label', { class: 'check-tile' }, [dualCb, el('span', { text: 'Two unrelated Care Team/Elder leaders verified need and approved direct payment.' })]),
-        el('label', { class: 'check-tile' }, [w9Cb, el('span', { text: 'Form W-9 collected (Heads-up at $1,500 YTD; required before $2,000 federal / $600 attorney & strict states)' })])
+        el('label', { class: 'check-tile' }, [w9Cb, el('span', { text: 'Form W-9 on file (Required at $600 for Box 6 Medical/Counseling, Box 10 Attorney & strict states; heads-up at $1,500 toward $2,000 federal)' })]),
+        el('label', { class: 'check-tile' }, [startRebuildCb, el('span', { text: 'Also open a 30/60/90-Day "Bridge, Not Crutch" Rebuild Plan for follow-up support.' })])
       ])
     ],
     footerNodes: [
@@ -373,14 +734,17 @@ function openRecordBenevolenceSheet(onSaved) {
           });
           if (!res.ok) { showToast(res.message); return; }
           closeShell(true);
-          showToast(res.softWarn ? `Logged ✓ ${res.softWarn}` : `Vault entry saved cleanly for ${res.record.vendorName}.`);
+          showToast(res.softWarn ? `Logged ✓ ${res.softWarn}` : `Vault entry saved for ${res.record.vendorName}.`);
           if (onSaved) onSaved();
+          if (startRebuildCb.checked) {
+            openBridgeRebuildPlanSheet(onSaved);
+          }
         }
       })
     ]
   });
 }
-
+// ===== 6. RENDER 2026 IRS BENEVOLENCE VAULT, MICRO-BLESSINGS & 30/60/90 REBUILD PLANS =====
 export function renderBenevolenceVault(container) {
   const card = el('div', { id: 'l2-vault', class: 'card card-emerald card-spaced' });
   container.appendChild(card);
@@ -388,11 +752,43 @@ export function renderBenevolenceVault(container) {
   const draw = () => {
     clear(card);
     const entries = getVaultEntries();
+    const microBlessings = idbGet(MICRO_BLESSING_KEY, []);
+    const rebuildPlans = idbGet(REBUILD_PLANS_KEY, DEFAULT_REBUILD_PLANS.map(p => ({ ...p })));
     const vendorTotals = getCombined2026VendorTotals();
+
+    // Flag Box 6 Medical/Counseling (includes corporations) & Box 10 Attorney at $600 YTD
+    const box6Or10Vendors = new Map();
+    for (const e of entries) {
+      if ((e.vendorType === 'medical_provider' || e.vendorType === 'attorney_gross') && e.paymentMethod !== 'card_1099k') {
+        const key = String(e.vendorName || '').trim().toLowerCase();
+        if (!key) continue;
+        const cur = box6Or10Vendors.get(key) || { vendorName: e.vendorName, cents: 0, w9OnFile: Boolean(e.w9OnFile) };
+        cur.cents += Number(e.amountCents) || 0;
+        cur.w9OnFile = cur.w9OnFile || Boolean(e.w9OnFile);
+        box6Or10Vendors.set(key, cur);
+      }
+    }
+    const box6Or10NeedsW9 = [...box6Or10Vendors.values()].filter(
+      v => v.cents >= IRS_2026_W9_UNIVERSAL_FLOOR_CENTS && !v.w9OnFile
+    );
+
     const w9HeadsUp = vendorTotals.filter(v => v.reportableCents >= W9_HEADSUP_2026_CENTS && !v.w9OnFile);
-    const w9StateFloor = vendorTotals.filter(v => v.reportableCents >= IRS_2026_W9_UNIVERSAL_FLOOR_CENTS && v.reportableCents < W9_HEADSUP_2026_CENTS && !v.w9OnFile);
+    const w9StateFloor = vendorTotals.filter(
+      v => v.reportableCents >= IRS_2026_W9_UNIVERSAL_FLOOR_CENTS &&
+           v.reportableCents < W9_HEADSUP_2026_CENTS &&
+           !v.w9OnFile
+    );
+
     const capObj = getBenevolenceBudgetCap();
     const activeJ = getJurisdictionSync(getActiveStateCode());
+    const monthPrefix = new Date().toISOString().slice(0, 7);
+    const monthVaultCents = entries
+      .filter(e => String(e.date || '').startsWith(monthPrefix))
+      .reduce((sum, e) => sum + (Number(e.amountCents) || 0), 0);
+    const monthMicroCents = microBlessings
+      .filter(m => String(m.date || '').startsWith(monthPrefix))
+      .reduce((sum, m) => sum + (Number(m.amountCents) || 0), 0);
+    const monthTotalDollars = Math.round((monthVaultCents + monthMicroCents) / 100);
 
     const exportSel = el('select', { class: 'select', 'aria-label': 'Accounting export format' }, [
       el('option', { value: 'iris', text: '2026 IRS IRIS CPA CSV (Split Address Columns)' }),
@@ -412,22 +808,52 @@ export function renderBenevolenceVault(container) {
 
     card.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: '2026 IRS Benevolence Vault & One-Way Accounting Push' }),
-        el('p', { class: 'muted', text: `Campus State: ${activeJ.code} · 2026 Federal $2,000 1099-NEC/MISC threshold ($600 attorney Box 10 & strict states) · 10+ combined W-2/1099 returns require IRS IRIS e-filing.` })
+        el('h2', { text: '2026 IRS Benevolence Vault, $50 Micro-Blessings & Rebuild Plans' }),
+        el('p', {
+          class: 'muted',
+          text: `Campus State: ${activeJ.code} · 2026 Federal $2,000 1099-NEC/MISC threshold ($600 Medical/Counseling Box 6, Attorney Box 10 & strict states) · 10+ combined W-2/1099 returns require IRS IRIS e-filing.`
+        })
       ]),
       el('div', { class: 'stack-row' }, [
         makeHowLinkBtn('fm_vouchers', 'IRS Rules'),
-        el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Pub 1771 Letter', onClick: openPub1771VolunteerLetterSheet }),
-        el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: '+ Log Disbursement', onClick: () => openRecordBenevolenceSheet(draw) })
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber btn-sm',
+          text: '+ $50 Micro-Blessing',
+          onClick: () => openMicroBlessingReimbursementSheet(draw)
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-harbor btn-sm',
+          text: '+ 30/60/90 Rebuild Plan',
+          onClick: () => openBridgeRebuildPlanSheet(draw)
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: 'Pub 1771 Letter',
+          onClick: openPub1771VolunteerLetterSheet
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-emerald btn-sm',
+          text: '+ Log Disbursement',
+          onClick: () => openRecordBenevolenceSheet(draw)
+        })
       ])
     ]));
 
     card.appendChild(el('div', {
       class: 'notice-bar notice-harbor block-gap-sm',
-      text: '2026 IRS Rule: Federal Form 1099-NEC and 1099-MISC thresholds increased to $2,000 per payee/year (with an automatic W-9 heads-up at $1,500 YTD). Non-conforming states (e.g., WI/MA/MS/DC $600, NJ $1,000, MO $1,200) and attorney Box 10 ($600) are flagged automatically, while 1099-K card/processor payments and property-manager rent are excluded.'
+      text: '2026 IRS Guardrails: Federal Form 1099-NEC and 1099-MISC thresholds are $2,000 per payee/year (W-9 heads-up at $1,500 YTD). Box 6 Medical/Counseling (no corporate exemption), Box 10 Attorney ($600), and strict states ($600–$1,200) trigger early W-9 prompts, while 1099-K card payments, property-manager rent, and <=$50 itemized Accountable Plan reimbursements stay exempt.'
     }));
 
-    if (w9HeadsUp.length) {
+    if (box6Or10NeedsW9.length) {
+      card.appendChild(el('div', {
+        class: 'notice-bar notice-rose block-gap-sm',
+        text: `Box 6 Medical/Counseling or Box 10 Attorney W-9 Required ($600+ YTD — Includes Incorporated Clinics): Collect Form W-9 from ${box6Or10NeedsW9.map(w => `${w.vendorName} ($${(w.cents / 100).toFixed(0)})`).join(', ')} before issuing additional check/ACH payments.`
+      }));
+    } else if (w9HeadsUp.length) {
       card.appendChild(el('div', {
         class: 'notice-bar notice-rose block-gap-sm',
         text: `Vendor W-9 Heads-Up ($1,500+ YTD toward 2026 $2,000 Federal Threshold): Collect Form W-9 from ${w9HeadsUp.map(w => `${w.vendorName} ($${(w.reportableCents / 100).toFixed(0)})`).join(', ')} before issuing additional check/ACH payments.`
@@ -441,8 +867,13 @@ export function renderBenevolenceVault(container) {
 
     card.appendChild(el('div', { class: 'data-row block-gap-sm' }, [
       el('div', {}, [
-        el('strong', { text: `Treasurer Monthly Ceiling: $${capObj.monthlyCapDollars.toLocaleString()}` }),
-        el('p', { class: 'muted', text: `Set manually by Treasurer (${capObj.updatedAt}) so Care Team knows runway without touching the general ledger.` })
+        el('strong', {
+          text: `Treasurer Monthly Ceiling: $${capObj.monthlyCapDollars.toLocaleString()} ($${monthTotalDollars.toLocaleString()} logged this month)`
+        }),
+        el('p', {
+          class: 'muted',
+          text: `Set manually by Treasurer (${capObj.updatedAt}) so leaders see monthly runway without linking the church bank account.`
+        })
       ]),
       el('div', { class: 'stack-row' }, [
         capIn,
@@ -450,7 +881,11 @@ export function renderBenevolenceVault(container) {
           type: 'button',
           class: 'btn btn-neutral btn-sm',
           text: 'Update Cap',
-          onClick: () => { setBenevolenceBudgetCap(capIn.value); showToast('Monthly Benevolence Ceiling updated.'); draw(); }
+          onClick: () => {
+            setBenevolenceBudgetCap(capIn.value);
+            showToast('Monthly Benevolence Ceiling updated.');
+            draw();
+          }
         })
       ])
     ]));
@@ -465,22 +900,89 @@ export function renderBenevolenceVault(container) {
       })
     ]));
 
+    // Direct-to-Vendor Disbursement Ledger
+    card.appendChild(el('strong', { class: 'block-gap-md', text: 'Recent Direct-to-Vendor Disbursements' }));
     card.appendChild(el('div', { class: 'data-list block-gap-sm' }, entries.slice(0, 6).map(e =>
       el('div', { class: 'data-row' }, [
         el('div', {}, [
           el('strong', { text: `${e.date} · $${(e.amountCents / 100).toFixed(2)} — ${e.vendorName} (${e.payeeState || activeJ.code})` }),
-          el('p', { class: 'muted', text: `${e.irsForm} · Approved: ${e.approver1} & ${e.approver2}${e.recusedLeader ? ` · Recusal: ${e.recusedLeader}` : ''} · ${e.verifiedHardship}` })
+          el('p', {
+            class: 'muted',
+            text: `${e.irsForm} · Approved: ${e.approver1} & ${e.approver2}${e.recusedLeader ? ` · Recusal: ${e.recusedLeader}` : ''} · ${e.verifiedHardship}`
+          })
         ]),
-        el('span', { class: e.w9OnFile ? 'badge badge-emerald' : 'badge badge-amber', text: e.w9OnFile ? 'W-9 On File ✓' : 'Track W-9' })
+        el('span', {
+          class: e.w9OnFile ? 'badge badge-emerald' : 'badge badge-amber',
+          text: e.w9OnFile ? 'W-9 On File ✓' : 'Track W-9'
+        })
       ])
     )));
+
+    // Accountable $50 Micro-Blessing Reimbursements
+    card.appendChild(el('div', { class: 'card-head block-gap-md' }, [
+      el('strong', { text: `Accountable <= $50 Micro-Blessing Receipts (${microBlessings.length})` }),
+      el('span', { class: 'badge badge-emerald', text: 'Treas. Reg. § 1.62-2 Exempt' })
+    ]));
+    card.appendChild(el('div', { class: 'data-list block-gap-sm' },
+      microBlessings.length
+        ? microBlessings.slice(0, 4).map(mb =>
+            el('div', { class: 'data-row' }, [
+              el('div', {}, [
+                el('strong', { text: `${mb.date} · $${(mb.amountCents / 100).toFixed(2)} at ${mb.merchantName} (${mb.id})` }),
+                el('p', {
+                  class: 'muted',
+                  text: `Goods: ${mb.itemsSummary} · Reimbursed: ${mb.volunteerName} · Approved: ${mb.approverName} · ${mb.receiptRef}`
+                })
+              ]),
+              el('span', { class: 'badge badge-emerald', text: 'Receipt Verified ✓' })
+            ])
+          )
+        : [el('p', { class: 'muted', text: 'No Micro-Blessing receipts logged this month — use "+ $50 Micro-Blessing" when a helper buys emergency soup, diapers, or pharmacy basics with an itemized receipt.' })]
+    ));
+
+    // 30/60/90-Day "Bridge, Not Crutch" Household Rebuild Plans
+    const stageLabels = {
+      1: { badge: 'Days 1–30: Stabilize', cls: 'badge badge-amber', nextBtn: 'Advance to Days 31–60 →' },
+      2: { badge: 'Days 31–60: Margin & Ally', cls: 'badge badge-harbor', nextBtn: 'Advance to Days 61–90 →' },
+      3: { badge: 'Days 61–90: Steady Ground ✓', cls: 'badge badge-emerald', nextBtn: 'Completed ✓ (Reset)' }
+    };
+
+    card.appendChild(el('div', { class: 'card-head block-gap-md' }, [
+      el('strong', { text: `30/60/90-Day "Bridge, Not Crutch" Household Rebuild Plans (${rebuildPlans.length})` }),
+      el('span', { class: 'badge badge-harbor', text: 'Dignity + Margin' })
+    ]));
+    card.appendChild(el('div', { class: 'data-list block-gap-sm' }, rebuildPlans.slice(0, 4).map(plan => {
+      const stg = Number(plan.stage) || 1;
+      const meta = stageLabels[stg] || stageLabels[1];
+      return el('div', { class: 'brief-box' }, [
+        el('div', { class: 'stack-row' }, [
+          el('strong', { text: plan.householdLabel }),
+          el('span', { class: meta.cls, text: meta.badge })
+        ]),
+        el('p', { class: 'muted block-gap-sm', text: `30d: ${plan.step30} · 60d: ${plan.step60} · 90d: ${plan.step90}` }),
+        el('div', { class: 'stack-row block-gap-sm' }, [
+          el('button', {
+            type: 'button',
+            class: stg >= 3 ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
+            text: meta.nextBtn,
+            onClick: () => {
+              plan.stage = stg >= 3 ? 1 : stg + 1;
+              plan.updatedAt = new Date().toISOString().slice(0, 10);
+              idbSet(REBUILD_PLANS_KEY, rebuildPlans);
+              showToast(`Updated Rebuild Plan stage for ${plan.householdLabel}.`);
+              draw();
+            }
+          })
+        ])
+      ]);
+    })));
   };
 
   loadStateCompliancePack().then(draw);
   draw();
 }
 
-// ===== FCRA 2-STEP ADVERSE-ACTION CHECKLIST SHEET =====
+// ===== 7. FCRA 2-STEP ADVERSE-ACTION CHECKLIST SHEET =====
 function openFcraAdverseActionSheet(volunteerName, onComplete) {
   const step1Cb = el('input', { type: 'checkbox' });
   const step2Cb = el('input', { type: 'checkbox' });
@@ -488,16 +990,16 @@ function openFcraAdverseActionSheet(volunteerName, onComplete) {
 
   openSheet({
     title: `FCRA 2-Step Adverse Action Checklist — ${volunteerName}`,
-    subtitle: 'Federal compliance required before declining or restricting any volunteer based on a CRA report',
+    subtitle: 'Federal compliance required before declining or restricting any volunteer based on a consumer screening report',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-rose',
-          text: 'Never store raw background check reports in Splice. Follow all 3 federal FCRA steps through your screening provider / church legal office before recording a Restricted/Declined status:'
+          text: 'Never upload raw background check files into Splice. Complete all 3 federal FCRA steps through your screening provider before recording a Restricted status:'
         }),
         el('label', { class: 'check-tile' }, [step1Cb, el('span', { text: '1. Prior Written Disclosure & Authorization: Confirmed standalone written disclosure & signed volunteer authorization were obtained beforehand.' })]),
-        el('label', { class: 'check-tile' }, [step2Cb, el('span', { text: '2. Pre-Adverse Action Notice + 5-Business-Day Wait: Sent Pre-Adverse Notice, copy of the CRA report, and CFPB FCRA Summary of Rights, and waited >= 5 business days for dispute.' })]),
-        el('label', { class: 'check-tile' }, [step3Cb, el('span', { text: '3. Final Adverse Action Notice: Issued Final Adverse Action Notice with CRA contact details and dispute rights.' })])
+        el('label', { class: 'check-tile' }, [step2Cb, el('span', { text: '2. Pre-Adverse Action Notice + 5-Business-Day Wait: Sent Pre-Adverse Notice, copy of the report, and CFPB FCRA Summary of Rights, and waited >= 5 business days for dispute.' })]),
+        el('label', { class: 'check-tile' }, [step3Cb, el('span', { text: '3. Final Adverse Action Notice: Issued Final Adverse Action Notice with screening agency contact details and dispute rights.' })])
       ])
     ],
     footerNodes: [
@@ -519,25 +1021,26 @@ function openFcraAdverseActionSheet(volunteerName, onComplete) {
   });
 }
 
-// ===== WORKING "OFFER TERM REST" SHEET (CHUNK 1D) =====
+// ===== 8. PLANNED END-OF-TERM CHECK-IN & REST SEASON SHEET =====
 function openOfferTermRestSheet(row, allRows, onUpdated) {
   const tenant = getTenant();
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
   const noteIn = el('input', {
     class: 'input',
-    maxlength: '120',
-    value: `Thank you for serving faithfully on ${row.lane}! Would you like to renew for another term or take a guilt-free rest season?`
+    maxlength: '130',
+    value: `Thank you for serving faithfully on ${row.lane}! As your term wraps up, would you like to renew or enjoy a planned rest season?`
   });
 
   openSheet({
-    title: `End-of-Term Check-In & Rest Option — ${row.name}`,
+    title: `End-of-Term Check-In & Planned Rest Option — ${row.name}`,
     subtitle: `${row.lane} · ${row.roleTerm} ends ${row.termEnds}`,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: 'Healthy Volunteer Culture: Defined service terms with guilt-free off-ramps prevent burnout and honor family seasons.'
+          text: 'Sustainable Serving Culture: Defined service terms with clear rest seasons protect families from burnout and make room for new helpers.'
         }),
-        el('div', { class: 'field' }, [el('label', { text: 'Warm Check-In Message' }), noteIn])
+        el('div', { class: 'field' }, [el('label', { text: 'Personal Thank-You & Check-In Note' }), noteIn])
       ])
     ],
     footerNodes: [
@@ -549,7 +1052,7 @@ function openOfferTermRestSheet(row, allRows, onUpdated) {
         onClick: () => {
           row.termCheckSentAt = new Date().toISOString().slice(0, 10);
           saveJson(SCREENING_KEY, allRows);
-          addAuditEntry('Care Team', `Sent guilt-free end-of-term check-in to ${row.name}`);
+          addAuditEntry(careTeamTerm, `Sent end-of-term check-in to ${row.name}`);
           closeShell(true);
           showToast(`Sent warm end-of-term check-in to ${row.name} (${tenant.name}).`);
           if (onUpdated) onUpdated();
@@ -558,14 +1061,14 @@ function openOfferTermRestSheet(row, allRows, onUpdated) {
       el('button', {
         type: 'button',
         class: 'btn btn-emerald btn-sm',
-        text: 'Move to Guilt-Free Rest Season ✓',
+        text: 'Move to Planned Rest Season ✓',
         onClick: () => {
           row.status = 'On Rest Season';
-          row.stateChecklist = 'Resting (Guilt-Free Break)';
+          row.stateChecklist = 'Resting (Planned Break)';
           saveJson(SCREENING_KEY, allRows);
-          addAuditEntry('Care Team', `${row.name} stepped into a guilt-free rest season from ${row.lane}`);
+          addAuditEntry(careTeamTerm, `${row.name} stepped into a planned rest season from ${row.lane}`);
           closeShell(true);
-          showToast(`${row.name} moved to a guilt-free Rest Season — thank you for serving well!`);
+          showToast(`${row.name} moved to a Planned Rest Season — thank you for serving faithfully!`);
           if (onUpdated) onUpdated();
         }
       })
@@ -573,7 +1076,7 @@ function openOfferTermRestSheet(row, allRows, onUpdated) {
   });
 }
 
-// ===== F-072: DYNAMIC [STATE] VOLUNTEER SAFETY & SCREENING, STAFFING FLOORS & GRACEFUL TERMS =====
+// ===== 9. F-072: DYNAMIC [STATE] VOLUNTEER SAFETY & SCREENING, STAFFING FLOORS & SERVICE TERMS =====
 export function renderScreeningExpiryRadar(container) {
   const card = el('div', { id: 'l2-screening', class: 'card card-harbor card-spaced' });
   container.appendChild(card);
@@ -590,7 +1093,10 @@ export function renderScreeningExpiryRadar(container) {
     card.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: `${activeJ.name} Volunteer Safety & Screening` }),
-        el('p', { class: 'muted', text: `Tracks Church-Verified screening dates and defined service terms only — zero raw background reports, SSNs, or third-party screening files are ever stored in Splice.` })
+        el('p', {
+          class: 'muted',
+          text: 'Tracks Church-Verified screening dates and defined service terms only — zero raw background reports, SSNs, or screening files are ever stored in Splice.'
+        })
       ]),
       el('span', { class: 'badge badge-emerald', text: `${ys.renewalMonths || 36}-Mo Renewal Cycle` })
     ]));
@@ -600,7 +1106,7 @@ export function renderScreeningExpiryRadar(container) {
       text: `${activeJ.name} Youth & Vulnerable-Adult Safety Baseline: ${ys.summary || 'National criminal and sex offender search, multi-state address check, state protection registry check, and Two-Adult visibility rule.'} Screening verification and supervision remain the local church’s responsibility.`
     }));
 
-    card.appendChild(el('strong', { class: 'block-gap-sm', text: 'Church-Verified Clearances & Graceful Service Terms' }));
+    card.appendChild(el('strong', { class: 'block-gap-sm', text: 'Church-Verified Clearances & Defined Service Terms' }));
     card.appendChild(el('div', { class: 'data-list block-gap-sm' }, rows.map(r => {
       const isCleared = r.status === 'Cleared';
       const isResting = r.status === 'On Rest Season';
@@ -654,7 +1160,7 @@ export function renderScreeningExpiryRadar(container) {
             onClick: () => openFcraAdverseActionSheet(r.name, () => {
               r.status = 'Restricted (FCRA Logged)';
               saveJson(SCREENING_KEY, rawRows);
-              showToast(`FCRA 2-step compliance verified & ${r.name} restricted from youth/vulnerable lanes.`);
+              showToast(`FCRA 2-step compliance verified & ${r.name} restricted from youth/vulnerable roles.`);
               draw();
             })
           })
@@ -662,7 +1168,7 @@ export function renderScreeningExpiryRadar(container) {
       ]);
     })));
 
-    card.appendChild(el('strong', { class: 'block-gap-md', text: 'Ministry Staffing Minimums (Safety Floor)' }));
+    card.appendChild(el('strong', { class: 'block-gap-md', text: 'Ministry Staffing Minimums (Two-Adult Safety Floor)' }));
     card.appendChild(el('div', { class: 'data-list block-gap-sm' }, mins.map(m => {
       const ok = m.scheduled >= m.required;
       return el('div', { class: 'data-row' }, [
@@ -676,7 +1182,7 @@ export function renderScreeningExpiryRadar(container) {
             ? el('button', {
                 type: 'button',
                 class: 'btn btn-amber btn-sm',
-                text: 'Ping Cleared Sub',
+                text: 'Ping Screened Sub',
                 onClick: () => {
                   m.scheduled += 1;
                   saveJson(STAFFING_KEY, mins);
@@ -695,7 +1201,7 @@ export function renderScreeningExpiryRadar(container) {
   draw();
 }
 
-// ===== F-075: SAFETY TEAM COMPANION, PASTORAL SABBATH SHIELD, CONTINUITY HANDOFF & 3-CARD VAULT BACKUP =====
+// ===== 10. F-075: SAFETY TEAM COMPANION, PASTORAL SABBATH SHIELD & 3-CARD CONTINUITY VAULT =====
 export function renderSafetyAndContinuity(container) {
   const card = el('div', { id: 'l2-safety-team', class: 'card card-amber card-spaced' });
   container.appendChild(card);
@@ -710,14 +1216,20 @@ export function renderSafetyAndContinuity(container) {
     card.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: 'Safety Team Companion, Sabbath Shield & Continuity Vault' }),
-        el('p', { class: 'muted', text: `Sunday medical/safety quick cards, ${activeJ.name} direct reporting lines, protected pastoral rest & offline 3-Card Vault Backup.` })
+        el('p', {
+          class: 'muted',
+          text: `Sunday medical & weather quick cards, ${activeJ.name} direct reporting lines, protected pastoral rest & offline 3-Card Continuity Backup.`
+        })
       ]),
-      el('span', { class: cont.sabbathShieldOn ? 'badge badge-emerald' : 'badge badge-amber', text: cont.sabbathShieldOn ? 'Sabbath Shield ON ✓' : 'Sabbath Shield Off' })
+      el('span', {
+        class: cont.sabbathShieldOn ? 'badge badge-emerald' : 'badge badge-amber',
+        text: cont.sabbathShieldOn ? 'Sabbath Shield ON ✓' : 'Sabbath Shield Off'
+      })
     ]));
 
     card.appendChild(el('div', {
       class: 'notice-bar notice-rose block-gap-sm',
-      text: `${activeJ.code} Direct Reporting Hotlines: Child Protection (${activeJ.childHotline}) · Adult Protection (${activeJ.adultHotline}) · Emergency 911 / 988. Reporting inside Splice never replaces or delays direct statutory reporting.`
+      text: `${activeJ.code} Direct Reporting Hotlines: Child Protection (${activeJ.childHotline}) · Adult Protection (${activeJ.adultHotline}) · Emergency 911 / 988. Logging inside Splice never replaces or delays direct statutory reporting.`
     }));
 
     card.appendChild(el('div', { class: 'data-list block-gap-sm' }, [
@@ -734,7 +1246,7 @@ export function renderSafetyAndContinuity(container) {
             cont.sabbathShieldOn = !cont.sabbathShieldOn;
             saveJson(SAFETY_CONT_KEY, cont);
             showToast(cont.sabbathShieldOn
-              ? 'Pastoral Sabbath Shield ON — non-urgent items hold cleanly for next workday.'
+              ? 'Pastoral Sabbath Shield ON — routine items hold cleanly until next workday.'
               : 'Pastoral Sabbath Shield paused.');
             draw();
           }
@@ -743,7 +1255,7 @@ export function renderSafetyAndContinuity(container) {
       el('div', { class: 'data-row' }, [
         el('div', {}, [
           el('strong', { text: 'Safety & Medical Team Companion' }),
-          el('p', { class: 'muted', text: `Comms: ${cont.safetyRadioChannel} · AED check, severe weather shelter, and calm medical-911 protocol.` })
+          el('p', { class: 'muted', text: `Comms: ${cont.safetyRadioChannel} · AED location, severe weather shelter, and calm medical-911 steps.` })
         ]),
         el('button', {
           type: 'button',
@@ -751,14 +1263,14 @@ export function renderSafetyAndContinuity(container) {
           text: 'Open Safety Card',
           onClick: () => openQuickCard({
             title: `${tenant.name} — Safety & Medical Team Companion`,
-            subtitle: 'Print for Ushers, Greeters & Safety Leads (Calm Non-Tactical Care)',
+            subtitle: 'Print for Ushers, Greeters & Safety Leads (Calm, Neighborly Response)',
             printable: true,
             wakeLock: true,
             items: [
-              { label: '1. Medical Emergency / Collapse', detail: 'Call 911 immediately, assign 1 greeter to meet EMS at curb, bring AED + first-aid kit, clear aisle calmly.' },
-              { label: '2. Severe Weather / Tornado Warning', detail: 'Pause service calmly, guide nursery/kids with Two-Adult rosters to interior shelter rooms, verify headcount.' },
-              { label: '3. Disruptive or Distressed Visitor', detail: '2-person calm de-escalation (never solo), invite to quiet hallway/coffee, call 911 immediately if threat or weapon.' },
-              { label: '4. Missing Child ("Code Calm")', detail: 'Station 1 volunteer at each exterior exit immediately, check restrooms/playground first, alert parents & call 911 within 3 min if unlocated.' },
+              { label: '1. Medical Emergency / Collapse', detail: 'Call 911 immediately, station 1 greeter at the front curb to wave in EMS, bring AED + first-aid kit, clear aisle calmly.' },
+              { label: '2. Severe Weather / Tornado Warning', detail: 'Pause service calmly, guide kids rooms with Two-Adult rosters to interior lower-level shelter areas, verify headcount.' },
+              { label: '3. Distressed Visitor', detail: '2-person calm de-escalation (never solo), offer a quiet lobby seat and water, call 911 immediately if any threat or weapon appears.' },
+              { label: '4. Missing Child ("Code Calm")', detail: 'Station 1 volunteer at each exterior door immediately, check classrooms/restrooms first, alert parents & call 911 within 3 minutes if unlocated.' },
               { label: `5. ${activeJ.code} Statutory Abuse Hotlines`, detail: `Child: ${activeJ.childHotline} · Vulnerable Adult: ${activeJ.adultHotline} · 911 / 988.` }
             ]
           })
@@ -766,8 +1278,11 @@ export function renderSafetyAndContinuity(container) {
       ]),
       el('div', { class: 'data-row' }, [
         el('div', {}, [
-          el('strong', { text: 'Continuity & Sabbatical Handoff + 3-Card Vault Backup' }),
-          el('p', { class: 'muted', text: `Last 3-Card Offline Print Backup: ${cont.lastVaultBackupDate} · Ensures the church never stalls if a pastor takes sabbatical or falls ill.` })
+          el('strong', { text: 'Sabbatical Handoff & 3-Card Continuity Vault Backup' }),
+          el('p', {
+            class: 'muted',
+            text: `Last 3-Card Offline Print Backup: ${cont.lastVaultBackupDate} · Keeps care moving smoothly during a pastoral sabbatical or sudden illness.`
+          })
         ]),
         el('div', { class: 'stack-row' }, [
           el('button', {

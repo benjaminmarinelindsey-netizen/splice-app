@@ -1,20 +1,21 @@
 /**
- * Splice™ v19.8 — Community Service Sync, Everyday Sharing, Second-Order Ripple Care,
- * "While You're Nearby" Add-Ons & Full Shed Policies
- * Preserves 100% of v19.6/v19.7 features while adding:
- *  - Centralized filterSafePairs() across all peer matching surfaces
- *  - Second-Order Ripple Care Playbooks (hidden secondary ripples of medical crisis, grief, job loss & caregiving)
- *  - Parent Tech Pact & Grandfamilies / Kinship Care bridges
- *  - "Send in Neighbor's Language" share flow on Weekend & New-in-Town invitations
+ * Splice™ v20.2 — Care Pages 2.0, Everyday Neighbor Sharing (Small Wishes, Bulk Co-Op &
+ * 90-Min Food Rescue), Second-Order Ripple Care, "While You're Nearby" Add-Ons & Shed Guidelines
+ * Tier 3 Layer Module (zero innerHTML, zero inline styles, 3-tier acyclic).
  */
 
-import { el, showToast, safeHttpsUrl } from '../core/dom.js';
-import { state, getTenant, getConfig, getAreaLabel, pushCareQueueItem, notify } from '../core/state.js';
+import { el, clear, showToast, safeHttpsUrl, nativeShareOrCopy } from '../core/dom.js';
+import {
+  state, getTenant, getConfig, getTerm, getAreaLabel, pushCareQueueItem, notify
+} from '../core/state.js';
 import { emitBus } from '../core/bus.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
-import { openSheet, closeShell, createDignityPledgeBanner } from '../core/shells.js';
+import {
+  openSheet, closeShell, createDignityPledgeBanner, createPredictabilityReceipt
+} from '../core/shells.js';
 import { openSendInNeighborsLanguageSheet } from '../core/i18n.js';
-import { filterSafePairs } from '../services/safety.js';
+import { filterSafePairs, detectPeerOvershare } from '../services/safety.js';
+import { ensureVolunteerDriverAttested } from './l1-porch-plus.js';
 
 const OPEN_SEATS_KEY = 'splice_v196_open_seats';
 const CARPOOLS_KEY = 'splice_v196_carpools';
@@ -24,11 +25,21 @@ const FREE_GEAR_KEY = 'splice_v196_free_gear';
 const SHED_LOANS_KEY = 'splice_v196_shed_loans';
 const NEW_IN_TOWN_KEY = 'splice_v196_new_in_town';
 
+const CARE_PAGES_SHARED_KEY = 'splice_v184_care_pages';
+const CARE_PAGE_META_KEY = 'splice_v202_care_page_meta';
+const SMALL_WISHES_KEY = 'splice_v202_small_wishes';
+const BULK_COOP_KEY = 'splice_v202_bulk_coop';
+const FOOD_RESCUE_KEY = 'splice_v202_food_rescue_90m';
+
 const REGULATED_GEAR_BLOCKLIST = [
   'car seat', 'carseat', 'booster seat', 'crib', 'drop-side', 'bassinet',
   'medication', 'prescription', 'inhaler', 'cpap', 'formula', 'breastmilk',
-  'firearm', 'gun', 'ammo', 'ammunition', 'weapon', 'helmet', 'recall'
+  'firearm', 'gun', 'ammo', 'ammunition', 'weapon', 'helmet', 'recall',
+  'raw milk', 'unpasteurized', 'alcohol', 'wine', 'beer'
 ];
+
+const CHARLESTON_DONATION_BLOCK_RE =
+  /\b(gofundme|venmo|cashapp|cash\s*app|zelle|paypal|donate\s+cash|wire\s+money|crowdfund\w*)\b/i;
 
 const HOSPITAL_CHEAT_SHEETS = [
   {
@@ -44,6 +55,13 @@ const HOSPITAL_CHEAT_SHEETS = [
     parking: 'Free East Main Entrance lot right outside patient registration.',
     entrance: 'East Main Doors; Birth Center & Inpatient check-in straight ahead.',
     tips: 'Cafeteria open until 6:30 PM; bring a light sweater for waiting rooms.'
+  },
+  {
+    id: 'hosp_monticello',
+    name: 'CentraCare — Monticello Hospital & Birth Center',
+    parking: 'Free main surface lot off East Broadway & 11th Street.',
+    entrance: 'Main East Entrance for inpatient & surgical family waiting; West ER entrance overnight.',
+    tips: 'Quiet chapel & coffee nook just past main registration desk.'
   },
   {
     id: 'hosp_st_cloud',
@@ -86,29 +104,48 @@ export const SECOND_ORDER_RIPPLE_PLAYBOOKS = [
     id: 'rip_medical_siblings',
     trigger: 'Hospital Stay / Surgery / Pediatric Crisis',
     title: 'Ripple 1 · Siblings, Pets & Home-Front Shield',
-    summary: 'While parents are at the hospital, a vetted youth/family buddy covers kids’ practice rides, pet feeding, and mail/trash bins so home life doesn’t unravel.',
+    summary: 'While parents are at the hospital, a screened family buddy covers kids’ practice rides, pet feeding, and mail/trash bins so home life stays steady.',
     actionLabel: 'Activate Sibling & Home-Front Ripple'
   },
   {
     id: 'rip_grief_week3',
     trigger: 'Bereavement / Loss (Weeks 3–12)',
     title: 'Ripple 2 · The Quiet "Week 3 Drop-Off" & Paperwork Buddy',
-    summary: 'After out-of-town family leaves, pairs a steady Care Helper for Week 3–12 porch soup drops plus a 20-min Ask-a-Pro helper to sort estate/insurance mail.',
+    summary: 'After out-of-town family heads home, pairs a steady Care Helper for Week 3–12 porch soup drops plus a 20-min Ask-a-Pro helper to sort estate or insurance mail.',
     actionLabel: 'Activate Week 3–12 Grief Ripple'
   },
   {
     id: 'rip_job_loss',
     trigger: 'Layoff / Sudden Income Drop',
-    title: 'Ripple 3 · Hidden Kids’ Sports/Camp & Resume Bridge',
-    summary: 'Quietly covers youth camp/sports fees directly to the league (zero donor earmarking) and connects a Deck 4 Career Coach for resume & interview prep.',
+    title: 'Ripple 3 · Kids’ Activities Continuity & Career Bridge',
+    summary: 'Covers youth camp or sports fees directly to the league (zero donor earmarking) and connects a Deck 4 Career Mentor for resume and interview prep.',
     actionLabel: 'Activate Job-Shift Family Ripple'
   },
   {
     id: 'rip_caregiver_spouse',
     trigger: 'Chronic Illness / Dementia Caregiving',
     title: 'Ripple 4 · Primary Caregiver Sleep & Errand Relief',
-    summary: 'Protects the healthy spouse or adult child with a predictable twice-monthly 3-hour respite window and single-serve freezer portions.',
+    summary: 'Protects the caregiving spouse or adult child with a predictable twice-monthly 3-hour breather window and single-serve freezer portions.',
     actionLabel: 'Activate Caregiver Relief Ripple'
+  }
+];
+
+const FALLBACK_SHARED_CARE_PAGES = [
+  {
+    id: 'cp1',
+    shareToken: 'peterson-recovery',
+    title: 'Post-Surgery Recovery — Peterson Family',
+    seasonType: 'Medical Recovery',
+    neighborhoodLabel: 'Northside · St. Michael',
+    allergies: 'Nut-free · Mild spice',
+    porchNotes: 'Leave in blue cooler by side garage door. Resting 2–4 PM.',
+    freezerFull: false,
+    lowEnergyDay: false,
+    slots: [
+      { id: 's1', category: 'Meal', title: 'Week 1 · Dinner for 4 (Warm or Freezer)', windowLabel: 'Thu 5:00–6:00 PM', status: 'claimed', claimedBy: 'You' },
+      { id: 's2', category: 'Meal', title: 'Week 2 · Soup & Bread Drop', windowLabel: 'Next Sat 4:30–5:30 PM', status: 'open', claimedBy: null },
+      { id: 's3', category: 'Errand', title: 'Week 3 · Grocery Pickup (Prepaid Curbside)', windowLabel: 'In 2 Weeks · Mon 10:00 AM', status: 'open', claimedBy: null }
+    ]
   }
 ];
 
@@ -123,7 +160,47 @@ function getActiveItems(key, seeds) {
   return list.filter(item => !item.expiresAt || item.expiresAt > now);
 }
 
-// ===== "WHILE YOU'RE NEARBY" PRIVACY-SHIELDED ADD-ON MATCHER =====
+function readSharedCarePages() {
+  try {
+    const raw = localStorage.getItem(CARE_PAGES_SHARED_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch { /* fallback */ }
+  return FALLBACK_SHARED_CARE_PAGES.map(p => ({ ...p, slots: p.slots.map(s => ({ ...s })) }));
+}
+
+function writeSharedCarePages(pages) {
+  try {
+    localStorage.setItem(CARE_PAGES_SHARED_KEY, JSON.stringify(pages));
+  } catch { /* ignore quota */ }
+}
+
+function getCarePageMetaMap() {
+  return idbGet(CARE_PAGE_META_KEY, {
+    cp1: {
+      vigilMode: false,
+      hospitalId: 'hosp_maple_grove',
+      pinboardTips: 'Blue cooler by side garage door · Disposable foil pans appreciated · Short handwritten sticky note welcome.',
+      updates: [
+        {
+          id: 'upd_seed_1',
+          author: 'Care Captain (Sarah M.)',
+          when: 'Yesterday · 4:15 PM',
+          text: 'Home safely and resting comfortably! Thank you for keeping meals mild and nut-free this week.'
+        }
+      ],
+      shadowHolds: []
+    }
+  });
+}
+
+function saveCarePageMetaMap(map) {
+  idbSet(CARE_PAGE_META_KEY, map);
+}
+
+// ===== 1. "WHILE YOU'RE NEARBY" PRIVACY-SHIELDED ADD-ON MATCHER =====
 export function suggestNearbyAddOns({ areaLabel = '', excludeId = '' } = {}) {
   const me = state.memberHash || 'member_local';
   const normArea = String(areaLabel || state.profile?.workCorridor || '').toLowerCase();
@@ -146,12 +223,12 @@ export function openNearbyAddOnSheet({ sourceTitle = '', areaLabel = '' } = {}) 
 
   openSheet({
     title: 'While You’re Already Nearby — Optional Add-On',
-    subtitle: `Near "${sourceTitle || areaLabel || 'your route'}" · Street address stays hidden until you tap Add`,
+    subtitle: `Along your "${sourceTitle || areaLabel || 'current'}" route · Street address stays hidden until you tap Add`,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: 'Zero pressure & zero extra driving: These quick neighborhood stops sit right along the same route. Heavy crisis or grief visits are never suggested as casual add-ons.'
+          text: 'No extra trip required: These quick stops sit along the same route. Heavy crisis or grief visits are never suggested as quick add-ons.'
         }),
         ...suggestions.map(s => el('div', { class: 'data-row' }, [
           el('div', {}, [
@@ -172,7 +249,7 @@ export function openNearbyAddOnSheet({ sourceTitle = '', areaLabel = '' } = {}) 
                 status: 'active'
               });
               closeShell(true);
-              showToast(`Added "${s.title}" to Your Next 7 Days — porch details unlocked now.`);
+              showToast(`Added "${s.title}" to Your Next 7 Days — porch details unlocked.`);
               notify();
             }
           })
@@ -180,21 +257,22 @@ export function openNearbyAddOnSheet({ sourceTitle = '', areaLabel = '' } = {}) 
       ])
     ],
     footerNodes: [
-      el('button', { type: 'button', class: 'btn btn-neutral', text: 'No Thanks — Just This One', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Just My Current Stop', onClick: () => closeShell(true) })
     ]
   });
 }
 
-// ===== SECOND-ORDER RIPPLE CARE PLAYBOOKS SHEET (CHUNK 2C) =====
+// ===== 2. SECOND-ORDER RIPPLE CARE PLAYBOOKS SHEET =====
 export function openSecondOrderRippleSheet() {
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
   openSheet({
-    title: 'Second-Order Ripple Care Playbooks',
-    subtitle: 'Caring for the unseen secondary ripples around a family crisis, hospital stay, or loss',
+    title: 'Extended Family & Second-Order Ripple Guides',
+    subtitle: 'Supporting the quiet secondary needs around a hospital stay, loss, or sudden layoff',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: 'Every major hardship creates quiet secondary needs (kids’ rides, pets, Week 3 grief silence, caregiver sleep). Tap any playbook below to queue discreet Care Team coordination.'
+          text: `Every major hardship creates secondary strain—kids’ rides, pet care, Week 3 grief quietness, or caregiver sleep. Tap any guide below to coordinate discreet ${careTeamTerm} support.`
         }),
         ...SECOND_ORDER_RIPPLE_PLAYBOOKS.map(rp =>
           el('div', { class: 'brief-box' }, [
@@ -210,11 +288,11 @@ export function openSecondOrderRippleSheet() {
               onClick: () => {
                 pushCareQueueItem({
                   label: `Second-Order Ripple Care: ${rp.title} (${rp.trigger})`,
-                  tier: 'Care Team Ripple Coordinator',
+                  tier: `${careTeamTerm} Ripple Coordinator`,
                   category: 'care'
                 });
                 closeShell(true);
-                showToast(`Queued "${rp.title}" for Care Team follow-up.`);
+                showToast(`Queued "${rp.title}" for ${careTeamTerm} follow-up.`);
               }
             })
           ])
@@ -227,21 +305,393 @@ export function openSecondOrderRippleSheet() {
   });
 }
 
-// ===== SUNDAY PREVIEW, AFTER-CHURCH HANG, OPEN SEAT & CARPOOL =====
+// ===== 3. CARE PAGES 2.0: ZERO-LOGIN NEIGHBOR LINK, UPDATE STRIP, PINBOARD & VIGIL MODE =====
+export function openZeroLoginNeighborPreviewSheet(pageId = '') {
+  const pages = readSharedCarePages();
+  const page = pages.find(p => p.id === pageId || p.shareToken === pageId) || pages[0];
+  if (!page) return;
+
+  const metaMap = getCarePageMetaMap();
+  const meta = metaMap[page.id] || { updates: [], shadowHolds: [], pinboardTips: page.porchNotes || '' };
+  const openSlots = (page.slots || []).filter(s => s.status === 'open');
+  const careLeadTerm = getTerm('careLead', 'Care Lead');
+
+  const guestNameIn = el('input', { class: 'input', maxlength: '50', placeholder: 'Your first & last name (e.g., Tom Jenkins — next-door neighbor)' });
+  const guestContactIn = el('input', { class: 'input', maxlength: '80', placeholder: 'Mobile number or email so Care Captain can send drop-off address' });
+  const slotSel = el('select', { class: 'select', 'aria-label': 'Choose an open spot to cover' },
+    openSlots.length
+      ? openSlots.map(s => el('option', { value: s.id, text: `${s.category}: ${s.title} (${s.windowLabel})` }))
+      : [el('option', { value: '', text: 'All current spots are covered right now!' })]
+  );
+
+  openSheet({
+    title: `Neighbor Share Link Preview — ${page.title}`,
+    subtitle: 'Zero account login required · Silent Shadow-Hold protects the family’s street address',
+    showDignityPledge: true,
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar notice-emerald',
+          text: 'How Zero-Login Safety Works: Street neighbors, coworkers, or extended relatives can sign up for a meal or errand without creating an account. Their spot reserves immediately ("Shadow-Hold") so nobody duplicates the meal, while the street address is shared privately only after the Care Captain confirms.'
+        }),
+        el('div', {
+          class: 'notice-bar',
+          text: 'Zero-Fundraising Boundary (Charleston Principles): Care Pages coordinate practical meals, errands, and waiting-room shifts only—never cash donations or crowdfunding links.'
+        }),
+        meta.updates?.[0]
+          ? el('div', { class: 'brief-box' }, [
+              el('strong', { text: `Latest Family Update (${meta.updates[0].when})` }),
+              el('p', { class: 'muted block-gap-sm', text: meta.updates[0].text })
+            ])
+          : null,
+        el('div', { class: 'data-row' }, [
+          el('div', {}, [
+            el('strong', { text: `General Area: ${page.neighborhoodLabel}` }),
+            el('p', { class: 'muted', text: `Allergies: ${page.allergies || 'None noted'} · Street address withheld until Care Captain confirms.` })
+          ])
+        ]),
+        el('div', { class: 'field' }, [el('label', { text: 'Choose an Open Spot' }), slotSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Your Name & Relationship (Neighbor, Coworker, Relative)' }), guestNameIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Mobile Number or Email for Drop-Off Confirmation' }), guestContactIn]),
+        createPredictabilityReceipt({
+          seenBy: `Family Care Captain & ${careLeadTerm} only`,
+          replyChannel: 'Personal text or email once your Shadow-Hold is confirmed',
+          replyWindow: 'Usually within a few hours',
+          cancelNote: 'Prevents duplicate meals while keeping the family’s home address off public links.'
+        })
+      ].filter(Boolean))
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber',
+        disabled: !openSlots.length,
+        text: 'Reserve Spot (Shadow-Hold) ✓',
+        onClick: () => {
+          const who = guestNameIn.value.trim();
+          const contact = guestContactIn.value.trim();
+          if (!who || !contact) {
+            showToast('Please enter your name and mobile/email so the Care Captain can confirm.');
+            return;
+          }
+          const targetSlot = page.slots.find(s => s.id === slotSel.value);
+          if (targetSlot) {
+            targetSlot.status = 'claimed';
+            targetSlot.claimedBy = `${who} (Pending Captain Confirm)`;
+            writeSharedCarePages(pages);
+          }
+          const curMap = getCarePageMetaMap();
+          const curMeta = curMap[page.id] || { updates: [], shadowHolds: [] };
+          curMeta.shadowHolds = [
+            {
+              id: `sh_${Date.now()}`,
+              slotId: slotSel.value,
+              slotTitle: targetSlot?.title || 'Care Spot',
+              guestName: who,
+              guestContact: contact,
+              createdAt: 'Just now'
+            },
+            ...(curMeta.shadowHolds || [])
+          ];
+          curMap[page.id] = curMeta;
+          saveCarePageMetaMap(curMap);
+          pushCareQueueItem({
+            label: `Neighbor Link Shadow-Hold: ${who} offered "${targetSlot?.title || 'Meal Spot'}" on ${page.title}`,
+            tier: `${careLeadTerm} / Care Captain Confirm`,
+            category: 'meals'
+          });
+          closeShell(true);
+          showToast('Spot reserved on Shadow-Hold! Care Captain notified to confirm drop-off details.');
+          notify();
+        }
+      })
+    ]
+  });
+}
+
+export function openCarePage20HubSheet(initialPageId = '') {
+  const host = el('div', { class: 'data-list' });
+  let selectedId = initialPageId;
+
+  const draw = () => {
+    clear(host);
+    const pages = readSharedCarePages();
+    if (!selectedId || !pages.some(p => p.id === selectedId)) {
+      selectedId = pages[0]?.id || '';
+    }
+    const page = pages.find(p => p.id === selectedId);
+    if (!page) {
+      host.appendChild(el('p', { class: 'muted', text: 'No active Family Care Pages yet — start one in Family Care Pages.' }));
+      return;
+    }
+
+    const metaMap = getCarePageMetaMap();
+    const meta = metaMap[page.id] || {
+      vigilMode: false,
+      hospitalId: 'hosp_maple_grove',
+      pinboardTips: page.porchNotes || 'Cooler on porch · No need to knock.',
+      updates: [],
+      shadowHolds: []
+    };
+
+    const pagePicker = pages.length > 1
+      ? el('div', { class: 'chip-row' }, pages.map(p =>
+          el('button', {
+            type: 'button',
+            class: 'chip-btn',
+            'aria-pressed': String(p.id === page.id),
+            text: p.title,
+            onClick: () => { selectedId = p.id; draw(); }
+          })
+        ))
+      : null;
+
+    const shareUrl = `${window.location?.origin || 'https://www.splicetogether.com'}/?carepage=${encodeURIComponent(page.shareToken)}`;
+
+    // 1. Family Update Strip (1-Line Broadcast — Saves Answering 30 Texts)
+    const updateIn = el('input', {
+      class: 'input',
+      maxlength: '180',
+      placeholder: 'Post a 1-line family update (e.g., "Surgery went smoothly — resting quietly tonight")…'
+    });
+
+    const updateSection = el('div', { class: 'brief-box' }, [
+      el('div', { class: 'stack-row' }, [
+        el('strong', { text: 'Family Update Strip (One Note Updates Everyone)' }),
+        el('span', { class: 'badge badge-emerald', text: 'Zero Group-Text Flood' })
+      ]),
+      el('div', { class: 'stack-row block-gap-sm' }, [
+        updateIn,
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber btn-sm',
+          text: 'Post Update',
+          onClick: () => {
+            const raw = updateIn.value.trim();
+            if (!raw) { showToast('Write a short 1-line update first.'); return; }
+            if (CHARLESTON_DONATION_BLOCK_RE.test(raw)) {
+              showToast('Care Pages cannot include cash or crowdfunding links (Charleston Principles zero-solicitation rule).');
+              return;
+            }
+            const check = detectPeerOvershare(raw, { maxChars: 180 });
+            if (check.reasons.includes('street_address')) {
+              showToast('Keep street addresses out of the update strip—confirmed helpers receive drop-off directions privately.');
+              return;
+            }
+            meta.updates = [
+              {
+                id: `upd_${Date.now()}`,
+                author: 'Family / Care Captain',
+                when: 'Just now',
+                text: raw.slice(0, 180)
+              },
+              ...(meta.updates || [])
+            ].slice(0, 8);
+            metaMap[page.id] = meta;
+            saveCarePageMetaMap(metaMap);
+            draw();
+            showToast('Family update posted to Care Page.');
+          }
+        })
+      ]),
+      (meta.updates || []).length
+        ? el('div', { class: 'data-list block-gap-sm' }, meta.updates.slice(0, 3).map(u =>
+            el('div', { class: 'data-row' }, [
+              el('div', {}, [
+                el('strong', { text: `${u.author} · ${u.when}` }),
+                el('p', { class: 'muted', text: u.text })
+              ])
+            ])
+          ))
+        : el('p', { class: 'muted block-gap-sm', text: 'No updates posted yet — add a quick line anytime so helpers know how the week is going.' })
+    ]);
+
+    // 2. Helper Pinboard & Hospital Waiting-Room Vigil Mode
+    const pinboardIn = el('input', {
+      class: 'input',
+      maxlength: '160',
+      value: meta.pinboardTips || page.porchNotes || '',
+      placeholder: 'Cooler location, gate code for confirmed helpers, favorite soup, or quiet rest hours…'
+    });
+
+    const pinboardSection = el('div', { class: 'brief-box' }, [
+      el('div', { class: 'stack-row' }, [
+        el('strong', { text: 'Helper Pinboard & Hospital Vigil Mode' }),
+        meta.vigilMode
+          ? el('span', { class: 'badge badge-rose', text: 'Hospital Vigil Active' })
+          : el('span', { class: 'badge badge-harbor', text: 'Home Porch Mode' })
+      ]),
+      el('p', {
+        class: 'muted block-gap-sm',
+        text: `Allergies: ${page.allergies || 'None noted'} · Area: ${page.neighborhoodLabel}`
+      }),
+      el('div', { class: 'stack-row block-gap-sm' }, [
+        pinboardIn,
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: 'Save Pinboard',
+          onClick: () => {
+            const val = pinboardIn.value.trim();
+            if (CHARLESTON_DONATION_BLOCK_RE.test(val)) {
+              showToast('Fundraising or payment apps cannot be posted on the Helper Pinboard.');
+              return;
+            }
+            meta.pinboardTips = val;
+            metaMap[page.id] = meta;
+            saveCarePageMetaMap(metaMap);
+            page.porchNotes = val || page.porchNotes;
+            writeSharedCarePages(pages);
+            showToast('Helper Pinboard updated.');
+          }
+        })
+      ]),
+      el('div', { class: 'stack-row block-gap-sm' }, [
+        el('button', {
+          type: 'button',
+          class: meta.vigilMode ? 'btn btn-rose-outline btn-sm' : 'btn btn-neutral btn-sm',
+          text: meta.vigilMode ? 'Hospital Vigil Mode: ON ✓' : 'Turn On Hospital Vigil Mode',
+          onClick: () => {
+            meta.vigilMode = !meta.vigilMode;
+            if (meta.vigilMode && !page.slots.some(s => s.category === 'Vigil')) {
+              page.slots.unshift({
+                id: `vig_${Date.now()}`,
+                category: 'Vigil',
+                title: '2-Hr Quiet Waiting-Room Presence & Coffee Run',
+                windowLabel: 'Today / Tomorrow',
+                status: 'open',
+                claimedBy: null
+              });
+              writeSharedCarePages(pages);
+            }
+            metaMap[page.id] = meta;
+            saveCarePageMetaMap(metaMap);
+            draw();
+            showToast(meta.vigilMode
+              ? 'Hospital Vigil Mode active — waiting-room shift added & hospital parking guide linked.'
+              : 'Returned to Home Porch recovery mode.');
+            notify();
+          }
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-harbor btn-sm',
+          text: '🏥 Hospital Parking & Entrance Guide',
+          onClick: openHospitalCheatSheet
+        })
+      ])
+    ]);
+
+    // 3. Pending Zero-Login Neighbor Shadow-Holds (1-Tap Captain Approve/Release)
+    const holds = Array.isArray(meta.shadowHolds) ? meta.shadowHolds : [];
+    const holdsSection = holds.length
+      ? el('div', { class: 'brief-box' }, [
+          el('strong', { text: `Pending Neighbor Link Confirmations (${holds.length})` }),
+          el('div', { class: 'data-list block-gap-sm' }, holds.map(h =>
+            el('div', { class: 'data-row' }, [
+              el('div', {}, [
+                el('strong', { text: `${h.guestName} — ${h.slotTitle}` }),
+                el('p', { class: 'muted', text: `Contact: ${h.guestContact} · Address still shielded` })
+              ]),
+              el('div', { class: 'stack-row' }, [
+                el('button', {
+                  type: 'button',
+                  class: 'btn btn-emerald btn-sm',
+                  text: 'Confirm & Share Drop-Off ✓',
+                  onClick: () => {
+                    const sl = page.slots.find(s => s.id === h.slotId);
+                    if (sl) sl.claimedBy = `${h.guestName} (Confirmed Neighbor)`;
+                    writeSharedCarePages(pages);
+                    meta.shadowHolds = meta.shadowHolds.filter(x => x.id !== h.id);
+                    metaMap[page.id] = meta;
+                    saveCarePageMetaMap(metaMap);
+                    draw();
+                    showToast(`Confirmed ${h.guestName} — drop-off instructions ready to text/email.`);
+                    notify();
+                  }
+                }),
+                el('button', {
+                  type: 'button',
+                  class: 'btn btn-neutral btn-sm',
+                  text: 'Reopen Spot',
+                  onClick: () => {
+                    const sl = page.slots.find(s => s.id === h.slotId);
+                    if (sl) {
+                      sl.status = 'open';
+                      sl.claimedBy = null;
+                    }
+                    writeSharedCarePages(pages);
+                    meta.shadowHolds = meta.shadowHolds.filter(x => x.id !== h.id);
+                    metaMap[page.id] = meta;
+                    saveCarePageMetaMap(metaMap);
+                    draw();
+                    showToast('Shadow-hold released and spot reopened.');
+                    notify();
+                  }
+                })
+              ])
+            ])
+          ))
+        ])
+      : null;
+
+    // 4. Share Zero-Login Neighbor Link Row
+    const shareBar = el('div', { class: 'data-row' }, [
+      el('div', {}, [
+        el('strong', { text: 'Zero-Login Neighbor & Relative Link' }),
+        el('p', { class: 'muted', text: 'Neighbors or extended family can reserve a meal spot with zero app login and zero street-address exposure.' })
+      ]),
+      el('div', { class: 'stack-row' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: 'Preview Guest View',
+          onClick: () => openZeroLoginNeighborPreviewSheet(page.id)
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber btn-sm',
+          text: 'Share Neighbor Link',
+          onClick: () => nativeShareOrCopy({
+            title: `${page.title} — Care Calendar`,
+            text: `Help support ${page.title} (${page.neighborhoodLabel}) with a porch meal or errand — no account needed:`,
+            url: shareUrl
+          })
+        })
+      ])
+    ]);
+
+    host.append(...[pagePicker, shareBar, updateSection, pinboardSection, holdsSection].filter(Boolean));
+  };
+
+  draw();
+
+  openSheet({
+    title: 'Care Pages 2.0 — Updates, Pinboard, Vigil & Neighbor Link',
+    subtitle: 'Protects resting families from text overload while letting next-door neighbors pitch in safely',
+    bodyNodes: [host],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
+    ]
+  });
+}
+
+// ===== 4. SUNDAY PREVIEW, AFTER-CHURCH HANG, CARE PAGES 2.0 BAR, OPEN SEAT & CARPOOL =====
 export function renderWeekendConnectionCard(container) {
   const tenant = getTenant();
   const cfg = getConfig();
   const me = state.memberHash || 'member_local';
   const twoHoursFromNow = Date.now() + 2 * 60 * 60 * 1000;
 
-  const previewText = cfg.sundayPreview || 'This Sunday: Worship & teaching (~65 min) · Unhurried pace · Quiet sensory room available if needed.';
-  const hangSpot = cfg.afterChurchHangSpot || 'Corner Table Coffee / Main Street Diner · Sundays 12:15 PM · Pay your own way · Zero RSVP needed.';
+  const previewText = cfg.sundayPreview || 'This Sunday: Worship & Scripture teaching (~65 min) · Unhurried welcome · Quiet sensory room open if needed.';
+  const hangSpot = cfg.afterChurchHangSpot || 'Corner Table Coffee / Main Street Diner · Sundays 12:15 PM · Pay your own way · No RSVP needed.';
 
   container.appendChild(el('div', { class: 'card card-harbor card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('h2', { text: 'What to Expect This Sunday & After-Church Hang' }),
       el('div', { class: 'stack-row' }, [
-        el('span', { class: 'badge badge-harbor', text: 'Zero Surprises' }),
+        el('span', { class: 'badge badge-harbor', text: 'Come As You Are' }),
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',
@@ -258,15 +708,43 @@ export function renderWeekendConnectionCard(container) {
     el('div', { class: 'data-row block-gap-sm' }, [
       el('div', {}, [
         el('strong', { text: '☕ Weekly After-Church Hang (Same Spot Every Sunday)' }),
-        el('p', { class: 'muted', text: `${hangSpot} (Zero attendee list published — pull up a chair anytime.)` })
+        el('p', { class: 'muted', text: `${hangSpot} (No attendee list published — pull up a chair anytime.)` })
       ]),
       el('span', { class: 'badge badge-emerald', text: 'Drop-In Friendly' })
     ])
   ]));
 
+  // Care Pages 2.0 Quick-Launch Strip (Update Strip + Neighbor Link + Hospital Vigil Mode)
+  const sharedPages = readSharedCarePages();
+  container.appendChild(el('div', { class: 'card card-amber card-spaced' }, [
+    el('div', { class: 'card-head' }, [
+      el('div', {}, [
+        el('h2', { text: 'Care Pages 2.0 — Family Updates, Vigil Mode & Neighbor Links' }),
+        el('p', {
+          class: 'muted',
+          text: `Post one update for everyone, turn on Hospital Waiting-Room Vigil shifts, or share a zero-login link with next-door neighbors (${sharedPages.length} active).`
+        })
+      ]),
+      el('div', { class: 'stack-row' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: 'Preview Neighbor Link',
+          onClick: () => openZeroLoginNeighborPreviewSheet(sharedPages[0]?.id || '')
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber btn-sm',
+          text: 'Open Care Pages 2.0 Hub →',
+          onClick: () => openCarePage20HubSheet(sharedPages[0]?.id || '')
+        })
+      ])
+    ])
+  ]));
+
   const seats = filterSafePairs(me, getActiveItems(OPEN_SEATS_KEY, [
-    { id: 'os1', hostName: 'Marcus & Hannah T.', service: 'Sunday 9:30 AM', section: 'Center-Left · Row 6', note: 'Kids in elementary ministry — happy to save 2 seats!', taken: false, expiresAt: twoHoursFromNow },
-    { id: 'os2', hostName: 'David & Sarah K.', service: 'Thursday 6:30 PM', section: 'Main Floor · Right Aisle', note: 'Coming solo or new? Sit with us — zero pressure.', taken: false, expiresAt: twoHoursFromNow }
+    { id: 'os1', hostName: 'Marcus & Hannah T.', service: 'Sunday 9:30 AM', section: 'Main Lobby Welcome Doors · Center-Left', note: 'Kids in elementary class — glad to meet you at the lobby coffee table 10 min before!', taken: false, expiresAt: twoHoursFromNow },
+    { id: 'os2', hostName: 'David & Sarah K.', service: 'Thursday 6:30 PM', section: 'Main Entrance Sightline · Right Side', note: 'Coming solo or visiting for the first time? Meet us inside the main doors.', taken: false, expiresAt: twoHoursFromNow }
   ]), { idField: 'hostName' });
 
   const carpools = filterSafePairs(me, getActiveItems(CARPOOLS_KEY, [
@@ -280,17 +758,17 @@ export function renderWeekendConnectionCard(container) {
       el('option', { value: 'Sunday 9:30 AM', text: 'Sunday 9:30 AM' }),
       el('option', { value: 'Sunday 11:00 AM', text: 'Sunday 11:00 AM' })
     ]);
-    const secIn = el('input', { class: 'input', placeholder: 'e.g., Center Section · Middle Rows' });
-    const noteIn = el('input', { class: 'input', placeholder: 'e.g., Saving 2 seats — happy to grab coffee before!' });
+    const secIn = el('input', { class: 'input', placeholder: 'Lobby meetup spot & general section (e.g., Main Doors -> Center-Left)' });
+    const noteIn = el('input', { class: 'input', placeholder: 'e.g., Saving 2 chairs — glad to grab coffee together before service!' });
 
     openSheet({
-      title: 'Offer an Open Seat Next to Me',
-      subtitle: 'Auto-expires 2 hours after service ends so the board stays fresh.',
+      title: 'Offer an Open Seat Next to Us',
+      subtitle: 'Meet in the main lobby sightline · Auto-expires 2 hours after service ends.',
       bodyNodes: [
         el('div', { class: 'data-list' }, [
           el('div', { class: 'field' }, [el('label', { text: 'Which Service?' }), svcSel]),
-          el('div', { class: 'field' }, [el('label', { text: 'General Section' }), secIn]),
-          el('div', { class: 'field' }, [el('label', { text: 'Warm Welcome Note' }), noteIn])
+          el('div', { class: 'field' }, [el('label', { text: 'Lobby Meetup Spot & General Section' }), secIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'Welcome Note' }), noteIn])
         ])
       ],
       footerNodes: [
@@ -305,7 +783,7 @@ export function renderWeekendConnectionCard(container) {
               id: `os_${Date.now()}`,
               hostName: 'Your Household',
               service: svcSel.value,
-              section: secIn.value.trim() || 'Main Worship Center',
+              section: secIn.value.trim() || 'Main Lobby Welcome Area',
               note: noteIn.value.trim() || 'Come sit with us this weekend!',
               taken: false,
               expiresAt: Date.now() + 4 * 60 * 60 * 1000
@@ -320,13 +798,72 @@ export function renderWeekendConnectionCard(container) {
     });
   };
 
+  const offerCarpoolSheet = () => {
+    ensureVolunteerDriverAttested(() => {
+      const svcSel = el('select', { class: 'select', 'aria-label': 'Service time' }, [
+        el('option', { value: 'Sunday 8:00 AM', text: 'Sunday 8:00 AM' }),
+        el('option', { value: 'Sunday 9:30 AM', text: 'Sunday 9:30 AM' }),
+        el('option', { value: 'Sunday 11:00 AM', text: 'Sunday 11:00 AM' })
+      ]);
+      const routeIn = el('input', {
+        class: 'input',
+        value: state.profile?.workCorridor ? state.profile.workCorridor.split(' (')[0] : '',
+        placeholder: 'General pickup corridor (e.g., St. Michael / Albertville — no street address)'
+      });
+      const seatsSel = el('select', { class: 'select', 'aria-label': 'Seats available' }, [
+        el('option', { value: '1', text: '1 passenger seat' }),
+        el('option', { value: '2', text: '2 passenger seats' }),
+        el('option', { value: '3', text: '3 passenger seats' })
+      ]);
+
+      openSheet({
+        title: 'Offer a Sunday Carpool Ride',
+        subtitle: 'Adults 18+ (or parent-accompanied households) · Personal auto insurance primary',
+        bodyNodes: [
+          el('div', { class: 'data-list' }, [
+            el('div', { class: 'field' }, [el('label', { text: 'Service Time' }), svcSel]),
+            el('div', { class: 'field' }, [el('label', { text: 'General Route / Corridor' }), routeIn]),
+            el('div', { class: 'field' }, [el('label', { text: 'Open Passenger Seats' }), seatsSel])
+          ])
+        ],
+        footerNodes: [
+          el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-amber',
+            text: 'Post Carpool ✓',
+            onClick: () => {
+              const cur = getActiveItems(CARPOOLS_KEY, carpools);
+              cur.unshift({
+                id: `cp_r_${Date.now()}`,
+                driverName: 'You (Driver Checked ✓)',
+                corridor: routeIn.value.trim() || getAreaLabel(),
+                service: svcSel.value,
+                seatsOpen: Number(seatsSel.value) || 2,
+                claimed: false,
+                expiresAt: Date.now() + 6 * 3600000
+              });
+              idbSet(CARPOOLS_KEY, cur.slice(0, 15));
+              closeShell(true);
+              showToast('Sunday carpool posted.');
+              notify();
+            }
+          })
+        ]
+      });
+    });
+  };
+
   container.appendChild(el('div', { class: 'card card-emerald card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: 'Open Seat Next to Me & Carpool to Service' }),
-        el('p', { class: 'muted', text: `Sit with a friendly household at ${tenant.name} or share a ride along your route (auto-expires 2h post-service).` })
+        el('p', { class: 'muted', text: `Meet a welcoming household in the lobby at ${tenant.name} or share a ride along your route.` })
       ]),
-      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ Offer Open Seat', onClick: postSeatSheet })
+      el('div', { class: 'stack-row' }, [
+        el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '+ Offer Carpool', onClick: offerCarpoolSheet }),
+        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ Offer Open Seat', onClick: postSeatSheet })
+      ])
     ]),
     el('div', { class: 'data-list block-gap-sm' }, [
       ...seats.map(s => el('div', { class: 'data-row' }, [
@@ -355,7 +892,7 @@ export function renderWeekendConnectionCard(container) {
             el('strong', { text: `🚗 Carpool · ${c.service} (${c.driverName})` }),
             el('span', { class: 'badge badge-harbor', text: c.corridor })
           ]),
-          el('p', { class: 'muted', text: `${c.seatsOpen} seat${c.seatsOpen === 1 ? '' : 's'} available · Neighbor-to-neighbor personal auto ride` })
+          el('p', { class: 'muted', text: `${c.seatsOpen} seat${c.seatsOpen === 1 ? '' : 's'} available · Adult / parent-accompanied neighbor ride` })
         ]),
         el('button', {
           type: 'button',
@@ -364,7 +901,7 @@ export function renderWeekendConnectionCard(container) {
           onClick: () => {
             c.claimed = !c.claimed;
             idbSet(CARPOOLS_KEY, carpools);
-            showToast(c.claimed ? `Carpool seat saved with ${c.driverName}.` : 'Carpool seat released.');
+            showToast(c.claimed ? `Carpool seat requested with ${c.driverName}.` : 'Carpool seat released.');
             notify();
           }
         })
@@ -373,21 +910,21 @@ export function renderWeekendConnectionCard(container) {
   ]));
 }
 
-// ===== TABLE FOR 6 + FIRST-TIMER PREVIEW =====
+// ===== 5. TABLE FOR 6 & QUIET TABLES (4-ITEM FIRST-TIMER PREVIEW) =====
 export function renderTableForSixCard(container) {
   const me = state.memberHash || 'member_local';
   const cohorts = filterSafePairs(me, idbGet(TABLE_SIX_KEY, [
     {
       id: 't6_1',
       title: 'Northside Supper Club (6 Households)',
-      rhythm: '1st Saturday Evening · Rotating Homes',
+      rhythm: '1st Saturday Evening · Rotating Homes · Phone-Free Optional',
       spotsLeft: 2,
       joined: false,
       preview: [
-        'Who is coming: 4 families & couples (ages 30s–50s)',
-        'What to bring: Just a simple side or dessert — zero pressure',
+        'Who is coming: 4 families & couples across generations',
+        'What to bring: Just a simple side or bread — zero fuss',
         'Kids & Pets: Kids welcome; friendly golden retriever on site',
-        'Schedule: 5:30 PM arrival · Dinner at 6:00 PM · Done by 8:00 PM'
+        'Schedule: 5:30 PM arrival · Dinner at 6:00 PM · Wraps by 8:00 PM'
       ]
     },
     {
@@ -398,8 +935,8 @@ export function renderTableForSixCard(container) {
       joined: false,
       preview: [
         'Who is coming: Solo adults, seniors & quieter personalities (max 6)',
-        'What to bring: Nothing needed — simple soup & bread provided',
-        'Atmosphere: Calm acoustics, zero loud icebreakers, easy 75-min wrap',
+        'What to bring: Nothing needed — warm soup & bread provided',
+        'Atmosphere: Calm acoustics, zero forced icebreakers, easy 75-min wrap',
         'Step-Free: Main-level accessible entrance & seating'
       ]
     }
@@ -408,11 +945,11 @@ export function renderTableForSixCard(container) {
   container.appendChild(el('div', { class: 'card card-harbor block-gap-md' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Table for 6 & Quiet Tables (4-Item First-Timer Preview)' }),
-        el('p', { class: 'muted', text: 'Rotating 3-month dinner circles so nobody walks into a room wondering what to expect.' })
+        el('h2', { text: 'Table for 6 & Quiet Tables (First-Timer Preview)' }),
+        el('p', { class: 'muted', text: 'Rotating 3-month meal circles with clear upfront details so nobody walks into a room wondering what to expect.' })
       ]),
       el('div', { class: 'stack-row' }, [
-        el('span', { class: 'badge badge-emerald', text: 'Drop-In Friendly' }),
+        el('span', { class: 'badge badge-emerald', text: 'Easy First Step' }),
         el('span', { class: 'badge badge-harbor', text: 'Cross-Generation Welcome' })
       ])
     ]),
@@ -421,7 +958,7 @@ export function renderTableForSixCard(container) {
         el('div', {}, [
           el('div', { class: 'stack-row' }, [
             el('strong', { text: c.title }),
-            el('span', { class: 'badge badge-emerald', text: `${c.spotsLeft} spot${c.spotsLeft === 1 ? '' : 's'} open` })
+            el('span', { class: 'badge badge-emerald', text: `${c.spotsLeft} chair${c.spotsLeft === 1 ? '' : 's'} open` })
           ]),
           el('p', { class: 'muted', text: c.rhythm }),
           el('p', { class: 'muted', text: c.preview.join(' · ') })
@@ -429,12 +966,12 @@ export function renderTableForSixCard(container) {
         el('button', {
           type: 'button',
           class: c.joined ? 'btn btn-emerald btn-sm' : 'btn btn-amber btn-sm',
-          text: c.joined ? 'In Table ✓' : 'Join Table',
+          text: c.joined ? 'Chair Saved ✓' : 'Join Table',
           onClick: () => {
             c.joined = !c.joined;
             c.spotsLeft = Math.max(0, c.spotsLeft + (c.joined ? -1 : 1));
             idbSet(TABLE_SIX_KEY, cohorts);
-            showToast(c.joined ? `Joined ${c.title}!` : 'Spot released.');
+            showToast(c.joined ? `Joined ${c.title}!` : 'Chair released.');
             notify();
           }
         })
@@ -442,18 +979,41 @@ export function renderTableForSixCard(container) {
     ))
   ]));
 }
-
-// ===== ERRAND RADAR & FREE GEAR / HAND-ME-DOWNS =====
+// ===== 6. ERRAND RADAR, FREE GEAR, SMALL WISHES, CO-OP BULK BUY & 90-MIN FOOD RESCUE =====
 export function renderErrandRadarAndFreeGear(container) {
   const me = state.memberHash || 'member_local';
+  const areaLbl = getAreaLabel();
+
   const errands = filterSafePairs(me, getActiveItems(ERRANDS_KEY, [
-    { id: 'er1', runner: 'Rachel M.', store: 'Target / Coborn’s St. Michael', window: 'Next 2 Hours', note: 'Happy to grab 1–2 porch-drop items for a recovering or homebound neighbor.', claimed: false, expiresAt: Date.now() + 3 * 3600000 }
+    { id: 'er1', runner: 'Rachel M.', store: 'Target / Coborn’s St. Michael', window: 'Next 2 Hours', note: 'Glad to pick up 1–2 porch-drop items for a recovering or homebound neighbor.', claimed: false, expiresAt: Date.now() + 3 * 3600000 }
   ]), { idField: 'runner' });
 
-  const freeGear = idbGet(FREE_GEAR_KEY, [
-    { id: 'fg1', item: 'Solid Oak Dining Table + 4 Chairs', area: 'St. Michael', note: 'Great shape — happy to help load into a pickup.', claimed: false },
-    { id: 'fg2', item: 'Boys Winter Coat & Boots (Size 8)', area: 'Albertville', note: 'Clean, smoke-free home.', claimed: false }
-  ]);
+  const freeGear = filterSafePairs(me, idbGet(FREE_GEAR_KEY, [
+    { id: 'fg1', item: 'Solid Oak Dining Table + 4 Chairs', area: 'St. Michael', note: 'Clean condition — happy to help load into a pickup.', claimed: false },
+    { id: 'fg2', item: 'Kids Winter Coat & Snow Boots (Size 8)', area: 'Albertville', note: 'Clean, smoke-free home.', claimed: false }
+  ]), { idField: 'item' });
+
+  const smallWishes = filterSafePairs(me, idbGet(SMALL_WISHES_KEY, [
+    { id: 'sw1', kind: 'Quick Borrow (48h)', item: '2 Folding Banquet Tables for Saturday Graduation Open House', postedBy: 'Hannah T.', area: 'Northside', fulfilled: false },
+    { id: 'sw2', kind: 'Small Wish', item: 'Sturdy Cardboard Moving Boxes (10–15 Medium)', postedBy: 'Marcus D.', area: 'West Corridor', fulfilled: false }
+  ]), { idField: 'postedBy' });
+
+  const bulkSplits = filterSafePairs(me, idbGet(BULK_COOP_KEY, [
+    { id: 'bc1', item: '50-lb Bag Pet-Safe Sidewalk Ice Melt (4-Way At-Cost Split)', host: 'Thomas W.', shareNote: '~$6 per bucket · Zero markup', spotsLeft: 2, joined: false },
+    { id: 'bc2', item: 'Local Orchard Honeycrisp Apples — Full Bushel Crate (3 Families)', host: 'Claire P.', shareNote: 'Exact farm-stand receipt split', spotsLeft: 1, joined: false }
+  ]), { idField: 'host' });
+
+  const foodRescues = filterSafePairs(me, getActiveItems(FOOD_RESCUE_KEY, [
+    {
+      id: 'fr1',
+      title: '6 Unopened Foil Pans of Baked Lasagna & Salad Kits (Fellowship Luncheon Surplus)',
+      pickupSpot: 'Church Kitchen Side Door',
+      allergenNote: 'Contains Wheat, Milk · Kept chilled at 37°F',
+      portionsLeft: 4,
+      claimedByMe: false,
+      expiresAt: Date.now() + 75 * 60000
+    }
+  ]), { idField: 'title' });
 
   const postErrandSheet = () => {
     const storeIn = el('input', { class: 'input', placeholder: 'e.g., Coborn’s, Pharmacy, or Hardware Store' });
@@ -461,16 +1021,16 @@ export function renderErrandRadarAndFreeGear(container) {
       el('option', { value: '2', text: 'Heading out now (Active 2 Hours)' }),
       el('option', { value: '4', text: 'Heading out later today (Active 4 Hours)' })
     ]);
-    const noteIn = el('input', { class: 'input', placeholder: 'e.g., Happy to pick up prepaid curbside groceries or prescriptions' });
+    const noteIn = el('input', { class: 'input', maxlength: '120', placeholder: 'e.g., Happy to pick up prepaid curbside groceries or prescriptions' });
 
     openSheet({
-      title: 'Post an Errand Radar Beacon',
-      subtitle: 'Auto-expires in 2–4 hours — turns routine errands into effortless care.',
+      title: 'Post an Errand Radar Run',
+      subtitle: 'Auto-expires in 2–4 hours — turns an ordinary store run into practical care.',
       bodyNodes: [
         el('div', { class: 'data-list' }, [
           el('div', { class: 'field' }, [el('label', { text: 'Store or Neighborhood Route' }), storeIn]),
-          el('div', { class: 'field' }, [el('label', { text: 'Window' }), winSel]),
-          el('div', { class: 'field' }, [el('label', { text: 'How Can You Help?' }), noteIn])
+          el('div', { class: 'field' }, [el('label', { text: 'Active Window' }), winSel]),
+          el('div', { class: 'field' }, [el('label', { text: 'What Can You Grab?' }), noteIn])
         ])
       ],
       footerNodes: [
@@ -488,13 +1048,13 @@ export function renderErrandRadarAndFreeGear(container) {
               runner: 'You',
               store: storeLabel,
               window: `Next ${hrs} Hours`,
-              note: noteIn.value.trim() || 'Happy to pick up 1–2 items on my way back.',
+              note: noteIn.value.trim() || 'Glad to pick up 1–2 items on my way home.',
               claimed: false,
               expiresAt: Date.now() + hrs * 3600000
             });
             idbSet(ERRANDS_KEY, cur.slice(0, 15));
             closeShell(true);
-            showToast(`Errand Radar live for ${hrs} hours!`);
+            showToast(`Errand Radar active for ${hrs} hours!`);
             notify();
             openNearbyAddOnSheet({ sourceTitle: storeLabel, areaLabel: state.profile?.workCorridor || storeLabel });
           }
@@ -504,19 +1064,19 @@ export function renderErrandRadarAndFreeGear(container) {
   };
 
   const postFreeGearSheet = () => {
-    const itemIn = el('input', { class: 'input', placeholder: 'e.g., Patio chairs, kids bike, toaster oven' });
-    const areaIn = el('input', { class: 'input', placeholder: `General ${getAreaLabel()} (no street address)` });
-    const noteIn = el('input', { class: 'input', placeholder: 'Condition & porch pickup note' });
+    const itemIn = el('input', { class: 'input', maxlength: '90', placeholder: 'e.g., Patio chairs, kids bike, toaster oven' });
+    const areaIn = el('input', { class: 'input', maxlength: '60', placeholder: `General ${areaLbl} (never a street address)` });
+    const noteIn = el('input', { class: 'input', maxlength: '120', placeholder: 'Condition & porch pickup window' });
 
     openSheet({
-      title: 'Offer Free Gear / Hand-Me-Downs',
-      subtitle: '100% free neighbor-to-neighbor blessing (regulated safety items blocked automatically).',
+      title: 'Pass Along Free Household Gear',
+      subtitle: '100% free neighbor-to-neighbor sharing (recalled & regulated items blocked automatically).',
       bodyNodes: [
         el('div', { class: 'data-list' }, [
-          el('div', { class: 'notice-bar', text: 'Safety Blocklist: Used car seats, cribs, recalled baby gear, medications, medical devices, and firearms cannot be listed.' }),
+          el('div', { class: 'notice-bar', text: 'Safety Blocklist: Used car seats, cribs, recalled baby gear, medications, medical devices, raw dairy, and firearms cannot be listed.' }),
           el('div', { class: 'field' }, [el('label', { text: 'Item Name' }), itemIn]),
-          el('div', { class: 'field' }, [el('label', { text: 'Area' }), areaIn]),
-          el('div', { class: 'field' }, [el('label', { text: 'Notes' }), noteIn])
+          el('div', { class: 'field' }, [el('label', { text: 'General Area' }), areaIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'Pickup Notes' }), noteIn])
         ])
       ],
       footerNodes: [
@@ -527,17 +1087,17 @@ export function renderErrandRadarAndFreeGear(container) {
           text: 'List Free Item ✓',
           onClick: () => {
             const title = itemIn.value.trim();
-            if (!title) { showToast('Enter an item name first.'); return; }
+            if (!title) { showToast('Please enter an item name first.'); return; }
             const blockedTerm = containsRegulatedGear(`${title} ${noteIn.value}`);
             if (blockedTerm) {
-              showToast(`Safety Block: "${blockedTerm}" cannot be listed on Free Gear due to recall/liability rules.`);
+              showToast(`Safety Block: "${blockedTerm}" cannot be listed due to recall and safety rules.`);
               return;
             }
             const cur = idbGet(FREE_GEAR_KEY, freeGear);
             cur.unshift({
               id: `fg_${Date.now()}`,
               item: title,
-              area: areaIn.value.trim() || getAreaLabel(),
+              area: areaIn.value.trim() || areaLbl,
               note: noteIn.value.trim() || 'Free porch pickup',
               claimed: false
             });
@@ -551,13 +1111,208 @@ export function renderErrandRadarAndFreeGear(container) {
     });
   };
 
+  const openSmallWishSheet = () => {
+    const kindSel = el('select', { class: 'select', 'aria-label': 'Wish or borrow type' }, [
+      el('option', { value: 'Quick Borrow (48h)', text: 'Quick 48-Hour Borrow (e.g., Folding tables, carpet fan, punch bowl)' }),
+      el('option', { value: 'Small Wish', text: 'Everyday Small Wish (e.g., Moving boxes, canning jars, toddler snow pants)' })
+    ]);
+    const itemIn = el('input', { class: 'input', maxlength: '110', placeholder: 'What simple item would save you a store purchase this week?' });
+    const whoIn = el('input', { class: 'input', maxlength: '40', placeholder: 'Your first name (or leave blank for Anonymous Until Claimed)' });
+    const areaIn = el('input', { class: 'input', maxlength: '50', placeholder: `General ${areaLbl} only` });
+
+    openSheet({
+      title: 'Post a Small Wish or Quick Borrow',
+      subtitle: 'Practical items already sitting in a neighbor’s closet or garage — zero cash asks.',
+      bodyNodes: [
+        el('div', { class: 'data-list' }, [
+          el('div', { class: 'field' }, [el('label', { text: 'Borrow or Keep?' }), kindSel]),
+          el('div', { class: 'field' }, [el('label', { text: 'Item Needed (110 Chars Max)' }), itemIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'First Name (Optional)' }), whoIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'General Area' }), areaIn]),
+          createDignityPledgeBanner()
+        ])
+      ],
+      footerNodes: [
+        el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber',
+          text: 'Post Small Wish ✓',
+          onClick: () => {
+            const rawItem = itemIn.value.trim();
+            if (!rawItem) { showToast('Describe the practical item first.'); return; }
+            if (CHARLESTON_DONATION_BLOCK_RE.test(rawItem)) {
+              showToast('Small Wishes are strictly for tangible household items—route financial needs to Private Care Fund support.');
+              return;
+            }
+            const blockedTerm = containsRegulatedGear(rawItem);
+            if (blockedTerm) {
+              showToast(`Safety Block: "${blockedTerm}" cannot be requested on the peer board.`);
+              return;
+            }
+            const over = detectPeerOvershare(rawItem, { maxChars: 110 });
+            if (over.flagged) {
+              showToast(over.nudge);
+              return;
+            }
+            const cur = idbGet(SMALL_WISHES_KEY, smallWishes);
+            cur.unshift({
+              id: `sw_${Date.now()}`,
+              kind: kindSel.value,
+              item: over.cleanText,
+              postedBy: whoIn.value.trim() || 'Church Neighbor (Anonymous)',
+              area: areaIn.value.trim() || areaLbl,
+              fulfilled: false
+            });
+            idbSet(SMALL_WISHES_KEY, cur.slice(0, 25));
+            closeShell(true);
+            showToast('Small Wish posted!');
+            notify();
+          }
+        })
+      ]
+    });
+  };
+
+  const openBulkCoopSheet = () => {
+    const itemIn = el('input', { class: 'input', maxlength: '100', placeholder: 'e.g., 50-lb King Arthur Flour, Case of Paper Towels, or Sidewalk Salt' });
+    const splitIn = el('input', { class: 'input', maxlength: '80', placeholder: 'Exact receipt split note (e.g., ~$9 per 12-lb bag — zero markup)' });
+    const spotsSel = el('select', { class: 'select', 'aria-label': 'Households to split with' }, [
+      el('option', { value: '2', text: 'Split with 2 other households' }),
+      el('option', { value: '3', text: 'Split with 3 other households' }),
+      el('option', { value: '4', text: 'Split with 4 other households' })
+    ]);
+    const atCostCb = el('input', { type: 'checkbox' });
+
+    openSheet({
+      title: 'Start a Co-Op Bulk Staple Split',
+      subtitle: 'Split warehouse, farm-stand, or winter bulk staples strictly at receipt cost.',
+      bodyNodes: [
+        el('div', { class: 'data-list' }, [
+          el('div', { class: 'notice-bar', text: 'Non-Commercial Rule: Bulk splits are strictly at-cost receipt sharing among neighbors (zero markup, zero MLM/resale, and zero in-app payment processing).' }),
+          el('div', { class: 'field' }, [el('label', { text: 'Bulk Item' }), itemIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'Estimated At-Cost Share' }), splitIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'Open Shares' }), spotsSel]),
+          el('label', { class: 'check-tile' }, [
+            atCostCb,
+            el('span', { text: 'I confirm this is a non-commercial, exact-cost staple split (no raw milk, alcohol, medications, or regulated items).' })
+          ])
+        ])
+      ],
+      footerNodes: [
+        el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-emerald',
+          text: 'Post Bulk Split ✓',
+          onClick: () => {
+            const title = itemIn.value.trim();
+            if (!title) { showToast('Enter the bulk staple item first.'); return; }
+            if (!atCostCb.checked) { showToast('Please confirm the non-commercial at-cost check first.'); return; }
+            const blockedTerm = containsRegulatedGear(`${title} ${splitIn.value}`);
+            if (blockedTerm) {
+              showToast(`Safety Block: "${blockedTerm}" cannot be listed.`);
+              return;
+            }
+            const cur = idbGet(BULK_COOP_KEY, bulkSplits);
+            cur.unshift({
+              id: `bc_${Date.now()}`,
+              item: title,
+              host: 'Your Household',
+              shareNote: splitIn.value.trim() || 'Exact receipt split · Zero markup',
+              spotsLeft: Number(spotsSel.value) || 2,
+              joined: false
+            });
+            idbSet(BULK_COOP_KEY, cur.slice(0, 20));
+            closeShell(true);
+            showToast('Bulk staple split posted!');
+            notify();
+          }
+        })
+      ]
+    });
+  };
+
+  const openFoodRescueSheet = () => {
+    const titleIn = el('input', { class: 'input', maxlength: '100', placeholder: 'e.g., 5 Unopened Trays of Roasted Chicken & Rolls (Event Surplus)' });
+    const spotIn = el('input', { class: 'input', maxlength: '80', placeholder: 'Pickup point (e.g., Church Fellowship Kitchen Door — Next 90 Min)' });
+    const allergenIn = el('input', { class: 'input', maxlength: '100', placeholder: 'FDA Top-9 allergens & holding temp (e.g., Contains Wheat, Milk · Refrigerated 38°F)' });
+    constportionsSel = el('select', { class: 'select', 'aria-label': 'Family shares available' }, [
+      el('option', { value: '2', text: '2 family pickups' }),
+      el('option', { value: '4', text: '4 family pickups' }),
+      el('option', { value: '6', text: '6 family pickups' }),
+      el('option', { value: '8', text: '8 family pickups' })
+    ]);
+    const tempSafeCb = el('input', { type: 'checkbox' });
+    const unservedCb = el('input', { type: 'checkbox' });
+
+    openSheet({
+      title: 'Post a 90-Minute Surplus Food Rescue',
+      subtitle: 'Auto-expires in 90 minutes · Good Samaritan food-safety guardrails enforced',
+      bodyNodes: [
+        el('div', { class: 'data-list' }, [
+          el('div', {
+            class: 'notice-bar notice-amber',
+            text: 'Food-Safety Boundary (Bill Emerson Good Samaritan Food Donation Act): Only wholesome, unopened or kitchen-held surplus kept cold (40°F or below) or hot (140°F or above) may be shared. Never post food left out over 2 hours or previously set on a self-serve public buffet.'
+          }),
+          el('div', { class: 'field' }, [el('label', { text: 'Surplus Food Description' }), titleIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'Pickup Location (Next 90 Minutes)' }), spotIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'FDA Top-9 Allergens & Holding Temperature' }), allergenIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'Family Shares Available' }), constportionsSel]),
+          el('label', { class: 'check-tile' }, [
+            tempSafeCb,
+            el('span', { text: 'Time & Temperature Verified: Kept continuously at 40°F or colder (or 140°F or hotter) and out of temperature control for less than 2 hours.' })
+          ]),
+          el('label', { class: 'check-tile' }, [
+            unservedCb,
+            el('span', { text: 'Wholesome & Unserved: Never placed on an open public buffet line, and major allergens are clearly noted above.' })
+          ])
+        ])
+      ],
+      footerNodes: [
+        el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber',
+          text: 'Start 90-Min Rescue ✓',
+          onClick: () => {
+            const title = titleIn.value.trim();
+            if (!title || !allergenIn.value.trim()) {
+              showToast('Please enter the food description and allergen/temperature note.');
+              return;
+            }
+            if (!tempSafeCb.checked || !unservedCb.checked) {
+              showToast('Both food-safety confirmations are required before posting surplus food.');
+              return;
+            }
+            const cur = getActiveItems(FOOD_RESCUE_KEY, foodRescues);
+            cur.unshift({
+              id: `fr_${Date.now()}`,
+              title,
+              pickupSpot: spotIn.value.trim() || 'Church Kitchen Pickup',
+              allergenNote: allergenIn.value.trim(),
+              portionsLeft: Number(constportionsSel.value) || 4,
+              claimedByMe: false,
+              expiresAt: Date.now() + 90 * 60000
+            });
+            idbSet(FOOD_RESCUE_KEY, cur.slice(0, 12));
+            closeShell(true);
+            showToast('90-Minute Food Rescue live — auto-clears in 90 minutes.');
+            notify();
+          }
+        })
+      ]
+    });
+  };
+
+  // Row 1: Errand Radar + Free Gear
   container.appendChild(el('div', { class: 'card-grid cols-2 card-spaced' }, [
     el('div', { class: 'card card-amber' }, [
       el('div', { class: 'card-head' }, [
         el('h2', { text: 'Errand Radar (Live 2–4 Hr Runs)' }),
         el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ I’m Running Out', onClick: postErrandSheet })
       ]),
-      el('p', { class: 'muted', text: 'Already heading to the store or pharmacy? Ping neighbors who need a quick pickup.' }),
+      el('p', { class: 'muted', text: 'Already heading to the grocery store or pharmacy? Offer a quick porch pickup along your route.' }),
       el('div', { class: 'data-list block-gap-sm' }, errands.map(er =>
         el('div', { class: 'data-row' }, [
           el('div', {}, [
@@ -567,11 +1322,11 @@ export function renderErrandRadarAndFreeGear(container) {
           el('button', {
             type: 'button',
             class: er.claimed ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-            text: er.claimed ? 'Requested ✓' : 'Request Drop',
+            text: er.claimed ? 'Requested ✓' : 'Ask for Pickup',
             onClick: () => {
               er.claimed = true;
               idbSet(ERRANDS_KEY, errands);
-              showToast(`Sent quick pickup request to ${er.runner}.`);
+              showToast(`Pickup request sent to ${er.runner}.`);
               notify();
             }
           })
@@ -581,9 +1336,9 @@ export function renderErrandRadarAndFreeGear(container) {
     el('div', { class: 'card card-emerald' }, [
       el('div', { class: 'card-head' }, [
         el('h2', { text: 'Free Gear & Hand-Me-Downs' }),
-        el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: '+ Offer Free Gear', onClick: postFreeGearSheet })
+        el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: '+ Offer Free Item', onClick: postFreeGearSheet })
       ]),
-      el('p', { class: 'muted', text: 'Pass along furniture, kids clothes, and household blessings freely.' }),
+      el('p', { class: 'muted', text: 'Pass along clean furniture, kids winter gear, and household items freely.' }),
       el('div', { class: 'data-list block-gap-sm' }, freeGear.map(fg =>
         el('div', { class: 'data-row' }, [
           el('div', {}, [
@@ -605,42 +1360,152 @@ export function renderErrandRadarAndFreeGear(container) {
       ))
     ])
   ]));
+
+  // Row 2: Small Wishes & Quick Borrows + Co-Op Bulk Buy
+  container.appendChild(el('div', { class: 'card-grid cols-2 card-spaced' }, [
+    el('div', { class: 'card card-harbor' }, [
+      el('div', { class: 'card-head' }, [
+        el('h2', { text: 'Small Wishes & Quick 48-Hr Borrows' }),
+        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ Post Small Wish', onClick: openSmallWishSheet })
+      ]),
+      el('p', { class: 'muted', text: 'Before buying a folding table, moving boxes, or seasonal gear for one weekend, ask if a neighbor has one sitting idle.' }),
+      el('div', { class: 'data-list block-gap-sm' }, smallWishes.map(sw =>
+        el('div', { class: 'data-row' }, [
+          el('div', {}, [
+            el('div', { class: 'stack-row' }, [
+              el('strong', { text: sw.item }),
+              el('span', { class: 'badge badge-harbor', text: sw.kind })
+            ]),
+            el('p', { class: 'muted', text: `${sw.postedBy} · ${sw.area}` })
+          ]),
+          el('button', {
+            type: 'button',
+            class: sw.fulfilled ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
+            text: sw.fulfilled ? 'Covered ✓' : 'I Have One!',
+            onClick: () => {
+              sw.fulfilled = !sw.fulfilled;
+              idbSet(SMALL_WISHES_KEY, smallWishes);
+              showToast(sw.fulfilled ? `Thank you! Connected on "${sw.item}".` : 'Wish reopened.');
+              notify();
+            }
+          })
+        ])
+      ))
+    ]),
+    el('div', { class: 'card card-emerald' }, [
+      el('div', { class: 'card-head' }, [
+        el('h2', { text: 'Co-Op Bulk Staple Splits (At Cost)' }),
+        el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: '+ Start Bulk Split', onClick: openBulkCoopSheet })
+      ]),
+      el('p', { class: 'muted', text: 'Team up with 2–4 families to split orchard crates, 50-lb pantry staples, or sidewalk salt strictly at receipt cost.' }),
+      el('div', { class: 'data-list block-gap-sm' }, bulkSplits.map(bc =>
+        el('div', { class: 'data-row' }, [
+          el('div', {}, [
+            el('div', { class: 'stack-row' }, [
+              el('strong', { text: bc.item }),
+              el('span', { class: 'badge badge-emerald', text: `${bc.spotsLeft} share${bc.spotsLeft === 1 ? '' : 's'} left` })
+            ]),
+            el('p', { class: 'muted', text: `${bc.host} · ${bc.shareNote}` })
+          ]),
+          el('button', {
+            type: 'button',
+            class: bc.joined ? 'btn btn-emerald btn-sm' : 'btn btn-amber btn-sm',
+            disabled: !bc.joined && bc.spotsLeft <= 0,
+            text: bc.joined ? 'In Split ✓' : 'Claim Share',
+            onClick: () => {
+              bc.joined = !bc.joined;
+              bc.spotsLeft = Math.max(0, bc.spotsLeft + (bc.joined ? -1 : 1));
+              idbSet(BULK_COOP_KEY, bulkSplits);
+              showToast(bc.joined ? `Reserved a share of "${bc.item}".` : 'Share released.');
+              notify();
+            }
+          })
+        ])
+      ))
+    ])
+  ]));
+
+  // Row 3: 90-Minute Surplus Food Rescue (Time/Temp + Allergen Guarded)
+  container.appendChild(el('div', { class: 'card card-amber card-spaced' }, [
+    el('div', { class: 'card-head' }, [
+      el('div', {}, [
+        el('h2', { text: '90-Minute Surplus Food Rescue' }),
+        el('p', {
+          class: 'muted',
+          text: 'Share wholesome, temperature-safe surplus pans from church fellowships, funeral luncheons, or local bakeries before they go to waste (auto-clears in 90 min).'
+        })
+      ]),
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ Post 90-Min Rescue', onClick: openFoodRescueSheet })
+    ]),
+    el('div', { class: 'data-list block-gap-sm' },
+      foodRescues.length
+        ? foodRescues.map(fr => {
+            const minsLeft = Math.max(5, Math.round((fr.expiresAt - Date.now()) / 60000));
+            return el('div', { class: 'data-row' }, [
+              el('div', {}, [
+                el('div', { class: 'stack-row' }, [
+                  el('strong', { text: fr.title }),
+                  el('span', { class: 'badge badge-amber', text: `${minsLeft} min left` }),
+                  el('span', { class: 'badge badge-emerald', text: `${fr.portionsLeft} left` })
+                ]),
+                el('p', { class: 'muted', text: `Pickup: ${fr.pickupSpot} · ${fr.allergenNote}` })
+              ]),
+              el('button', {
+                type: 'button',
+                class: fr.claimedByMe ? 'btn btn-emerald btn-sm' : 'btn btn-amber btn-sm',
+                disabled: !fr.claimedByMe && fr.portionsLeft <= 0,
+                text: fr.claimedByMe ? 'Reserved ✓' : 'Reserve Pickup',
+                onClick: () => {
+                  fr.claimedByMe = !fr.claimedByMe;
+                  fr.portionsLeft = Math.max(0, fr.portionsLeft + (fr.claimedByMe ? -1 : 1));
+                  idbSet(FOOD_RESCUE_KEY, foodRescues);
+                  showToast(fr.claimedByMe
+                    ? `Reserved pickup at ${fr.pickupSpot} — refrigerate promptly!`
+                    : 'Pickup reservation released.');
+                  notify();
+                }
+              })
+            ]);
+          })
+        : [el('p', { class: 'muted', text: 'No active 90-minute food rescues right now.' })]
+    )
+  ]));
 }
 
-// ===== FULL TOOL & GEAR SHED POLICIES & BORROWING FLOW =====
+// ===== 7. FULL TOOL & GEAR SHED GUIDELINES & BORROWING FLOW =====
 export function openShedPoliciesAndBorrowSheet(gearItem) {
   const cfg = getConfig();
   const isMotorized = Boolean(gearItem?.motorized);
   const asIsCb = el('input', { type: 'checkbox' });
   const operatorSel = el('select', { class: 'select', 'aria-label': 'Operator option' }, [
-    el('option', { value: 'steward', text: 'Have a Vetted Shed Steward operate it for our household (Recommended)' }),
-    el('option', { value: 'self', text: 'I am 18+ with verified operator experience on My Care' })
+    el('option', { value: 'steward', text: 'Have a Screened Shed Steward operate it for our household (Recommended)' }),
+    el('option', { value: 'self', text: 'I am 18+ with verified operator experience on My Care Card' })
   ]);
 
   openSheet({
-    title: `Shed Check-Out & Policies — ${gearItem?.name || 'Tool & Gear Shed'}`,
-    subtitle: '72-hour default return window · Grace-first breakage policy · Zero photo metadata leaks',
+    title: `Shed Check-Out & Guidelines — ${gearItem?.name || 'Tool & Gear Shed'}`,
+    subtitle: '72-hour default return window · Grace-first wear policy · Zero home address leaks',
     showDignityPledge: true,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar',
-          text: 'Grace-First Shed Policy: Normal wear and tear is covered by the church. If something breaks, just tell the Shed Steward honestly so the next neighbor isn’t stuck with a broken tool. Refill fuel/propane if you are able.'
+          text: 'Grace-First Shed Policy: Normal wear and tear is covered by the church. If something breaks, simply let the Shed Steward know so the next neighbor is never left with unready equipment. Refill fuel if you are able.'
         }),
         isMotorized
           ? el('div', {
               class: 'notice-bar notice-amber',
-              text: `Motorized / High-Risk Equipment Gate (18+ Only): ${cfg.motorizedGearAllowed ? 'Choose Shed Steward operation or verified adult operator below.' : 'Church policy currently limits motorized gear to Shed Steward operation.'}`
+              text: `Motorized Equipment Rule (Adults 18+ Only): ${cfg.motorizedGearAllowed ? 'Choose Shed Steward operation or verified adult operator below.' : 'Church policy currently assigns motorized equipment to a Shed Steward.'}`
             })
           : null,
         isMotorized ? el('div', { class: 'field' }, [el('label', { text: 'Operation Mode' }), operatorSel]) : null,
         el('div', { class: 'data-row' }, [
-          el('span', { text: 'Sanitization & Ready Check (Walkers, Ramps & Hosting Kits)' }),
+          el('span', { text: 'Sanitization & Safety Check (Walkers, Ramps & Hosting Kits)' }),
           el('span', { class: 'badge badge-emerald', text: 'Sanitized & Ready ✓' })
         ]),
         el('label', { class: 'check-tile' }, [
           asIsCb,
-          el('span', { text: 'AS-IS Neighbor Sharing Acknowledgment: I am 18+, will inspect this equipment before use, and agree to return it within 72 hours (or renew via Care Closet).' })
+          el('span', { text: 'AS-IS Neighbor Sharing Acknowledgment: I am 18+, will inspect this equipment before use, and will return it within 72 hours (or extend through the Care Closet).' })
         ])
       ].filter(Boolean))
     ],
@@ -657,12 +1522,12 @@ export function openShedPoliciesAndBorrowSheet(gearItem) {
             id: `sl_${Date.now()}`,
             gearName: gearItem?.name || 'Shed Gear',
             dueDate: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10),
-            conditionChip: 'Runs Clean · Fuel Full',
+            conditionChip: 'Runs Clean · Ready',
             status: 'Checked Out'
           });
           idbSet(SHED_LOANS_KEY, loans.slice(0, 30));
           closeShell(true);
-          showToast(`Checked out ${gearItem?.name || 'gear'} (72-hr window).`);
+          showToast(`Checked out ${gearItem?.name || 'equipment'} (72-hour window).`);
           notify();
         }
       })
@@ -670,11 +1535,11 @@ export function openShedPoliciesAndBorrowSheet(gearItem) {
   });
 }
 
-// ===== LOCAL HOSPITAL CHEAT SHEET =====
+// ===== 8. LOCAL HOSPITAL PARKING & ENTRANCE CHEAT SHEET =====
 export function openHospitalCheatSheet() {
   openSheet({
-    title: 'Local Hospital Parking & Entrance Cheat Sheet',
-    subtitle: 'Saves exhausted families and meal/ride helpers 15 minutes of wandering',
+    title: 'Local Hospital Parking & Entrance Guide',
+    subtitle: 'Saves tired families, waiting-room vigil helpers, and meal runners 15 minutes at the hospital',
     wakeLock: true,
     bodyNodes: [
       el('div', { class: 'data-list' }, HOSPITAL_CHEAT_SHEETS.map(h =>
@@ -692,7 +1557,7 @@ export function openHospitalCheatSheet() {
   });
 }
 
-// ===== LIFE-STAGE BRIDGES, GRANDFAMILIES, PARENT TECH PACT, YOUTH SQUADS & RIPPLE CARE =====
+// ===== 9. LIFE-STAGE BRIDGES, GRANDFAMILIES, PARENT TECH PACT & NEW IN TOWN =====
 export function renderLifeStageBridgesCard(container) {
   const me = state.memberHash || 'member_local';
   const tenant = getTenant();
@@ -700,75 +1565,75 @@ export function renderLifeStageBridgesCard(container) {
     {
       id: 'plm_1',
       badge: 'People Like Me',
-      title: 'Parents of Teens & Busy Weeknights',
-      detail: 'Matched on life stage, neighborhood & open schedule — connect with 2–3 families in the same season.'
+      title: 'Parents of Teens & Full Weeknights',
+      detail: 'Connect with 2–3 nearby families navigating the same school, sports, and evening rhythm.'
     },
     {
       id: 'gf_1',
       badge: 'Grandfamilies & Kinship Care',
       title: 'Grandparents & Relatives Raising Kids Again',
-      detail: 'Practical school-run backup, respite nights, and peer encouragement for grandparents & kinship caregivers.'
+      detail: 'Practical school-run backup, respite evenings, and encouragement for kinship caregivers.'
     },
     {
       id: 'ptp_1',
       badge: 'Parent Tech Pact (Wait-Until-8th / Phone-Free)',
       title: 'Shared Family Screen & First-Phone Pact Circle',
-      detail: 'Connect with parents on your kids’ school/youth track holding off on smartphones & social media together.'
+      detail: 'Team up with parents in your kids’ grade holding off on smartphones and social media together.'
     },
     {
       id: 'job_1',
       badge: 'Job Transition & Career Pivot',
-      title: 'Resume Reviews, Mock Interviews & Hiring Mentors',
-      detail: 'Twice-monthly practical encouragement with church hiring managers & career coaches from Deck 4.'
+      title: 'Resume Reviews, Mock Interviews & Observational Shadowing',
+      detail: 'Practical encouragement with church hiring managers and Deck 4 trade/career mentors.'
     },
     {
       id: 'bg_1',
       badge: 'Bonus Grandparent / Aunt & Uncle',
-      title: 'Intergenerational Family Adoption',
-      detail: 'Background-screened seniors & empty-nesters paired with young families living far from relatives.'
+      title: 'Cross-Generational Family Connection',
+      detail: 'Screened older adults and empty-nesters paired with young families living far from extended relatives.'
     },
     {
       id: 'launch_18_25',
-      badge: '18–26 Launch & Young Women’s Table',
+      badge: '18–26 Launch & Young Adults Table',
       title: 'College, Trade & Young Adult Mentoring + Sunday Lunch',
-      detail: 'Finals-week care boxes, young women’s coffee mentoring, and vocational guides for ages 18–26.'
+      detail: 'Exam-week care boxes, coffee mentoring, and vocational encouragement for ages 18–26.'
     },
     {
       id: 'study_1',
       badge: 'Study Table (Tutoring & IEP Support)',
       title: 'Homework & Special-Needs School Support',
-      detail: 'Retired teachers & special-ed parents offering free tutoring or calm IEP meeting prep (parent-present).'
+      detail: 'Teachers and experienced parents offering free tutoring or calm IEP meeting prep (parent-present).'
     },
     {
       id: 'youth_1',
-      badge: 'Youth Squads (Parent-Managed · Zero Minor Contact Info)',
+      badge: 'Youth Crews (Parent-Managed · Zero Minor Contact Info)',
       title: 'Saturday Leaf & Snow Crew (Grades 7–12)',
-      detail: 'Managed 100% through parent accounts with Two-Adult leadership — zero minor contact info stored.'
+      detail: 'Coordinated 100% through parent accounts under Two-Adult supervision — zero minor phone numbers stored.'
     }
   ], { idField: 'title' });
 
   const newInTownLinks = idbGet(NEW_IN_TOWN_KEY, [
-    { id: 'nit1', label: 'Great River Regional Library — St. Michael', note: 'Free library cards, kids storytime & community rooms', url: 'https://griver.org' },
-    { id: 'nit2', label: 'Wright County 211 & Community Resources', note: 'Local transit, parks, utilities & family services', url: 'https://www.211unitedway.org' }
+    { id: 'nit1', label: 'Great River Regional Library — St. Michael', note: 'Free library cards, kids storytime & community meeting rooms', url: 'https://griver.org' },
+    { id: 'nit2', label: 'Wright County 211 & Local Resources', note: 'Local transit, parks, utility bridges & family services', url: 'https://www.211unitedway.org' }
   ]);
 
   container.appendChild(el('div', { class: 'card card-harbor card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'People Like Me, Intergenerational Bridges & Youth Squads' }),
-        el('p', { class: 'muted', text: 'Intentional relational bridges across generations, grandfamilies, career pivots, students, and parents.' })
+        el('h2', { text: 'Cross-Generational Bridges, Parent Circles & Youth Crews' }),
+        el('p', { class: 'muted', text: 'Practical connections across generations, grandfamilies, career transitions, students, and parents.' })
       ]),
       el('div', { class: 'stack-row' }, [
         el('button', {
           type: 'button',
           class: 'btn btn-amber btn-sm',
-          text: '🌊 Ripple Care Playbooks',
+          text: '🌊 Extended Family Ripple Guides',
           onClick: openSecondOrderRippleSheet
         }),
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',
-          text: '🏥 Hospital Cheat Sheet',
+          text: '🏥 Hospital Parking Guide',
           onClick: openHospitalCheatSheet
         })
       ])
@@ -793,7 +1658,7 @@ export function renderLifeStageBridgesCard(container) {
               category: 'tables'
             });
             emitBus('bridge_connection_requested', { bridgeId: b.id });
-            showToast(`Connection requested for ${b.title} — a leader will introduce you warmly.`);
+            showToast(`Introduction requested for ${b.title} — a leader will connect you warmly.`);
           }
         })
       ])
@@ -804,10 +1669,10 @@ export function renderLifeStageBridgesCard(container) {
     el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: `New in Town Guide (${getAreaLabel()})` }),
-        el('p', { class: 'muted', text: 'Curated local libraries, parks, schools, and community essentials for families new to the area.' })
+        el('p', { class: 'muted', text: 'Helpful local libraries, parks, transit, and community essentials for families new to the area.' })
       ]),
       el('div', { class: 'stack-row' }, [
-        el('span', { class: 'badge badge-emerald', text: 'Verified Links' }),
+        el('span', { class: 'badge badge-emerald', text: 'Verified Local Links' }),
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',

@@ -1,8 +1,20 @@
-import { el, showToast, scheduleUndoableSend } from '../core/dom.js';
+/**
+ * Splice™ v20.2 — Layer 2 Care Team Desk (Step 2C-2)
+ * Delivers:
+ *  - L2 Soft-Cooldown (>2 asks / 30d) & 8-Hour Unclaimed Safety-Net Triage Queue
+ *  - 10-Second Crisis Asset Matcher (Snowblowers, Motel Partners, Warm Rooms, ASL/Medical Interpreters, 211)
+ *  - 4-Stage Care-to-Strength Relational Arc (Stabilize -> Steady Circle -> Shared Table -> Equipped to Bless)
+ *  - First 90 Days Newcomer Sponsors on the 3-Step Visitor Welcome Track
+ *  - Good News & Answered Prayers Proxy-Safety Review Queue
+ *  - Zero innerHTML, zero inline styles, zero internal jargon
+ */
+
+import { el, clear, showToast, scheduleUndoableSend } from '../core/dom.js';
 import {
-  state, getTenant, getActiveStateCode, getResponseWindow, isPlaceholderPhone,
-  isDelegatedToCareTeam, getAuthorizedHats,
-  updateCareQueueStatus, updateValleyBridgeStatus, pushCareQueueItem, addAuditEntry, notify
+  state, getTenant, getConfig, getTerm, getActiveStateCode, getResponseWindow,
+  isPlaceholderPhone, isDelegatedToCareTeam, getAuthorizedHats,
+  updateCareQueueStatus, updateValleyBridgeStatus, pushCareQueueItem,
+  addAuditEntry, notify
 } from '../core/state.js';
 import {
   getVouchers, issueBusinessVoucher, getAidPartners, recordAidOutcome,
@@ -10,7 +22,9 @@ import {
 } from '../core/bus.js';
 import { evaluateNotificationGate, applyImmediateRevocation } from '../core/notify-gate.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
-import { openSheet, openQuickCard, openUrgentConfirmSheet, closeShell } from '../core/shells.js';
+import {
+  openSheet, openQuickCard, openUrgentConfirmSheet, closeShell
+} from '../core/shells.js';
 import {
   openHuddlePackSheet, openZeroNameSchoolBridge,
   openFieldBoardsSheet, openRestorationRoadmapSheet
@@ -28,11 +42,47 @@ import {
 const GUEST_BRIDGE_KEY = 'splice_v196_guest_parking_lot_bridge';
 const INCIDENT_TICKETS_KEY = 'splice_v196_sealed_safety_flags';
 const VERBAL_OPTOUT_LOG_KEY = 'splice_v198_verbal_tcpa_optouts';
+const CARE_ARC_MAP_KEY = 'splice_v202_care_strength_arc';
+const SPONSOR_BENCH_KEY = 'splice_v202_newcomer_sponsors';
 
 const US_STATE_CODES = [
   'AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME',
   'MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI',
   'SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'
+];
+
+export const CARE_ARC_STAGES = [
+  {
+    id: 'stabilize',
+    shortLabel: '1. Stabilize',
+    badgeCls: 'badge badge-rose',
+    hint: 'Immediate meals, rides, crisis relief, or hospital support'
+  },
+  {
+    id: 'steady_circle',
+    shortLabel: '2. Steady Circle',
+    badgeCls: 'badge badge-amber',
+    hint: 'Paired with a Care Helper or 30/60/90-day check-in rhythm'
+  },
+  {
+    id: 'shared_table',
+    shortLabel: '3. Shared Table',
+    badgeCls: 'badge badge-harbor',
+    hint: 'Welcomed into an unhurried Shared Table or Small Group'
+  },
+  {
+    id: 'equipped',
+    shortLabel: '4. Equipped to Bless',
+    badgeCls: 'badge badge-emerald',
+    hint: 'Steady again — invited gently (never pressured) to share their own gifts'
+  }
+];
+
+const DEFAULT_SPONSOR_HOUSEHOLDS = [
+  'Marcus & Hannah T. (Sunday 9:30 · Elementary Kids)',
+  'David & Claire P. (Sunday 9:30 · Northside Supper Host)',
+  'Thomas & Ruth W. (Sunday 11:00 · Empty-Nesters & Coffee Hosts)',
+  'Rachel M. (Sunday 11:00 · Young Adults & New-in-Town Bridge)'
 ];
 
 let weatherPhoneMode = false;
@@ -41,18 +91,15 @@ function hasPastorAuthority() {
   return Boolean(state.opsEnabled || getAuthorizedHats().includes('l3'));
 }
 
-/**
- * Pastor-Only Default Until Delegated Guard (Chunk 1D + Round 2 Fix)
- * - Solo/Lead Pastors operate undelegated L2 lanes directly in place (zero hopping) with a subtle badge.
- * - Non-pastor Care Team members see a warm, reassuring notice until the Pastor delegates that lane in Setup.
- */
 function renderDelegationGate(container, laneKey, laneLabel) {
   if (isDelegatedToCareTeam(laneKey)) return true;
 
   if (hasPastorAuthority()) {
     container.appendChild(el('div', { class: 'notice-bar card-spaced' }, [
-      el('strong', { text: `Pastor-Only Lane (${laneLabel}): ` }),
-      el('span', { text: 'Currently handled directly by Pastor so you can work here without hopping. Ready to share? Toggle delegation anytime in Church Setup → Pastor Delegation.' })
+      el('strong', { text: `Pastor-Direct Area (${laneLabel}): ` }),
+      el('span', {
+        text: 'Currently managed directly by Pastor so you can work here without switching roles. Share with lay Care Leads anytime in Church Setup → Pastor Delegation.'
+      })
     ]));
     return true;
   }
@@ -64,17 +111,18 @@ function renderDelegationGate(container, laneKey, laneLabel) {
     ]),
     el('p', {
       class: 'muted',
-      text: 'This area is currently managed directly by your Pastor and is ready for you whenever your Pastor delegates it in Church Setup. Nothing is broken on your account.'
+      text: 'This workspace is currently handled directly by your Pastor and opens automatically whenever your Pastor delegates it in Church Setup.'
     })
   ]));
   return false;
 }
 
-// ===== FCC NOV 25, 2026 RULE: 1-TAP VERBAL / EMAIL TEXT OPT-OUT LOGGER =====
+// ===== 1. FCC NOV 25, 2026 RULE: 1-TAP VERBAL / EMAIL TEXT OPT-OUT LOGGER =====
 function openVerbalTcpaOptOutSheet() {
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
   const memberIn = el('input', {
     class: 'input',
-    placeholder: 'Member first name or last 4 phone digits (never store full raw phone)'
+    placeholder: 'Member first name or last 4 phone digits (never enter full raw phone)'
   });
   const channelSel = el('select', { class: 'select', 'aria-label': 'How opt-out was communicated' }, [
     el('option', { value: 'In-Person / Lobby Request', text: 'In-Person / Lobby Conversation' }),
@@ -97,11 +145,11 @@ function openVerbalTcpaOptOutSheet() {
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: 'Immediate Suppression: Logging here suppresses texts within 60 seconds and records a 10-year anonymized suppression proof without saving raw personal contact details.'
+          text: 'Immediate Suppression: Logging here mutes texts right away and records a 10-year anonymized suppression proof without storing raw phone numbers.'
         }),
-        el('div', { class: 'field' }, [el('label', { text: 'Member Reference (Name or Last 4 Digits)' }), memberIn]),
-        el('div', { class: 'field' }, [el('label', { text: 'How They Communicated It' }), channelSel]),
-        el('div', { class: 'field' }, [el('label', { text: 'Category to Opt Out' }), scopeSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Member Reference (First Name or Last 4 Digits)' }), memberIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'How They Shared the Request' }), channelSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Category to Mute' }), scopeSel]),
         existing.length
           ? el('div', { class: 'brief-box' }, [
               el('strong', { text: `Recent Logged Opt-Outs (${existing.length})` }),
@@ -123,7 +171,7 @@ function openVerbalTcpaOptOutSheet() {
         text: 'Log Opt-Out Immediately ✓',
         onClick: () => {
           const ref = memberIn.value.trim();
-          if (!ref) { showToast('Enter a member name or last 4 digits first.'); return; }
+          if (!ref) { showToast('Please enter a member first name or last 4 digits first.'); return; }
           const next = [
             {
               id: `tcpa_${Date.now()}`,
@@ -138,9 +186,9 @@ function openVerbalTcpaOptOutSheet() {
           if (ref.toLowerCase().includes('me') || ref.toLowerCase().includes('local')) {
             applyImmediateRevocation(scopeSel.value);
           }
-          addAuditEntry('Care Team', `Logged ${channelSel.value} SMS opt-out (${scopeSel.value}) — 10-yr suppression active`);
+          addAuditEntry(careTeamTerm, `Logged ${channelSel.value} SMS opt-out (${scopeSel.value}) — 10-yr suppression active`);
           closeShell(true);
-          showToast(`Opt-out logged immediately (${scopeSel.value}) — texts suppressed cleanly.`);
+          showToast(`Opt-out recorded immediately (${scopeSel.value}).`);
           notify();
         }
       })
@@ -148,6 +196,119 @@ function openVerbalTcpaOptOutSheet() {
   });
 }
 
+// ===== 2. 10-SECOND CRISIS ASSET MATCHER (ZERO HOME PINS · 1-TAP PRIVATE PING) =====
+export function openTenSecCrisisAssetMatchSheet(prefillNeed = '') {
+  const assets = getMemberAssetsSummary();
+  const partners = getAidPartners();
+  const openPartners = partners.filter(p => p.status === 'Open');
+  const careLeadTerm = getTerm('careLead', 'Care Lead');
+
+  const scenarios = [
+    {
+      id: 'winter_power',
+      title: 'Furnace Outage, Blizzard or Power Loss',
+      readyCount: `${assets.snowblowers || 4} Standby Snowblowers · ${assets.shortTermHospitalityRooms || 2} Outage Warm Rooms (≤72h)`,
+      guardrail: 'Outage warm rooms are strictly for known, vetted neighbors (≤72 hours). Route domestic safety or strangers to Commercial Motel Voucher.',
+      pingLabel: 'Ping Standby Snow & Outage Bench'
+    },
+    {
+      id: 'urgent_lodging',
+      title: 'Emergency Overnight Lodging (Safe Commercial Motel)',
+      readyCount: `${assets.motelOwners || 1} Commercial Motel Partner(s) Ready for Direct Voucher`,
+      guardrail: 'Never place acute crisis or domestic-safety survivors in private homes. Issue a direct-to-motel voucher with Dual-Leader approval.',
+      pingLabel: 'Open Motel Voucher Flow',
+      openVoucher: true
+    },
+    {
+      id: 'interpreter_bridge',
+      title: 'ASL, Hospital or Non-English Family Support',
+      readyCount: `${assets.aslSigners || 2} ASL (${assets.certifiedAslInterpreters || 1} Certified) · ${assets.formalMedicalInterpreters || 1} Certified Medical Interpreter`,
+      guardrail: 'Use certified interpreters (or hospital language line) for clinical/legal talks; never ask a minor child to interpret.',
+      pingLabel: 'Request Language / ASL Bridge'
+    },
+    {
+      id: 'sunday_sensory',
+      title: 'Special-Needs Respite or In-Sightline Sunday Buddy',
+      readyCount: `${assets.sundayBuddies || 1} Screened Sunday Buddy · Open-Sightline Rooms Ready`,
+      guardrail: 'Requires active church background verification and open/windowed sightline rule.',
+      pingLabel: 'Ping Screened Buddy Bench'
+    },
+    {
+      id: 'local_211',
+      title: 'Open Local Pantry, Transit & 211 Relief Partners',
+      readyCount: `${openPartners.length} Verified Local Partner(s) Marked OPEN Today`,
+      guardrail: openPartners.length
+        ? `Currently Open: ${openPartners.map(p => p.name).join(' · ')}`
+        : 'All tracked local shelves marked Thin/Full — use Direct Grocery Voucher.',
+      pingLabel: 'Log 211 Partner Referral'
+    }
+  ];
+
+  const filterIn = el('input', {
+    class: 'input',
+    value: prefillNeed,
+    placeholder: 'Type a crisis keyword — snow, heat, motel, ASL, hospital, food…'
+  });
+  const listHost = el('div', { class: 'data-list block-gap-sm' });
+
+  const drawMatches = () => {
+    clear(listHost);
+    const q = filterIn.value.trim().toLowerCase();
+    const visible = q
+      ? scenarios.filter(s => `${s.title} ${s.readyCount} ${s.guardrail}`.toLowerCase().includes(q))
+      : scenarios;
+
+    for (const sc of visible) {
+      listHost.appendChild(el('div', { class: 'brief-box' }, [
+        el('div', { class: 'stack-row' }, [
+          el('strong', { text: sc.title }),
+          el('span', { class: 'badge badge-emerald', text: sc.readyCount })
+        ]),
+        el('p', { class: 'muted block-gap-sm', text: sc.guardrail }),
+        el('div', { class: 'stack-row block-gap-sm' }, [
+          el('button', {
+            type: 'button',
+            class: 'btn btn-amber btn-sm',
+            text: `${sc.pingLabel} →`,
+            onClick: () => {
+              closeShell(true);
+              if (sc.openVoucher) {
+                openIssueVoucherSheet();
+                return;
+              }
+              pushCareQueueItem({
+                label: `10-Sec Asset Match Ping: ${sc.title}`,
+                tier: `${careLeadTerm} Private Availability Check`,
+                category: 'care'
+              });
+              showToast(`Private availability check queued for: ${sc.title} (respects member caps & quiet hours).`);
+            }
+          })
+        ])
+      ]));
+    }
+  };
+
+  filterIn.addEventListener('input', drawMatches);
+  drawMatches();
+
+  openSheet({
+    title: '10-Second Crisis Asset Matcher',
+    subtitle: 'Matches live church standby gear, interpreters, motel partners & open 211 shelves without exposing private addresses',
+    wakeLock: true,
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        filterIn,
+        listHost
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => closeShell(true) })
+    ]
+  });
+}
+
+// ===== 3. DIRECT-TO-VENDOR VOUCHER SHEET (2026 IRS $2,000 THRESHOLD) =====
 function openIssueVoucherSheet() {
   const assets = getMemberAssetsSummary();
   const defaultState = getActiveStateCode();
@@ -262,7 +423,7 @@ function openIssueVoucherSheet() {
   });
 }
 
-// ===== 3-STEP VISITOR WELCOME TRACK (QUIET-HOURS QUEUE + 1-LINE REMEMBER-ME CUE + 6-SEC UNDO) =====
+// ===== 4. 3-STEP VISITOR WELCOME TRACK + FIRST 90 DAYS NEWCOMER SPONSORS =====
 function openRememberMeCueSheet(guest, allGuests) {
   const cueIn = el('input', {
     class: 'input',
@@ -273,10 +434,10 @@ function openRememberMeCueSheet(guest, allGuests) {
 
   openSheet({
     title: `Warm Remember-Me Cue — ${guest.firstName}`,
-    subtitle: 'One dignified detail so hosts remember them warmly on Visit 2 (auto-clears after 60 days)',
+    subtitle: 'One thoughtful detail so hosts greet them warmly on Visit 2 (auto-clears after 60 days)',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar notice-emerald', text: 'Unreasonable Hospitality Guardrail: Save one warm human detail (favorite coffee, kids’ sports, hometown) — never private confessions, health info, or sales notes.' }),
+        el('div', { class: 'notice-bar notice-emerald', text: 'Hospitality Guardrail: Save one everyday detail (coffee order, kids’ sports, hometown) — never private confessions, health notes, or financial info.' }),
         el('div', { class: 'field' }, [el('label', { text: '1-Line Hospitality Cue (Auto-Deletes in 60 Days)' }), cueIn])
       ])
     ],
@@ -291,7 +452,54 @@ function openRememberMeCueSheet(guest, allGuests) {
           guest.rememberCueExpires = new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10);
           idbSet(GUEST_BRIDGE_KEY, allGuests);
           closeShell(true);
-          showToast(guest.rememberCue ? `Saved warm Visit-2 cue for ${guest.firstName}.` : 'Cleared cue.');
+          showToast(guest.rememberCue ? `Saved Visit-2 cue for ${guest.firstName}.` : 'Cleared cue.');
+          notify();
+        }
+      })
+    ]
+  });
+}
+
+function openAssignNewcomerSponsorSheet(guest, allGuests) {
+  const sponsors = idbGet(SPONSOR_BENCH_KEY, DEFAULT_SPONSOR_HOUSEHOLDS);
+  const sponsorSel = el('select', { class: 'select', 'aria-label': 'Choose a First-90-Days Sponsor Household' },
+    sponsors.map(sp => el('option', { value: sp, text: sp, selected: guest.sponsorHousehold === sp }))
+  );
+  const customIn = el('input', {
+    class: 'input',
+    maxlength: '70',
+    placeholder: 'Or add another welcoming household (e.g., Miller Family · Sunday 9:30)'
+  });
+
+  openSheet({
+    title: `Pair First-90-Days Sponsor — ${guest.firstName}`,
+    subtitle: 'Pairs a newcomer with one everyday friend household (sit together Sunday + 1 coffee or Shared Table)',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar notice-emerald',
+          text: 'Why Newcomer Sponsors Work: Staff greetings feel polite, while an ordinary peer household saving a seat on Sunday and hosting one easy supper turns a visitor into family. Protected by our 30-Day No-Ask Promise.'
+        }),
+        el('div', { class: 'field' }, [el('label', { text: 'Select Sponsor Household (From Deck 6 Hospitality)' }), sponsorSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Or Enter Another Sponsor Household' }), customIn])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-emerald',
+        text: 'Pair 90-Day Sponsor ✓',
+        onClick: () => {
+          const customVal = customIn.value.trim();
+          const chosen = customVal || sponsorSel.value;
+          if (customVal && !sponsors.includes(customVal)) {
+            idbSet(SPONSOR_BENCH_KEY, [customVal, ...sponsors].slice(0, 20));
+          }
+          guest.sponsorHousehold = chosen;
+          idbSet(GUEST_BRIDGE_KEY, allGuests);
+          closeShell(true);
+          showToast(`Paired ${guest.firstName} with 90-Day Sponsor: ${chosen.split(' (')[0]}.`);
           notify();
         }
       })
@@ -302,10 +510,10 @@ function openRememberMeCueSheet(guest, allGuests) {
 function openQuietHoursGuestOptions(guest, allGuests, nextStep) {
   openSheet({
     title: `Quiet Hours Active — ${guest.firstName}`,
-    subtitle: 'Routine church texts are held between 8:00 PM and 9:00 AM local time.',
+    subtitle: 'Routine church texts pause automatically between 8:00 PM and 9:00 AM local time.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar', text: 'Choose whether to queue this warm hello for 9:00 AM tomorrow morning, or log an in-person / lobby hello you already gave.' })
+        el('div', { class: 'notice-bar', text: 'Queue this warm hello for 9:00 AM tomorrow morning, or log an in-person lobby conversation you already had.' })
       ])
     ],
     footerNodes: [
@@ -313,14 +521,14 @@ function openQuietHoursGuestOptions(guest, allGuests, nextStep) {
       el('button', {
         type: 'button',
         class: 'btn btn-harbor',
-        text: 'Log Manual / In-Person Hello ✓',
+        text: 'Log In-Person Hello ✓',
         onClick: () => {
           guest.step = nextStep;
           guest.queuedForMorning = false;
           guest.status = nextStep === 2 ? 'Step 2: Invite to Shared Table' : 'Step 3: Day 30+ Group Invite Ready';
           idbSet(GUEST_BRIDGE_KEY, allGuests);
           closeShell(true);
-          showToast(`Logged manual welcome for ${guest.firstName} (advanced to Step ${nextStep}).`);
+          showToast(`Logged in-person welcome for ${guest.firstName} (Step ${nextStep}).`);
           notify();
         }
       }),
@@ -333,7 +541,7 @@ function openQuietHoursGuestOptions(guest, allGuests, nextStep) {
           guest.status = 'Queued for 9:00 AM Send ✓';
           idbSet(GUEST_BRIDGE_KEY, allGuests);
           closeShell(true);
-          showToast(`Queued warm hello for ${guest.firstName} — sends automatically at 9:00 AM.`);
+          showToast(`Queued warm hello for ${guest.firstName} at 9:00 AM.`);
           notify();
         }
       })
@@ -343,10 +551,11 @@ function openQuietHoursGuestOptions(guest, allGuests, nextStep) {
 
 function renderGuestParkingLotBridge(container) {
   const tenant = getTenant();
+  const groupTerm = getTerm('smallGroup', 'Small Group');
   const guests = idbGet(GUEST_BRIDGE_KEY, [
-    { id: 'gb_1', firstName: 'Jordan', service: 'Sunday 9:30 AM', gift: 'Save a Seat', step: 1, daysSinceFirst: 1, status: 'Step 1: Ready for 1-Hr Hello', rememberCue: '' },
-    { id: 'gb_2', firstName: 'Elena', service: 'Sunday 11:00 AM', gift: 'Free Bible / Welcome Gift', step: 2, daysSinceFirst: 12, status: 'Step 2: Invite to Shared Table', rememberCue: 'Moved from Duluth · Loves dark roast' },
-    { id: 'gb_3', firstName: 'Sam', service: 'Sunday 9:30 AM', gift: 'Prayer-First On-Ramp', step: 3, daysSinceFirst: 34, status: 'Step 3: Day 30+ Group Invite Ready', rememberCue: '' }
+    { id: 'gb_1', firstName: 'Jordan', service: 'Sunday 9:30 AM', gift: 'I’m New — Just Saying Hello', step: 1, daysSinceFirst: 1, status: 'Step 1: Ready for Personal Hello', rememberCue: '', sponsorHousehold: '' },
+    { id: 'gb_2', firstName: 'Elena', service: 'Sunday 11:00 AM', gift: 'Coming Back After Time Away', step: 2, daysSinceFirst: 12, status: 'Step 2: Invite to Shared Table', rememberCue: 'Moved from Duluth · Loves dark roast', sponsorHousehold: 'David & Claire P. (Sunday 9:30 · Northside Supper Host)' },
+    { id: 'gb_3', firstName: 'Sam', service: 'Sunday 9:30 AM', gift: 'Pray for Me This Week', step: 3, daysSinceFirst: 34, status: 'Step 3: Day 30+ Group Invite Ready', rememberCue: '', sponsorHousehold: 'Thomas & Ruth W. (Sunday 11:00 · Empty-Nesters & Coffee Hosts)' }
   ]);
 
   const todayIso = new Date().toISOString().slice(0, 10);
@@ -360,44 +569,58 @@ function renderGuestParkingLotBridge(container) {
   container.appendChild(el('div', { id: 'l2-guest-bridge', class: 'card card-emerald card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: '3-Step Visitor Welcome Track (Visit 1 → Visit 2 → Day 30+)' }),
-        el('p', { class: 'muted', text: 'Plugs the Visit 2 drop-off leak with warm hospitality while locking volunteer asks until Day 30.' })
+        el('h2', { text: 'First 90 Days Newcomer Sponsors & 3-Step Welcome Track' }),
+        el('p', { class: 'muted', text: 'Pairs newcomers with a warm peer household for their first 90 days while holding all volunteer asks until Day 30.' })
       ]),
-      el('span', { class: 'badge badge-emerald', text: '30-Day No-Ask Shield' })
+      el('span', { class: 'badge badge-emerald', text: '30-Day No-Ask Promise' })
     ]),
     el('div', { class: 'data-list block-gap-sm' }, guests.map(g => {
       const days = Number(g.daysSinceFirst ?? 1);
       const step = Number(g.step || 1);
       const canInviteFavor = days >= 30;
+      const shortSponsor = g.sponsorHousehold ? g.sponsorHousehold.split(' (')[0] : '';
+
       return el('div', { class: 'data-row' }, [
         el('div', {}, [
           el('strong', { text: `${g.firstName} · ${g.service} (${g.gift})` }),
           el('div', { class: 'row-meta-pills' }, [
             el('span', { class: step >= 3 ? 'badge badge-emerald' : 'badge badge-amber', text: g.status }),
             el('span', { class: 'badge', text: `Day ${days}` }),
+            shortSponsor
+              ? el('span', { class: 'badge badge-emerald', text: `90-Day Sponsor: ${shortSponsor}` })
+              : el('span', { class: 'badge badge-harbor', text: 'Needs 90-Day Sponsor' }),
             !canInviteFavor ? el('span', { class: 'badge badge-harbor', text: 'No Volunteer Asks Until Day 30' }) : null
           ].filter(Boolean)),
           g.rememberCue
-            ? el('p', { class: 'muted block-gap-sm', text: `Warm Remember-Me Cue: ${g.rememberCue}` })
+            ? el('p', { class: 'muted block-gap-sm', text: `Hospitality Cue: ${g.rememberCue}` })
             : null,
-          el('p', { class: 'muted block-gap-sm', text: step === 1
-            ? `Step 1 (1-Hr Hello): "Hey ${g.firstName}, so glad you visited ${tenant.name} today! No strings or asks — just glad you came."`
-            : (step === 2
-                ? `Step 2 (Visit 2 Bridge): Invite ${g.firstName} to a low-pressure Shared Table or Sunday After-Church Hang.`
-                : `Step 3 (Day 30+): Personal 1-on-1 invite to a Drop-In Small Group or 15-Min Favor.`) })
+          el('p', {
+            class: 'muted block-gap-sm',
+            text: step === 1
+              ? `Step 1 (Personal Hello): "Hi ${g.firstName}, so glad you were with us at ${tenant.name} today—no asks, just glad you came."`
+              : (step === 2
+                  ? `Step 2 (Day 10 Table): Sponsor household invites ${g.firstName} to a Shared Table or Sunday After-Church Hang.`
+                  : `Step 3 (Day 30+): Personal 1-on-1 invitation to a ${groupTerm} or +1 Buddy spot.`)
+          })
         ].filter(Boolean)),
         el('div', { class: 'stack-row' }, [
           el('button', {
             type: 'button',
+            class: shortSponsor ? 'btn btn-neutral btn-sm' : 'btn btn-harbor btn-sm',
+            text: shortSponsor ? 'Change Sponsor' : '+ Pair Sponsor',
+            onClick: () => openAssignNewcomerSponsorSheet(g, guests)
+          }),
+          el('button', {
+            type: 'button',
             class: 'btn btn-neutral btn-sm',
-            text: g.rememberCue ? 'Edit Cue' : '+ Remember Cue',
+            text: g.rememberCue ? 'Edit Cue' : '+ Cue',
             onClick: () => openRememberMeCueSheet(g, guests)
           }),
           step < 3
             ? el('button', {
                 type: 'button',
                 class: 'btn btn-amber btn-sm',
-                text: step === 1 ? 'Send 1-Hr Hello ✓' : 'Send Table Invite ✓',
+                text: step === 1 ? 'Send Personal Hello ✓' : 'Send Table Invite ✓',
                 onClick: () => {
                   const gate = evaluateNotificationGate({ category: 'care', topicKey: `guest_${g.id}` });
                   if (!gate.allow && (gate.reason === 'statutory_quiet_hours' || gate.reason === 'personal_quiet_window')) {
@@ -405,7 +628,7 @@ function renderGuestParkingLotBridge(container) {
                     return;
                   }
                   if (!gate.allow) {
-                    showToast('Held cleanly by notification gate.');
+                    showToast('Held cleanly by quiet-hours notification gate.');
                     return;
                   }
                   const prevStep = g.step;
@@ -417,10 +640,10 @@ function renderGuestParkingLotBridge(container) {
                   notify();
 
                   scheduleUndoableSend({
-                    label: `Sending warm welcome to ${g.firstName} in 6s…`,
+                    label: `Sending welcome note to ${g.firstName} in 6s…`,
                     delayMs: 6000,
                     onCommit: () => {
-                      showToast(`Sent warm welcome to ${g.firstName} ✓`);
+                      showToast(`Sent welcome note to ${g.firstName} ✓`);
                     },
                     onUndo: () => {
                       g.step = prevStep;
@@ -435,11 +658,11 @@ function renderGuestParkingLotBridge(container) {
                 type: 'button',
                 class: 'btn btn-emerald btn-sm',
                 disabled: !canInviteFavor,
-                text: canInviteFavor ? 'Invite to Group / Favor ✓' : 'Locked Until Day 30',
+                text: canInviteFavor ? `Invite to ${groupTerm} ✓` : 'Locked Until Day 30',
                 onClick: () => {
-                  g.status = 'Connected to Community ✓';
+                  g.status = 'Connected in Community ✓';
                   idbSet(GUEST_BRIDGE_KEY, guests);
-                  showToast(`Warm group invitation logged for ${g.firstName}.`);
+                  showToast(`${groupTerm} invitation logged for ${g.firstName}.`);
                   notify();
                 }
               })
@@ -448,23 +671,158 @@ function renderGuestParkingLotBridge(container) {
     }))
   ]));
 }
+// ===== 5. 4-STAGE CARE-TO-STRENGTH RELATIONAL ARC SHEET =====
+function getCareArcStageMeta(item) {
+  const savedMap = idbGet(CARE_ARC_MAP_KEY, {});
+  const stageId = savedMap[item.id] || item.careStage || 'stabilize';
+  return CARE_ARC_STAGES.find(s => s.id === stageId) || CARE_ARC_STAGES[0];
+}
 
+function openCareArcAdvanceSheet(item) {
+  const savedMap = idbGet(CARE_ARC_MAP_KEY, {});
+  let currentStageId = savedMap[item.id] || item.careStage || 'stabilize';
+  const stageHost = el('div', { class: 'data-list' });
+
+  const drawStages = () => {
+    clear(stageHost);
+    for (const stg of CARE_ARC_STAGES) {
+      const active = stg.id === currentStageId;
+      stageHost.appendChild(el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('div', { class: 'stack-row' }, [
+            el('strong', { text: stg.shortLabel }),
+            active ? el('span', { class: stg.badgeCls, text: 'Current Stage ✓' }) : null
+          ].filter(Boolean)),
+          el('p', { class: 'muted', text: stg.hint })
+        ]),
+        el('button', {
+          type: 'button',
+          class: active ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
+          text: active ? 'Selected ✓' : 'Set Stage',
+          onClick: () => {
+            currentStageId = stg.id;
+            drawStages();
+          }
+        })
+      ]));
+    }
+  };
+  drawStages();
+
+  openSheet({
+    title: '4-Stage Care-to-Strength Relational Arc',
+    subtitle: `${item.label} · Moves care from emergency stabilization into lasting belonging`,
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar notice-emerald',
+          text: 'Dignity Rule: Never rush a hurting household into volunteering. Stage 4 ("Equipped to Bless") is offered gently only after their own season feels steady.'
+        }),
+        stageHost
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber',
+        text: 'Save Care Arc Stage ✓',
+        onClick: () => {
+          savedMap[item.id] = currentStageId;
+          idbSet(CARE_ARC_MAP_KEY, savedMap);
+          item.careStage = currentStageId;
+          closeShell(true);
+          const meta = CARE_ARC_STAGES.find(s => s.id === currentStageId) || CARE_ARC_STAGES[0];
+          showToast(`Updated Care-to-Strength Arc: ${meta.shortLabel}`);
+          notify();
+        }
+      })
+    ]
+  });
+}
+
+// ===== 6. GOOD NEWS & ANSWERED PRAYERS PROXY-SAFETY REVIEW QUEUE =====
+function renderGoodNewsReviewQueue(container) {
+  const feed = Array.isArray(state.goodNewsFeed) ? state.goodNewsFeed : [];
+  const held = feed.filter(g => g && g.status === 'review_hold');
+  if (!held.length) return;
+
+  const careLeadTerm = getTerm('careLead', 'Care Lead');
+
+  container.appendChild(el('div', { id: 'l2-goodnews-review', class: 'card card-amber card-spaced' }, [
+    el('div', { class: 'card-head' }, [
+      el('div', {}, [
+        el('h2', { text: 'Good News & Answered Prayers — Quick Privacy Check' }),
+        el('p', {
+          class: 'muted',
+          text: 'Flagged automatically because third-party or medical/recovery words appeared. Confirm household permission before posting to the church wall.'
+        })
+      ]),
+      el('span', { class: 'badge badge-amber', text: `${held.length} Awaiting Glance` })
+    ]),
+    el('div', { class: 'data-list block-gap-sm' }, held.map(item =>
+      el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('div', { class: 'stack-row' }, [
+            el('strong', { text: `${item.kind} · ${item.author}` }),
+            el('span', { class: 'badge badge-harbor', text: item.createdAt || 'Today' })
+          ]),
+          el('p', { class: 'muted block-gap-sm', text: item.text })
+        ]),
+        el('div', { class: 'stack-row' }, [
+          el('button', {
+            type: 'button',
+            class: 'btn btn-emerald btn-sm',
+            text: 'Approve to Wall ✓',
+            onClick: () => {
+              item.status = 'approved';
+              addAuditEntry(careLeadTerm, `Approved Good News post (${item.kind}) after privacy check`);
+              showToast('Approved and published to Good News & Answered Prayers.');
+              notify();
+            }
+          }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-neutral btn-sm',
+            text: 'Keep Private / Dismiss',
+            onClick: () => {
+              item.status = 'archived_private';
+              showToast('Kept off public wall to protect household privacy.');
+              notify();
+            }
+          })
+        ])
+      ])
+    ))
+  ]));
+}
+
+// ===== 7. NEEDS ATTENTION NOW WORKSPACE (TRIAGE + 10-SEC MATCH + ACTIVE QUEUE) =====
 function renderActiveQueue(container) {
   if (!renderDelegationGate(container, 'careQueue', 'Active Care Queue')) return;
 
   const tenant = getTenant();
+  const cfg = getConfig();
+  const careLeadTerm = getTerm('careLead', 'Care Lead');
+  const escThresholdMins = Math.max(1, Number(cfg.unclaimedEscalationHours) || 8) * 60;
+
   const openItems = state.careQueue.filter(q => q.status !== 'closed');
+  const triageAndEscalated = openItems.filter(
+    q => q.status === 'triage_hold' || Number(q.waitingMins || 0) >= escThresholdMins
+  );
+
   const helpTarget = getResponseWindow('help');
   const crisisTarget = getResponseWindow('crisis');
   const deskLabel = isPlaceholderPhone(tenant.carePhone) ? 'Set Care Phone in Church Setup' : tenant.carePhone;
   const warmCues = Object.values(getWarmTouchCues());
   const sealedFlags = idbGet(INCIDENT_TICKETS_KEY, []);
 
+  // Weekend, Late-Night & 10-Sec Crisis Asset Matcher Card
   const weekendCard = el('div', { class: 'card card-rose card-spaced' }, [
     el('div', { class: 'card-head' }, [
-      el('h2', { text: '🌙 Weekend & Late-Night Quick Help' }),
+      el('h2', { text: '🌙 Weekend, Late-Night & 10-Second Asset Match' }),
       el('div', { class: 'stack-row' }, [
-        makeHowLinkBtn('fm_abuse_crisis', 'Crisis Response How-To'),
+        makeHowLinkBtn('fm_abuse_crisis', 'Crisis Response Guide'),
         el('button', {
           type: 'button',
           class: weatherPhoneMode ? 'btn btn-harbor btn-sm' : 'btn btn-neutral btn-sm',
@@ -479,8 +837,16 @@ function renderActiveQueue(container) {
         })
       ])
     ]),
-    el('p', { class: 'muted', text: 'Built for 11 PM crisis calls and icy roads—zero hunting through menus.' }),
+    el('p', { class: 'muted', text: 'Built for 11 PM crisis calls, winter outages, and immediate standby resource matching.' }),
     el('div', { class: 'weekend-grid block-gap-sm' }, [
+      el('button', {
+        type: 'button',
+        class: 'weekend-btn',
+        onClick: () => openTenSecCrisisAssetMatchSheet()
+      }, [
+        el('strong', { text: '⚡ 10-Sec Crisis Asset Match' }),
+        el('span', { class: 'muted', text: 'Snowblowers · Motel Partners · Warm Rooms · ASL & 211' })
+      ]),
       el('button', {
         type: 'button',
         class: 'weekend-btn',
@@ -520,56 +886,122 @@ function renderActiveQueue(container) {
         class: 'weekend-btn',
         onClick: openIssueVoucherSheet
       }, [
-        el('strong', { text: '🏨 Issue Emergency Motel / Warmth Voucher' }),
-        el('span', { class: 'muted', text: 'Direct-to-vendor commercial lodging (safer than private homes)' })
+        el('strong', { text: '🏨 Issue Emergency Motel / Grocery Voucher' }),
+        el('span', { class: 'muted', text: 'Direct-to-vendor commercial lodging & essentials' })
       ])
     ])
   ]);
 
+  // Triage Hold (>2/30d Soft Cooldown + 8h Unclaimed Safety Net) Banner
+  const triageCard = triageAndEscalated.length
+    ? el('div', { id: 'l2-triage-safety-net', class: 'card card-rose card-spaced' }, [
+        el('div', { class: 'card-head' }, [
+          el('div', {}, [
+            el('h2', { text: `${careLeadTerm} Triage & ${cfg.unclaimedEscalationHours || 8}-Hour Unclaimed Safety Net` }),
+            el('p', {
+              class: 'muted',
+              text: 'Holds 3rd+ monthly asks for a personal check-in (so neighbors walk alongside deeper strain) and catches any request unclaimed after 8 hours.'
+            })
+          ]),
+          el('span', { class: 'badge badge-rose', text: `${triageAndEscalated.length} Priority Triage` })
+        ]),
+        el('div', { class: 'data-list block-gap-sm' }, triageAndEscalated.map(item => {
+          const isCooldown = item.triageReason === 'repeat_30d_checkin';
+          const isOvershare = item.triageReason === 'overshare_protected';
+          const reasonBadge = isCooldown
+            ? '3rd+ Ask in 30d — Personal Check-In'
+            : (isOvershare ? 'Privacy Shield Hold' : `${cfg.unclaimedEscalationHours || 8}h+ Unclaimed Backup`);
+
+          return el('div', { class: 'data-row' }, [
+            el('div', {}, [
+              el('strong', { text: item.label }),
+              el('div', { class: 'row-meta-pills' }, [
+                el('span', { class: 'badge badge-rose', text: reasonBadge }),
+                el('span', { class: 'badge', text: item.tier || `${careLeadTerm} Review` })
+              ])
+            ]),
+            el('div', { class: 'stack-row' }, [
+              el('button', {
+                type: 'button',
+                class: 'btn btn-neutral btn-sm',
+                text: 'Release to Open Board',
+                onClick: () => {
+                  item.triageReason = '';
+                  item.waitingMins = 0;
+                  updateCareQueueStatus(item.id, 'open');
+                  showToast('Approved and released to open neighbor board.');
+                }
+              }),
+              el('button', {
+                type: 'button',
+                class: 'btn btn-amber btn-sm',
+                text: `Cover Directly (${careLeadTerm}) ✓`,
+                onClick: () => {
+                  updateCareQueueStatus(item.id, 'claimed');
+                  showToast(`Assigned directly to ${careLeadTerm} — zero public board exposure.`);
+                }
+              })
+            ])
+          ]);
+        }))
+      ])
+    : null;
+
   const rows = el('div', { class: 'data-list' },
     openItems.length
-      ? openItems.map(item => el('div', { class: 'data-row' }, [
-          el('div', {}, [
-            el('strong', { text: item.label }),
-            el('div', { class: 'row-meta-pills' }, [
-              el('span', { class: 'badge', text: item.tier }),
-              el('span', { class: 'badge badge-harbor', text: `Backup: ${item.backupOwner || 'Deacon On-Call'}` }),
-              item.isProxy && !item.proxyConsented ? el('span', { class: 'badge badge-amber', text: 'Quiet Check-In Only' }) : null
-            ].filter(Boolean))
-          ]),
-          el('div', { class: 'stack-row' }, [
-            el('button', {
-              type: 'button',
-              class: 'btn btn-neutral btn-sm',
-              text: 'Care Story',
-              onClick: () => openHouseholdCareStorySheet(item.label)
-            }),
-            item.status === 'claimed'
-              ? el('button', {
-                  type: 'button',
-                  class: 'btn btn-neutral btn-sm',
-                  text: 'Assigned (Release)',
-                  onClick: () => { updateCareQueueStatus(item.id, 'open'); showToast('Returned to open Care Queue.'); }
-                })
-              : el('button', {
-                  type: 'button',
-                  class: 'btn btn-amber btn-sm',
-                  text: 'Assign to Me',
-                  onClick: () => { updateCareQueueStatus(item.id, 'claimed'); showToast('Assigned to you — Backup Lead stands by if unclosed after 24h.'); }
-                }),
-            el('button', {
-              type: 'button',
-              class: 'btn btn-emerald btn-sm',
-              text: 'Mark Covered ✓',
-              onClick: () => {
-                updateCareQueueStatus(item.id, 'closed');
-                showToast('Marked covered — 7-day address auto-purge & 90-day note cleanup active.', {
-                  onUndo: () => updateCareQueueStatus(item.id, 'open')
-                });
-              }
-            })
-          ])
-        ]))
+      ? openItems.map(item => {
+          const arcMeta = getCareArcStageMeta(item);
+          return el('div', { class: 'data-row' }, [
+            el('div', {}, [
+              el('strong', { text: item.label }),
+              el('div', { class: 'row-meta-pills' }, [
+                el('span', { class: 'badge', text: item.tier }),
+                el('span', { class: arcMeta.badgeCls, text: `Arc: ${arcMeta.shortLabel}` }),
+                el('span', { class: 'badge badge-harbor', text: `Backup: ${item.backupOwner || `${careLeadTerm} On-Call`}` }),
+                item.status === 'triage_hold' ? el('span', { class: 'badge badge-rose', text: 'Triage Hold' }) : null,
+                item.isProxy && !item.proxyConsented ? el('span', { class: 'badge badge-amber', text: 'Quiet Check-In Only' }) : null
+              ].filter(Boolean))
+            ]),
+            el('div', { class: 'stack-row' }, [
+              el('button', {
+                type: 'button',
+                class: 'btn btn-neutral btn-sm',
+                text: 'Arc Stage',
+                onClick: () => openCareArcAdvanceSheet(item)
+              }),
+              el('button', {
+                type: 'button',
+                class: 'btn btn-neutral btn-sm',
+                text: 'Care Story',
+                onClick: () => openHouseholdCareStorySheet(item.label)
+              }),
+              item.status === 'claimed'
+                ? el('button', {
+                    type: 'button',
+                    class: 'btn btn-neutral btn-sm',
+                    text: 'Assigned (Release)',
+                    onClick: () => { updateCareQueueStatus(item.id, 'open'); showToast('Returned to open Care Queue.'); }
+                  })
+                : el('button', {
+                    type: 'button',
+                    class: 'btn btn-amber btn-sm',
+                    text: 'Assign to Me',
+                    onClick: () => { updateCareQueueStatus(item.id, 'claimed'); showToast('Assigned to you — Backup Lead stands by if unclosed after 24h.'); }
+                  }),
+              el('button', {
+                type: 'button',
+                class: 'btn btn-emerald btn-sm',
+                text: 'Mark Covered ✓',
+                onClick: () => {
+                  updateCareQueueStatus(item.id, 'closed');
+                  showToast('Marked covered — 7-day address auto-purge & 90-day note cleanup active.', {
+                    onUndo: () => updateCareQueueStatus(item.id, 'open')
+                  });
+                }
+              })
+            ])
+          ]);
+        })
       : [el('p', { class: 'muted', text: 'Every current household request has been covered — thank you!' })]
   );
 
@@ -592,20 +1024,24 @@ function renderActiveQueue(container) {
               el('span', { class: meta.cls, text: meta.txt }),
               vb.status === 'triage'
                 ? el('button', {
-                    type: 'button', class: 'btn btn-harbor btn-sm', text: 'Send Nameless Preview',
-                    onClick: () => { updateValleyBridgeStatus(vb.id, 'preview_sent'); showToast('Nameless preview sent to vetted peer walker.'); }
+                    type: 'button',
+                    class: 'btn btn-harbor btn-sm',
+                    text: 'Send Nameless Preview',
+                    onClick: () => { updateValleyBridgeStatus(vb.id, 'preview_sent'); showToast('Nameless preview sent to steady peer companion.'); }
                   })
                 : null,
               vb.status === 'preview_sent'
                 ? el('button', {
-                    type: 'button', class: 'btn btn-emerald btn-sm', text: 'Confirm 1-Coffee Intro',
+                    type: 'button',
+                    class: 'btn btn-emerald btn-sm',
+                    text: 'Confirm 1-Coffee Intro',
                     onClick: () => { updateValleyBridgeStatus(vb.id, 'matched'); showToast('Consented 1-coffee intro active (with 1-tap Warm Hand-Back).'); }
                   })
                 : null
             ].filter(Boolean))
           ]);
         })
-      : [el('p', { class: 'muted', text: 'No Peer Care Bridge requests awaiting review right now.' })]
+      : [el('p', { class: 'muted', text: 'No Peer Care requests awaiting review right now.' })]
   );
 
   const impactRows = el('div', { class: 'data-list' },
@@ -620,15 +1056,28 @@ function renderActiveQueue(container) {
 
   container.appendChild(el('div', {
     class: 'notice-bar card-spaced',
-    text: 'Pastoral Note Hygiene & Two-Deep Ownership: Every open item pairs a Primary Owner with a Named Backup (24h auto-check if stalled). Private Pastor Talk, Deck 7 raw notes, and Level 3–4 safety flags remain permanently walled off on L3.'
+    text: 'Pastoral Note Hygiene & Two-Deep Ownership: Every open item pairs a Primary Owner with a Named Backup (8h unclaimed safety net + 24h stalled check). Private Pastor Talk, Deck 7 raw notes, and Level 3–4 safety flags remain permanently walled off on L3.'
   }));
   container.appendChild(weekendCard);
+  if (triageCard) container.appendChild(triageCard);
+  renderGoodNewsReviewQueue(container);
+
   container.appendChild(el('div', { id: 'l2-queue', class: 'card card-amber card-spaced' }, [
     el('div', { class: 'card-head' }, [
-      el('h2', { text: 'Needs Attention Now (Primary + Backup)' }),
-      el('span', { class: 'badge badge-amber', text: `${openItems.length} Open` })
+      el('div', {}, [
+        el('h2', { text: 'Needs Attention Now (Primary + Backup + Care-to-Strength Arc)' }),
+        el('p', { class: 'muted', text: `Response goals (non-emergency): Crisis (${crisisTarget}) · Practical Help (${helpTarget}).` })
+      ]),
+      el('div', { class: 'stack-row' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: '⚡ 10-Sec Asset Match',
+          onClick: () => openTenSecCrisisAssetMatchSheet()
+        }),
+        el('span', { class: 'badge badge-amber', text: `${openItems.length} Open` })
+      ])
     ]),
-    el('p', { class: 'muted', text: `Church check-in goals (non-emergency): Crisis (${crisisTarget}) · Practical Help (${helpTarget}).` }),
     rows
   ]));
 
@@ -637,14 +1086,14 @@ function renderActiveQueue(container) {
   if (warmCues.length) {
     container.appendChild(el('div', { class: 'card card-emerald card-spaced' }, [
       el('div', { class: 'card-head' }, [
-        el('h2', { text: 'Care Helper Continuity Cues (From Warm Touches)' }),
+        el('h2', { text: 'Care Helper Continuity Cues (Logistical Only)' }),
         el('span', { class: 'badge badge-emerald', text: `${warmCues.length} Logged` })
       ]),
       el('div', { class: 'data-list' }, warmCues.slice(0, 4).map(c =>
         el('div', { class: 'data-row' }, [
           el('div', {}, [
             el('strong', { text: `${c.householdName} (${c.loggedAt})` }),
-            el('p', { class: 'muted', text: c.cue || 'Warm touch completed (no cue needed).' })
+            el('p', { class: 'muted', text: c.cue || 'Care touch completed.' })
           ])
         ])
       ))
@@ -654,10 +1103,10 @@ function renderActiveQueue(container) {
   container.appendChild(el('div', { id: 'l2-valley', class: 'card-grid cols-2 card-spaced' }, [
     el('div', { class: 'card card-harbor' }, [
       el('div', { class: 'card-head' }, [
-        el('h2', { text: 'Peer Care Bridge Review' }),
+        el('h2', { text: 'Walked-This-Road Peer Introductions' }),
         el('span', { class: 'badge badge-harbor', text: 'Ask-Me-First Intro' })
       ]),
-      el('p', { class: 'muted', text: 'Verify non-clinical fit in 2 minutes, send a nameless preview to a Ready peer walker, and keep 1-tap Warm Hand-Back open.' }),
+      el('p', { class: 'muted', text: 'Verify non-clinical fit in 2 minutes, send a nameless preview to a steady peer companion, and keep 1-tap Warm Hand-Back open.' }),
       valleyRows
     ]),
     el('div', { id: 'l2-safety-flags', class: 'card card-emerald' }, [
@@ -665,7 +1114,7 @@ function renderActiveQueue(container) {
         el('h2', { text: 'Post-Help Check-Outs & Sealed Safety Flags' }),
         sealedFlags.length ? el('span', { class: 'badge badge-rose', text: `${sealedFlags.length} Sealed` }) : null
       ].filter(Boolean)),
-      el('p', { class: 'muted', text: 'Live loop closure from 20-second check-outs. Level 2–4 safety flags auto-enforce Private Mode separation.' }),
+      el('p', { class: 'muted', text: 'Live loop closure from 20-second check-outs. Level 2–4 safety flags auto-enforce Private Safety Separation.' }),
       sealedFlags.length
         ? el('div', { class: 'notice-bar notice-rose block-gap-end', text: `${sealedFlags.length} sealed safety flag(s) routed for Pastoral / Care Lead review (${sealedFlags[0].status}).` })
         : null,
@@ -674,8 +1123,10 @@ function renderActiveQueue(container) {
   ]));
 }
 
+// ===== 8. CARE FUND, VOUCHERS & LIVE 211 OUTCOMES =====
 function renderCareFundAndAid(container) {
-  if (!renderDelegationGate(container, 'careFund', 'Care Fund & 211')) return;
+  const careFundTerm = getTerm('careFund', 'Care Fund');
+  if (!renderDelegationGate(container, 'careFund', `${careFundTerm} & 211`)) return;
 
   const vouchers = getVouchers();
   const assets = getMemberAssetsSummary();
@@ -708,10 +1159,10 @@ function renderCareFundAndAid(container) {
 
   container.appendChild(el('div', { class: 'card card-harbor card-spaced' }, [
     el('div', { class: 'card-head' }, [
-      el('h2', { text: 'Local 211 & Aid Partner Status (Closed-Loop)' }),
+      el('h2', { text: 'Local 211 & Relief Partner Status (Closed-Loop)' }),
       el('span', { class: 'badge badge-harbor', text: 'Synced to Community Map' })
     ]),
-    el('p', { class: 'muted', text: 'Tap the real outcome after referring a household so no family gets sent to a closed door—updates Care Team and Community Map automatically.' }),
+    el('p', { class: 'muted', text: 'Tap the real outcome after referring a household so no family gets sent to an empty shelf—updates Care Team and Community Map automatically.' }),
     el('div', { class: 'data-list block-gap-sm' }, partners.map(p =>
       el('div', { class: 'data-row' }, [
         el('div', {}, [
@@ -742,19 +1193,19 @@ function renderCareFundAndAid(container) {
     el('div', { class: 'card-grid cols-2 block-gap-sm' }, [
       el('div', { class: 'card card-emerald' }, [
         el('div', { class: 'card-head' }, [
-          el('h2', { text: '50-State Care Fund & Tax Checklist (2026)' }),
+          el('h2', { text: `50-State ${careFundTerm} & Tax Checklist (2026)` }),
           makeHowLinkBtn('fm_501r', 'Hospital Bill Relief')
         ]),
         el('div', { class: 'data-list' }, [
           el('div', { class: 'data-row' }, [el('span', { text: '1. Issue direct-to-vendor vouchers or pay utilities/landlords/camps directly — never hand out untraceable cash.' })]),
           el('div', { class: 'data-row' }, [el('span', { text: '2. Distinct Dual-Leader Approval required before issuing any payment or voucher.' })]),
-          el('div', { class: 'data-row' }, [el('span', { text: '3. 2026 W-9 Guard: Automatic Vendor W-9 Heads-Up at $1,500 YTD; federal 1099-NEC / 1099-MISC threshold is $2,000 ($600 attorney Box 10 & strict-state floor).' })]),
+          el('div', { class: 'data-row' }, [el('span', { text: '3. 2026 W-9 Guard: Automatic Vendor W-9 Heads-Up at $1,500 YTD; federal 1099-NEC / 1099-MISC threshold is $2,000 ($600 Medical/Counseling Box 6, Attorney Box 10 & strict-state floor).' })]),
           el('div', { class: 'data-row' }, [el('span', { text: '4. Hard Staff & Officer Block: Assistance to church employees (IRC § 102(c)) or board/officers (§ 4958) routes to Payroll/Board review.' })])
         ])
       ]),
       el('div', { class: 'card card-harbor' }, [
         el('h2', { text: 'Conflict-of-Interest & Commercial Lodging Guard' }),
-        el('p', { class: 'muted', text: 'If a request involves a relative, officer, or motel-owning member, log a 1-tap recusal so two independent Care Team leaders verify fair/donated pricing. Never place DV survivors or strangers into informal private host homes.' }),
+        el('p', { class: 'muted', text: 'If a request involves a relative, officer, or business-owning member, log a 1-tap recusal so two independent leaders verify fair or donated pricing. Never place domestic-safety survivors into private homes.' }),
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm block-gap-sm',
@@ -766,8 +1217,9 @@ function renderCareFundAndAid(container) {
   ]));
 }
 
+// ===== 9. CARE WATCH & VISIT LOOPS =====
 function renderDriftWorkspace(container) {
-  if (!renderDelegationGate(container, 'driftWatch', 'Care Watch & Visit Loops')) return;
+  if (!renderDelegationGate(container, 'driftWatch', 'Care Watch & Visits')) return;
 
   const warmCues = Object.values(getWarmTouchCues());
   renderVisitLoopsCard(container);
@@ -782,13 +1234,13 @@ function renderDriftWorkspace(container) {
       el('h2', { text: 'Ongoing Check-Ins & Care Helper Continuity Cues' }),
       el('span', { class: 'badge badge-harbor', text: `${warmCues.length} Active Cues` })
     ]),
-    el('p', { class: 'muted', text: '1-line practical cues handed forward by Care Helpers so no family has to repeat their story.' }),
+    el('p', { class: 'muted', text: '1-line logistical cues handed forward by Care Helpers so no family has to repeat practical instructions.' }),
     warmCues.length
       ? el('div', { class: 'data-list block-gap-sm' }, warmCues.map(c =>
           el('div', { class: 'data-row' }, [
             el('div', {}, [
               el('strong', { text: `${c.householdName} (${c.loggedAt})` }),
-              el('p', { class: 'muted', text: c.cue || 'Warm touch logged.' })
+              el('p', { class: 'muted', text: c.cue || 'Care touch logged.' })
             ])
           ])
         ))
@@ -796,23 +1248,24 @@ function renderDriftWorkspace(container) {
   ]));
 }
 
+// ===== 10. SQUADS, WEEKEND COVERAGE & FIELD OPS =====
 function renderFieldOpsWorkspace(container) {
-  if (!renderDelegationGate(container, 'teamCoverage', 'Weekend Coverage & Field Ops')) return;
+  if (!renderDelegationGate(container, 'teamCoverage', 'Squads & Weekend Coverage')) return;
 
   const tenant = getTenant();
   renderShiftShuffler(container);
 
   container.appendChild(el('div', { id: 'l2-huddle', class: 'card card-amber card-spaced' }, [
     el('div', { class: 'card-head' }, [
-      el('h2', { text: 'Care Team Field Ops, Opt-Outs & Outreach Launchers' }),
-      el('span', { class: 'badge badge-amber', text: 'Ready to Print or Run' })
+      el('h2', { text: 'Field Guides, Verbal Opt-Outs & Outreach Staging' }),
+      el('span', { class: 'badge badge-amber', text: 'Print or Launch' })
     ]),
-    el('p', { class: 'muted', text: 'One-tap tools for Sunday huddles, outreach day-of staging, zero-name school supply drops, household restoration, and immediate verbal/email text opt-outs.' }),
+    el('p', { class: 'muted', text: 'One-tap tools for 10-minute Sunday huddles, outreach staging boards, zero-name school supply bridges, household rebuild plans, and immediate verbal/email text opt-outs.' }),
     el('div', { class: 'stack-row block-gap-sm' }, [
-      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '10-Min Huddle & Gospel QR', onClick: () => openHuddlePackSheet(tenant) }),
-      el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: '6 Day-Of Field Boards', onClick: openFieldBoardsSheet }),
-      el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: 'Private School Supply Bridge', onClick: () => openZeroNameSchoolBridge() }),
-      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '4-Stage Restoration Roadmap', onClick: openRestorationRoadmapSheet }),
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '10-Min Huddle & Welcome QR', onClick: () => openHuddlePackSheet(tenant) }),
+      el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: '6 Day-Of Staging Boards', onClick: openFieldBoardsSheet }),
+      el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: 'Zero-Name School Supply Bridge', onClick: () => openZeroNameSchoolBridge() }),
+      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '4-Stage Household Rebuild Plan', onClick: openRestorationRoadmapSheet }),
       el('button', { type: 'button', class: 'btn btn-rose-outline btn-sm', text: 'Log Verbal / Email Text Opt-Out', onClick: openVerbalTcpaOptOutSheet })
     ])
   ]));

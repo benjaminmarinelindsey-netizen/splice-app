@@ -6,7 +6,7 @@
   "description": "Splice™ v20.1 — Warm Front Porch Church Care, Coexistence Tab & Mutual-Aid PWA",
   "scripts": {
     "build:locales": "node tools/build-locales.mjs",
-    "stage:pages": "node tools/stage-pages.mjs",
+    "stage:pages": "node tools/generate-icons.mjs && node tools/stage-pages.mjs",
     "test:connectors": "node tests/test-connectors.mjs",
     "test:safeguards": "node tests/test-e2e-safeguards.mjs",
     "test:spatial": "node tests/test-spatial-v20.mjs",

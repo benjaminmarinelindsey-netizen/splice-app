@@ -1,28 +1,79 @@
 /**
- * Splice™ v19.8 — Weekend & Team Coverage + Screened Short-Notice Backup Callouts
+ * Splice™ v20.2 — 12-Household Neighborhood Care Squads + Weekend & Team Coverage (Step 2C-4)
  * Preserves exported renderShiftShuffler and #l2-shuffler anchor losslessly.
  * Enforces:
+ *  - 12-Household Neighborhood Care Squad balancing (Two-Deep Captain + Co-Captain, helper pace health)
  *  - Active, unexpired Church-Verified clearances on sensitive roles (Kids/Nursery/Youth/Driving/Safety)
- *  - Centralized Safety Separation via filterSafePairs()
+ *  - Centralized Safety Separation via filterSafePairs() & isSafetySeparated()
  *  - Two-Adult staffing floors & 1 callout per ministry team per service window cooldown
- *  - Auto-close with warm late-responder note & 409 offline conflict safety
+ *  - Overshare protection on handoff notes & 409 offline conflict safety
  */
 
 import { el, clear, showToast } from '../core/dom.js';
-import { state, getTenant, pushCareQueueItem, notify } from '../core/state.js';
+import {
+  state, getTenant, getTerm, pushCareQueueItem, addAuditEntry, notify
+} from '../core/state.js';
 import { isSafetySeparated, emitBus } from '../core/bus.js';
 import { evaluateNotificationGate } from '../core/notify-gate.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import { openSheet, closeShell, createDignityPledgeBanner } from '../core/shells.js';
 import { enqueueOfflineAction } from '../core/offline-queue.js';
 import {
-  filterSafePairs, isVolunteerClearedForRole, formatChurchVerifiedBadge
+  filterSafePairs, isVolunteerClearedForRole, formatChurchVerifiedBadge, detectPeerOvershare
 } from '../services/safety.js';
 import {
   canSendBackupCallout, recordBackupCallout, formatTcpaDisclosure
 } from '../services/notify-governor.js';
 
 const SHIFTS_KEY = 'splice_v196_shift_shuffler';
+const SQUADS_KEY = 'splice_v202_neighborhood_care_squads';
+
+const DEFAULT_SQUADS = [
+  {
+    id: 'sq_north',
+    name: 'Northside · St. Michael Squad',
+    captain: 'Sarah M.',
+    coCaptain: 'David P.',
+    householdCount: 11,
+    targetCap: 12,
+    readyHelpers: 6,
+    restingHelpers: 1,
+    focusNote: '2 post-surgery meal drops active · 2 standby snowblowers in area'
+  },
+  {
+    id: 'sq_west',
+    name: 'West Corridor & Hanover Squad',
+    captain: 'Mark D.',
+    coCaptain: 'Claire P.',
+    householdCount: 12,
+    targetCap: 12,
+    readyHelpers: 5,
+    restingHelpers: 2,
+    focusNote: 'Full 12-home circle · Newborn Care Page covered through Sunday'
+  },
+  {
+    id: 'sq_nw',
+    name: 'Albertville & Outlet Corridor Squad',
+    captain: 'Thomas W.',
+    coCaptain: 'Open (Co-Captain Needed)',
+    householdCount: 8,
+    targetCap: 12,
+    readyHelpers: 3,
+    restingHelpers: 1,
+    focusNote: 'Room for 4 newcomer households · Needs +1 Co-Captain & 1 snow helper'
+  },
+  {
+    id: 'sq_east',
+    name: 'Rogers & East I-94 Squad',
+    captain: 'Hannah K.',
+    coCaptain: 'Grace T.',
+    householdCount: 10,
+    targetCap: 12,
+    readyHelpers: 5,
+    restingHelpers: 0,
+    focusNote: 'Hosting Friday Shared Table · Steady helper margin'
+  }
+];
 
 const DEFAULT_SHIFTS = [
   {
@@ -35,7 +86,7 @@ const DEFAULT_SHIFTS = [
     minAdults: 2,
     currentAdults: 2,
     status: 'Covered',
-    handoffNote: 'Extra allergy tags in top cabinet; check-in iPad #2 charged.',
+    handoffNote: 'Extra allergy tags in top cabinet; check-in tablet #2 charged.',
     backupCalloutActive: false,
     version: 1
   },
@@ -49,7 +100,7 @@ const DEFAULT_SHIFTS = [
     minAdults: 2,
     currentAdults: 2,
     status: 'Swap Requested',
-    handoffNote: '2 newcomer families saved seats via Open Seat Next to Me.',
+    handoffNote: '2 visiting families saved chairs via Open Seat Next to Me.',
     backupCalloutActive: false,
     version: 1
   },
@@ -63,7 +114,7 @@ const DEFAULT_SHIFTS = [
     minAdults: 2,
     currentAdults: 1,
     status: 'Needs Backup',
-    handoffNote: 'Channel 2 radio; AED green light verified Saturday.',
+    handoffNote: 'Channel 2 radio; AED green indicator verified Saturday.',
     backupCalloutActive: false,
     version: 1
   },
@@ -77,7 +128,7 @@ const DEFAULT_SHIFTS = [
     minAdults: 1,
     currentAdults: 1,
     status: 'Covered',
-    handoffNote: 'Kiosk auto-wipes at 60s; print pack stocked in bottom tray.',
+    handoffNote: 'Kiosk auto-clears at 60s; printed Fridge Sheets stocked in lower tray.',
     backupCalloutActive: false,
     version: 1
   }
@@ -126,6 +177,14 @@ function saveShifts(list) {
   idbSet(SHIFTS_KEY, list);
 }
 
+function getSquads() {
+  return idbGet(SQUADS_KEY, DEFAULT_SQUADS.map(sq => ({ ...sq })));
+}
+
+function saveSquads(list) {
+  idbSet(SQUADS_KEY, list);
+}
+
 function getEligibleSubstitutes(shift) {
   const me = state.memberHash || 'member_local';
   const roleCat = shift.roleCategory || (shift.requiresClearance ? 'kids' : 'general');
@@ -140,6 +199,138 @@ function getEligibleSubstitutes(shift) {
   });
 }
 
+// ===== 1. 12-HOUSEHOLD NEIGHBORHOOD CARE SQUAD BALANCING SHEET =====
+function openSquadBalanceSheet(squad, allSquads, onUpdated) {
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
+  const coCapIn = el('input', {
+    class: 'input',
+    maxlength: '48',
+    value: squad.coCaptain.startsWith('Open') ? '' : squad.coCaptain,
+    placeholder: 'Co-Captain first name & last initial (Two-Deep leadership)'
+  });
+  const countSel = el('select', { class: 'select', 'aria-label': 'Active households in squad' },
+    [6, 7, 8, 9, 10, 11, 12, 13, 14].map(n =>
+      el('option', {
+        value: String(n),
+        text: n > 12 ? `${n} Households (Ready to Multiply Into 2 Squads)` : `${n} of 12 Households`,
+        selected: Number(squad.householdCount) === n
+      })
+    )
+  );
+  const noteIn = el('input', {
+    class: 'input',
+    maxlength: '120',
+    value: squad.focusNote || '',
+    placeholder: 'Logistical squad note (e.g., "Room for 2 newcomer families · 1 standby snowblower")'
+  });
+
+  openSheet({
+    title: `Balance 12-Home Care Squad — ${squad.name}`,
+    subtitle: `Captain: ${squad.captain} · Optimal circle size is 8–12 nearby households`,
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar notice-emerald',
+          text: 'Why 12-Home Squads Prevent Burnout: Routing everyday meals and favors to 8–12 nearby households first builds real street friendships and stops church-wide blast fatigue. When a squad passes 12 homes, multiply cleanly with your Co-Captain.'
+        }),
+        el('div', { class: 'field' }, [el('label', { text: 'Co-Captain (Two-Deep Backup)' }), coCapIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Current Household Count' }), countSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Logistical Focus Note (Zero Private Addresses)' }), noteIn])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber',
+        text: 'Save Squad Balance ✓',
+        onClick: () => {
+          const candidateCo = coCapIn.value.trim();
+          if (candidateCo && isSafetySeparated(squad.captain, candidateCo)) {
+            showToast('Unable to pair that Co-Captain due to active Safety Separation boundaries.');
+            return;
+          }
+          const over = detectPeerOvershare(noteIn.value, { maxChars: 120 });
+          if (over.flagged) {
+            showToast('Keep squad notes logistical only — omit street addresses, phone numbers, or diagnoses.');
+            return;
+          }
+          squad.coCaptain = candidateCo || 'Open (Co-Captain Needed)';
+          squad.householdCount = Number(countSel.value) || 10;
+          squad.focusNote = over.cleanText || squad.focusNote;
+          saveSquads(allSquads);
+          addAuditEntry(careTeamTerm, `Updated 12-Home Care Squad balance for ${squad.name} (${squad.householdCount} homes)`);
+          closeShell(true);
+          showToast(`Saved ${squad.name} (${squad.householdCount} households).`);
+          if (onUpdated) onUpdated();
+          notify();
+        }
+      })
+    ]
+  });
+}
+
+function renderNeighborhoodSquadsSection(container) {
+  const card = el('div', { id: 'l2-squads', class: 'card card-emerald card-spaced' });
+  container.appendChild(card);
+
+  const drawSquads = () => {
+    clear(card);
+    const squads = getSquads();
+    const needsCoCap = squads.filter(sq => sq.coCaptain.startsWith('Open') || sq.readyHelpers < 4).length;
+
+    card.appendChild(el('div', { class: 'card-head' }, [
+      el('div', {}, [
+        el('h2', { text: '12-Household Neighborhood Care Squads' }),
+        el('p', {
+          class: 'muted',
+          text: 'First-ring care circles (8–12 nearby homes each) with Captain + Co-Captain coverage so practical favors get met locally within 4 hours.'
+        })
+      ]),
+      el('span', {
+        class: needsCoCap ? 'badge badge-amber' : 'badge badge-emerald',
+        text: needsCoCap ? `${needsCoCap} Squad Needs Bench Support` : `${squads.length} Squads Balanced ✓`
+      })
+    ]));
+
+    card.appendChild(el('div', { class: 'data-list block-gap-sm' }, squads.map(sq => {
+      const openCo = sq.coCaptain.startsWith('Open');
+      const overCap = sq.householdCount > sq.targetCap;
+      return el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('div', { class: 'stack-row' }, [
+            el('strong', { text: sq.name }),
+            el('span', {
+              class: overCap ? 'badge badge-amber' : 'badge badge-emerald',
+              text: `${sq.householdCount}/${sq.targetCap} Homes`
+            }),
+            el('span', {
+              class: sq.readyHelpers >= 4 ? 'badge badge-harbor' : 'badge badge-rose',
+              text: `${sq.readyHelpers} Ready · ${sq.restingHelpers} Resting`
+            }),
+            openCo ? el('span', { class: 'badge badge-amber', text: 'Needs Co-Captain' }) : null
+          ].filter(Boolean)),
+          el('p', {
+            class: 'muted block-gap-sm',
+            text: `Captain: ${sq.captain} · Co-Captain: ${sq.coCaptain} · ${sq.focusNote}`
+          })
+        ]),
+        el('div', { class: 'stack-row' }, [
+          el('button', {
+            type: 'button',
+            class: openCo ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
+            text: openCo ? '+ Pair Co-Captain' : 'Balance Squad',
+            onClick: () => openSquadBalanceSheet(sq, squads, drawSquads)
+          })
+        ])
+      ]);
+    })));
+  };
+
+  drawSquads();
+}
+
+// ===== 2. SHORT-NOTICE BACKUP CALLOUT & POLICY-CLEARED SWAP SHEETS =====
 function openShortNoticeBackupSheet(shift, allShifts, onUpdated) {
   const tenant = getTenant();
   const teamKey = `${shift.id}_${shift.slot}`;
@@ -161,7 +352,7 @@ function openShortNoticeBackupSheet(shift, allShifts, onUpdated) {
         !cooldown.allow
           ? el('div', {
               class: 'notice-bar notice-amber',
-              text: `Team Cooldown Active: Limited to 1 short-notice callout per ministry team per service window to prevent alert fatigue (next window opens in ~${cooldown.retryInMins} min).`
+              text: `Team Cooldown Active: Limited to 1 short-notice callout per ministry team per service window to prevent notification fatigue (next window opens in ~${cooldown.retryInMins} min).`
             })
           : null,
         el('div', { class: 'brief-box' }, [
@@ -195,7 +386,7 @@ function openShortNoticeBackupSheet(shift, allShifts, onUpdated) {
           shift.status = 'Needs Backup';
           saveShifts(allShifts);
           closeShell(true);
-          showToast(`Short-notice callout sent to ${eligible.length} eligible helper(s). First tap covers the shift and sends a warm "Already covered — thank you!" to everyone else.`);
+          showToast(`Short-notice callout sent to ${eligible.length} eligible helper(s). First tap covers the spot and sends a warm "Already covered — thank you!" to everyone else.`);
           if (onUpdated) onUpdated();
           notify();
         }
@@ -217,13 +408,13 @@ function openSwapOrNoteSheet(shift, allShifts, onUpdated) {
             text: badge.active ? `${sub.name} (${badge.label} ✓)` : `${sub.name} (General Hospitality)`
           });
         })
-      : [el('option', { value: '', text: 'No eligible local substitute — route to Care Team cascade' })]
+      : [el('option', { value: '', text: 'No eligible local substitute — route to Ministry Lead cascade' })]
   );
 
   const noteIn = el('textarea', {
     class: 'textarea',
     maxlength: '180',
-    placeholder: 'Practical handoff note for the incoming volunteer (keys, allergy tags, supplies — zero private member details)…'
+    placeholder: 'Logistical handoff note for the incoming volunteer (keys, allergy tags, supplies — omit private member details)…'
   });
   noteIn.value = shift.handoffNote || '';
 
@@ -235,8 +426,8 @@ function openSwapOrNoteSheet(shift, allShifts, onUpdated) {
         el('div', {
           class: 'notice-bar',
           text: shift.requiresClearance
-            ? 'Policy Guard Active: Kids, Nursery & Safety teams only show volunteers with active, unexpired Church-Verified screenings and enforce Two-Adult floors & Safety Separation.'
-            : 'Policy Guard Active: Safety Separation, Sabbath, and monthly pace caps are checked before sending any swap invite.'
+            ? 'Policy Guard Active: Kids, Nursery & Safety teams only list volunteers with active, unexpired Church-Verified screenings and enforce Two-Adult floors & Safety Separation.'
+            : 'Policy Guard Active: Safety Separation, weekly rest days, and monthly pace caps are checked before sending any swap invite.'
         }),
         el('div', { class: 'field' }, [el('label', { text: '1. Select Policy-Cleared Substitute' }), subSel]),
         el('div', { class: 'field' }, [el('label', { text: '2. Practical Handoff Note' }), noteIn]),
@@ -250,7 +441,12 @@ function openSwapOrNoteSheet(shift, allShifts, onUpdated) {
         class: 'btn btn-harbor',
         text: 'Save Note Only',
         onClick: () => {
-          shift.handoffNote = noteIn.value.trim().slice(0, 180);
+          const over = detectPeerOvershare(noteIn.value, { maxChars: 180 });
+          if (over.flagged) {
+            showToast('Keep team handoff notes logistical — omit private member addresses, phone numbers, or diagnoses.');
+            return;
+          }
+          shift.handoffNote = over.cleanText;
           saveShifts(allShifts);
           closeShell(true);
           showToast('Coverage handoff note updated.');
@@ -262,8 +458,13 @@ function openSwapOrNoteSheet(shift, allShifts, onUpdated) {
         class: 'btn btn-amber',
         text: 'Confirm Coverage Swap ✓',
         onClick: () => {
+          const over = detectPeerOvershare(noteIn.value, { maxChars: 180 });
+          if (over.flagged) {
+            showToast('Keep team handoff notes logistical — omit private member addresses, phone numbers, or diagnoses.');
+            return;
+          }
           const picked = subSel.value;
-          shift.handoffNote = noteIn.value.trim().slice(0, 180);
+          shift.handoffNote = over.cleanText;
           if (!picked) {
             shift.status = 'Needs Backup';
             pushCareQueueItem({
@@ -308,7 +509,7 @@ function openSwapOrNoteSheet(shift, allShifts, onUpdated) {
             ? `Covered by ${picked} ✓ — other backup helpers received a warm "Already covered — thanks for being ready!" note.`
             : (gate.allow
                 ? `Swap confirmed with ${picked} ✓ — handoff note shared.`
-                : `Swap saved with ${picked} ✓ (notification deferred cleanly for quiet hours).`));
+                : `Swap saved with ${picked} ✓ (notification held cleanly for quiet hours).`));
           if (onUpdated) onUpdated();
           notify();
         }
@@ -317,7 +518,10 @@ function openSwapOrNoteSheet(shift, allShifts, onUpdated) {
   });
 }
 
+// ===== 3. MAIN EXPORT: 12-HOME CARE SQUADS + WEEKEND & TEAM COVERAGE =====
 export function renderShiftShuffler(container) {
+  renderNeighborhoodSquadsSection(container);
+
   const card = el('div', { id: 'l2-shuffler', class: 'card card-harbor card-spaced' });
   container.appendChild(card);
 
@@ -329,7 +533,10 @@ export function renderShiftShuffler(container) {
     card.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: 'Weekend & Team Coverage' }),
-        el('p', { class: 'muted', text: 'Policy-guarded swaps, screened Short-Notice Backup callouts, and practical handoff notes (enforces active unexpired clearances, Two-Adult floors & offline conflict safety).' })
+        el('p', {
+          class: 'muted',
+          text: 'Policy-guarded swaps, screened Short-Notice Backup callouts, and practical handoff notes (enforces active unexpired clearances, Two-Adult floors & offline conflict safety).'
+        })
       ]),
       el('span', {
         class: openCount ? 'badge badge-amber' : 'badge badge-emerald',
@@ -365,7 +572,7 @@ export function renderShiftShuffler(container) {
             ? el('button', {
                 type: 'button',
                 class: 'btn btn-harbor btn-sm',
-                text: 'We’re Short-Handed',
+                text: 'Short-Notice Backup',
                 onClick: () => openShortNoticeBackupSheet(s, shifts, draw)
               })
             : null,
@@ -373,7 +580,7 @@ export function renderShiftShuffler(container) {
             ? el('button', {
                 type: 'button',
                 class: 'btn btn-neutral btn-sm',
-                text: '1-Tap Hand-Off',
+                text: 'Need a Sub',
                 onClick: () => {
                   s.status = 'Swap Requested';
                   saveShifts(shifts);
