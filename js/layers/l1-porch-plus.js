@@ -1,6 +1,6 @@
 /**
- * Splice™ v20.2 — Home Porch Pulse, Good News & Answered Prayers,
- * 3-Step Care Progress Tracker, This Week's Walk & Driver Attestation (Step 2A-1)
+ * Splice™ v20.3.1 — Home Porch Pulse, Good News & Answered Prayers (D1 Synced),
+ * 3-Step Care Progress Tracker, This Week's Walk & Driver Attestation
  * Tier 3 Layer Companion Module (zero innerHTML, zero inline styles, 3-tier acyclic).
  */
 
@@ -10,6 +10,9 @@ import {
   pushGoodNewsItem, celebrateGoodNewsItem, advanceMyCareTracker,
   cancelCareQueueItem, attestVolunteerDriver
 } from '../core/state.js';
+import {
+  apiFetchGoodNews, apiSubmitGoodNews, apiRejoiceGoodNews
+} from '../core/api.js';
 import { uiIcon, spotArt } from '../core/art.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import {
@@ -21,6 +24,9 @@ import {
 
 const HIDDEN_GOOD_NEWS_KEY = 'splice_v202_hidden_good_news';
 const MONDAY_STEP_DONE_KEY = 'splice_v202_monday_step_week';
+
+let lastGoodNewsSyncTenant = '';
+let lastGoodNewsSyncTs = 0;
 
 const GOOD_NEWS_KINDS = [
   {
@@ -53,6 +59,51 @@ function getVisibleGoodNews() {
   return getActiveCollection('goodNewsFeed').filter(
     item => item && item.status !== 'review_hold' && !hiddenIds.has(item.id)
   );
+}
+
+async function hydrateCloudGoodNewsOnce(onMerged) {
+  const cfg = getConfig();
+  const tenant = getTenant();
+  if (cfg.practiceMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+  if (lastGoodNewsSyncTenant === tenant.id && Date.now() - lastGoodNewsSyncTs < 30000) return;
+
+  lastGoodNewsSyncTenant = tenant.id;
+  lastGoodNewsSyncTs = Date.now();
+
+  const res = await apiFetchGoodNews(tenant.id);
+  if (!res.ok || !Array.isArray(res.data?.items) || !res.data.items.length) return;
+
+  const existing = Array.isArray(state.goodNewsFeed) ? state.goodNewsFeed : [];
+  const byId = new Map(existing.map(item => [item.id, item]));
+  let addedOrUpdated = false;
+
+  for (const remote of res.data.items) {
+    if (!remote?.id) continue;
+    if (!byId.has(remote.id)) {
+      existing.unshift({
+        id: remote.id,
+        kind: remote.kind || 'Answered Prayer',
+        author: remote.author || 'A Church Neighbor',
+        text: remote.text || '',
+        visibility: remote.visibility || 'church_wall',
+        status: remote.status || 'approved',
+        rejoiceCount: Number(remote.rejoiceCount || 1),
+        createdAt: String(remote.createdAt || '').slice(0, 10) || 'This Week'
+      });
+      addedOrUpdated = true;
+    } else {
+      const localItem = byId.get(remote.id);
+      const remoteCount = Number(remote.rejoiceCount || 1);
+      if (remoteCount > Number(localItem.rejoiceCount || 1)) {
+        localItem.rejoiceCount = remoteCount;
+        addedOrUpdated = true;
+      }
+    }
+  }
+
+  if (addedOrUpdated && typeof onMerged === 'function') {
+    onMerged();
+  }
 }
 
 // ===== 1. LIVING PORCH PULSE STRIP (HOME PORCH HEADER) =====
@@ -172,7 +223,7 @@ export function renderMyCareProgressStrip(container) {
   draw();
 }
 
-// ===== 3. SHARE GOOD NEWS & 1-TAP ANSWERED PRAYER FLOW =====
+// ===== 3. SHARE GOOD NEWS & 1-TAP ANSWERED PRAYER FLOW (WITH LIVE D1 SYNC) =====
 export function openShareGoodNewsSheet({
   prefillKind = 'Answered Prayer',
   prefillNote = '',
@@ -272,26 +323,61 @@ export function openShareGoodNewsSheet({
         type: 'button',
         class: 'btn btn-amber',
         text: 'Post Good News ✓',
-        onClick: () => {
+        onClick: async () => {
           const raw = textIn.value.trim();
           if (!raw) {
             showToast('Please write a brief good-news note first.');
             return;
           }
+          const over = detectPeerOvershare(raw, { maxChars: 240 });
+          if (over.reasons.includes('street_address')) {
+            showToast('Please omit street addresses so household privacy stays protected.');
+            return;
+          }
           const risk = detectGoodNewsProxyRisk(raw, {
             hasHouseholdPermission: permissionCb.checked
           });
-          pushGoodNewsItem({
+          const authorVal = authorIn.value.trim() || 'A Church Neighbor';
+          const tenant = getTenant();
+          const cfg = getConfig();
+
+          let cloudId = '';
+          let cloudHold = false;
+          if (!cfg.practiceMode && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+            const res = await apiSubmitGoodNews({
+              tenantId: tenant.id,
+              kind: selectedKind,
+              author: authorVal,
+              text: risk.cleanText,
+              visibility: visSel.value,
+              hasHouseholdPermission: permissionCb.checked,
+              requiresReview: risk.requiresReview
+            });
+            if (!res.ok && res.status >= 400 && res.status < 500) {
+              showToast(res.friendlyMessage);
+              return;
+            }
+            if (res.ok && res.data?.id) {
+              cloudId = res.data.id;
+              cloudHold = res.data.status === 'review_hold';
+            }
+          }
+
+          const created = pushGoodNewsItem({
             kind: selectedKind,
-            author: authorIn.value.trim() || 'A Church Neighbor',
+            author: authorVal,
             text: risk.cleanText,
             visibility: visSel.value,
-            requiresReview: risk.requiresReview
+            requiresReview: risk.requiresReview || cloudHold
           });
+          if (cloudId && created && typeof created === 'object') {
+            created.id = cloudId;
+          }
+
           closeShell(true);
           if (typeof onPosted === 'function') onPosted();
           showToast(
-            risk.requiresReview
+            (risk.requiresReview || cloudHold)
               ? `Thank you! Sent to a ${getTerm('careLead', 'Care Lead')} for a quick privacy check before posting.`
               : 'Good news shared—rejoicing with your household!'
           );
@@ -318,6 +404,7 @@ export function renderGoodNewsWallCard(container, { compact = false } = {}) {
   container.appendChild(card);
 
   const draw = () => {
+    if (!card.isConnected) return;
     clear(card);
     const items = getVisibleGoodNews();
     const shown = compact ? items.slice(0, 3) : items.slice(0, 12);
@@ -364,9 +451,16 @@ export function renderGoodNewsWallCard(container, { compact = false } = {}) {
         type: 'button',
         class: 'btn btn-emerald btn-sm',
         text: `Rejoicing With You (${Number(item.rejoiceCount || 1)})`,
-        onClick: () => {
+        onClick: async () => {
           const nextCount = celebrateGoodNewsItem(item.id, { silent: true });
           rejoiceBtn.textContent = `Rejoicing With You (${nextCount}) ✓`;
+          if (!getConfig().practiceMode && String(item.id || '').startsWith('gn_')) {
+            const res = await apiRejoiceGoodNews(item.id);
+            if (res.ok && Number.isFinite(res.data?.rejoiceCount)) {
+              item.rejoiceCount = res.data.rejoiceCount;
+              rejoiceBtn.textContent = `Rejoicing With You (${item.rejoiceCount}) ✓`;
+            }
+          }
         }
       });
 
@@ -405,6 +499,7 @@ export function renderGoodNewsWallCard(container, { compact = false } = {}) {
   };
 
   draw();
+  hydrateCloudGoodNewsOnce(draw);
 }
 
 export function openGoodNewsDrawerSheet() {

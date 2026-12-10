@@ -1,13 +1,17 @@
 /**
- * Splice™ v20.1 — Edge API Client, Rural Timeout Guard & Friendly Plain-English Error Mapper
- * Guarantees raw backend error codes never leak into member-facing toasts.
+ * Splice™ v20.3.1 — Edge API Client, Rural Timeout Guard & Friendly Plain-English Error Mapper
+ * Guarantees raw backend error codes never leak into member-facing toasts and wires all
+ * v20.3 D1 coexistence routes (Care Pages, Shadow-Holds, Good News, $50 Micro-Blessings,
+ * Verbal TCPA Opt-Outs, Live Sanctuary Captions & Monthly Pastor Pulse).
  */
 
-const isProdSubdomain = typeof window !== 'undefined' &&
-  /(^|\.)splicetogether\.com$/i.test(window.location.hostname) &&
-  window.location.hostname.toLowerCase() !== 'splicetogether.com';
+const isSameOriginHost = typeof window !== 'undefined' &&
+  (/^(www\.)?splicetogether\.com$/i.test(window.location.hostname) ||
+   /\.pages\.dev$/i.test(window.location.hostname) ||
+   window.location.hostname === 'localhost' ||
+   window.location.hostname === '127.0.0.1');
 
-export const API_BASE = isProdSubdomain ? '' : 'https://splice-care-api.splicetogether.com';
+export const API_BASE = isSameOriginHost ? '' : 'https://www.splicetogether.com';
 
 export const FRIENDLY_API_MESSAGES = Object.freeze({
   version_conflict: 'Good news — another neighbor just covered that spot a moment ago!',
@@ -17,10 +21,20 @@ export const FRIENDLY_API_MESSAGES = Object.freeze({
   quiet_week_active: 'Your Quiet Week rest shield is active right now. Turn it off anytime in My Care if you want to jump in.',
   sabbath_protected: 'Today is your protected weekly rest day. Thank you for honoring a healthy pace.',
   monthly_cap_reached: 'You have already reached your monthly serving pace goal — thank you for your steady care!',
-  triage_hold: 'Our Care Team received your request and will reach out personally to walk alongside you.',
+  monthly_150_cap_exceeded: 'This helper has reached the $150 rolling 30-day Micro-Blessing limit — please issue a Direct-to-Vendor Voucher instead.',
+  exceeds_50_accountable_cap: 'Micro-Blessing receipts must be $50.00 or under — use a Direct-to-Vendor Voucher above $50.',
+  self_approval_blocked: 'Two-person stewardship: a second Care Lead or Treasurer must approve this receipt.',
+  prohibited_cash_equivalent: 'IRS Accountable Plan rules cover tangible store goods only — never cash, gift cards, or payment apps.',
+  solicitation_prohibited: 'Payment links and personal crowdfunding are blocked on Splice to keep neighbor care pressure-free.',
+  pii_or_address_prohibited: 'Please omit street addresses, phone numbers, and ID numbers so household privacy stays protected.',
+  coppa_under13_prohibited: 'Splice forms are strictly for adults 18+ — never enter a child’s full name, birthdate, or school ID.',
   under_13_blocked: 'Splice accounts and forms are strictly for adults 18+ (or parents submitting for their household).',
+  triage_hold: 'Our Care Team received your request and will reach out personally to walk alongside you.',
   cross_tenant_forbidden: 'Your current sign-in belongs to a different church porch. Please sign in to this church first.',
   csrf_blocked: 'Please refresh the page once and try again.',
+  csrf_origin_rejected: 'Please refresh the page once and try again.',
+  leader_session_required: 'Please sign in with your Pastor or Care Lead key to save changes to the church cloud.',
+  pastor_session_required: 'Please sign in with your Pastor key to update church configuration.',
   unauthorized: 'Please verify your church invite code or leader sign-in to complete that step.',
   timeout: 'Weak cell signal detected — saved safely on your device until connection steadies.',
   network_error: 'Working offline — saved safely on your device and ready to sync once signal returns.'
@@ -57,6 +71,16 @@ function readStoredMemberToken() {
   return '';
 }
 
+function isEmbeddedFrameContext() {
+  try {
+    if (typeof window === 'undefined') return false;
+    if (new URLSearchParams(window.location.search || '').get('embed') === '1') return true;
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
 async function requestJson(path, { method = 'GET', body = null, headers = {}, timeoutMs = 10000 } = {}) {
   const url = `${API_BASE}${path}`;
   const reqHeaders = { Accept: 'application/json', ...headers };
@@ -65,6 +89,9 @@ async function requestJson(path, { method = 'GET', body = null, headers = {}, ti
   const memberToken = readStoredMemberToken();
   if (memberToken && !reqHeaders['X-Member-Token']) {
     reqHeaders['X-Member-Token'] = memberToken;
+  }
+  if (isEmbeddedFrameContext()) {
+    reqHeaders['X-Splice-Embed'] = '1';
   }
 
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -76,7 +103,7 @@ async function requestJson(path, { method = 'GET', body = null, headers = {}, ti
     const resp = await fetch(url, {
       method,
       headers: reqHeaders,
-      credentials: 'same-origin',
+      credentials: API_BASE === '' && !isEmbeddedFrameContext() ? 'same-origin' : 'include',
       cache: 'no-store',
       signal: controller ? controller.signal : undefined,
       body: body !== null ? JSON.stringify(body) : undefined
@@ -126,6 +153,53 @@ export function apiGetCarePage(shareToken) {
   return requestJson(`/api/care-pages/${encodeURIComponent(shareToken)}`);
 }
 
+export function apiUpsertCarePage(payload) {
+  return requestJson('/api/care-pages', {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export function apiSubmitCarePageShadowHold(shareToken, payload) {
+  return requestJson(`/api/care-pages/${encodeURIComponent(shareToken)}/shadow-hold`, {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export function apiFetchGoodNews(tenantId, { includeHeld = false } = {}) {
+  const heldFlag = includeHeld ? '&includeHeld=1' : '';
+  return requestJson(`/api/good-news?tenant=${encodeURIComponent(tenantId)}${heldFlag}`);
+}
+
+export function apiSubmitGoodNews(payload) {
+  return requestJson('/api/good-news', {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export function apiRejoiceGoodNews(postId) {
+  return requestJson(`/api/good-news/${encodeURIComponent(postId)}/rejoice`, {
+    method: 'POST',
+    body: {}
+  });
+}
+
+export function apiLogMicroBlessingReceipt(payload) {
+  return requestJson('/api/benevolence/micro-blessing', {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export function apiLogVerbalTcpaOptOut(payload) {
+  return requestJson('/api/tcpa/verbal-optout', {
+    method: 'POST',
+    body: payload
+  });
+}
+
 export function apiSubmitGuestRelay(payload) {
   return requestJson('/api/guest-relay', { method: 'POST', body: payload });
 }
@@ -171,12 +245,17 @@ export function apiFetchSanctuaryCaptions(tenantId, lang = 'en') {
   });
 }
 
-export function apiPushSanctuaryAudioChunk(payload) {
-  return requestJson('/api/sanctuary/caption-chunk', {
+export function apiPublishSanctuaryCaptions(payload) {
+  return requestJson('/api/sanctuary/captions', {
     method: 'POST',
     body: payload,
-    timeoutMs: 12000
+    timeoutMs: 8000
   });
+}
+
+// Backward-compatible alias fixed to hit /api/sanctuary/captions
+export function apiPushSanctuaryAudioChunk(payload) {
+  return apiPublishSanctuaryCaptions(payload);
 }
 
 export function apiFetchPastorHeroPulse(tenantId) {

@@ -1,7 +1,7 @@
 /**
- * Splice™ v20.3 — Coexistence, Dignity, Tax & Accessibility Edge Handlers
+ * Splice™ v20.3.1 — Coexistence, Dignity, Tax, COPPA & Accessibility Edge Handlers
  * Pure standard Web Fetch/D1/KV/AI module (zero cloudflare:workers virtual import)
- * so both Cloudflare workerd and Node E2E contract tests execute the exact same code.
+ * so both Cloudflare workerd and Node E2E SQLite/D1 contract tests run identical code.
  */
 
 const ALLOWED_LANGS = new Set(['en', 'es', 'so', 'hmn', 'vi', 'ar', 'ru', 'zh']);
@@ -18,11 +18,37 @@ const THIRD_PARTY_PROXY_RISK_RE =
 const STREET_OR_SSN_RE =
   /\b(\d{3}-\d{2}-\d{4}|\d{1,5}\s+[A-Za-z0-9.'-]+\s+(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Ct|Court|Blvd|Way|Pl|Place)\b)/i;
 
-function hasUnder13Fields(body) {
-  if (!body || typeof body !== 'object') return false;
-  if (body.isChild === true || body.under13 === true) return true;
-  if (body.age !== undefined && Number(body.age) < 13) return true;
-  return /\b(child_name|minor_dob|child_ssn|student_id)\b/i.test(Object.keys(body).join(' '));
+// Apr 22, 2026 FTC COPPA Free-Text Child PII Detector (under-13 age/grade paired with named child or DOB)
+export const FREE_TEXT_UNDER13_PII_RE =
+  /\b((?:[1-9]|1[0-2])\s*(?:-\s*)?(?:year|yr)s?\s*(?:-\s*)?old\s+[A-Z][a-z]+\s+[A-Z][a-z]+|(?:kindergart(?:en|ner)|[1-6](?:st|nd|rd|th)\s+grad(?:e|er))\s+[A-Z][a-z]+\s+[A-Z][a-z]+|(?:child|minor|student)\s+dob\b)/;
+
+export const MULTILINGUAL_TCPA_OPT_OUT_KEYWORDS = [
+  'STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'REVOKE', 'OPT OUT',
+  'ALTO', 'PARAR', 'CANCELAR', 'BAJA', 'DETENER', // Spanish
+  'JOOJI', // Somali
+  'TSUM', // Hmong
+  'DUNG', // Vietnamese
+  'СТОП', 'ОТПИСАТЬСЯ' // Russian
+];
+
+export function containsUnder13PayloadOrText(body, textFields = []) {
+  if (body && typeof body === 'object') {
+    if (body.isChild === true || body.under13 === true) return true;
+    if (body.age !== undefined && body.age !== '' && Number(body.age) < 13) return true;
+    if (/\b(child_name|minor_dob|child_ssn|student_id)\b/i.test(Object.keys(body).join(' '))) return true;
+  }
+  for (const txt of textFields) {
+    if (txt && FREE_TEXT_UNDER13_PII_RE.test(String(txt))) return true;
+  }
+  return false;
+}
+
+export async function ensureTenantRowExists(env, tenantId) {
+  if (!env?.DB || !tenantId) return;
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO tenants (id, name, city, state_code)
+     VALUES (?, ?, 'Saint Michael', 'MN')`
+  ).bind(tenantId, tenantId).run().catch(() => {});
 }
 
 export async function evaluateServerPeerCooldown(env, tenantId, requesterId) {
@@ -83,8 +109,8 @@ export async function handleCoexistenceV203Routes({
 }) {
   const clean = (s, max = 160) => sanitizeText(s, max);
 
-  // 1. Live Sanctuary Captions (8-Language Stream Listener & Sound-Desk Publisher)
-  if (url.pathname === '/api/sanctuary/captions' || url.pathname === '/api/captions/live') {
+  // 1. Live Sanctuary Captions & Sound-Desk Broadcaster (/api/sanctuary/captions & /api/captions/live)
+  if (url.pathname === '/api/sanctuary/captions' || url.pathname === '/api/captions/live' || url.pathname === '/api/sanctuary/caption-chunk') {
     if (request.method === 'GET') {
       const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
       const rawLang = String(url.searchParams.get('lang') || 'en').toLowerCase();
@@ -134,7 +160,9 @@ export async function handleCoexistenceV203Routes({
       const tenantId = clean(body.tenantId || 'westbridge', 40);
       const rawLang = String(body.lang || 'en').toLowerCase();
       const lang = ALLOWED_LANGS.has(rawLang) ? rawLang : 'en';
-      const rawLines = Array.isArray(body.lines) ? body.lines : [body.text || ''];
+      const rawLines = Array.isArray(body.lines)
+        ? body.lines
+        : String(body.text || '').split(/\r?\n+/);
       const lines = rawLines.map(l => clean(l, 180)).filter(Boolean).slice(-6);
       if (!lines.length) return jsonResp({ error: 'lines_required' }, 400, origin);
 
@@ -146,11 +174,11 @@ export async function handleCoexistenceV203Routes({
           { expirationTtl: 900 }
         );
       }
-      return jsonResp({ ok: true, tenantId, lang, count: lines.length, updatedAt }, 200, origin);
+      return jsonResp({ ok: true, tenantId, lang, count: lines.length, lines, updatedAt }, 200, origin);
     }
   }
 
-  // 2. Restored Good News & Answered Prayers Wall (With Proxy-Safety Hold)
+  // 2. Restored Good News & Answered Prayers Wall (With COPPA & Proxy-Safety Hold)
   if (url.pathname === '/api/good-news' && request.method === 'GET') {
     const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
     const includeHeld = isLeader && url.searchParams.get('includeHeld') === '1';
@@ -169,7 +197,9 @@ export async function handleCoexistenceV203Routes({
 
   if (url.pathname === '/api/good-news' && request.method === 'POST') {
     const body = await request.json().catch(() => ({}));
-    if (hasUnder13Fields(body)) return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+    if (containsUnder13PayloadOrText(body, [body.text, body.author])) {
+      return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+    }
 
     const tenantId = clean(body.tenantId || 'westbridge', 40);
     const text = clean(body.text || '', 240);
@@ -195,6 +225,7 @@ export async function handleCoexistenceV203Routes({
     const id = 'gn_' + crypto.randomUUID().slice(0, 12);
 
     if (env.DB) {
+      await ensureTenantRowExists(env, tenantId);
       await env.DB.prepare(
         `INSERT INTO good_news_posts (id, tenant_id, kind, author_label, body_text, visibility, status, rejoice_count)
          VALUES (?, ?, ?, ?, ?, ?, ?, 1)`
@@ -218,16 +249,73 @@ export async function handleCoexistenceV203Routes({
     return jsonResp({ ok: true, id: postId, rejoiceCount: 2 }, 200, origin);
   }
 
-  // 3. Care Pages 2.0: Zero-Login Neighbor Link Shadow-Hold (Address Withheld + Charleston Guard)
-  if (url.pathname.match(/^\/api\/care-pages\/[^/]+\/shadow-hold$/) && request.method === 'POST') {
-    const shareToken = clean(url.pathname.split('/')[3], 48);
+  // 3A. Care Pages 2.0: Upsert Non-PII Care Page Share Token Into D1 (Fixes Bug #1)
+  if (url.pathname === '/api/care-pages' && request.method === 'POST') {
     const body = await request.json().catch(() => ({}));
-    if (hasUnder13Fields(body)) return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+    if (containsUnder13PayloadOrText(body, [body.title, body.porchNotes])) {
+      return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+    }
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const shareToken = String(body.shareToken || body.publicShareToken || '')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 48);
+    const title = clean(body.title || 'Household Care Page', 110);
+    if (!shareToken) return jsonResp({ error: 'share_token_required' }, 400, origin);
+    if (CHARLESTON_SOLICITATION_RE.test(`${title} ${body.porchNotes || ''}`)) {
+      return jsonResp({ error: 'solicitation_prohibited' }, 422, origin);
+    }
+    if (STREET_OR_SSN_RE.test(`${title} ${body.porchNotes || ''}`)) {
+      return jsonResp({ error: 'pii_or_address_prohibited' }, 422, origin);
+    }
+
+    const id = clean(body.id || `cp_${shareToken}`, 48);
+    const seasonType = clean(body.seasonType || 'Recovery & Meals', 48);
+    const neighborhoodLabel = clean(body.neighborhoodLabel || 'Local Area', 48);
+    const allergyNotice = clean(body.allergies || body.allergyNotice || 'None noted', 120);
+    const porchInstructions = clean(body.porchNotes || body.porchInstructions || 'Porch cooler drop', 160);
+    const freezerFull = body.freezerFull ? 1 : 0;
+    const lowEnergyDay = body.lowEnergyDay ? 1 : 0;
+    const slotsJson = JSON.stringify(Array.isArray(body.slots) ? body.slots.slice(0, 30) : []).slice(0, 4000);
+
+    if (env.DB) {
+      await ensureTenantRowExists(env, tenantId);
+      await env.DB.prepare(
+        `INSERT INTO care_pages
+         (id, tenant_id, public_share_token, title, season_type, neighborhood_label,
+          allergy_notice, porch_instructions, freezer_full, low_energy_day, slots_json, status, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', datetime('now'))
+         ON CONFLICT(public_share_token) DO UPDATE SET
+           title = excluded.title,
+           allergy_notice = excluded.allergy_notice,
+           porch_instructions = excluded.porch_instructions,
+           freezer_full = excluded.freezer_full,
+           low_energy_day = excluded.low_energy_day,
+           slots_json = excluded.slots_json,
+           updated_at = datetime('now')`
+      ).bind(
+        id, tenantId, shareToken, title, seasonType, neighborhoodLabel,
+        allergyNotice, porchInstructions, freezerFull, lowEnergyDay, slotsJson
+      ).run();
+    }
+
+    return jsonResp({ ok: true, id, tenantId, shareToken }, 201, origin);
+  }
+
+  // 3B. Care Pages 2.0: Zero-Login Neighbor Link Shadow-Hold (Auto-Seeds Offline Token If Needed)
+  if (url.pathname.match(/^\/api\/care-pages\/[^/]+\/shadow-hold$/) && request.method === 'POST') {
+    const shareToken = String(url.pathname.split('/')[3] || '')
+      .replace(/[^a-zA-Z0-9_-]/g, '')
+      .slice(0, 48);
+    const body = await request.json().catch(() => ({}));
+    if (containsUnder13PayloadOrText(body, [body.guestName, body.note])) {
+      return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+    }
 
     const slotId = clean(body.slotId || '', 40);
     const guestName = clean(body.guestName || '', 50);
     const guestContact = String(body.guestContact || '').trim().slice(0, 120);
-    if (!slotId || !guestName || !guestContact) {
+    if (!shareToken || !slotId || !guestName || !guestContact) {
       return jsonResp({ error: 'missing_shadow_hold_fields' }, 400, origin);
     }
     if (CHARLESTON_SOLICITATION_RE.test(`${guestName} ${body.note || ''}`)) {
@@ -238,15 +326,28 @@ export async function handleCoexistenceV203Routes({
     const holdId = 'sh_' + crypto.randomUUID().slice(0, 12);
     const expiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
     let tenantId = clean(body.tenantId || 'westbridge', 40);
-    let carePageId = shareToken;
+    let carePageId = `cp_${shareToken}`;
+    let pageTitle = clean(body.pageTitle || shareToken, 80);
 
     if (env.DB) {
-      const page = await env.DB.prepare(
+      await ensureTenantRowExists(env, tenantId);
+      let page = await env.DB.prepare(
         'SELECT id, tenant_id, title FROM care_pages WHERE public_share_token = ?'
       ).bind(shareToken).first();
-      if (!page) return jsonResp({ error: 'care_page_not_found' }, 404, origin);
+
+      // Resilient Offline-First Auto-Registration: never 404 a valid neighbor link created offline
+      if (!page) {
+        await env.DB.prepare(
+          `INSERT OR IGNORE INTO care_pages
+           (id, tenant_id, public_share_token, title, season_type, neighborhood_label, status)
+           VALUES (?, ?, ?, ?, 'Care Circle', 'Local Area', 'active')`
+        ).bind(carePageId, tenantId, shareToken, pageTitle).run();
+        page = { id: carePageId, tenant_id: tenantId, title: pageTitle };
+      }
+
       tenantId = page.tenant_id;
       carePageId = page.id;
+      pageTitle = page.title;
 
       await env.DB.prepare(
         `INSERT INTO care_page_shadow_holds
@@ -260,7 +361,7 @@ export async function handleCoexistenceV203Routes({
           tenantId,
           'shadow_hold_confirm',
           holdId,
-          `Neighbor Link Shadow-Hold on "${page.title}": ${guestName} reserved slot ${slotId}`
+          `Neighbor Link Shadow-Hold on "${pageTitle}": ${guestName} reserved slot ${slotId}`
         );
       }
       if (typeof appendAudit === 'function') {
@@ -322,6 +423,7 @@ export async function handleCoexistenceV203Routes({
     }
 
     if (env.DB) {
+      await ensureTenantRowExists(env, tenantId);
       const monthRow = await env.DB.prepare(
         `SELECT COALESCE(SUM(amount_cents), 0) AS total
          FROM micro_blessing_receipts
@@ -357,6 +459,79 @@ export async function handleCoexistenceV203Routes({
     }
 
     return jsonResp({ ok: true, id, tenantId, amountCents, exemptAccountablePlan: true }, 201, origin);
+  }
+
+  // 5. FCC Nov 25, 2026 Verbal / Email / Lobby TCPA Opt-Out D1 Sync (10-Yr Multi-Category Preservation)
+  if (url.pathname === '/api/tcpa/verbal-optout' && request.method === 'POST') {
+    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const rawRef = String(body.contactOrRef || '').trim().slice(0, 80);
+    const scope = ['all', 'events_tables', 'serving_shifts', 'weather_urgent'].includes(body.scope)
+      ? body.scope.toUpperCase()
+      : 'ALL';
+    const channel = clean(body.channel || 'In-Person / Lobby', 40);
+    if (!rawRef) return jsonResp({ error: 'reference_required' }, 400, origin);
+
+    const normalizedContact = /^\+?[\d\s().-]{7,}$/.test(rawRef)
+      ? rawRef.replace(/[^\d+]/g, '')
+      : rawRef.toLowerCase();
+    const refHash = await sha256Hex(`${getHashPepper(env)}|${normalizedContact}`);
+    const retainUntil = new Date(Date.now() + 10 * 365 * 86400000).toISOString().slice(0, 10);
+
+    if (env.DB) {
+      const existing = await env.DB.prepare(
+        'SELECT keyword FROM sms_opt_outs WHERE phone_hash = ?'
+      ).bind(refHash).first();
+      const prevTokens = existing?.keyword ? String(existing.keyword).split(',') : [];
+      const merged = [...new Set([...prevTokens, `VERBAL:${scope}`])].join(',').slice(0, 160);
+
+      await env.DB.prepare(
+        `INSERT INTO sms_opt_outs (phone_hash, tenant_id, keyword, opted_out_at)
+         VALUES (?, ?, ?, datetime('now'))
+         ON CONFLICT(phone_hash) DO UPDATE SET
+           keyword = excluded.keyword,
+           opted_out_at = datetime('now')`
+      ).bind(refHash, tenantId, merged).run();
+
+      if (typeof appendAudit === 'function') {
+        await appendAudit(env, tenantId, 'TCPA_VERBAL_OPTOUT_10YR', viewerRole, `${channel}:${scope}`);
+      }
+    }
+
+    return jsonResp({ ok: true, tenantId, scope, retainSuppressionUntil: retainUntil }, 201, origin);
+  }
+
+  // 6. Monthly Zero-PII Pastor Impact & 90-Day Live Impact Pulse (/api/pulse/monthly)
+  if (url.pathname === '/api/pulse/monthly' && request.method === 'GET') {
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    if (!env.DB) {
+      return jsonResp({
+        ok: true,
+        tenantId,
+        completedEvents90d: 0,
+        goodNews90d: 0,
+        microBlessings90d: 0,
+        guestWelcomes90d: 0
+      }, 200, origin);
+    }
+
+    const [evRow, gnRow, mbRow, gwRow] = await Promise.all([
+      env.DB.prepare(`SELECT COUNT(*) AS c FROM care_events WHERE tenant_id = ? AND status = 'completed' AND updated_at >= datetime('now', '-90 days')`).bind(tenantId).first().catch(() => ({ c: 0 })),
+      env.DB.prepare(`SELECT COUNT(*) AS c FROM good_news_posts WHERE tenant_id = ? AND status = 'approved' AND created_at >= datetime('now', '-90 days')`).bind(tenantId).first().catch(() => ({ c: 0 })),
+      env.DB.prepare(`SELECT COUNT(*) AS c FROM micro_blessing_receipts WHERE tenant_id = ? AND created_at >= datetime('now', '-90 days')`).bind(tenantId).first().catch(() => ({ c: 0 })),
+      env.DB.prepare(`SELECT COUNT(*) AS c FROM guest_welcomes WHERE tenant_id = ? AND created_at >= datetime('now', '-90 days')`).bind(tenantId).first().catch(() => ({ c: 0 }))
+    ]);
+
+    return jsonResp({
+      ok: true,
+      tenantId,
+      completedEvents90d: Number(evRow?.c || 0),
+      goodNews90d: Number(gnRow?.c || 0),
+      microBlessings90d: Number(mbRow?.c || 0),
+      guestWelcomes90d: Number(gwRow?.c || 0),
+      checkedAt: new Date().toISOString()
+    }, 200, origin);
   }
 
   return null;

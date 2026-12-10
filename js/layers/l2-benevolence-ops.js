@@ -6,6 +6,7 @@
  */
 
 import { el, clear, showToast } from '../core/dom.js';
+import { apiLogMicroBlessingReceipt } from '../core/api.js';
 import {
   state, getTenant, getConfig, getTerm, getActiveStateCode,
   pushCareQueueItem, addAuditEntry, notify
@@ -315,6 +316,21 @@ function openMicroBlessingReimbursementSheet(onSaved) {
           }
           const next = [check.record, ...existing].slice(0, 120);
           idbSet(MICRO_BLESSING_KEY, next);
+          if (!getConfig().practiceMode) {
+            apiLogMicroBlessingReceipt({
+              tenantId: getTenant().id,
+              volunteerName: volIn.value,
+              approverName: appIn.value,
+              merchantName: merchIn.value,
+              purchaseDate: dateIn.value,
+              amountDollars: amtIn.value,
+              itemsSummary: itemsIn.value,
+              householdLabel: houseIn.value,
+              receiptRef: refIn.value,
+              payeeState: getActiveStateCode(),
+              itemizedReceiptConfirmed: itemizedCb.checked
+            }).catch(() => {});
+          }
           addAuditEntry(
             careTeamTerm,
             `Logged Accountable Micro-Blessing ${check.record.id} ($${(check.record.amountCents / 100).toFixed(2)} at ${check.record.merchantName})`
@@ -426,7 +442,7 @@ export function exportAccountingBatchCsv(preset = 'iris') {
     if (paymentMethod === 'card_1099k') return '1099-K Processor ($20k & 200 txns — Exclude from NEC)';
     if (vendorType === 'landlord_rent' && paidToPropertyManager) return 'Exempt (Paid to Property Manager / Real Estate Agent)';
     if (vendorType === 'attorney_gross') return '1099-MISC Box 10 (Attorney >= $600 Lock)';
-    if (vendorType === 'medical_provider') return '1099-MISC Box 6 (Medical & Counseling — Includes Corps · $600 W-9 Guard)';
+    if (vendorType === 'medical_provider') return '1099-MISC Box 6 (Medical & Counseling >= $2,000 Federal — Includes Corps)';
     if (vendorType === 'landlord_rent') return '1099-MISC Box 1 (Rent >= $2,000 Federal)';
     if (vendorType === 'auto_service' || vendorType === 'motel_lodging') return '1099-NEC Box 1a (>= $2,000 Federal)';
     if (vendorType === 'camp_scholarship') return 'Direct Youth Camp / Ministry Scholarship (Exempt)';
@@ -602,7 +618,7 @@ function openRecordBenevolenceSheet(onSaved) {
     el('option', { value: 'landlord_rent', text: 'Direct Rent to Individual Landlord (1099-MISC Box 1 · $2,000 Federal)' }),
     el('option', { value: 'auto_service', text: 'Auto / Home Repair Service (1099-NEC Box 1a · $2,000 Federal)' }),
     el('option', { value: 'motel_lodging', text: 'Commercial Motel Emergency Lodging (1099-NEC Box 1a · $2,000 Federal)' }),
-    el('option', { value: 'medical_provider', text: 'Medical, Dental or Counseling Clinic Direct Pay (1099-MISC Box 6 · $600 W-9 Guard — Includes Corps)' }),
+    el('option', { value: 'medical_provider', text: 'Medical, Dental or Counseling Clinic Direct Pay (1099-MISC Box 6 · $2,000 Federal — Includes Corps; Collect W-9 Early)' }),
     el('option', { value: 'attorney_gross', text: 'Attorney / Legal Aid Gross Proceeds (1099-MISC Box 10 · $600 Lock)' }),
     el('option', { value: 'camp_scholarship', text: 'Need-Based Youth Camp / Retreat Scholarship (Direct to Camp)' }),
     el('option', { value: 'utility_direct', text: 'Utility Company Direct Pay (Exempt Corp)' }),
@@ -619,7 +635,7 @@ function openRecordBenevolenceSheet(onSaved) {
   const box6GuardBanner = el('div', {
     class: 'notice-bar notice-amber',
     hidden: true,
-    text: 'Box 6 Medical & Counseling W-9 Guard ($600 Floor — No Corporate Exemption): Unlike general services, IRS Form 1099-MISC Box 6 requires reporting payments to incorporated clinics, hospitals, and counseling practices. Collect Form W-9 at or before $600 YTD, and never record patient diagnoses in the memo.'
+    text: '2026 Box 6 Medical & Counseling Rule ($2,000 Federal — No Corporate Exemption): Under 2026 IRS rules, Box 6 rose to $2,000 federally ($600 in strict states like WI/MA), but incorporated clinics and counseling centers are NOT exempt. Collect Form W-9 upfront (or by $600 in strict states / $1,500 YTD heads-up) and omit patient diagnoses.'
   });
 
   const propMgrCb = el('input', { type: 'checkbox' });
@@ -851,7 +867,7 @@ export function renderBenevolenceVault(container) {
     if (box6Or10NeedsW9.length) {
       card.appendChild(el('div', {
         class: 'notice-bar notice-rose block-gap-sm',
-        text: `Box 6 Medical/Counseling or Box 10 Attorney W-9 Required ($600+ YTD — Includes Incorporated Clinics): Collect Form W-9 from ${box6Or10NeedsW9.map(w => `${w.vendorName} ($${(w.cents / 100).toFixed(0)})`).join(', ')} before issuing additional check/ACH payments.`
+        text: `Box 10 Attorney ($600 Lock) & Box 6 Medical/Counseling (No Corporate Exemption — Early W-9 Check): Collect Form W-9 from ${box6Or10NeedsW9.map(w => `${w.vendorName} ($${(w.cents / 100).toFixed(0)})`).join(', ')} before issuing additional check/ACH payments.`
       }));
     } else if (w9HeadsUp.length) {
       card.appendChild(el('div', {

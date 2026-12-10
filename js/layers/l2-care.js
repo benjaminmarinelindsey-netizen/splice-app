@@ -10,6 +10,7 @@
  */
 
 import { el, clear, showToast, scheduleUndoableSend } from '../core/dom.js';
+import { apiLogVerbalTcpaOptOut } from '../core/api.js';
 import {
   state, getTenant, getConfig, getTerm, getActiveStateCode, getResponseWindow,
   isPlaceholderPhone, isDelegatedToCareTeam, getAuthorizedHats,
@@ -187,6 +188,9 @@ function openVerbalTcpaOptOutSheet() {
             applyImmediateRevocation(scopeSel.value);
           }
           addAuditEntry(careTeamTerm, `Logged ${channelSel.value} SMS opt-out (${scopeSel.value}) — 10-yr suppression active`);
+          if (!getConfig().practiceMode) {
+            apiLogVerbalTcpaOptOut({ tenantId: getTenant().id, contactOrRef: ref, channel: channelSel.value, scope: scopeSel.value }).catch(() => {});
+          }
           closeShell(true);
           showToast(`Opt-out recorded immediately (${scopeSel.value}).`);
           notify();

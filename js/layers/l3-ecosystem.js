@@ -683,7 +683,7 @@ export function renderRegionalMeshAndSurge(container) {
         el('button', {
           type: 'button',
           class: sc.status === 'Sector Claimed ✓' ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-          text: sc.status === 'Sector Claimed ✓' ? 'Sector Claimed ✓' : 'Coordinate Corridor',
+          text: sc.status === 'Sector Claimed ✓' ? 'Point-of-Care Lead ✓' : 'Set Point-of-Care Lead',
           onClick: () => {
             sc.status = sc.status === 'Sector Claimed ✓' ? 'Ready' : 'Sector Claimed ✓';
             saveJson(SURGE_KEY, mesh);

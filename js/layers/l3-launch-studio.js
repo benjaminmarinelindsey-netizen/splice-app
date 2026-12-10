@@ -7,7 +7,7 @@
 
 import { el, clear, showToast, safeHttpsUrl } from '../core/dom.js';
 import {
-  state, getConfig, getTerm, getActiveCollection,
+  state, getTenant, getConfig, getTerm, getActiveCollection,
   updateTenantConfig, addAuditEntry
 } from '../core/state.js';
 import {
@@ -155,6 +155,7 @@ function openOnboardingCrawlerSheet(onApplied) {
 }
 
 export function renderLaunchStudio(container, tenant, cfg) {
+  const activeTenant = tenant || getTenant();
   const card = el('div', { id: 'l3-launch-studio', class: 'card card-harbor card-spaced' });
   container.appendChild(card);
 
@@ -250,7 +251,7 @@ export function renderLaunchStudio(container, tenant, cfg) {
           el('strong', { text: 'First 90 Days Live Impact Rhythm (25 Meaningful Care Actions Benchmark)' }),
           el('p', {
             class: 'muted',
-            text: `${pilotActionsCount} meaningful care actions logged across ${tenant.name} (meals, favors, Shared Tables & Good News — zero individual tracking).`
+            text: `${pilotActionsCount} meaningful care actions logged across ${activeTenant.name} (meals, favors, Shared Tables & Good News — zero individual tracking).`
           })
         ]),
         el('span', {
@@ -330,7 +331,7 @@ export function renderLaunchStudio(container, tenant, cfg) {
           text: `View Data Retention Schedule (${RETENTION_SCHEDULE_ROWS.length} Rules)`,
           onClick: () => openSheet({
             title: 'Documented Data Retention & Auto-Cleanup Schedule',
-            subtitle: `${tenant.name} · Enforced automatically across client & edge storage`,
+            subtitle: `${activeTenant.name} · Enforced automatically across client & edge storage`,
             bodyNodes: [
               el('div', { class: 'data-list' }, RETENTION_SCHEDULE_ROWS.map(r =>
                 el('div', { class: 'data-row' }, [

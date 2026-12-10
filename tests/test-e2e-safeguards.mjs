@@ -307,6 +307,124 @@ const holdJson = await goodHold.json();
 assert.equal(goodHold.status, 201);
 assert.equal(holdJson.addressWithheld, true, 'Zero-login shadow-hold must withhold street address');
 
+
+// 11b. Stateful D1 Mock E2E: Care Page Auto-Seed, COPPA Free-Text Minor Block, $150/30d Cap & Verbal Opt-Out (statefulD1MockVerified)
+const d1State = { carePages: new Map(), shadowHolds: [], goodNews: [], microReceipts: [], optOuts: new Map() };
+const mockDbEnv = {
+  SPLICE_KV: mockEnv.SPLICE_KV,
+  DB: {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async run() {
+              if (sql.includes('INSERT INTO care_pages') || sql.includes('INSERT OR IGNORE INTO care_pages')) {
+                const token = args[2];
+                d1State.carePages.set(token, { id: args[0], tenant_id: args[1], title: args[3] });
+              } else if (sql.includes('INSERT INTO care_page_shadow_holds')) {
+                d1State.shadowHolds.push({ id: args[0], care_page_id: args[1], slot_id: args[3] });
+              } else if (sql.includes('INSERT INTO good_news_posts')) {
+                d1State.goodNews.push({ id: args[0], tenant_id: args[1], status: args[6] });
+              } else if (sql.includes('INSERT INTO micro_blessing_receipts')) {
+                d1State.microReceipts.push({ id: args[0], volunteer: args[4], cents: args[10] });
+              } else if (sql.includes('INSERT INTO sms_opt_outs')) {
+                d1State.optOuts.set(args[0], args[2]);
+              }
+              return { meta: { changes: 1 } };
+            },
+            async first() {
+              if (sql.includes('FROM care_pages WHERE public_share_token')) {
+                return d1State.carePages.get(args[0]) || null;
+              }
+              if (sql.includes('FROM micro_blessing_receipts')) {
+                const sum = d1State.microReceipts
+                  .filter(r => r.volunteer.toLowerCase() === String(args[1]).toLowerCase())
+                  .reduce((s, r) => s + r.cents, 0);
+                return { total: sum };
+              }
+              if (sql.includes('SELECT keyword FROM sms_opt_outs')) {
+                const kw = d1State.optOuts.get(args[0]);
+                return kw ? { keyword: kw } : null;
+              }
+              if (sql.includes('SELECT COUNT(*) AS c')) {
+                return { c: 4 };
+              }
+              return null;
+            },
+            async all() {
+              return { results: d1State.goodNews };
+            }
+          };
+        }
+      };
+    }
+  }
+};
+
+const runEdgeWithD1 = async (pathname, method, body = null, isLeader = true) => {
+  const fullUrl = new URL('https://www.splicetogether.com' + pathname);
+  const req = new Request(fullUrl, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  return edgeV203.handleCoexistenceV203Routes({
+    request: req,
+    url: fullUrl,
+    env: mockDbEnv,
+    origin: 'https://www.splicetogether.com',
+    viewerRole: isLeader ? 'ordained_pastor' : 'member',
+    isLeader,
+    jsonResp: (data, status) => new Response(JSON.stringify(data), { status }),
+    sanitizeText: (s, max = 160) => String(s || '').trim().slice(0, max),
+    getHashPepper: () => 'test_pepper',
+    sha256Hex: async s => Buffer.from(s).toString('hex').slice(0, 32)
+  });
+};
+
+// Offline-created Care Page link must auto-seed in D1 rather than returning 404 (Bug #1 regression lock)
+const offlineHold = await runEdgeWithD1('/api/care-pages/unseeded-offline-token/shadow-hold', 'POST', {
+  slotId: 'meal_thu', guestName: 'Claire P.', guestContact: '763-555-0188'
+}, false);
+assert.equal(offlineHold.status, 201, 'Unseeded Care Page token must auto-register cleanly in D1');
+assert.equal(d1State.shadowHolds.length, 1);
+
+// Apr 22, 2026 FTC COPPA Free-Text Minor PII Block
+const coppaLeak = await runEdgeWithD1('/api/good-news', 'POST', {
+  tenantId: 'westbridge',
+  text: 'Grateful that 9-year-old Tommy Smith finished speech class!'
+}, false);
+assert.equal(coppaLeak.status, 400, 'Free-text named under-13 child must be blocked by COPPA guard');
+
+// $150 / 30-day rolling Micro-Blessing cap across multiple D1 requests
+for (let i = 0; i < 3; i++) {
+  const okMb = await runEdgeWithD1('/api/benevolence/micro-blessing', 'POST', {
+    tenantId: 'westbridge', volunteerName: 'Hannah K.', approverName: 'Pastor Eli',
+    merchantName: 'Coborns', purchaseDate: todayIso, amountDollars: 50,
+    itemsSummary: 'Soup & bread', itemizedReceiptConfirmed: true
+  }, true);
+  assert.equal(okMb.status, 201);
+}
+const fourthMb = await runEdgeWithD1('/api/benevolence/micro-blessing', 'POST', {
+  tenantId: 'westbridge', volunteerName: 'Hannah K.', approverName: 'Pastor Eli',
+  merchantName: 'Coborns', purchaseDate: todayIso, amountDollars: 15,
+  itemsSummary: 'Milk', itemizedReceiptConfirmed: true
+}, true);
+assert.equal(fourthMb.status, 422, '4th Micro-Blessing exceeding $150/30d must be blocked by D1');
+
+// Multi-category Verbal TCPA Opt-Out accumulation
+await runEdgeWithD1('/api/tcpa/verbal-optout', 'POST', {
+  tenantId: 'westbridge', contactOrRef: '763-555-0144', scope: 'serving_shifts', channel: 'Lobby'
+}, true);
+await runEdgeWithD1('/api/tcpa/verbal-optout', 'POST', {
+  tenantId: 'westbridge', contactOrRef: '763-555-0144', scope: 'events_tables', channel: 'Phone'
+}, true);
+const storedOpt = [...d1State.optOuts.values()][0] || '';
+assert.ok(storedOpt.includes('VERBAL:SERVING_SHIFTS') && storedOpt.includes('VERBAL:EVENTS_TABLES'), 'Must preserve multiple opt-out categories');
+
+const pulseResp = await runEdgeWithD1('/api/pulse/monthly?tenant=westbridge', 'GET', null, true);
+assert.equal(pulseResp.status, 200);
+
 // 12. Zero Inline Styles Across All Client JS & D1 Schema Verification
 function collectJsFiles(dirPath) {
   const out = [];

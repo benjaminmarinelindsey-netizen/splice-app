@@ -14,7 +14,7 @@ import {
 } from '../core/state.js';
 import { loadNeedLadders } from '../core/data.js';
 import { SUPPORTED_LANGUAGES } from '../core/i18n.js';
-import { apiSaveConfig } from '../core/api.js';
+import { apiSaveConfig, apiPublishSanctuaryCaptions } from '../core/api.js';
 import {
   getChurchProfile3Axis, triggerConnectorDeparted, emitBus
 } from '../core/bus.js';
@@ -1183,6 +1183,17 @@ function renderKeysAndTrust(tenant, cfg) {
               addTeamKey(nm, roleSel.value, dualCb.checked);
               showToast(`Trust key granted to ${nm} and recorded in the Audit Log.`);
             }
+          }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-neutral btn-sm',
+            text: 'Copy 7-Day Self-Accept Invite Link',
+            onClick: () => {
+              const originUrl = window.location?.origin || 'https://www.splicetogether.com';
+              const inviteLink = `${originUrl}/?invite_role=${encodeURIComponent(roleSel.value)}&exp=7d`;
+              navigator.clipboard?.writeText(inviteLink).catch(() => {});
+              showToast('Copied 7-day self-accept invite link (helper confirms own consent & weekly rest day).');
+            }
           })
         ])
       ])
@@ -1190,6 +1201,57 @@ function renderKeysAndTrust(tenant, cfg) {
     el('strong', { class: 'block-gap-md', text: 'Leadership & Access Audit Log' }),
     auditRows
   ]);
+}
+
+
+// ===== SOUND-DESK LIVE SANCTUARY CAPTION BROADCASTER =====
+function openSanctuaryCaptionBroadcasterSheet(tenant) {
+  const linesIn = el('textarea', {
+    class: 'textarea',
+    maxlength: '900',
+    placeholder: 'Paste or type 1–4 live sermon lines (one sentence per line). Listeners receive them within 8 seconds in their chosen language…'
+  });
+
+  openSheet({
+    title: `Sound-Desk Live Caption Broadcaster — ${tenant.name}`,
+    subtitle: 'Streams live sermon text to Member Accessibility phones in all 8 languages (auto-clears 15 min after service)',
+    wakeLock: true,
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar notice-emerald',
+          text: 'Zero Extra Hardware: Paste the current sermon slide, Scripture reading, or typed summary lines below and tap Broadcast Now. Workers AI caches translations automatically for non-English listeners.'
+        }),
+        el('div', { class: 'field' }, [
+          el('label', { text: 'Live Caption Lines (Up to 6 Rolling Lines)' }),
+          linesIn
+        ])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close Broadcaster', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber',
+        text: 'Broadcast Live Lines →',
+        onClick: async () => {
+          const lines = linesIn.value.split(/\r?\n+/).map(s => s.trim()).filter(Boolean).slice(-6);
+          if (!lines.length) {
+            showToast('Type or paste at least one caption line first.');
+            return;
+          }
+          updateTenantConfig({ mediaEdgeCaptionsEnabled: true });
+          const res = await apiPublishSanctuaryCaptions({ tenantId: tenant.id, lang: 'en', lines });
+          if (res.ok) {
+            linesIn.value = '';
+            showToast(`Broadcasted ${lines.length} live caption line(s) to sanctuary listeners ✓`);
+          } else {
+            showToast(res.friendlyMessage || 'Sign in with a Pastor or Media Lead key to broadcast live to the cloud.');
+          }
+        }
+      })
+    ]
+  });
 }
 
 // ===== 15. CHURCH APP COEXISTENCE (?embed=1), 14-DAY QUIET LAUNCH & CUSTOM TERMINOLOGY =====
@@ -1285,16 +1347,24 @@ function renderCoexistenceAndTerminologyCard(tenant, cfg) {
             text: 'Powers the 8-language Live Captions listener in Member Accessibility.'
           })
         ]),
-        el('button', {
-          type: 'button',
-          class: cfg.mediaEdgeCaptionsEnabled ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-          text: cfg.mediaEdgeCaptionsEnabled ? 'Live Feed: ON ✓' : 'Standby Mode',
+        el('div', { class: 'stack-row' }, [
+          el('button', {
+            type: 'button',
+            class: 'btn btn-amber btn-sm',
+            text: '🎙️ Broadcaster',
+            onClick: () => openSanctuaryCaptionBroadcasterSheet(tenant)
+          }),
+          el('button', {
+            type: 'button',
+            class: cfg.mediaEdgeCaptionsEnabled ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
+            text: cfg.mediaEdgeCaptionsEnabled ? 'Live Feed: ON ✓' : 'Standby Mode',
           onClick: () => {
             const next = !cfg.mediaEdgeCaptionsEnabled;
             updateTenantConfig({ mediaEdgeCaptionsEnabled: next });
             showToast(next ? 'Sunday Live Sanctuary Captions feed enabled.' : 'Switched to device-caption standby mode.');
           }
         })
+        ])
       ]),
       el('div', { class: 'cols-2 card-grid block-gap-sm' }, [
         el('div', { class: 'field' }, [el('label', { text: 'Squad-First Local Window' }), squadHrsSel]),

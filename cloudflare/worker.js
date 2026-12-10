@@ -22,7 +22,9 @@ import { WorkflowEntrypoint } from 'cloudflare:workers';
 import {
   handleCoexistenceV203Routes,
   evaluateServerPeerCooldown,
-  checkUnclaimedSafetyNetEvents
+  checkUnclaimedSafetyNetEvents,
+  containsUnder13PayloadOrText,
+  MULTILINGUAL_TCPA_OPT_OUT_KEYWORDS
 } from './coexistence-v203.js';
 import {
   handleGisWeather,
@@ -33,7 +35,7 @@ import {
   runPersonalBaselineDriftCheck
 } from './spatial-drift.js';
 
-const BUILD_VERSION = 'v20.3.0';
+const BUILD_VERSION = 'v20.3.1';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -131,7 +133,7 @@ function securityHeaders(origin) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Access-Control-Allow-Credentials'] = 'true';
     headers['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, HEAD, OPTIONS';
-    headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Turnstile-Token, X-Member-Id, If-Match, Range, X-Splice-Signature, X-Splice-Timestamp';
+    headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Turnstile-Token, X-Member-Id, X-Member-Token, X-Splice-Embed, If-Match, Range, X-Splice-Signature, X-Splice-Timestamp, X-Twilio-Signature';
     headers['Access-Control-Expose-Headers'] = 'Accept-Ranges, Content-Range, Content-Length, ETag';
   }
   return headers;
@@ -201,13 +203,14 @@ async function getMemberSessionVersion(env, tenantId, memberId) {
   }
 }
 
-async function createSessionCookie(payload, env) {
+async function createSessionCookie(payload, env, { embedded = false } = {}) {
   const secret = getSessionSecret(env);
   if (!secret) return null;
   const bodyB64 = btoa(JSON.stringify(payload));
   const sig = await hmacSign(secret, bodyB64);
   const token = `${bodyB64}.${sig}`;
-  return `splice_session=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=43200`;
+  const sameSiteAttr = embedded ? 'SameSite=None; Partitioned' : 'SameSite=Lax';
+  return `splice_session=${token}; HttpOnly; Secure; ${sameSiteAttr}; Path=/; Max-Age=43200`;
 }
 
 async function readSessionCookie(request, env) {
@@ -238,11 +241,7 @@ function isLeaderRole(role) {
 }
 
 function containsProhibitedUnder13Pii(body) {
-  if (!body || typeof body !== 'object') return false;
-  if (body.isChild === true || body.under13 === true) return true;
-  if (body.age !== undefined && Number(body.age) < 13) return true;
-  const keys = Object.keys(body).join(' ').toLowerCase();
-  return /\b(child_name|minor_dob|child_ssn|student_id)\b/.test(keys);
+  return containsUnder13PayloadOrText(body, [body?.title, body?.firstName, body?.requestedGift, body?.text]);
 }
 
 export function shouldDeliverPushServerSide({
@@ -333,8 +332,12 @@ export function isPublicHttpsUrl(rawUrl) {
     const host = u.hostname.toLowerCase();
     if (
       host === 'localhost' ||
+      host === 'metadata.google.internal' ||
       host.endsWith('.local') ||
       host.endsWith('.internal') ||
+      host.endsWith('.nip.io') ||
+      host.endsWith('.sslip.io') ||
+      host.endsWith('.xip.io') ||
       /^(\d{1,3}\.){3}\d{1,3}$/.test(host) ||
       host.includes(':')
     ) {
@@ -1218,7 +1221,8 @@ export default {
       const tenantId = String(body.tenantId || 'westbridge').slice(0, 40);
       const sub = String(body.memberId || 'usr_' + crypto.randomUUID().slice(0, 8)).slice(0, 40);
       const sv = await getMemberSessionVersion(env, tenantId, sub);
-      const cookie = await createSessionCookie({ sub, role, tenantId, sv, exp: Date.now() + 12 * 3600 * 1000 }, env);
+      const isEmbed = request.headers.get('X-Splice-Embed') === '1' || Boolean(body.embedded);
+      const cookie = await createSessionCookie({ sub, role, tenantId, sv, exp: Date.now() + 12 * 3600 * 1000 }, env, { embedded: isEmbed });
       if (!cookie) return jsonResp({ error: 'session_secret_unset' }, 500, origin);
       return jsonResp({ ok: true, role, tenantId, sessionVersion: sv }, 200, origin, { 'Set-Cookie': cookie });
     }
@@ -1582,11 +1586,17 @@ export default {
 
     // 13. FCC Nov 25, 2026 TCPA Inbound STOP-Word Instant Hash + Synchronous Confirmation + 10-Yr Lock
     if (url.pathname === '/api/tcpa/inbound' && request.method === 'POST') {
+      if (env.TCPA_WEBHOOK_SECRET) {
+        const hookAuth = request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') || request.headers.get('X-Splice-Signature') || '';
+        if (!constantTimeEqual(hookAuth, env.TCPA_WEBHOOK_SECRET)) {
+          return jsonResp({ error: 'invalid_tcpa_webhook_secret' }, 401, origin);
+        }
+      }
       const body = await request.json().catch(() => ({}));
       const rawPhone = String(body.from || body.phone || '').replace(/[^\d+]/g, '');
       const rawText = String(body.body || body.text || '').trim().toUpperCase();
       const tenantId = String(body.tenantId || 'westbridge').slice(0, 40);
-      const matchedKeyword = TCPA_OPT_OUT_KEYWORDS.find(kw => rawText === kw || rawText.startsWith(`${kw} `));
+      const matchedKeyword = MULTILINGUAL_TCPA_OPT_OUT_KEYWORDS.find(kw => rawText === kw || rawText.startsWith(`${kw} `));
 
       if (!rawPhone || !matchedKeyword) {
         return jsonResp({ optOutProcessed: false }, 200, origin);
@@ -1597,11 +1607,16 @@ export default {
       const retainUntil = new Date(Date.now() + SMS_SUPPRESSION_YEARS * 365 * 86400000).toISOString().slice(0, 10);
 
       if (env.DB) {
+        const existingOpt = await env.DB.prepare('SELECT keyword FROM sms_opt_outs WHERE phone_hash = ?').bind(phoneHash).first();
+        const prevList = existingOpt?.keyword ? String(existingOpt.keyword).split(',') : [];
+        const mergedKeywords = categoryToken === 'ALL'
+          ? `${matchedKeyword}:ALL`
+          : [...new Set([...prevList, `${matchedKeyword}:${categoryToken}`])].join(',').slice(0, 160);
         await env.DB.prepare(
           `INSERT INTO sms_opt_outs (phone_hash, tenant_id, keyword, opted_out_at)
            VALUES (?, ?, ?, datetime('now'))
            ON CONFLICT(phone_hash) DO UPDATE SET keyword = excluded.keyword, opted_out_at = datetime('now')`
-        ).bind(phoneHash, tenantId, `${matchedKeyword}:${categoryToken}`).run();
+        ).bind(phoneHash, tenantId, mergedKeywords).run();
         await appendAuditChain(env, tenantId, 'TCPA_OPT_OUT_10YR_LOCK', 'webhook', `${matchedKeyword}:${categoryToken}:chms_locked`);
       }
 
@@ -1732,6 +1747,10 @@ export default {
 
     // 16b. Chunk 2B — Hashed Once-on-Save KV-Cached Edge Translation
     if (url.pathname === '/api/translate/custom' && request.method === 'POST') {
+      if (!session) {
+        const tTok = request.headers.get('X-Turnstile-Token') || '';
+        if (!(await verifyTurnstile(tTok, ip, env))) return jsonResp({ error: 'ai_turnstile_required' }, 403, origin);
+      }
       const body = await request.json().catch(() => ({}));
       const targetLang = String(body.targetLang || 'en').toLowerCase();
       const category = String(body.category || 'general').toLowerCase();
@@ -1864,6 +1883,10 @@ export default {
     }
 
     if (url.pathname === '/api/gis/copilot' && request.method === 'POST') {
+      if (!session) {
+        const tTok = request.headers.get('X-Turnstile-Token') || '';
+        if (!(await verifyTurnstile(tTok, ip, env))) return jsonResp({ error: 'ai_turnstile_required' }, 403, origin);
+      }
       return handleSpatialCopilot(request, env, origin);
     }
 
