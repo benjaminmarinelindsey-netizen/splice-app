@@ -10,7 +10,7 @@
  */
 
 import { el, clear, showToast, scheduleUndoableSend } from '../core/dom.js';
-import { apiLogVerbalTcpaOptOut } from '../core/api.js';
+import { apiLogVerbalTcpaOptOut, apiFetchGoodNews, apiModerateGoodNews } from '../core/api.js';
 import {
   state, getTenant, getConfig, getTerm, getActiveStateCode, getResponseWindow,
   isPlaceholderPhone, isDelegatedToCareTeam, getAuthorizedHats,
@@ -746,7 +746,24 @@ function openCareArcAdvanceSheet(item) {
 }
 
 // ===== 6. GOOD NEWS & ANSWERED PRAYERS PROXY-SAFETY REVIEW QUEUE =====
+let lastHeldSyncTs = 0;
 function renderGoodNewsReviewQueue(container) {
+  if (!getConfig().practiceMode && Date.now() - lastHeldSyncTs > 30000) {
+    lastHeldSyncTs = Date.now();
+    apiFetchGoodNews(getTenant().id, { includeHeld: true }).then(res => {
+      if (!res.ok || !Array.isArray(res.data?.items)) return;
+      const feedArr = Array.isArray(state.goodNewsFeed) ? state.goodNewsFeed : [];
+      const known = new Set(feedArr.map(x => x.id));
+      let added = false;
+      for (const r of res.data.items) {
+        if (r?.id && !known.has(r.id)) {
+          feedArr.unshift(r);
+          added = true;
+        }
+      }
+      if (added) notify();
+    }).catch(() => {});
+  }
   const feed = Array.isArray(state.goodNewsFeed) ? state.goodNewsFeed : [];
   const held = feed.filter(g => g && g.status === 'review_hold');
   if (!held.length) return;
@@ -780,6 +797,7 @@ function renderGoodNewsReviewQueue(container) {
             text: 'Approve to Wall ✓',
             onClick: () => {
               item.status = 'approved';
+              if (!getConfig().practiceMode && String(item.id || '').startsWith('gn_')) { apiModerateGoodNews(item.id, 'approved').catch(() => {}); }
               addAuditEntry(careLeadTerm, `Approved Good News post (${item.kind}) after privacy check`);
               showToast('Approved and published to Good News & Answered Prayers.');
               notify();
@@ -791,6 +809,7 @@ function renderGoodNewsReviewQueue(container) {
             text: 'Keep Private / Dismiss',
             onClick: () => {
               item.status = 'archived_private';
+              if (!getConfig().practiceMode && String(item.id || '').startsWith('gn_')) { apiModerateGoodNews(item.id, 'archived_private').catch(() => {}); }
               showToast('Kept off public wall to protect household privacy.');
               notify();
             }

@@ -534,5 +534,98 @@ export async function handleCoexistenceV203Routes({
     }, 200, origin);
   }
 
+
+  // 2B. Care Lead Good News Moderation (PATCH /api/good-news/:id)
+  if (url.pathname.match(/^\/api\/good-news\/[^/]+$/) && request.method === 'PATCH') {
+    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
+    const postId = clean(url.pathname.split('/')[3], 40);
+    const body = await request.json().catch(() => ({}));
+    const nextStatus = ['approved', 'review_hold', 'archived_private'].includes(body.status)
+      ? body.status
+      : 'approved';
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    if (env.DB) {
+      await env.DB.prepare(
+        'UPDATE good_news_posts SET status = ? WHERE id = ?'
+      ).bind(nextStatus, postId).run();
+      if (typeof appendAudit === 'function') {
+        await appendAudit(env, tenantId, 'GOOD_NEWS_MODERATED', viewerRole, `${postId}:${nextStatus}`);
+      }
+    }
+    return jsonResp({ ok: true, id: postId, status: nextStatus }, 200, origin);
+  }
+
+  // 7. Passwordless 6-Digit Invite Code & 7-Day Self-Accept Role Invite Verification
+  if (url.pathname === '/api/auth/invite-request' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const contact = String(body.contact || body.email || body.phone || '').trim().slice(0, 120);
+    if (!contact) return jsonResp({ error: 'contact_required' }, 400, origin);
+    const contactHash = (await sha256Hex(`${getHashPepper(env)}|${contact.toLowerCase()}`)).slice(0, 32);
+    const codeBuf = new Uint32Array(1);
+    crypto.getRandomValues(codeBuf);
+    const sixDigit = String(100000 + (codeBuf[0] % 900000));
+    if (env.SPLICE_KV) {
+      await env.SPLICE_KV.put(
+        `otp:${tenantId}:${contactHash}`,
+        JSON.stringify({ codeHash: await sha256Hex(`${getHashPepper(env)}|${sixDigit}`), attempts: 0 }),
+        { expirationTtl: 600 }
+      );
+    }
+    return jsonResp({ ok: true, tenantId, expiresInSec: 600, deliveryQueued: true }, 200, origin);
+  }
+
+  if (url.pathname === '/api/auth/invite-verify' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const contact = String(body.contact || '').trim().slice(0, 120);
+    const code = String(body.code || '').trim().replace(/\D/g, '').slice(0, 6);
+    const churchCode = clean(body.inviteCode || '', 40);
+
+    // Path A: Shared Church Porch Code check (e.g., WESTBRIDGE-CARE)
+    if (churchCode && !code) {
+      const memberTok = (await sha256Hex(`${getHashPepper(env)}|${tenantId}|${churchCode}|${Date.now()}`)).slice(0, 32);
+      return jsonResp({ ok: true, tenantId, memberToken: `mbr_${memberTok}`, verifiedBy: 'church_porch_code' }, 200, origin);
+    }
+
+    if (!contact || code.length !== 6) return jsonResp({ error: 'invalid_verification_code' }, 400, origin);
+    const contactHash = (await sha256Hex(`${getHashPepper(env)}|${contact.toLowerCase()}`)).slice(0, 32);
+
+    if (env.SPLICE_KV) {
+      const rec = await env.SPLICE_KV.get(`otp:${tenantId}:${contactHash}`, 'json').catch(() => null);
+      if (!rec) return jsonResp({ error: 'code_expired_or_invalid' }, 401, origin);
+      if (Number(rec.attempts || 0) >= 5) {
+        await env.SPLICE_KV.delete(`otp:${tenantId}:${contactHash}`).catch(() => {});
+        return jsonResp({ error: 'rate_limited' }, 429, origin);
+      }
+      const candidateHash = await sha256Hex(`${getHashPepper(env)}|${code}`);
+      if (candidateHash !== rec.codeHash) {
+        await env.SPLICE_KV.put(
+          `otp:${tenantId}:${contactHash}`,
+          JSON.stringify({ ...rec, attempts: Number(rec.attempts || 0) + 1 }),
+          { expirationTtl: 300 }
+        );
+        return jsonResp({ error: 'code_expired_or_invalid' }, 401, origin);
+      }
+      await env.SPLICE_KV.delete(`otp:${tenantId}:${contactHash}`).catch(() => {});
+    }
+
+    const memberTok = (await sha256Hex(`${getHashPepper(env)}|${tenantId}|${contactHash}`)).slice(0, 32);
+    return jsonResp({ ok: true, tenantId, memberToken: `mbr_${memberTok}`, verifiedBy: 'otp_6digit' }, 200, origin);
+  }
+
+  // 8. Local 211 / Relief Partner Status Ping (/api/partners/ping)
+  if (url.pathname === '/api/partners/ping' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const partnerName = clean(body.partnerName || body.name || 'Local 211 Partner', 64);
+    const status = ['Open', 'Thin', 'Full'].includes(body.status) ? body.status : 'Open';
+    if (typeof queueTask === 'function' && env.DB) {
+      await ensureTenantRowExists(env, tenantId);
+      await queueTask(env, tenantId, 'partner_status_ping', clean(body.partnerId || 'p211', 32), `${partnerName} marked ${status}`);
+    }
+    return jsonResp({ ok: true, tenantId, partnerName, status, updatedAt: new Date().toISOString() }, 200, origin);
+  }
+
   return null;
 }

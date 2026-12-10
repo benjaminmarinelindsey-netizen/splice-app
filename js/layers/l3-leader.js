@@ -1262,7 +1262,7 @@ function renderCoexistenceAndTerminologyCard(tenant, cfg) {
     smallGroup: 'Small Group',
     careFund: 'Care Fund'
   };
-  const terms = { ...baseDefaults, ...(cfg.terminology || {}) };
+  const terms = { ...baseDefaults, ...(cfg.terminology || {}), ...(cfg.terminologyOverrides || {}) };
   const originUrl = window.location?.origin || 'https://www.splicetogether.com';
   const embedUrl = `${originUrl}/?embed=1`;
 
@@ -1396,6 +1396,12 @@ function renderCoexistenceAndTerminologyCard(tenant, cfg) {
               unclaimedEscalationHours: Number(escHrsSel.value) || 8,
               auracastChannels: channels,
               terminology: {
+                careTeam: termCareTeamIn.value.trim() || baseDefaults.careTeam,
+                careLead: termCareLeadIn.value.trim() || baseDefaults.careLead,
+                smallGroup: termGroupIn.value.trim() || baseDefaults.smallGroup,
+                careFund: termFundIn.value.trim() || baseDefaults.careFund
+              },
+              terminologyOverrides: {
                 careTeam: termCareTeamIn.value.trim() || baseDefaults.careTeam,
                 careLead: termCareLeadIn.value.trim() || baseDefaults.careLead,
                 smallGroup: termGroupIn.value.trim() || baseDefaults.smallGroup,

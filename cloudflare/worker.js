@@ -35,7 +35,7 @@ import {
   runPersonalBaselineDriftCheck
 } from './spatial-drift.js';
 
-const BUILD_VERSION = 'v20.3.1';
+const BUILD_VERSION = 'v20.3.2';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -68,8 +68,15 @@ const ALLOWED_TRANSLATION_LANGS = new Set(['en', 'es', 'so', 'hmn', 'vi', 'ar', 
 const ALLOWED_ORIGINS = [
   'https://www.splicetogether.com',
   'https://splicetogether.com',
-  'http://localhost:8788'
+  'http://localhost:8788',
+  'http://localhost:8787'
 ];
+
+function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  if (ALLOWED_ORIGINS.includes(origin)) return true;
+  return /^https:\/\/[a-z0-9-]+\.splice-ek6\.pages\.dev$/i.test(origin);
+}
 
 const ALLOWED_TURNSTILE_HOSTS = new Set([
   'www.splicetogether.com',
@@ -129,7 +136,7 @@ function securityHeaders(origin) {
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Vary': 'Origin'
   };
-  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+  if (isAllowedOrigin(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Access-Control-Allow-Credentials'] = 'true';
     headers['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, HEAD, OPTIONS';
@@ -159,10 +166,14 @@ function validateCsrfOrigin(request, pathname) {
   const origin = request.headers.get('Origin') || '';
   const secFetchSite = (request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
 
-  if (origin && !ALLOWED_ORIGINS.includes(origin)) {
+  if (origin && !isAllowedOrigin(origin)) {
     return false;
   }
-  if (secFetchSite && !['same-origin', 'same-site', 'none'].includes(secFetchSite)) {
+  const isVerifiedEmbed =
+    secFetchSite === 'cross-site' &&
+    isAllowedOrigin(origin) &&
+    request.headers.get('X-Splice-Embed') === '1';
+  if (secFetchSite && !['same-origin', 'same-site', 'none'].includes(secFetchSite) && !isVerifiedEmbed) {
     return false;
   }
   return true;
@@ -1489,6 +1500,16 @@ export default {
         expectedVersion
       ).run();
 
+      if ((!res.meta || res.meta.changes === 0) && id.startsWith('shf_')) {
+        await env.DB.prepare(
+          `INSERT OR IGNORE INTO tenants (id, name, city, state_code) VALUES (?, ?, 'Saint Michael', 'MN')`
+        ).bind(tenantId, tenantId).run().catch(() => {});
+        await env.DB.prepare(
+          `INSERT OR REPLACE INTO care_events (id, tenant_id, category, lane, title, status, claimed_by_name, version)
+           VALUES (?, ?, 'shifts', 'help', ?, ?, ?, ?)`
+        ).bind(id, tenantId, String(body.handoffNote || 'Team Coverage Swap').slice(0, 120), nextStatus, claimedBy || String(body.assignedTo || '').slice(0, 40), expectedVersion + 1).run();
+        return jsonResp({ id, status: nextStatus, version: expectedVersion + 1, autoSeededShift: true }, 200, origin);
+      }
       if (!res.meta || res.meta.changes === 0) {
         const current = await env.DB.prepare('SELECT claimed_by_name FROM care_events WHERE id = ? AND tenant_id = ?').bind(id, tenantId).first();
         const { results: alts } = await env.DB.prepare(

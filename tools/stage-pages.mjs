@@ -15,7 +15,8 @@ const ALLOWLIST_FILES = [
   'manifest.json',
   'sw.js',
   '_headers',
-  '_redirects'
+  '_redirects',
+  'robots.txt'
 ];
 
 const ALLOWLIST_DIRS = [

@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 20.1;
+export const SPLICE_VERSION = 20.3;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -600,7 +600,7 @@ export function isEmbeddedAppMode() {
  */
 export function getTerm(termKey, fallback = '') {
   const cfg = getConfig();
-  const custom = cfg.terminologyOverrides?.[termKey];
+  const custom = cfg.terminologyOverrides?.[termKey] || cfg.terminology?.[termKey];
   if (custom && String(custom).trim()) return String(custom).trim();
   const preset = VOCAB_PRESETS[cfg.vocabPreset] || VOCAB_PRESETS.care_team;
   return preset[termKey] || fallback || termKey;
@@ -891,9 +891,51 @@ function wireCalmWatchdog() {
   });
 }
 
+function applyQueryRobotsShield(hasSensitiveQuery) {
+  if (typeof document === 'undefined' || !hasSensitiveQuery || typeof document.querySelector !== 'function') return;
+  let robotsMeta = document.getElementById('spliceRobotsMeta');
+  if (!robotsMeta && document.head && typeof document.createElement === 'function') {
+    robotsMeta = document.createElement('meta');
+    robotsMeta.id = 'spliceRobotsMeta';
+    robotsMeta.setAttribute('name', 'robots');
+    document.head.appendChild(robotsMeta);
+  }
+  if (robotsMeta && typeof robotsMeta.setAttribute === 'function') {
+    robotsMeta.setAttribute('content', 'noindex, nofollow');
+  }
+}
+
 export function initState() {
-  const params = new URLSearchParams(window.location.search);
-  state.opsEnabled = params.get('ops') === '1';
+  const rawSearch = typeof window !== 'undefined' ? (window.location?.search || '') : '';
+  const params = new URLSearchParams(rawSearch);
+  const urlRequestedOps = params.get('ops') === '1';
+  let sessionOps = false;
+  let leaderVerified = false;
+  try {
+    sessionOps = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('splice_ops_session') === '1';
+    leaderVerified = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('splice_leader_verified') === '1';
+  } catch { /* ignore */ }
+
+  if (urlRequestedOps) {
+    try { sessionStorage?.setItem('splice_ops_session', '1'); } catch { /* ignore */ }
+    // Scrub ?ops=1 from visible URL bar so copy-pasted links never leak ?ops=1 publicly
+    try {
+      if (typeof window !== 'undefined' && window.history?.replaceState) {
+        const cleanParams = new URLSearchParams(rawSearch);
+        cleanParams.delete('ops');
+        const qs = cleanParams.toString();
+        const nextUrl = (window.location.pathname || '/') + (qs ? '?' + qs : '');
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch { /* ignore */ }
+  }
+
+  if (rawSearch) {
+    applyQueryRobotsShield(true);
+  }
+
+  const practiceActive = Boolean((state.configByTenant[state.tenantId] || defaultConfig()).practiceMode);
+  state.opsEnabled = (urlRequestedOps || sessionOps) && (practiceActive || leaderVerified);
 
   const churchParam = params.get('church');
   if (churchParam && TENANT_CATALOG[churchParam] && state.opsEnabled) {
@@ -1039,7 +1081,16 @@ export function isPlaceholderPhone(phone) {
 }
 
 export function getAuthorizedHats() {
-  return state.opsEnabled ? ['l1', 'l15', 'l2', 'l3', 'guest'] : ['l1'];
+  if (!state.opsEnabled) return ['l1'];
+  if (!isPracticeMode()) {
+    try {
+      const verified = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('splice_leader_verified') === '1';
+      if (!verified && !state.leaderVerified) return ['l1'];
+    } catch {
+      if (!state.leaderVerified) return ['l1'];
+    }
+  }
+  return ['l1', 'l15', 'l2', 'l3', 'guest'];
 }
 
 export function isDelegatedToCareTeam(laneKey) {

@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /$
+Disallow: /api/
+Disallow: /*?ops=
+Disallow: /*&ops=
+Disallow: /*?invite_role=
+Disallow: /*?carepage=
+Disallow: /*?token=
+Disallow: /*?embed=1

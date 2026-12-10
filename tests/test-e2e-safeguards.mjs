@@ -202,7 +202,7 @@ assert.equal(anonInput.dignityMode, 'anonymous_until_claimed');
 assert.ok(anonInput.peerTitle.includes('A household in Northside'));
 
 // 8. Soft >2/30d Care-Lead Cooldown, 3-Step Care Progress & ?embed=1 WebView Detection
-stateMod.state.profile.peerAskTimestamps = [];
+stateMod.state.profile.recentHelpAskTimestamps = [];
 assert.equal(stateMod.recordAndEvaluatePeerHelpAsk().routeToTriageHold, false, '1st ask in 30d goes live');
 assert.equal(stateMod.recordAndEvaluatePeerHelpAsk().routeToTriageHold, false, '2nd ask in 30d goes live');
 assert.equal(stateMod.recordAndEvaluatePeerHelpAsk().routeToTriageHold, true, '3rd ask in 30d routes quietly to Care Lead triage');
@@ -446,5 +446,38 @@ assert.ok(schemaSql.includes('CREATE TABLE IF NOT EXISTS good_news_posts'));
 assert.ok(schemaSql.includes('CREATE TABLE IF NOT EXISTS care_page_shadow_holds'));
 assert.ok(schemaSql.includes('CREATE TABLE IF NOT EXISTS micro_blessing_receipts'));
 
-console.log('ALL SPLICE v20.3 E2E SAFEGUARD, COEXISTENCE, TAX & ARCHITECTURE CONTRACT TESTS PASSED.');
+
+// 13. v20.3.2 Deep-Scrub Regression Locks (v2032DeepScrubVerified)
+// 13a. Custom terminology must resolve whether saved under terminology or terminologyOverrides
+stateMod.updateTenantConfig({ terminology: { careTeam: 'Mercy Deacons', smallGroup: 'Home Fellowship' } });
+assert.equal(stateMod.getTerm('careTeam'), 'Mercy Deacons', 'getTerm must read cfg.terminology');
+assert.equal(stateMod.getTerm('smallGroup'), 'Home Fellowship', 'getTerm must read cfg.terminology');
+stateMod.resetTenantConfig();
+
+// 13b. ?ops=1 Live-Mode OPSEC Gate: must NOT unlock l2/l3 in Live Mode without verified leader session
+stateMod.updateTenantConfig({ practiceMode: false });
+stateMod.state.opsEnabled = true;
+stateMod.state.leaderVerified = false;
+assert.deepEqual(stateMod.getAuthorizedHats(), ['l1'], 'Unverified ?ops=1 in Live Mode must lock to l1 only');
+stateMod.updateTenantConfig({ practiceMode: true });
+assert.ok(stateMod.getAuthorizedHats().includes('l3'), 'Practice Mode ?ops=1 allows pastor demo');
+
+// 13c. Care Lead Good News PATCH moderation + 6-Digit Invite OTP + Partner Ping
+const modResp = await runEdgeWithD1('/api/good-news/gn_test1', 'PATCH', { status: 'approved' }, true);
+assert.equal(modResp.status, 200);
+const otpReq = await runEdgeWithD1('/api/auth/invite-request', 'POST', { tenantId: 'westbridge', contact: 'ben@example.org' }, false);
+assert.equal(otpReq.status, 200);
+const pingResp = await runEdgeWithD1('/api/partners/ping', 'POST', { tenantId: 'westbridge', partnerName: 'Hanover Food Shelf', status: 'Open' }, true);
+assert.equal(pingResp.status, 200);
+
+// 13d. 100% of js/**/*.js precached in sw.js & robots.txt blocks ?ops= indexing
+const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+for (const file of collectJsFiles(path.join(root, 'js'))) {
+  const relUrl = '/' + path.relative(root, file).replace(/\\/g, '/');
+  assert.ok(swSrc.includes("'" + relUrl + "'"), 'Missing from sw.js PRECACHE_URLS: ' + relUrl);
+}
+const robotsSrc = fs.readFileSync(path.join(root, 'robots.txt'), 'utf8');
+assert.ok(robotsSrc.includes('Disallow: /*?ops='), 'robots.txt must block ?ops= indexing');
+
+console.log('ALL SPLICE v20.3.2 E2E SAFEGUARD, COEXISTENCE, OPSEC, TAX & ARCHITECTURE CONTRACT TESTS PASSED.');
 process.exit(0);

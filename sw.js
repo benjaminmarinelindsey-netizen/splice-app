@@ -1,4 +1,4 @@
-const CACHE_NAME = 'splice-v20.3.1';
+const CACHE_NAME = 'splice-v20.3.2';
 const HTML_NAV_TIMEOUT_MS = 1500;
 
 const PRECACHE_URLS = [
@@ -10,9 +10,11 @@ const PRECACHE_URLS = [
   '/assets/icon-v202-icon-192.png',
   '/assets/icon-v202-icon-512.png',
   '/assets/icon-v202-icon-maskable-512.png',
+  '/assets/apple-touch-icon-v202-180.png',
   '/assets/fonts/SourceSerif4-Variable.woff2',
   '/assets/fonts/Inter-Variable.woff2',
   '/js/app.js',
+  '/js/core/theme-boot.js',
   '/js/core/art.js',
   '/js/core/dom.js',
   '/js/core/storage-idb.js',
@@ -76,7 +78,7 @@ const PRECACHE_URLS = [
 ];
 
 function isOptionalAsset(urlPath) {
-  return urlPath.startsWith('/assets/fonts/') || urlPath.startsWith('/assets/icon-');
+  return urlPath.startsWith('/assets/fonts/') || urlPath.startsWith('/assets/icon-') || urlPath.startsWith('/assets/apple-touch-icon-');
 }
 
 function fetchWithTimeout(request, timeoutMs, init = {}) {

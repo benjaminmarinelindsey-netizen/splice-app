@@ -6,8 +6,7 @@
  */
 
 const isSameOriginHost = typeof window !== 'undefined' &&
-  (/^(www\.)?splicetogether\.com$/i.test(window.location.hostname) ||
-   /\.pages\.dev$/i.test(window.location.hostname) ||
+  (/^www\.splicetogether\.com$/i.test(window.location.hostname) ||
    window.location.hostname === 'localhost' ||
    window.location.hostname === '127.0.0.1');
 
@@ -175,6 +174,20 @@ export function apiFetchGoodNews(tenantId, { includeHeld = false } = {}) {
 export function apiSubmitGoodNews(payload) {
   return requestJson('/api/good-news', {
     method: 'POST',
+    body: payload
+  });
+}
+
+export function apiModerateGoodNews(postId, status) {
+  return requestJson(`/api/good-news/${encodeURIComponent(postId)}`, {
+    method: 'PATCH',
+    body: { status }
+  });
+}
+
+export function apiPatchEvent(eventId, payload) {
+  return requestJson(`/api/events/${encodeURIComponent(eventId)}`, {
+    method: 'PATCH',
     body: payload
   });
 }

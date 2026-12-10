@@ -1,4 +1,5 @@
 import { el, clear, showToast, createTrustFooter } from '../core/dom.js';
+import { apiUpsertCarePage, apiSubmitCarePageShadowHold } from '../core/api.js';
 import { botanicalDivider, spotArt } from '../core/art.js';
 import {
   state, getTenant, getConfig, getTerm, getAreaLabel, getActiveStateCode, getResponseWindow,
