@@ -1,9 +1,10 @@
 -- ============================================================================
--- Splice™ v20.0 — Production Cloudflare D1 Schema (SQLite)
+-- Splice™ v20.3 — Production Cloudflare D1 Schema (SQLite)
 -- Zero-PII-by-Default · Multi-Tenant Isolation · Optimistic Concurrency
 -- 7-Day Address Auto-Purge · Keep-Separate · Burnout/Sabbath Enforcement
--- IRS Pub. 3833 7-Year Benevolence Separation · FCC Nov 2026 TCPA Compliance
--- Hardened .ics Calendar Sync, Connectors & R2 Spatial Pack Manifests
+-- IRS Pub. 3833 7-Year Benevolence Separation · Treas. Reg. 1.62-2 <= $50 Receipts
+-- Restored Good News Proxy-Safety Queue · Zero-Login Care Page Shadow-Holds
+-- FCC Nov 2026 TCPA Compliance · Hardened .ics Sync & R2 Spatial Pack Manifests
 -- ============================================================================
 
 PRAGMA foreign_keys = ON;
@@ -136,6 +137,39 @@ CREATE TABLE IF NOT EXISTS care_pages (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS care_page_shadow_holds (
+  id TEXT PRIMARY KEY,
+  care_page_id TEXT NOT NULL REFERENCES care_pages(id) ON DELETE CASCADE,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  slot_id TEXT NOT NULL,
+  guest_name TEXT NOT NULL,
+  contact_hash TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending_captain'
+    CHECK (status IN ('pending_captain', 'confirmed', 'released')),
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_shadow_holds_page
+  ON care_page_shadow_holds(care_page_id, status);
+
+CREATE TABLE IF NOT EXISTS good_news_posts (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL DEFAULT 'Answered Prayer',
+  author_label TEXT NOT NULL DEFAULT 'A Church Neighbor',
+  body_text TEXT NOT NULL,
+  visibility TEXT NOT NULL DEFAULT 'church_wall'
+    CHECK (visibility IN ('church_wall', 'sunday_ok', 'squad_only')),
+  status TEXT NOT NULL DEFAULT 'approved'
+    CHECK (status IN ('approved', 'review_hold', 'archived_private')),
+  rejoice_count INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_good_news_tenant_status
+  ON good_news_posts(tenant_id, status, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS screening_records (
   id TEXT PRIMARY KEY,
   tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
@@ -198,6 +232,26 @@ CREATE TABLE IF NOT EXISTS benevolence_ledger (
 
 CREATE INDEX IF NOT EXISTS idx_benev_tenant_year
   ON benevolence_ledger(tenant_id, fiscal_year, vendor_name);
+
+CREATE TABLE IF NOT EXISTS micro_blessing_receipts (
+  id TEXT PRIMARY KEY,
+  tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  fiscal_year INTEGER NOT NULL,
+  purchase_date TEXT NOT NULL,
+  volunteer_name TEXT NOT NULL,
+  approver_name TEXT NOT NULL,
+  merchant_name TEXT NOT NULL,
+  items_summary TEXT NOT NULL,
+  household_label TEXT NOT NULL DEFAULT 'Area Neighbor',
+  receipt_ref TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL CHECK (amount_cents BETWEEN 100 AND 5000),
+  payee_state TEXT NOT NULL DEFAULT 'MN',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  CHECK (volunteer_name <> approver_name)
+);
+
+CREATE INDEX IF NOT EXISTS idx_micro_blessing_tenant_vol
+  ON micro_blessing_receipts(tenant_id, volunteer_name, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS salted_hash_mesh (
   hash_digest TEXT PRIMARY KEY,

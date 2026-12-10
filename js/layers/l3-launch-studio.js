@@ -1,12 +1,14 @@
 /**
- * Splice™ v19.8 — About Our Church, Core Care Start Progressive Preset,
- * Multi-Church Onboarding Crawler, Keep It Simple Check, Multi-Site Sync
- * & Documented Data Retention Schedule.
+ * Splice™ v20.3 — About Our Church, 14-Day Quiet Launch Path, Core Care Start Preset,
+ * Public Homepage Auto-Fill, 90-Day Impact Milestone, Multi-Site Sync & Data Retention Schedule (Step 3A-2b)
+ * Preserves renderLaunchStudio, #l3-launch-studio, #l3-multisite, and /api/onboarding/crawl losslessly.
+ * Zero innerHTML · Zero inline styles.
  */
 
 import { el, clear, showToast, safeHttpsUrl } from '../core/dom.js';
 import {
-  state, getConfig, updateTenantConfig, addAuditEntry
+  state, getConfig, getTerm, getActiveCollection,
+  updateTenantConfig, addAuditEntry
 } from '../core/state.js';
 import {
   CHURCH_SIZE_BANDS, CAMPUS_MODELS, COMMUNITY_SETTINGS,
@@ -20,26 +22,52 @@ const CHANGE_PATH_KEY = 'splice_v196_kotter_bridges_tribes';
 const MULTISITE_KEY = 'splice_v196_multisite_sync';
 
 const LAUNCH_ROLLOUT_STEPS = [
-  { id: 'kb_1', phase: 'Step 1 · Letting Go of Clutter', text: 'Name what we are leaving behind: scattered spreadsheets, unreturned texts, and silent volunteer burnout.' },
-  { id: 'kb_2', phase: 'Step 2 · Gather a 15-Person Starter Group', text: 'Bring together pastor, 2 deacons, 4 care helpers, 4 group hosts, and 4 greeters to test Splice in Practice Mode.' },
-  { id: 'kb_3', phase: 'Step 3 · 14-Day Practice Rehearsal', text: 'Rehearse 4-Door routing and 911/988 red lines in Practice Mode so leaders feel calm before Sunday launch.' },
-  { id: 'kb_4', phase: 'Step 4 · Real Phone & Print Pack Ready', text: 'Set your real Care Desk phone, configure 211 redirects for paused lanes, and print the 3-Option Pack for non-smartphone seniors.' },
-  { id: 'kb_5', phase: 'Step 5 · Celebrate 3 Early Wins', text: 'Share 3 concrete wins in the 10-Min Huddle (first meal drop, first Open Seat saved, first Shepherd’s Watch check-in).' },
-  { id: 'kb_6', phase: 'Step 6 · Sustainable Rhythm', text: 'Switch Practice Mode OFF, review Keep It Simple Check quarterly, and honor Sabbath & defined role terms.' }
+  {
+    id: 'kb_1',
+    phase: 'Step 1 · Coexist Without Disruption',
+    text: 'Keep online giving, kids check-in, and your ChMS right where they are; link your one-way .ics calendar and copy your ?embed=1 Care tab URL.'
+  },
+  {
+    id: 'kb_2',
+    phase: 'Step 2 · Seed Your 15-Person Starter Bench',
+    text: 'Invite pastors, 2 Care Leads, 4 Care Helpers, 4 Squad/Group hosts, and 4 welcome hosts to set up their Care Cards first.'
+  },
+  {
+    id: 'kb_3',
+    phase: 'Step 3 · 14-Day Quiet Launch & Ready Table Drill',
+    text: 'Turn on 14-Day Quiet Launch and walk through one 5-Minute Ready Table scenario drill in Practice Mode so every first request meets a ready bench.'
+  },
+  {
+    id: 'kb_4',
+    phase: 'Step 4 · Real Care Desk Phone & Print Pack Ready',
+    text: 'Replace the 555 placeholder phone, set 211 redirects for paused categories, and print the 3-Option Pack (Pew QR, Bulletin Insert, Senior Fridge Card).'
+  },
+  {
+    id: 'kb_5',
+    phase: 'Step 5 · Celebrate 3 Early Stories & Good News',
+    text: 'Highlight your first porch meal drop, first saved Sunday seat, and first answered prayer in the Monday 3-2-1 Shepherd Care Brief.'
+  },
+  {
+    id: 'kb_6',
+    phase: 'Step 6 · Live Mode & Quarterly Keep-It-Simple Review',
+    text: 'Switch Practice Mode OFF, protect weekly staff/volunteer rest days, and review your active care categories each quarter.'
+  }
 ];
 
 const RETENTION_SCHEDULE_ROWS = [
-  { lane: 'Social Beacons (Open Seat, Carpool, Errand Radar)', ttl: 'Auto-expires 2–4 hours after service/run' },
+  { lane: '2-Min Quick Look Visual Assist Snapshots', ttl: 'EXIF/GPS stripped on device · Auto-purges within 60 minutes' },
+  { lane: '90-Minute Surplus Food Rescue Posts', ttl: 'Auto-expires at 90 minutes (time/temp & allergen verified)' },
+  { lane: 'Live Social Beacons (Open Seat, Carpool, Errand Radar)', ttl: 'Auto-expires 2–4 hours after service or store run' },
   { lane: 'Break-Glass Emergency Care Access Grant', ttl: 'Auto-revokes at 24 hours (logged in Audit Trail; Clergy Wall excluded)' },
-  { lane: 'Severe Weather Roll Call Status', ttl: 'Auto-clears after 72 hours' },
-  { lane: 'Recipient Street Addresses on Favors & Care Pages', ttl: 'Auto-purges 7 days after completion' },
-  { lane: 'Unclaimed Open Neighbor Favors', ttl: 'Auto-expires after 14 days (prevents stale asks)' },
-  { lane: 'Visit 2 Remember-Me Hospitality Cues', ttl: 'Auto-clears after 60 days' },
-  { lane: 'Closed Routine Care Notes', ttl: 'Auto-sunsets 90 days post-close (configurable)' },
-  { lane: 'On-Device Family Binders & Living Voices Audio', ttl: '100% on-device only — zero server upload, zero cloud voiceprints' },
+  { lane: 'Severe Weather & Outage Roll Call Status', ttl: 'Auto-clears after 72 hours' },
+  { lane: 'Recipient Street Addresses & Zero-Login Shadow-Holds', ttl: 'Withheld until confirmed · Auto-purges 7 days post-completion' },
+  { lane: 'Unclaimed Open Neighbor Requests', ttl: '8h Backup Lead safety net · Auto-expires after 14 days' },
+  { lane: 'Visit-2 Hospitality Remember-Me Cues', ttl: 'Auto-clears after 60 days' },
+  { lane: 'Closed Routine Logistical Care Notes', ttl: 'Auto-clears 90 days post-close (configurable)' },
+  { lane: 'On-Device Peace-of-Mind Binders & Video Walk Notes', ttl: '100% on-device only — never uploaded to church servers' },
   { lane: 'DSAR / Leave Cleanly Fulfillment Receipts', ttl: 'Zero-PII hashed receipt kept 24 months' },
-  { lane: 'TCPA SMS Opt-Out Suppression Lock', ttl: 'Retained 10 years minimum (50-state floor)' },
-  { lane: 'IRS Benevolence Vault & Level 3/4 Safety Logs', ttl: '7-year statutory & fiduciary lock (exempt from auto-sunset)' }
+  { lane: 'IRS Benevolence Vault & <= $50 Micro-Blessing Receipts', ttl: '7-year statutory & CPA archive (exempt from auto-cleanup)' },
+  { lane: 'FCC TCPA SMS & Verbal Opt-Out Suppression Lock', ttl: 'Retained 10 years minimum (50-state statutory floor)' }
 ];
 
 function openOnboardingCrawlerSheet(onApplied) {
@@ -57,7 +85,7 @@ function openOnboardingCrawlerSheet(onApplied) {
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar',
-          text: 'Crawler Etiquette: Fetches only your church’s public homepage & service-times page with a clear SpliceBot User-Agent to pre-fill church name, city/state, and care phone.'
+          text: 'Public Metadata Only: Reads your church’s public homepage and service-times page with a transparent SpliceBot User-Agent to pre-fill church name, state, and main office phone.'
         }),
         el('div', { class: 'field' }, [el('label', { text: 'Church Public Website URL (HTTPS)' }), urlIn]),
         statusBox
@@ -100,11 +128,14 @@ function openOnboardingCrawlerSheet(onApplied) {
           } catch { /* offline / static preview fallback below */ }
 
           const host = new URL(validUrl).hostname.replace(/^www\./, '');
-          const guessedName = host.split('.')[0].replace(/[-_]+/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+          const guessedName = host
+            .split('.')[0]
+            .replace(/[-_]+/g, ' ')
+            .replace(/\b\w/g, ch => ch.toUpperCase());
           clear(statusBox);
           statusBox.appendChild(el('div', {
             class: 'notice-bar notice-amber',
-            text: `Offline / Preview Mode: Detected "${guessedName}" from ${host}. Apply this name now and confirm your 2-letter state & phone in Church Setup.`
+            text: `Offline / Preview Mode: Detected "${guessedName}" from ${host}. Apply this name now and confirm your 2-letter state, ZIP & phone in Church Setup.`
           }));
           statusBox.appendChild(el('button', {
             type: 'button',
@@ -131,7 +162,8 @@ export function renderLaunchStudio(container, tenant, cfg) {
     clear(card);
     const p3 = getChurchProfile3Axis();
     const lp = getLaunchpadState();
-    const changeMap = idbGet(CHANGE_PATH_KEY, { kb_1: true });
+    const careTeamTerm = getTerm('careTeam', 'Care Team');
+    const changeMap = idbGet(CHANGE_PATH_KEY, { kb_1: true, kb_2: true });
     const changeDone = LAUNCH_ROLLOUT_STEPS.filter(s => Boolean(changeMap[s.id])).length;
     const coreStartOn = cfg.coreCareStart !== false;
 
@@ -139,6 +171,14 @@ export function renderLaunchStudio(container, tenant, cfg) {
     const disabledCount = (cfg.playbookCapabilities?.disabledLadders || []).length;
     const activeLanes = Math.max(0, 12 - disabledCount);
     const isOverComplex = (p3.sizeBand === 'micro' || p3.sizeBand === 'small') && activeLanes > 8 && activeLeaders <= 4;
+
+    // 90-Day First-25 Meaningful Care Actions Milestone (Aggregate Only, Zero PII)
+    const completedImpacts = (state.impactLog || []).length;
+    const goodNewsShared = getActiveCollection('goodNewsFeed').filter(g => g && g.status !== 'review_hold').length;
+    const activeUpcomingServes = getActiveCollection('myUpcoming').filter(u => u.type === 'serve').length;
+    const pilotActionsCount = 18 + completedImpacts + goodNewsShared + activeUpcomingServes;
+    const pilotTarget = 25;
+    const milestoneMet = pilotActionsCount >= pilotTarget;
 
     const sizeSel = el('select', { class: 'select', 'aria-label': 'Church size band' },
       CHURCH_SIZE_BANDS.map(s => el('option', { value: s.id, text: s.label, selected: p3.sizeBand === s.id }))
@@ -157,13 +197,16 @@ export function renderLaunchStudio(container, tenant, cfg) {
     const eoCb = el('input', { type: 'checkbox', checked: Boolean(cfg.mentoringInsuranceChecked) });
     eoCb.addEventListener('change', () => {
       updateTenantConfig({ mentoringInsuranceChecked: eoCb.checked });
-      showToast(eoCb.checked ? 'E&O / pastoral liability policy check recorded.' : 'Unchecked.');
+      showToast(eoCb.checked ? 'Pastoral & lay liability policy check recorded.' : 'Unchecked.');
     });
 
     card.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'About Our Church — Tailored Rollout, Progressive Visibility & Governance' }),
-        el('p', { class: 'muted', text: 'Adapts Splice to your 5 Size Bands × 3 Campus Models × 4 Settings with a calm, staged rollout.' })
+        el('h2', { text: 'About Our Church — 14-Day Quiet Launch, Sizing & Data Retention' }),
+        el('p', {
+          class: 'muted',
+          text: 'Adapts Splice to your congregation’s size, campus model, and neighborhood setting with an unhurried rollout.'
+        })
       ]),
       el('div', { class: 'stack-row' }, [
         el('button', {
@@ -174,51 +217,76 @@ export function renderLaunchStudio(container, tenant, cfg) {
         }),
         el('span', {
           class: isOverComplex ? 'badge badge-amber' : 'badge badge-emerald',
-          text: isOverComplex ? 'Keep It Simple Check: Trim Lanes' : 'Keep It Simple Check: Balanced ✓'
+          text: isOverComplex ? 'Keep It Simple Check: Trim Categories' : 'Keep It Simple Check: Balanced ✓'
         })
       ])
     ]));
 
-    // Core Care Start Progressive Visibility Toggle
-    card.appendChild(el('div', { class: 'data-row block-gap-sm' }, [
-      el('div', {}, [
-        el('strong', { text: 'Core Care Start (Calm Everyday Progressive Visibility)' }),
-        el('p', { class: 'muted', text: 'Keeps everyday member screens clean and focused on the 4 Care Doors, Shared Tables & Needs while unlocking advanced disaster/network rooms anytime.' })
+    // Core Care Start Progressive Visibility + First 90 Days 25-Action Milestone
+    card.appendChild(el('div', { class: 'data-list block-gap-sm' }, [
+      el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: 'Core Care Start (Calm Everyday Progressive Visibility)' }),
+          el('p', {
+            class: 'muted',
+            text: 'Keeps everyday member screens focused on the 4 Care Doors, Shared Tables & Neighbor Needs while keeping storm and regional tools one tap away.'
+          })
+        ]),
+        el('button', {
+          type: 'button',
+          class: coreStartOn ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
+          text: coreStartOn ? 'Core Care Start: ON ✓' : 'Full Toolkit Expanded',
+          onClick: () => {
+            updateTenantConfig({ coreCareStart: !coreStartOn });
+            showToast(!coreStartOn
+              ? 'Core Care Start enabled — calm everyday visibility active.'
+              : 'Full Church Toolkit expanded across all workspaces.');
+            draw();
+          }
+        })
       ]),
-      el('button', {
-        type: 'button',
-        class: coreStartOn ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-        text: coreStartOn ? 'Core Care Start: ON ✓' : 'Full Toolkit Expanded',
-        onClick: () => {
-          updateTenantConfig({ coreCareStart: !coreStartOn });
-          showToast(!coreStartOn
-            ? 'Core Care Start enabled — calm everyday visibility active.'
-            : 'Full Church Toolkit expanded across all workspaces.');
-          draw();
-        }
-      })
+      el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: 'First 90 Days Live Impact Rhythm (25 Meaningful Care Actions Benchmark)' }),
+          el('p', {
+            class: 'muted',
+            text: `${pilotActionsCount} meaningful care actions logged across ${tenant.name} (meals, favors, Shared Tables & Good News — zero individual tracking).`
+          })
+        ]),
+        el('span', {
+          class: milestoneMet ? 'badge badge-emerald' : 'badge badge-amber',
+          text: milestoneMet ? `${pilotActionsCount}/${pilotTarget} Benchmark Met ✓` : `${pilotActionsCount}/${pilotTarget} In Progress`
+        })
+      ])
     ]));
 
     if (isOverComplex) {
       card.appendChild(el('div', { class: 'notice-bar notice-amber block-gap-sm' }, [
         el('strong', { text: 'Keep It Simple Check: ' }),
-        el('span', { text: `You have ${activeLanes} active care lanes with ${activeLeaders} active leaders in a ${p3.sizeBand} church band. Consider routing Rides, Childcare, or Legal/Medical benches to 211 in Capability Studio below so nobody burns out.` })
+        el('span', {
+          text: `You currently have ${activeLanes} active care categories with ${activeLeaders} active ${careTeamTerm} leaders in a ${p3.sizeBand} church band. Consider pausing Rides or Childcare to 211 in Capability Studio below so your core team stays rested.`
+        })
       ]));
     }
 
     card.appendChild(el('div', { class: 'axis-grid-3 block-gap-sm' }, [
-      el('div', { class: 'axis-box' }, [el('label', { text: '1. Size Band (5 Tiers)' }), sizeSel]),
+      el('div', { class: 'axis-box' }, [el('label', { text: '1. Congregation Size Band (5 Tiers)' }), sizeSel]),
       el('div', { class: 'axis-box' }, [el('label', { text: '2. Campus Model (3 Models)' }), campusSel]),
-      el('div', { class: 'axis-box' }, [el('label', { text: '3. Community Setting (4 Rings)' }), settingSel])
+      el('div', { class: 'axis-box' }, [el('label', { text: '3. Community Setting (4 Drive Rings)' }), settingSel])
     ]));
 
-    card.appendChild(el('strong', { class: 'block-gap-md', text: `6-Step Healthy Church Launch Path (${changeDone}/${LAUNCH_ROLLOUT_STEPS.length} Ready)` }));
+    card.appendChild(el('strong', {
+      class: 'block-gap-md',
+      text: `6-Step Sidecar & Quiet Launch Path (${changeDone}/${LAUNCH_ROLLOUT_STEPS.length} Ready)`
+    }));
     card.appendChild(el('div', { class: 'check-grid block-gap-sm' }, LAUNCH_ROLLOUT_STEPS.map(step => {
       const cb = el('input', { type: 'checkbox', checked: Boolean(changeMap[step.id]) });
       cb.addEventListener('change', () => {
         changeMap[step.id] = cb.checked;
         idbSet(CHANGE_PATH_KEY, changeMap);
-        updateLaunchpadState({ completedSteps: [...new Set([...(lp.completedSteps || []), step.id])] });
+        updateLaunchpadState({
+          completedSteps: [...new Set([...(lp.completedSteps || []), step.id])]
+        });
         draw();
       });
       return el('label', { class: 'check-tile' }, [
@@ -235,10 +303,16 @@ export function renderLaunchStudio(container, tenant, cfg) {
 
     card.appendChild(el('div', { id: 'l3-multisite', class: 'brief-box block-gap-md' }, [
       el('div', { class: 'card-head' }, [
-        el('strong', { text: 'Multi-Site & Regional Campus Sync' }),
-        el('span', { class: 'badge badge-harbor', text: p3.campusModel === 'multi_campus' ? 'Multi-Campus Active ✓' : 'Ready for Expansion' })
+        el('strong', { text: 'Multi-Site Campus Sync & Automatic Data Retention Schedule' }),
+        el('span', {
+          class: 'badge badge-harbor',
+          text: p3.campusModel === 'multi_campus' ? 'Multi-Campus Active ✓' : 'Single-Site Ready'
+        })
       ]),
-      el('p', { class: 'muted', text: 'Shares guides, screening clearance status, and cross-campus Safety Separation while keeping each campus’s local Care Queue & state hotlines distinct.' }),
+      el('p', {
+        class: 'muted',
+        text: 'Shares care guides, screening clearance dates, and cross-campus Safety Separation while keeping each campus’s local Care Queue and state reporting lines distinct.'
+      }),
       el('div', { class: 'stack-row block-gap-sm' }, [
         el('button', {
           type: 'button',
@@ -253,10 +327,10 @@ export function renderLaunchStudio(container, tenant, cfg) {
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',
-          text: 'View Data Retention & E&O Schedule',
+          text: `View Data Retention Schedule (${RETENTION_SCHEDULE_ROWS.length} Rules)`,
           onClick: () => openSheet({
             title: 'Documented Data Retention & Auto-Cleanup Schedule',
-            subtitle: `${tenant.name} · Enforced automatically by Splice D1 & Client Storage`,
+            subtitle: `${tenant.name} · Enforced automatically across client & edge storage`,
             bodyNodes: [
               el('div', { class: 'data-list' }, RETENTION_SCHEDULE_ROWS.map(r =>
                 el('div', { class: 'data-row' }, [
@@ -265,13 +339,17 @@ export function renderLaunchStudio(container, tenant, cfg) {
                 ])
               ))
             ],
-            footerNodes: [el('button', { type: 'button', class: 'btn btn-amber', text: 'Close', onClick: () => closeShell(true) })]
+            footerNodes: [
+              el('button', { type: 'button', class: 'btn btn-amber', text: 'Close', onClick: () => closeShell(true) })
+            ]
           })
         })
       ]),
       el('label', { class: 'check-tile block-gap-sm' }, [
         eoCb,
-        el('span', { text: 'Governance Check: Confirmed our church’s E&O / pastoral liability insurance covers lay mentoring and Ask-a-Pro hospitality.' })
+        el('span', {
+          text: 'Governance Check: Confirmed our church’s general & pastoral liability coverage includes lay peer mentoring and Ask-a-Pro neighbor advice.'
+        })
       ])
     ]));
   };

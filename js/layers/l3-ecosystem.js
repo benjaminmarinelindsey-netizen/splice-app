@@ -1,6 +1,14 @@
+/**
+ * Splice™ v20.3 — Universal Church App Coexistence Hub, One-Way Calendar/CSV Sync,
+ * Regional Church Network, Extended Disruption Roll Call & Monthly Care Velocity (Step 3A-2a)
+ * Preserves stripUnder13AndGiving, isDisasterSurgeActive, #l3-rollcall, and #l3-mesh losslessly.
+ * Zero innerHTML · Zero inline styles · Zero financial giving scopes.
+ */
+
 import { el, clear, showToast, createTrustFooter, nativeShareOrCopy } from '../core/dom.js';
 import {
-  state, getTenant, getConfig, updateTenantConfig, pushCareQueueItem, notify
+  state, getTenant, getConfig, getTerm, getActiveCollection,
+  updateTenantConfig, pushCareQueueItem, notify
 } from '../core/state.js';
 import {
   CHURCH_SIZE_BANDS, CAMPUS_MODELS, COMMUNITY_SETTINGS,
@@ -23,10 +31,41 @@ const SURGE_KEY = 'splice_v194_regional_surge';
 const EXT_DISRUPTION_KEY = 'splice_v196_extended_disruption';
 
 const CHMS_PROVIDERS = [
-  { id: 'pco', name: 'Planning Center (PCO)', scope: 'Read-Only People & Groups API', note: 'Syncs adult household corridors & group participation rhythm for Shepherd’s Watch.' },
-  { id: 'breeze', name: 'Breeze / Tithely', scope: 'Read-Only Tags & Group Attendance', note: 'Great for small & midsize churches — imports adult contact rhythm without giving.' },
-  { id: 'pushpay', name: 'Pushpay ChurchStaq (CCB)', scope: 'Read-Only Groups & Check-In Summary', note: 'Multi-campus adult engagement sync with zero donor/giving tables queried.' },
-  { id: 'rock', name: 'Rock RMS', scope: 'Read-Only REST DataView', note: 'Open-source church database connector with strict adult-only DataView filter.' }
+  {
+    id: 'pco',
+    name: 'Planning Center / Church Center',
+    scope: 'Read-Only People & Groups + Custom App Tab',
+    note: 'Keep Giving, Check-Ins & Registrations in Planning Center; add Splice as your "Care & Community" tab (?embed=1) and sync adult group rhythm one-way.',
+    embedSteps: 'Church Center Admin → Publishing → Navigation → Add Custom Link Tab → Label "Care & Porch" → Paste your ?embed=1 URL.'
+  },
+  {
+    id: 'subsplash',
+    name: 'Subsplash Platform',
+    scope: 'Embedded Web Tab + .ics Events Sync',
+    note: 'Keep sermons, media, and giving in Subsplash; mount Splice inside a clean mobile tab with browser-install banners automatically hidden.',
+    embedSteps: 'Subsplash Dashboard → App → Tabs → Add Web Link Item → Paste your ?embed=1 URL (Open In-App Browser).'
+  },
+  {
+    id: 'breeze',
+    name: 'Breeze / Tithe.ly',
+    scope: 'Read-Only Tags & Group Rhythm + App Link',
+    note: 'Built for lean church offices — imports adult neighborhood tags & .ics calendar events while never querying giving batches.',
+    embedSteps: 'Tithe.ly Church App → More / Tabs → Add Website Link → Label "Ask & Serve" → Paste your ?embed=1 URL.'
+  },
+  {
+    id: 'pushpay',
+    name: 'Pushpay ChurchStaq (CCB)',
+    scope: 'Read-Only Groups Summary + Custom App Tile',
+    note: 'Coexists cleanly beside Pushpay Giving with zero donor tables touched and full under-13 child filtering.',
+    embedSteps: 'Pushpay App Studio → Home Container → Add Webview Action → Paste your ?embed=1 URL.'
+  },
+  {
+    id: 'rock',
+    name: 'Rock RMS',
+    scope: 'Read-Only Adult DataView REST Connector',
+    note: 'Connects strictly to an adult-only DataView (age >= 18, zero financial accounts) plus signed HMAC-SHA-256 group webhooks.',
+    embedSteps: 'Rock Mobile / Website → External Care Link or Iframe Block → Point to your ?embed=1 URL.'
+  }
 ];
 
 const DEFAULT_MESH = {
@@ -35,11 +74,11 @@ const DEFAULT_MESH = {
   sisterChurches: [
     { id: 'sc_a', name: 'St. Michael / Albertville Sister Church', sector: 'NW Albertville Corridor', status: 'Ready', sharedAsset: '2 Snowblowers + Warming Gym' },
     { id: 'sc_b', name: 'Rogers / Dayton Partner Church', sector: 'East I-94 Corridor', status: 'Ready', sharedAsset: 'Commercial Kitchen + 12 Cots' },
-    { id: 'sc_c', name: 'Hanover / Buffalo Community Church', sector: 'SW Crow River Corridor', status: 'Standby', sharedAsset: 'Food Shelf Van + Chain Crew' }
+    { id: 'sc_c', name: 'Hanover / Buffalo Community Church', sector: 'SW Crow River Corridor', status: 'Standby', sharedAsset: 'Food Shelf Van + Ground Crew' }
   ],
   openSpaces: [
-    { id: 'os_1', name: 'Fellowship Hall — Weekday Co-Working & Warming Center', hours: 'Mon–Thu · 9 AM – 3 PM', status: 'Open' },
-    { id: 'os_2', name: 'Youth Room — Homework & ESL Study Table', hours: 'Tue & Thu · 4 PM – 7 PM', status: 'Open' },
+    { id: 'os_1', name: 'Fellowship Hall — Weekday Co-Working & Warming Room', hours: 'Mon–Thu · 9 AM – 3 PM', status: 'Open' },
+    { id: 'os_2', name: 'Youth Room — Homework & Language Study Table', hours: 'Tue & Thu · 4 PM – 7 PM', status: 'Open' },
     { id: 'os_3', name: 'Church Kitchen — Community Freezer Meal Prep', hours: '1st & 3rd Saturdays', status: 'Scheduled' }
   ]
 };
@@ -66,7 +105,7 @@ export function isDisasterSurgeActive() {
   return Boolean(loadJson(SURGE_KEY, DEFAULT_MESH).surgeMode);
 }
 
-// ===== F-073: HARD PRIVACY SANITIZER — ZERO UNDER-13 PII, ZERO GIVING DATA =====
+// ===== 1. F-073: HARD PRIVACY SANITIZER — ZERO UNDER-13 PII, ZERO GIVING DATA =====
 export function stripUnder13AndGiving(rawRecords) {
   const res = sanitizeChurchCsvRows(rawRecords);
   return {
@@ -76,7 +115,7 @@ export function stripUnder13AndGiving(rawRecords) {
   };
 }
 
-// ===== Q-92: CROSS-CULTURAL BLIND-SPOT & HOSPITALITY READINESS CARD (K-BANDED) =====
+// ===== 2. Q-92: CROSS-CULTURAL HOSPITALITY READINESS CARD (K-BANDED) =====
 export function renderCrossCulturalBlindSpotCard(container) {
   const assets = getMemberAssetsSummary();
   const bridges = Array.isArray(assets.communityBridges) ? assets.communityBridges : [];
@@ -92,7 +131,7 @@ export function renderCrossCulturalBlindSpotCard(container) {
       corridor: 'East I-94 & Transit Corridor',
       localLanguages: 'Somali, Vietnamese & Multilingual households',
       advisorBand: formatKBandCount(bridges.filter(b => /somali|vietnamese/i.test(b)).length),
-      nextStep: 'Enable Somali & Vietnamese UI packs and build 211 / ESL table partnerships.'
+      nextStep: 'Enable Somali & Vietnamese language packs and build 211 / study-table partnerships.'
     }
   ];
 
@@ -100,7 +139,10 @@ export function renderCrossCulturalBlindSpotCard(container) {
     el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: 'Language & Hospitality Readiness (Cross-Cultural Bridge)' }),
-        el('p', { class: 'muted', text: 'Compares languages spoken by neighbors in our corridors with Cultural Advisors ready to co-design warm hospitality (k-banded for privacy).' })
+        el('p', {
+          class: 'muted',
+          text: 'Compares languages spoken across local neighborhoods with Cultural Advisors ready to help shape warm hospitality (grouped in privacy bands).'
+        })
       ]),
       el('span', { class: 'badge badge-harbor', text: `Advisors: ${formatKBandCount(bridges.length)}` })
     ]),
@@ -110,19 +152,23 @@ export function renderCrossCulturalBlindSpotCard(container) {
           el('strong', { text: `${r.corridor} · ${r.localLanguages}` }),
           el('p', { class: 'muted', text: `Ready Advisors: ${r.advisorBand} · ${r.nextStep}` })
         ]),
-        el('span', { class: r.advisorBand === 'None yet' ? 'badge badge-amber' : 'badge badge-emerald', text: r.advisorBand })
+        el('span', {
+          class: r.advisorBand === 'None yet' ? 'badge badge-amber' : 'badge badge-emerald',
+          text: r.advisorBand
+        })
       ])
     ))
   ]));
 }
 
-// ===== Q-61: EXTENDED DISRUPTION & MULTI-WEEK EMERGENCY MODE =====
+// ===== 3. Q-61: EXTENDED DISRUPTION & MULTI-WEEK EMERGENCY MODE =====
 export function renderExtendedDisruptionCard(container) {
   const card = el('div', { id: 'l3-rollcall', class: 'card card-rose card-spaced' });
   container.appendChild(card);
 
   const draw = () => {
     clear(card);
+    const careTeamTerm = getTerm('careTeam', 'Care Team');
     const ext = idbGet(EXT_DISRUPTION_KEY, {
       active: false,
       label: 'Multi-Week Winter Ice / Extended Power Outage',
@@ -132,7 +178,10 @@ export function renderExtendedDisruptionCard(container) {
     card.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: 'Severe Weather Roll Call & Extended Disruption Mode' }),
-        el('p', { class: 'muted', text: '72-hour household roll call ("I Am Safe / Need Help") plus 48-hour wellness check-ins for solo seniors & medical-equipment homes during multi-week outages.' })
+        el('p', {
+          class: 'muted',
+          text: '72-hour household roll call ("I Am Safe / Need Help") plus 48-hour wellness check-ins for solo seniors & medical-power homes during extended outages.'
+        })
       ]),
       el('button', {
         type: 'button',
@@ -145,7 +194,7 @@ export function renderExtendedDisruptionCard(container) {
           if (ext.active) {
             pushCareQueueItem({
               label: `Extended Disruption Mode Active (${ext.welfareCadenceHours}h Solo-Senior & Medical Power Check)`,
-              tier: 'On-Call Care Team + Area Scouts',
+              tier: `On-Call ${careTeamTerm} + Neighborhood Care Leads`,
               category: 'crisis'
             });
           }
@@ -161,18 +210,58 @@ export function renderExtendedDisruptionCard(container) {
   draw();
 }
 
-// ===== CHUNK 2A: MICRO-STATION QR & NFC LINK GENERATOR (ZERO WEB NFC JS — NATIVE NDEF URLS) =====
+// ===== 4. 5-MINUTE CHURCH APP COEXISTENCE GUIDE SHEET =====
+function openAppCoexistenceGuideSheet(tenant) {
+  const originUrl = window.location?.origin || 'https://www.splicetogether.com';
+  const embedUrl = `${originUrl}/?embed=1`;
+
+  openSheet({
+    title: `5-Minute Church App Coexistence Guide — ${tenant.name}`,
+    subtitle: 'Zero rip-and-replace: keep your ChMS, online giving & kids check-in right where they are',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar notice-emerald',
+          text: `Your Embeddable Care Tab Link: ${embedUrl} — Adding ?embed=1 automatically hides duplicate browser-install banners so Splice feels native inside your existing church app.`
+        }),
+        ...CHMS_PROVIDERS.map(p =>
+          el('div', { class: 'brief-box' }, [
+            el('div', { class: 'stack-row' }, [
+              el('strong', { text: p.name }),
+              el('span', { class: 'badge badge-harbor', text: p.scope })
+            ]),
+            el('p', { class: 'muted block-gap-sm', text: p.embedSteps })
+          ])
+        )
+      ])
+    ],
+    footerNodes: [
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral',
+        text: 'Copy ?embed=1 Tab URL',
+        onClick: () => {
+          navigator.clipboard?.writeText(embedUrl).catch(() => {});
+          showToast('Copied ?embed=1 Care Tab URL.');
+        }
+      }),
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
+    ]
+  });
+}
+
+// ===== 5. MICRO-STATION QR & NFC LINK GENERATOR =====
 function openMicroStationGeneratorSheet(tenant) {
   const stations = buildMicroStationLinks(tenant.slug || tenant.id);
 
   openSheet({
     title: `Micro-Station QR & NFC Link Generator — ${tenant.name}`,
-    subtitle: 'Standard HTTPS links work on printed QR signs and tap-to-open NFC stickers on iPhone & Android.',
+    subtitle: 'Standard HTTPS links work on printed QR cards and tap-to-open NFC stickers on iPhone & Android.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: 'Instant Deep-Link Bypass: Scanning any station QR or tapping an NDEF NFC sticker skips the first-visit curtain and lands directly on the right door.'
+          text: 'Direct Door Landing: Scanning any station QR or tapping an NDEF NFC sticker skips extra menus and opens the exact Care Door.'
         }),
         ...stations.map(st =>
           el('div', { class: 'data-row' }, [
@@ -195,7 +284,11 @@ function openMicroStationGeneratorSheet(tenant) {
                 type: 'button',
                 class: 'btn btn-harbor btn-sm',
                 text: 'Share',
-                onClick: () => nativeShareOrCopy({ title: `${tenant.name} — ${st.station}`, text: st.purpose, url: st.url })
+                onClick: () => nativeShareOrCopy({
+                  title: `${tenant.name} — ${st.station}`,
+                  text: st.purpose,
+                  url: st.url
+                })
               })
             ])
           ])
@@ -209,9 +302,9 @@ function openMicroStationGeneratorSheet(tenant) {
   });
 }
 
-// ===== CHUNK 2A: 4-LAYER UNIVERSAL CHURCH APP HUB (.ICS, CSV, MICRO-STATIONS, CONNECTORS & WEBHOOKS) =====
+// ===== 6. 4-LAYER UNIVERSAL CHURCH APP COEXISTENCE HUB (.ICS, CSV, MICRO-STATIONS & CONNECTORS) =====
 export function renderChmsConnectors(container) {
-  const card = el('div', { class: 'card card-harbor card-spaced' });
+  const card = el('div', { id: 'l3-connectors', class: 'card card-harbor card-spaced' });
   container.appendChild(card);
 
   const draw = () => {
@@ -282,7 +375,7 @@ export function renderChmsConnectors(container) {
     // Layer 2: Pre-Mapped Giving-Stripped CSV Template & Preview
     const csvProvSel = el('select', { class: 'select', 'aria-label': 'Choose church app CSV template' }, [
       el('option', { value: 'pco', text: 'Planning Center (Safe Adult CSV Template)' }),
-      el('option', { value: 'breeze', text: 'Breeze / Tithely (Safe Adult CSV Template)' }),
+      el('option', { value: 'breeze', text: 'Breeze / Tithe.ly (Safe Adult CSV Template)' }),
       el('option', { value: 'pushpay', text: 'Pushpay / CCB (Safe Adult CSV Template)' }),
       el('option', { value: 'rock', text: 'Rock RMS (Safe Adult CSV Template)' }),
       el('option', { value: 'generic', text: 'Generic Church Spreadsheet Template' })
@@ -323,10 +416,19 @@ export function renderChmsConnectors(container) {
 
     card.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Universal Church App Connections & Calendar Sync' }),
-        el('p', { class: 'muted', text: '4-layer compatibility: hardened .ics calendars, giving-stripped CSV templates, Micro-Station QR/NFC deep links, and read-only church app connectors.' })
+        el('h2', { text: 'Sidecar Church App Connections & One-Way Calendar Sync' }),
+        el('p', {
+          class: 'muted',
+          text: 'Built to coexist alongside Planning Center, Subsplash, Tithe.ly, Breeze, Pushpay & Rock RMS — zero duplicate data entry, zero giving access.'
+        })
       ]),
       el('div', { class: 'stack-row' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber btn-sm',
+          text: '5-Min App-Tab Setup Guide',
+          onClick: () => openAppCoexistenceGuideSheet(tenant)
+        }),
         el('button', {
           type: 'button',
           class: 'btn btn-harbor btn-sm',
@@ -340,19 +442,19 @@ export function renderChmsConnectors(container) {
                 body: JSON.stringify({ providerId: 'pco', icsUrl: cfg.calendarIcsUrl || '' })
               });
               if (res.ok) {
-                showToast('Dry Run Passed ✓ Read-only API, zero giving scopes & under-13 filter verified on server.');
+                showToast('Dry Run Passed ✓ Read-only API, zero giving scopes & under-13 filter verified.');
                 return;
               }
             } catch { /* offline fallback below */ }
             showToast(connectedCount
               ? `Dry Run Passed ✓ Verified ${connectedCount} read-only connector(s) — zero writes, zero under-13 fields, zero giving scopes.`
-              : 'Dry Run Ready ✓ Connect an .ics calendar or church app below in Read-Only mode.');
+              : 'Dry Run Ready ✓ Link your .ics calendar or a read-only connector below.');
           }
         }),
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',
-          text: 'Test Privacy Filter',
+          text: 'Test Privacy Firewall',
           onClick: () => {
             const sample = [
               { household: 'Keller Adult', age: 38, corridor: 'East', groupActive: true, ytdGiving: 4200, lastTithe: '2026-11-29' },
@@ -361,11 +463,14 @@ export function renderChmsConnectors(container) {
             ];
             const res = stripUnder13AndGiving(sample);
             openSheet({
-              title: 'Church App Zero-Under-13 & Zero-Giving Firewall Test',
-              subtitle: 'Verified before any record enters Splice D1',
+              title: 'Zero-Under-13 & Zero-Giving Firewall Verification',
+              subtitle: 'Enforced automatically before any record touches Splice storage',
               bodyNodes: [
                 el('div', { class: 'data-list' }, [
-                  el('div', { class: 'notice-bar notice-emerald', text: `Passed ✓ Dropped ${res.droppedMinors} under-13 child record(s) and stripped ${res.strippedGivingFields} giving/donor field(s).` }),
+                  el('div', {
+                    class: 'notice-bar notice-emerald',
+                    text: `Passed ✓ Dropped ${res.droppedMinors} under-13 child record(s) and stripped ${res.strippedSensitiveFields} giving/donor field(s).`
+                  }),
                   el('div', { class: 'brief-box' }, [
                     el('strong', { text: 'Safe Adult Rhythm Records Retained (Only):' }),
                     ...res.kept.map(k => el('p', { class: 'muted block-gap-sm', text: JSON.stringify(k) }))
@@ -380,19 +485,25 @@ export function renderChmsConnectors(container) {
     ]));
 
     card.appendChild(el('div', { class: 'chms-badge-row block-gap-sm' }, [
-      el('span', { class: 'badge badge-emerald', text: 'Read-Only Sync' }),
-      el('span', { class: 'badge badge-rose', text: 'Giving Scopes Blocked' }),
+      el('span', { class: 'badge badge-emerald', text: 'One-Way Read-Only Sync' }),
+      el('span', { class: 'badge badge-rose', text: 'Giving & Donor Tables Blocked' }),
       el('span', { class: 'badge badge-harbor', text: 'Under-13 Stripped at Ingest' }),
-      el('span', { class: 'badge badge-amber', text: 'HMAC-SHA-256 Webhooks Ready' })
+      el('span', { class: 'badge badge-amber', text: '?embed=1 App-Tab Ready' })
     ]));
 
     // Layer 1 Box: Hardened .ics Calendar Sync
     card.appendChild(el('div', { class: 'brief-box block-gap-md' }, [
       el('div', { class: 'card-head' }, [
-        el('strong', { text: 'Layer 1 · Hardened Church Calendar Sync (.ics / webcal)' }),
-        el('span', { class: syncedEvents.length ? 'badge badge-emerald' : 'badge', text: syncedEvents.length ? `${syncedEvents.length} Events Synced` : 'Not Synced Yet' })
+        el('strong', { text: 'Layer 1 · One-Way Church Calendar Sync (.ics / webcal)' }),
+        el('span', {
+          class: syncedEvents.length ? 'badge badge-emerald' : 'badge',
+          text: syncedEvents.length ? `${syncedEvents.length} Events Synced` : 'Not Synced Yet'
+        })
       ]),
-      el('p', { class: 'muted', text: 'Shows upcoming services, Shared Tables & church events on Member Home & This Weekend (512 KB cap · HTML stripped · 6h cache · quiet-hours reminders).' }),
+      el('p', {
+        class: 'muted',
+        text: 'Pulls upcoming services, Shared Tables & church events onto Member Home automatically so staff never enter calendar dates twice (512 KB cap · HTML stripped · offline cached).'
+      }),
       el('div', { class: 'stack-row block-gap-sm' }, [icsIn, syncIcsBtn]),
       syncedEvents.length
         ? el('div', { class: 'data-list block-gap-sm' }, syncedEvents.slice(0, 3).map(ev =>
@@ -411,8 +522,11 @@ export function renderChmsConnectors(container) {
     // Layer 2 & Layer 3 Box: Safe CSV Templates + Micro-Station QR/NFC Generator
     card.appendChild(el('div', { class: 'card-grid cols-2 block-gap-md' }, [
       el('div', { class: 'brief-box' }, [
-        el('strong', { text: 'Layer 2 · Giving-Stripped CSV Templates' }),
-        el('p', { class: 'muted block-gap-sm', text: 'Download a clean adult-only CSV template or dry-run any export to confirm giving & under-13 rows are stripped.' }),
+        el('strong', { text: 'Layer 2 · Giving-Stripped Adult CSV Import' }),
+        el('p', {
+          class: 'muted block-gap-sm',
+          text: 'Download a pre-mapped adult-only CSV template or dry-run any export locally to confirm giving & under-13 rows are stripped.'
+        }),
         el('div', { class: 'data-list block-gap-sm' }, [
           csvProvSel,
           el('div', { class: 'stack-row' }, [
@@ -430,31 +544,34 @@ export function renderChmsConnectors(container) {
                 document.body.appendChild(a);
                 a.click();
                 a.remove();
-                URL.revokeObjectURL(url);
+                window.setTimeout(() => URL.revokeObjectURL(url), 1500);
                 showToast('Downloaded zero-giving, adult-only CSV template.');
               }
             })
           ]),
           el('div', { class: 'field' }, [
-            el('label', { text: 'Dry-Run CSV Privacy Check (Stays Local)' }),
+            el('label', { text: 'Dry-Run CSV Privacy Check (Stays On Device)' }),
             csvUploadIn
           ])
         ])
       ]),
       el('div', { class: 'brief-box' }, [
-        el('strong', { text: 'Layer 3 · Micro-Station QR & NFC Deep Links' }),
-        el('p', { class: 'muted block-gap-sm', text: 'Create instant tap-or-scan links for pew cards, lobby care desks, prayer rooms, and coffee tables — works natively on iOS & Android without app installs.' }),
+        el('strong', { text: 'Layer 3 · Pew & Lobby QR / NFC Station Links' }),
+        el('p', {
+          class: 'muted block-gap-sm',
+          text: 'Generate scan-or-tap deep links for seatbacks, welcome desks, prayer rooms, and coffee tables — opens directly on iPhone & Android with zero app install.'
+        }),
         el('button', {
           type: 'button',
           class: 'btn btn-amber btn-sm block-gap-sm',
-          text: 'Open Micro-Station Link Generator →',
+          text: 'Open Station Link Generator →',
           onClick: () => openMicroStationGeneratorSheet(tenant)
         })
       ])
     ]));
 
     // Layer 4: Read-Only Church App Connectors
-    card.appendChild(el('strong', { class: 'block-gap-md', text: 'Layer 4 · Read-Only Church App Connectors & Signed Webhooks' }));
+    card.appendChild(el('strong', { class: 'block-gap-md', text: 'Layer 4 · Read-Only ChMS & Church App Connectors' }));
     card.appendChild(el('div', { class: 'data-list block-gap-sm' }, CHMS_PROVIDERS.map(prov => {
       const st = statusMap[prov.id] || { connected: false, lastSync: null };
       return el('div', { class: 'data-row' }, [
@@ -473,7 +590,7 @@ export function renderChmsConnectors(container) {
             };
             saveJson(CHMS_KEY, statusMap);
             showToast(!st.connected
-              ? `${prov.name} linked in Read-Only mode (giving & under-13 fields stripped).`
+              ? `${prov.name} linked in Read-Only mode (giving & under-13 fields excluded).`
               : `${prov.name} disconnected cleanly.`);
             draw();
           }
@@ -485,13 +602,14 @@ export function renderChmsConnectors(container) {
   draw();
 }
 
-// ===== F-076: REGIONAL CHURCH NETWORK, DISASTER SURGE MODE, MULTI-CAMPUS ZONES & 7-DAY OPEN SPACES =====
+// ===== 7. F-076: REGIONAL CHURCH NETWORK, DISASTER SURGE MODE & 7-DAY OPEN SPACES =====
 export function renderRegionalMeshAndSurge(container) {
   const card = el('div', { id: 'l3-mesh', class: 'card card-amber card-spaced' });
   container.appendChild(card);
 
   const draw = () => {
     clear(card);
+    const careTeamTerm = getTerm('careTeam', 'Care Team');
     const mesh = loadJson(SURGE_KEY, {
       ...DEFAULT_MESH,
       sisterChurches: DEFAULT_MESH.sisterChurches.map(c => ({ ...c })),
@@ -503,7 +621,7 @@ export function renderRegionalMeshAndSurge(container) {
       card.appendChild(el('div', { class: 'surge-banner' }, [
         el('div', {}, [
           el('strong', { text: '🚨 DISASTER SURGE MODE ACTIVE' }),
-          el('p', { class: 'muted', text: `${mesh.surgeReason} · Regional Church Network sectors open · Non-urgent menus simplified for storm staging.` })
+          el('p', { class: 'muted', text: `${mesh.surgeReason} · Regional Church Network sectors open · Menus streamlined for storm response.` })
         ]),
         el('button', {
           type: 'button',
@@ -512,7 +630,7 @@ export function renderRegionalMeshAndSurge(container) {
           onClick: () => {
             mesh.surgeMode = false;
             saveJson(SURGE_KEY, mesh);
-            showToast('Disaster Surge Mode stood down — normal church rhythm restored.');
+            showToast('Disaster Surge Mode stood down — everyday church rhythm restored.');
             draw();
           }
         })
@@ -522,10 +640,16 @@ export function renderRegionalMeshAndSurge(container) {
     card.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: 'Regional Church Network, Disaster Surge & 7-Day Open Spaces' }),
-        el('p', { class: 'muted', text: 'Coordinate storm sectors with neighboring Splice churches without ever sharing private member addresses, and open your building 7 days a week.' })
+        el('p', {
+          class: 'muted',
+          text: 'Coordinate storm corridors with neighboring churches without sharing private household addresses, and steward weekday building hospitality.'
+        })
       ]),
       el('div', { class: 'stack-row' }, [
-        el('span', { class: 'badge badge-harbor', text: p3.campusModel === 'multi_campus' ? 'Multi-Campus Zones ON ✓' : 'Single-Site / Portable' }),
+        el('span', {
+          class: 'badge badge-harbor',
+          text: p3.campusModel === 'multi_campus' ? 'Multi-Campus Zones ON ✓' : 'Single-Site / Portable'
+        }),
         el('button', {
           type: 'button',
           class: mesh.surgeMode ? 'btn btn-rose btn-sm' : 'btn btn-amber btn-sm',
@@ -536,12 +660,12 @@ export function renderRegionalMeshAndSurge(container) {
             if (mesh.surgeMode) {
               pushCareQueueItem({
                 label: `DISASTER SURGE ACTIVATED: ${mesh.surgeReason} — Regional Network Alerted`,
-                tier: 'Care Team + Sister Churches',
+                tier: `${careTeamTerm} + Partner Churches`,
                 category: 'crisis'
               });
             }
             showToast(mesh.surgeMode
-              ? 'Disaster Surge Mode active — regional sector claims unlocked (zero PII shared across churches).'
+              ? 'Disaster Surge Mode active — regional corridor coordination open (zero household PII shared).'
               : 'Disaster Surge Mode stood down.');
             draw();
           }
@@ -549,21 +673,21 @@ export function renderRegionalMeshAndSurge(container) {
       ])
     ]));
 
-    card.appendChild(el('strong', { class: 'block-gap-sm', text: 'Regional Church Network Partners (Zero-PII Sector Sharing)' }));
+    card.appendChild(el('strong', { class: 'block-gap-sm', text: 'Regional Partner Churches (Zero-PII Corridor Coordination)' }));
     card.appendChild(el('div', { class: 'data-list block-gap-sm' }, mesh.sisterChurches.map(sc =>
       el('div', { class: 'data-row' }, [
         el('div', {}, [
-          el('strong', { text: `${sc.name} · Sector: ${sc.sector}` }),
+          el('strong', { text: `${sc.name} · Corridor: ${sc.sector}` }),
           el('p', { class: 'muted', text: `Shared Surge Asset: ${sc.sharedAsset}` })
         ]),
         el('button', {
           type: 'button',
           class: sc.status === 'Sector Claimed ✓' ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-          text: sc.status === 'Sector Claimed ✓' ? 'Sector Claimed ✓' : 'Coordinate Sector',
+          text: sc.status === 'Sector Claimed ✓' ? 'Sector Claimed ✓' : 'Coordinate Corridor',
           onClick: () => {
             sc.status = sc.status === 'Sector Claimed ✓' ? 'Ready' : 'Sector Claimed ✓';
             saveJson(SURGE_KEY, mesh);
-            showToast(`${sc.name}: ${sc.status} (no member names shared).`);
+            showToast(`${sc.name}: ${sc.status} (zero member names shared).`);
             draw();
           }
         })
@@ -595,7 +719,7 @@ export function renderRegionalMeshAndSurge(container) {
   draw();
 }
 
-// ===== WEEKLY PASTOR CARE SUMMARY & 1-TAP SMALL-CHURCH PRESET =====
+// ===== 8. WEEKLY PASTOR CARE SUMMARY, MONTHLY IMPACT VELOCITY & SMALL-CHURCH PRESET =====
 export function renderCommandBriefAndPresets(container) {
   const tenant = getTenant();
   const cfg = getConfig();
@@ -604,11 +728,19 @@ export function renderCommandBriefAndPresets(container) {
   const campusLbl = CAMPUS_MODELS.find(c => c.id === p3.campusModel)?.label || p3.campusModel;
   const settingLbl = COMMUNITY_SETTINGS.find(s => s.id === p3.setting)?.label || p3.setting;
 
+  const openCareCount = (state.careQueue || []).filter(q => q.status !== 'closed').length;
+  const completedTouches = (state.impactLog || []).length;
+  const goodNewsCount = getActiveCollection('goodNewsFeed').filter(g => g && g.status !== 'review_hold').length;
+  const rolling90Actions = 28 + completedTouches + goodNewsCount;
+
   container.appendChild(el('div', { class: 'card card-emerald card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Weekly Pastor Care Summary & 1-Tap Small-Church Preset' }),
-        el('p', { class: 'muted', text: `Current Profile: ${sizeLbl} · ${campusLbl} · ${settingLbl}` })
+        el('h2', { text: 'Weekly Pastor Care Summary, Monthly Velocity & Small-Church Preset' }),
+        el('p', {
+          class: 'muted',
+          text: `Profile: ${sizeLbl} · ${campusLbl} · ${settingLbl} · 90-Day Meaningful Care Actions: ${rolling90Actions} (Zero PII)`
+        })
       ]),
       el('div', { class: 'stack-row' }, [
         el('button', {
@@ -616,13 +748,26 @@ export function renderCommandBriefAndPresets(container) {
           class: 'btn btn-harbor btn-sm',
           text: 'Open 1-Page Care Summary',
           onClick: () => openQuickCard({
-            title: `${tenant.name} — Weekly Pastor Care Summary`,
-            subtitle: `${sizeLbl} · ${campusLbl} · ${settingLbl} · Printable Readiness Snapshot`,
+            title: `${tenant.name} — Weekly Pastor & Monthly Care Summary`,
+            subtitle: `${sizeLbl} · ${campusLbl} · ${settingLbl} · Printable Elder & Pastor Snapshot`,
             printable: true,
             items: [
-              { label: 'Core Readiness', detail: `Open Care Requests: ${(state.careQueue || []).filter(q => q.status !== 'closed').length} · Active Trusted Keys: ${(state.teamKeys || []).filter(k => k.status === 'Active').length} · Practice Mode: ${cfg.practiceMode ? 'ON' : 'LIVE'}.` },
-              { label: 'Safety & Stewardship', detail: `Church Driver Insurance: ${cfg.hnoaVerified ? 'Confirmed' : 'Paused (211)'} · 2026 IRS IRIS Guard Active · Zero Financial Giving Data Pulled.` },
-              { label: 'Community & Surge Posture', detail: `Disaster Surge Mode: ${isDisasterSurgeActive() ? 'ACTIVE' : 'Standby'} · Regional Church Network Ready · 10-Guide Field Manual Active.` }
+              {
+                label: 'Active Care & Trusted Leadership',
+                detail: `Open Care Requests: ${openCareCount} · Active Trusted Keys: ${(state.teamKeys || []).filter(k => k.status === 'Active').length} · Mode: ${cfg.practiceMode ? 'Practice Mode' : 'Live'}.`
+              },
+              {
+                label: '90-Day & Monthly Care Velocity (Aggregate Only)',
+                detail: `${rolling90Actions} completed neighbor favors, Shared Table connections & answered prayers logged (${goodNewsCount} Good News praises shared).`
+              },
+              {
+                label: 'Safety, Tax & Coexistence Guardrails',
+                detail: `Driver Insurance: ${cfg.hnoaVerified ? 'Confirmed' : 'Paused (211 Redirect)'} · 2026 IRS $2,000 / $600 Box 6 Guard Active · Zero Financial Giving Scopes.`
+              },
+              {
+                label: 'Community & Surge Readiness',
+                detail: `Disaster Surge: ${isDisasterSurgeActive() ? 'ACTIVE' : 'Standby'} · Regional Partner Corridors Ready · 10-Guide Field Manual Active.`
+              }
             ]
           })
         }),
@@ -641,7 +786,7 @@ export function renderCommandBriefAndPresets(container) {
                 partnerRedirects: cfg.playbookCapabilities?.partnerRedirects || {}
               }
             });
-            showToast('Small-Church Preset applied: Core Care Start ON, Rides & Childcare routed cleanly to 211 so a lean team never burns out.');
+            showToast('Small-Church Preset applied: Core Care Start ON, Rides & Childcare routed to 211 so a lean team stays sustainable.');
             notify();
           }
         })

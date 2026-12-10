@@ -1,12 +1,71 @@
-import { el, clear } from '../core/dom.js';
+/**
+ * Splice™ v20.3 — 10-Guide Care Team Field Manual (Step 3B-1a)
+ * Adds instant keyword search, parked-car Read Aloud + wake-lock, 1-tap script copy,
+ * and custom church terminology while preserving all 5 canonical exports.
+ * Zero innerHTML · Zero inline styles.
+ */
+
+import { el, clear, showToast } from '../core/dom.js';
+import { state, getTerm } from '../core/state.js';
 import { loadFieldManual } from '../core/data.js';
 import { openSheet, closeShell } from '../core/shells.js';
 
+function stopManualSpeech() {
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
+  }
+}
+
 export function openFieldManualGuide(guide) {
   if (!guide) return;
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
+  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  let speaking = false;
+
+  const readBtn = canSpeak
+    ? el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: '🔊 Read Aloud',
+        onClick: () => {
+          if (speaking) {
+            stopManualSpeech();
+            speaking = false;
+            readBtn.textContent = '🔊 Read Aloud';
+            return;
+          }
+          stopManualSpeech();
+          const scriptText = [
+            guide.title,
+            `Why this matters: ${guide.why}`,
+            `Steps: ${(guide.steps || []).map((st, idx) => `Step ${idx + 1}: ${st}`).join('. ')}`,
+            `What to say: ${guide.whatToSay}`,
+            `Important boundary: ${guide.neverDo}`
+          ].join('. ');
+          const utter = new SpeechSynthesisUtterance(scriptText);
+          utter.lang = state.lang || 'en';
+          utter.rate = 0.95;
+          utter.onend = () => {
+            speaking = false;
+            if (readBtn.isConnected) readBtn.textContent = '🔊 Read Aloud';
+          };
+          utter.onerror = () => {
+            speaking = false;
+            if (readBtn.isConnected) readBtn.textContent = '🔊 Read Aloud';
+          };
+          speaking = true;
+          readBtn.textContent = 'Stop Audio';
+          window.speechSynthesis.speak(utter);
+        }
+      })
+    : null;
+
+  document.addEventListener('splice:shell-closed', stopManualSpeech, { once: true });
+
   openSheet({
     title: `${guide.icon || '📘'} ${guide.title}`,
-    subtitle: `Care Team Field Manual · ${guide.category} · ${guide.readTime || '2 min'} read`,
+    subtitle: `${careTeamTerm} Field Manual · ${guide.category} · ${guide.readTime || '2 min'} read`,
+    wakeLock: true,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'brief-box' }, [
@@ -14,19 +73,41 @@ export function openFieldManualGuide(guide) {
           el('p', { class: 'muted block-gap-sm', text: guide.why })
         ]),
         el('div', { class: 'brief-box' }, [
-          el('strong', { text: 'Exact Step-by-Step Playbook' }),
+          el('strong', { text: 'Step-by-Step Playbook' }),
           el('div', { class: 'data-list block-gap-sm' }, (guide.steps || []).map((st, idx) =>
             el('div', { class: 'data-row' }, [el('span', { text: `${idx + 1}. ${st}` })])
           ))
         ]),
-        el('div', { class: 'notice-bar notice-emerald', text: `What to Say: ${guide.whatToSay}` }),
-        el('div', { class: 'notice-bar notice-rose', text: `Never Do This: ${guide.neverDo}` })
+        el('div', { class: 'notice-bar notice-emerald' }, [
+          el('div', { class: 'stack-row' }, [
+            el('span', { text: `What to Say: ${guide.whatToSay}` }),
+            el('button', {
+              type: 'button',
+              class: 'btn btn-neutral btn-sm',
+              text: 'Copy Words',
+              onClick: () => {
+                navigator.clipboard?.writeText(String(guide.whatToSay || '')).catch(() => {});
+                showToast('Copied suggested words to clipboard.');
+              }
+            })
+          ])
+        ]),
+        el('div', { class: 'notice-bar notice-rose', text: `Safety Boundary — Never Do This: ${guide.neverDo}` })
       ])
     ],
     footerNodes: [
+      readBtn,
       el('button', { type: 'button', class: 'btn btn-harbor', text: 'Print 1-Page Guide', onClick: () => window.print() }),
-      el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
-    ]
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber',
+        text: 'Done',
+        onClick: () => {
+          stopManualSpeech();
+          closeShell(true);
+        }
+      })
+    ].filter(Boolean)
   });
 }
 
@@ -42,10 +123,17 @@ export async function openFieldManualByIdOrTag(idOrTag) {
 
 export async function openFieldManualHub(initialCategory = 'All') {
   const guides = await loadFieldManual();
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
   const cats = ['All', ...new Set(guides.map(g => g.category))];
   let activeCat = cats.includes(initialCategory) ? initialCategory : 'All';
+  let searchQuery = '';
 
-  const catBar = el('div', { class: 'sub-pills' });
+  const searchIn = el('input', {
+    class: 'input',
+    placeholder: 'Search 10 guides — hospital, funeral, voucher, school, allergy, table…',
+    'aria-label': 'Search Field Manual guides'
+  });
+  const catBar = el('div', { class: 'sub-pills block-gap-sm' });
   const listHost = el('div', { class: 'manual-grid block-gap-sm' });
 
   const draw = () => {
@@ -60,7 +148,19 @@ export async function openFieldManualHub(initialCategory = 'All') {
       }));
     }
     clear(listHost);
-    const visible = activeCat === 'All' ? guides : guides.filter(g => g.category === activeCat);
+    const q = searchQuery.trim().toLowerCase();
+    const visible = guides.filter(g => {
+      if (activeCat !== 'All' && g.category !== activeCat) return false;
+      if (!q) return true;
+      const hay = `${g.title} ${g.category} ${g.why} ${(g.steps || []).join(' ')} ${(g.tags || []).join(' ')}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (!visible.length) {
+      listHost.appendChild(el('p', { class: 'muted', text: 'No guides match that search — tap "All" or clear your keyword.' }));
+      return;
+    }
+
     for (const g of visible) {
       listHost.appendChild(el('div', { class: 'manual-card' }, [
         el('div', {}, [
@@ -83,14 +183,22 @@ export async function openFieldManualHub(initialCategory = 'All') {
     }
   };
 
+  searchIn.addEventListener('input', () => {
+    searchQuery = searchIn.value;
+    draw();
+  });
   draw();
 
   openSheet({
-    title: 'Care Team Field Manual (10 Practical How-To Guides)',
-    subtitle: 'Simple step-by-step guides — zero prior care training assumed',
+    title: `${careTeamTerm} Field Manual (10 Practical How-To Guides)`,
+    subtitle: 'Clear 2-minute playbooks — zero prior care training assumed',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar', text: 'Every guide includes exact steps, plain-English words to say, hard safety boundaries, and 1-page print support.' }),
+        el('div', {
+          class: 'notice-bar',
+          text: 'Every guide includes concrete steps, warm plain-English words to say, clear safety red lines, audio Read Aloud, and 1-page print support.'
+        }),
+        searchIn,
         catBar,
         listHost
       ])
@@ -102,8 +210,9 @@ export async function openFieldManualHub(initialCategory = 'All') {
 }
 
 export function renderFieldManualSection(container) {
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
   const card = el('div', { class: 'card card-harbor card-spaced' }, [
-    el('p', { class: 'muted', text: 'Loading Care Team Field Manual…' })
+    el('p', { class: 'muted', text: `Loading ${careTeamTerm} Field Manual…` })
   ]);
   container.appendChild(card);
 
@@ -112,13 +221,13 @@ export function renderFieldManualSection(container) {
     clear(card);
     card.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Care Team Field Manual (10 How-To Guides)' }),
-        el('p', { class: 'muted', text: 'Plain-English 2-minute playbooks for untrained helpers, deacons, and first-time coordinators.' })
+        el('h2', { text: `${careTeamTerm} Field Manual (10 How-To Guides)` }),
+        el('p', { class: 'muted', text: 'Plain-English 2-minute playbooks for everyday helpers, deacons, and first-time coordinators.' })
       ]),
       el('button', {
         type: 'button',
         class: 'btn btn-amber btn-sm',
-        text: 'Browse All 10 Guides',
+        text: `Browse All ${guides.length} Guides`,
         onClick: () => openFieldManualHub('All')
       })
     ]));

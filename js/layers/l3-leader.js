@@ -1,7 +1,14 @@
-import { el, clear, showToast, compressPorchPhoto } from '../core/dom.js';
+/**
+ * Splice™ v20.3 — Layer 3 Pastor & Elders Hub, Monday 3-2-1 Care Brief,
+ * Church App Coexistence URL Generator, Custom Terminology & Governance (Step 3A-1)
+ * Zero innerHTML · Zero inline styles · Clergy-Privilege Wall permanently protected.
+ */
+
+import { el, clear, showToast, compressPorchPhoto, nativeShareOrCopy } from '../core/dom.js';
 import {
-  AREA_LABELS, RESPONSE_OPTIONS, ACCENT_PRESETS, state, getTenant, getConfig,
-  getAreaLabel, getResponseWindow, isPlaceholderPhone,
+  AREA_LABELS, RESPONSE_OPTIONS, ACCENT_PRESETS, 
+  state, getTenant, getConfig, getTerm, getAreaLabel, getResponseWindow,
+  getActiveCollection, isPlaceholderPhone,
   updateTenantConfig, resetTenantConfig, setTab, setLayer, setAccentPreset,
   updateTeamKey, addTeamKey, pushCareQueueItem, addAuditEntry
 } from '../core/state.js';
@@ -35,7 +42,7 @@ const QUIET_HEROES_SENT_KEY = 'splice_v198_quiet_heroes_sent';
 const ROLE_DESCRIPTIONS = {
   ordained_pastor: 'Ordained Pastor (Pastor & Elders + Pastors-Only Private Lock)',
   care_team: 'Care Team / Deacon (Care Queue & Care Fund)',
-  care_helper: 'Care Helper (Ongoing Check-Ins & Field Kit)',
+  care_helper: 'Care Helper (Ongoing Check-Ins & Visit Tools)',
   ops_admin: 'Church Setup / Admin (Settings Only — Zero Private Lock)'
 };
 
@@ -48,60 +55,61 @@ const ACCENT_LABELS = {
 };
 
 const DELEGATION_LANES = [
-  { key: 'careQueue', label: 'Active Care Queue & Visitor Welcome Track', desc: 'Allows delegated Care Team leads to triage meal/ride requests and 1-hour guest welcomes.' },
-  { key: 'careFund', label: 'Care Fund Vouchers & Local 211 Stewardship', desc: 'Allows two delegated Care Team leads to issue direct-to-vendor vouchers (with dual-approver lock).' },
+  { key: 'careQueue', label: 'Active Care Queue & First-90-Days Welcome Track', desc: 'Allows delegated Care Leads to coordinate meal/ride requests and newcomer welcome touches.' },
+  { key: 'careFund', label: 'Care Fund Vouchers & Local 211 Stewardship', desc: 'Allows two delegated Care Leads to issue direct-to-vendor vouchers (with dual-approver lock).' },
   { key: 'driftWatch', label: 'Care Watch & Shared Visit Loops', desc: 'Allows Care Leads to coordinate hospital/homebound loops and log Shepherd’s Watch check-ins.' },
-  { key: 'teamCoverage', label: 'Weekend & Team Coverage + Safety Screening', desc: 'Allows ministry leads to coordinate cleared Sunday substitutes and track renewal dates.' },
-  { key: 'prayerWall', label: 'Prayer Wall Review & 24-Hour Prayer Watch', desc: 'Allows Care Team moderators to approve prayer posts before publishing.' },
-  { key: 'outreach', label: 'Outreach Templates & Community Spaces', desc: 'Allows Care Leads to stage Respite Nights, Fix-It Saturdays, and Grocery Shares.' }
+  { key: 'teamCoverage', label: '12-Home Squads, Team Coverage & Safety Screening', desc: 'Allows ministry leads to balance 12-home squads, fill cleared Sunday spots, and track renewal dates.' },
+  { key: 'prayerWall', label: 'Prayer & Good News Wall Review', desc: 'Allows Care Team moderators to review prayer and third-party good-news notes before publishing.' },
+  { key: 'outreach', label: 'Outreach Playbooks & Community Landmarks', desc: 'Allows Care Leads to stage Respite Nights, Neighbor Help Days, and School Supply Bridges.' }
 ];
 
 const QUIET_HEROES_POOL = [
   { id: 'qh_1', name: 'Mark D.', contribution: 'Covered 3 early-morning driveway snow clearings & a hospital ride', role: 'Care Helper' },
-  { id: 'qh_2', name: 'Sarah M.', contribution: 'Coordinated Week 2–3 meals & allergy labels for Peterson recovery', role: 'Care Team' },
+  { id: 'qh_2', name: 'Sarah M.', contribution: 'Coordinated Week 2–3 meals & allergy labels for Peterson recovery', role: 'Care Lead' },
   { id: 'qh_3', name: 'Hannah K.', contribution: 'Served 4 Sunday nursery shifts & checked in on an aging-parent caregiver', role: 'Nursery & Respite' },
-  { id: 'qh_4', name: 'David R.', contribution: 'Quietly checked AED batteries & greeted solo visitors at the front door', role: 'Welcome & Safety' }
+  { id: 'qh_4', name: 'David R.', contribution: 'Checked AED batteries Saturday & welcomed solo visitors at the front door', role: 'Welcome & Safety' }
 ];
 
-// ===== PUBLIC PRIVACY & STEWARDSHIP COVENANT (PRINTABLE) =====
+// ===== 1. PUBLIC PRIVACY & STEWARDSHIP COVENANT (PRINTABLE) =====
 function openPublicCovenantSheet(tenant) {
+  const careFundTerm = getTerm('careFund', 'Care Fund');
   openQuickCard({
-    title: `${tenant.name} — Privacy & Care Fund Stewardship Covenant`,
-    subtitle: 'Printable 1-Page Member Trust Summary (Church Policy & Goals)',
+    title: `${tenant.name} — Privacy & ${careFundTerm} Stewardship Covenant`,
+    subtitle: 'Printable 1-Page Member Trust Summary (Church Policy & Commitments)',
     printable: true,
     items: [
-      { label: '1. Two-Deep Care Fund Approval', detail: 'Every Care Fund voucher or vendor payment requires two independent leaders and pays businesses, utilities, landlords, camps, or leagues directly — never untraceable cash and never staff/officers.' },
+      { label: `1. Two-Deep ${careFundTerm} Approval`, detail: `Every ${careFundTerm} voucher or vendor payment requires two independent leaders and pays businesses, utilities, landlords, camps, or leagues directly — never untraceable cash and never staff/officers.` },
       { label: '2. Zero Giving or Donor Profiling', detail: 'Splice never connects to giving records, tithe history, or wealth scores. Care is offered strictly on real household need.' },
-      { label: '3. 7-Day Street-Address Auto-Delete', detail: 'Street addresses shared for porch meals or errands are visible only to the matched helper and automatically delete 7 days after completion.' },
-      { label: '4. Pastors-Only Private Conversations', detail: 'Private Pastor Talk routes strictly to Ordained Pastors and is walled off from general Care Team queues, volunteer lists, and Break-Glass emergency grants.' },
-      { label: '5. Your Data Stays Yours', detail: 'Zero data sales, zero ads, zero GPS tracking. Download your info or leave cleanly anytime in My Care → Alerts & Boundaries.' }
+      { label: '3. Anonymous-Until-Claimed & 7-Day Address Auto-Delete', detail: 'Practical requests stay anonymous by default until a neighbor commits, and street addresses erase automatically 7 days after completion.' },
+      { label: '4. Pastors-Only Private Conversations', detail: 'Private Pastor Talk routes solely to Ordained Pastors and is permanently excluded from lay Care Team queues, administrative exports, and Break-Glass emergency grants.' },
+      { label: '5. Coexistence & Data Ownership', detail: 'Works alongside your existing church app or ChMS without moving giving or check-in. Download or delete your personal info anytime in My Care → Messages, Quiet Hours & Privacy.' }
     ]
   });
 }
 
-// ===== LEADER HANDOFF & BLESSING CHECKLIST (PRINTABLE) =====
+// ===== 2. LEADER HANDOFF & BLESSING CHECKLIST (PRINTABLE) =====
 function openLeaderHandoffChecklistSheet(tenant) {
   openQuickCard({
-    title: `${tenant.name} — Graceful Leader Handoff & Blessing Checklist`,
-    subtitle: 'Honors departing pastors, staff & deacons cleanly while protecting continuity',
+    title: `${tenant.name} — Leader Handoff & Blessing Checklist`,
+    subtitle: 'Honors departing pastors, staff & deacons while keeping household care steady',
     printable: true,
     items: [
       { label: '1. Warm Continuity Transfer', detail: 'Walk through active Care Stories, Shared Visit Loops, and local landmark liaisons with the incoming primary + backup lead.' },
-      { label: '2. Clean Access & Session Revocation', detail: 'Step down the departing leader’s key in Keys & Trust (revokes active sessions cleanly and triggers a 30-day group care check-in).' },
-      { label: '3. Rotate On-Call & Benevolence Approvers', detail: 'Confirm at least 2 active Ordained Pastors and 2 active Care Team approvers remain on file (zero single-point-of-failure).' },
-      { label: '4. Public Blessing & Rest', detail: 'Thank the departing leader publicly for their faithful service and encourage a genuine season of rest.' }
+      { label: '2. Clean Access & Session Revocation', detail: 'Step down the departing leader’s key in Keys & Trust (revokes active sessions and queues a 30-day group care check-in).' },
+      { label: '3. Rotate On-Call & Voucher Approvers', detail: 'Confirm at least 2 active Ordained Pastors and 2 active Care Team approvers remain on file (zero single-point-of-failure).' },
+      { label: '4. Public Thank-You & Rest Season', detail: 'Thank the departing leader warmly for their service and bless an unhurried season of rest.' }
     ]
   });
 }
 
-// ===== INTERACTIVE QUIET HEROES WEEKLY THANK-YOU DRAWER =====
-function openQuietHeroesThankYouSheet(tenant) {
+// ===== 3. QUIET HEROES WEEKLY THANK-YOU DRAWER =====
+function openQuietHeroesThankYouSheet(tenant, preselectedHeroId = '') {
   const sentMap = idbGet(QUIET_HEROES_SENT_KEY, {});
-  let selectedHero = QUIET_HEROES_POOL[0];
+  let selectedHero = QUIET_HEROES_POOL.find(h => h.id === preselectedHeroId) || QUIET_HEROES_POOL[0];
   const noteIn = el('textarea', {
     class: 'textarea',
     maxlength: '180',
-    value: `Hi ${selectedHero.name.split(' ')[0]}, thank you for quietly serving behind the scenes at ${tenant.name} this week (${selectedHero.contribution.toLowerCase()}). Our church is healthier because of your faithfulness!`
+    value: `Hi ${selectedHero.name.split(' ')[0]}, thank you for serving faithfully behind the scenes at ${tenant.name} this week (${selectedHero.contribution.toLowerCase()}). Our church family is stronger because of your steadiness!`
   });
 
   const heroRowHost = el('div', { class: 'chip-row' });
@@ -117,7 +125,7 @@ function openQuietHeroesThankYouSheet(tenant) {
         text: `${hero.name}${alreadySent ? ' (Thanked ✓)' : ''}`,
         onClick: () => {
           selectedHero = hero;
-          noteIn.value = `Hi ${hero.name.split(' ')[0]}, thank you for quietly serving behind the scenes at ${tenant.name} this week (${hero.contribution.toLowerCase()}). Our church is healthier because of your faithfulness!`;
+          noteIn.value = `Hi ${hero.name.split(' ')[0]}, thank you for serving faithfully behind the scenes at ${tenant.name} this week (${hero.contribution.toLowerCase()}). Our church family is stronger because of your steadiness!`;
           drawHeroChips();
         }
       }));
@@ -127,12 +135,12 @@ function openQuietHeroesThankYouSheet(tenant) {
 
   openSheet({
     title: 'Quiet Heroes Weekly Thank-You Note',
-    subtitle: 'Private 1-on-1 encouragement — never a public leaderboard or badge score',
+    subtitle: 'Personal 1-on-1 encouragement — never a public leaderboard or point tally',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: 'Zero-Clout Rule: Thanking faithful helpers privately strengthens weary hands without turning service into public status.'
+          text: 'Personal Gratitude Only: Thanking faithful helpers privately encourages steady hands without turning service into public competition.'
         }),
         el('div', { class: 'field' }, [
           el('label', { text: '1. Choose a Behind-the-Scenes Helper This Week' }),
@@ -148,22 +156,22 @@ function openQuietHeroesThankYouSheet(tenant) {
       el('button', {
         type: 'button',
         class: 'btn btn-neutral btn-sm',
-        text: 'Copy for Handwritten Card / Text',
+        text: 'Copy for Text or Card',
         onClick: () => {
           navigator.clipboard?.writeText(noteIn.value.trim()).catch(() => {});
-          showToast('Copied note — ready to paste into a text or write on a thank-you card.');
+          showToast('Copied thank-you note.');
         }
       }),
       el('button', {
         type: 'button',
         class: 'btn btn-emerald btn-sm',
-        text: 'Send & Log Thank-You ✓',
+        text: 'Log Thank-You Sent ✓',
         onClick: () => {
           sentMap[selectedHero.id] = new Date().toISOString().slice(0, 10);
           idbSet(QUIET_HEROES_SENT_KEY, sentMap);
           addAuditEntry('Senior Pastor', `Sent private Quiet Hero thank-you encouragement to ${selectedHero.name}`);
           closeShell(true);
-          showToast(`Sent private thank-you encouragement to ${selectedHero.name} ✓`);
+          showToast(`Logged personal thank-you for ${selectedHero.name} ✓`);
           setTab('overview');
         }
       })
@@ -171,7 +179,114 @@ function openQuietHeroesThankYouSheet(tenant) {
   });
 }
 
-// ===== 60-SECOND WALK-UP STORM HELPER QR CHECK-IN (SITE CAPTAIN VERIFIED) =====
+// ===== 4. MONDAY 3-2-1 PASTOR CARE BRIEF (2-MINUTE PHONE READ) =====
+function buildMonday321Items(tenant) {
+  const openCare = (state.careQueue || []).filter(q => q.status !== 'closed');
+  const threeHouseholds = [
+    openCare[0] ? `${openCare[0].label} (${openCare[0].tier})` : 'Peterson Family — Post-surgery recovery Week 2 check-in',
+    openCare[1] ? `${openCare[1].label} (${openCare[1].tier})` : 'Evelyn R. & Daughter — Senior living & caregiver breather check-in',
+    openCare[2] ? `${openCare[2].label} (${openCare[2].tier})` : 'Jordan (First-Time Sunday Guest) — Confirm 90-Day Sponsor coffee invite'
+  ];
+
+  const sentMap = idbGet(QUIET_HEROES_SENT_KEY, {});
+  const unthanked = QUIET_HEROES_POOL.filter(h => !sentMap[h.id]);
+  const twoHelpers = (unthanked.length >= 2 ? unthanked : QUIET_HEROES_POOL).slice(0, 2);
+
+  const goodNews = getActiveCollection('goodNewsFeed').filter(g => g && g.status !== 'review_hold');
+  const sundayApproved = goodNews.find(g => g.visibility === 'sunday_ok') || goodNews[0] || {
+    kind: 'Answered Prayer',
+    author: 'Marcus & Hannah',
+    text: 'Pediatric surgery went smoothly and our family felt carried by three evenings of porch soup drops!'
+  };
+
+  return {
+    threeHouseholds,
+    twoHelpers,
+    onePraise: sundayApproved,
+    plainSummary: [
+      `${tenant.name} — Monday 3-2-1 Shepherd Brief`,
+      `3 Households to Call/Pray For: (1) ${threeHouseholds[0]} · (2) ${threeHouseholds[1]} · (3) ${threeHouseholds[2]}`,
+      `2 Helpers to Thank: (1) ${twoHelpers[0].name} (${twoHelpers[0].contribution}) · (2) ${twoHelpers[1].name} (${twoHelpers[1].contribution})`,
+      `1 Answered Prayer to Celebrate: "${sundayApproved.text}" — ${sundayApproved.author}`
+    ].join('\n')
+  };
+}
+
+function renderMonday321BriefCard(container, tenant) {
+  const brief = buildMonday321Items(tenant);
+
+  container.appendChild(el('div', { id: 'l3-monday-321', class: 'card card-amber card-spaced' }, [
+    el('div', { class: 'card-head' }, [
+      el('div', {}, [
+        el('h2', { text: 'Monday 3-2-1 Shepherd Care Brief (2-Minute Read)' }),
+        el('p', {
+          class: 'muted',
+          text: '3 households to call or pray for · 2 faithful helpers to thank · 1 answered prayer ready to celebrate Sunday.'
+        })
+      ]),
+      el('div', { class: 'stack-row' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: 'Copy / Share Brief',
+          onClick: () => nativeShareOrCopy({
+            title: `${tenant.name} — Monday 3-2-1 Brief`,
+            text: brief.plainSummary
+          })
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber btn-sm',
+          text: 'Print Pocket Brief',
+          onClick: () => openQuickCard({
+            title: `${tenant.name} — Monday 3-2-1 Shepherd Care Brief`,
+            subtitle: '2-Minute Weekly Pastoral Pocket Card (Zero Confidential Disclosures)',
+            printable: true,
+            items: [
+              { label: '3 Households to Call or Pray For', detail: brief.threeHouseholds.map((h, i) => `${i + 1}. ${h}`).join(' · ') },
+              { label: '2 Behind-the-Scenes Helpers to Thank', detail: brief.twoHelpers.map(h => `${h.name}: ${h.contribution}`).join(' · ') },
+              { label: `1 Good News / Answered Prayer (${brief.onePraise.kind})`, detail: `“${brief.onePraise.text}” — ${brief.onePraise.author}` }
+            ]
+          })
+        })
+      ])
+    ]),
+    el('div', { class: 'card-grid cols-2 block-gap-sm' }, [
+      el('div', { class: 'brief-box' }, [
+        el('strong', { text: '3 Households to Call or Lift in Prayer' }),
+        el('div', { class: 'data-list block-gap-sm' }, brief.threeHouseholds.map((item, idx) =>
+          el('div', { class: 'data-row' }, [
+            el('span', { text: `${idx + 1}. ${item}` })
+          ])
+        ))
+      ]),
+      el('div', { class: 'brief-box' }, [
+        el('strong', { text: '2 Quiet Heroes to Thank + 1 Answered Prayer' }),
+        el('div', { class: 'data-list block-gap-sm' }, [
+          ...brief.twoHelpers.map(h =>
+            el('div', { class: 'data-row' }, [
+              el('span', { text: `${h.name} — ${h.contribution}` }),
+              el('button', {
+                type: 'button',
+                class: 'btn btn-emerald btn-sm',
+                text: 'Thank →',
+                onClick: () => openQuietHeroesThankYouSheet(tenant, h.id)
+              })
+            ])
+          ),
+          el('div', { class: 'data-row' }, [
+            el('div', {}, [
+              el('strong', { text: `Sunday-Ready Praise (${brief.onePraise.author})` }),
+              el('p', { class: 'muted', text: `“${brief.onePraise.text}”` })
+            ])
+          ])
+        ])
+      ])
+    ])
+  ]));
+}
+
+// ===== 5. 60-SECOND WALK-UP STORM HELPER QR CHECK-IN =====
 function openWalkUpStormQrSheet() {
   const crew = idbGet(WALKUP_CREW_KEY, [
     { id: 'wu_1', name: 'Alex P.', phone: '555-0192', lane: 'Ground / Debris & Supply Staging', adultConfirmed: true, verifiedOnSite: true }
@@ -210,10 +325,13 @@ function openWalkUpStormQrSheet() {
     subtitle: 'Safe staging for spontaneous disaster volunteers · Supervised ground & supply crews only',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar notice-amber', text: 'Safety Boundary: Uncertified walk-up helpers are strictly assigned to supervised group ground/debris/supply staging under a screened Site Captain — never chainsaws, roofs, ladders, driving, kids rooms, or solo senior visits. This check-in supplements (never replaces) church safety supervision and insurance.' }),
+        el('div', {
+          class: 'notice-bar notice-amber',
+          text: 'Safety Boundary: Unscreened walk-up helpers serve strictly on supervised group ground, debris, or supply-staging crews under a screened Site Captain — never chainsaws, roofs, high ladders, driving, kids rooms, or solo senior visits.'
+        }),
         el('div', { class: 'field' }, [el('label', { text: 'Helper Name' }), nameIn]),
         el('div', { class: 'field' }, [el('label', { text: 'Day-Of Mobile Number' }), phoneIn]),
-        el('label', { class: 'check-tile' }, [adultCb, el('span', { text: 'I am 18+ (or a parent/guardian accompanying my teen on ground supply prep).' })]),
+        el('label', { class: 'check-tile' }, [adultCb, el('span', { text: 'I am 18 or older (or a parent/guardian accompanying my teen on ground supply prep).' })]),
         el('label', { class: 'check-tile' }, [groundRuleCb, el('span', { text: 'I understand lifting/debris/weather risks and agree to stay within supervised ground/staging tasks only.' })]),
         el('strong', { class: 'block-gap-sm', text: `Today’s Staging Roster (${crew.length})` }),
         renderCrewList()
@@ -241,21 +359,26 @@ function openWalkUpStormQrSheet() {
           idbSet(WALKUP_CREW_KEY, crew.slice(0, 40));
           closeShell(true);
           openWalkUpStormQrSheet();
-          showToast('Walk-up helper logged as Pending On-Site Check for Site Captain.');
+          showToast('Walk-up helper logged for Site Captain verification.');
         }
       })
     ]
   });
 }
 
-// ===== PASTOR DELEGATION PANEL (SHARED BY PASTOR HOME & CHURCH SETUP) =====
+// ===== 6. PASTOR DELEGATION PANEL =====
 function renderPastorDelegationPanel(cfg, onUpdated) {
   const delegations = cfg.pastorDelegations || {};
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
+
   return el('div', { class: 'card card-harbor card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Pastor Delegation Controls (Care Team Permissions)' }),
-        el('p', { class: 'muted', text: 'Every Care Team (L2) lane defaults to Pastor-Only until you toggle it on here. Private Pastor Talk and Deck 7 Hard Roads remain strictly Pastors-Only.' })
+        el('h2', { text: `Pastor Delegation Controls (${careTeamTerm} Permissions)` }),
+        el('p', {
+          class: 'muted',
+          text: `Every ${careTeamTerm} (L2) lane defaults to Pastor-Only until you share it here. Private Pastor Talk and Deck 7 Hard Roads remain permanently Pastors-Only.`
+        })
       ]),
       el('span', { class: 'badge badge-harbor', text: 'Pastor Controlled' })
     ]),
@@ -269,7 +392,7 @@ function renderPastorDelegationPanel(cfg, onUpdated) {
         el('button', {
           type: 'button',
           class: active ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-          text: active ? 'Delegated to Care Team ✓' : 'Pastor-Only',
+          text: active ? `Delegated to ${careTeamTerm} ✓` : 'Pastor-Only',
           onClick: () => {
             updateTenantConfig({
               pastorDelegations: {
@@ -279,8 +402,8 @@ function renderPastorDelegationPanel(cfg, onUpdated) {
             });
             addAuditEntry('Senior Pastor', `${!active ? 'Delegated' : 'Returned to Pastor-Only'}: ${lane.label}`);
             showToast(!active
-              ? `Delegated "${lane.label}" to Care Team ✓`
-              : `"${lane.label}" set back to Pastor-Only.`);
+              ? `Delegated "${lane.label}" to ${careTeamTerm} ✓`
+              : `"${lane.label}" returned to Pastor-Only.`);
             if (onUpdated) onUpdated();
           }
         })
@@ -289,30 +412,36 @@ function renderPastorDelegationPanel(cfg, onUpdated) {
   ]);
 }
 
-// ===== STRIP 1 — TODAY'S PULSE, BI-VOCATIONAL 15-MIN CHECK-IN, ON-CALL ROTATION & DELEGATION =====
+// ===== 7. STRIP 1 — TODAY'S PULSE, BI-VOCATIONAL 15-MIN CHECK-IN, ON-CALL ROTATION & DELEGATION =====
 function renderTodaysPulseAndDelegation(container, tenant, cfg) {
+  const careLeadTerm = getTerm('careLead', 'Care Lead');
   const openCount = state.careQueue.filter(q => q.status !== 'closed').length;
   const activeKeys = (state.teamKeys || []).filter(k => k.status === 'Active');
   const activePastors = activeKeys.filter(k => k.roleKey === 'ordained_pastor').length;
   const activeCareLeads = activeKeys.filter(k => k.roleKey === 'care_team').length;
   const spofAlerts = [];
   if (activePastors < 2) spofAlerts.push(`Ordained Pastors (${activePastors} active — add Backup)`);
-  if (activeCareLeads < 2) spofAlerts.push(`Care Team Leads (${activeCareLeads} active — add Backup)`);
+  if (activeCareLeads < 2) spofAlerts.push(`${careLeadTerm}s (${activeCareLeads} active — add Backup)`);
 
-  // Bi-Vocational "15-Minute Weekly Check-In" Focused Card (#27)
+  // Monday 3-2-1 Care Brief right at the top of Pastor Home
+  renderMonday321BriefCard(container, tenant);
+
   if (cfg.bivocationalMode || cfg.biVocationalMode) {
     container.appendChild(el('div', { class: 'card card-amber card-spaced' }, [
       el('div', { class: 'card-head' }, [
         el('div', {}, [
-          el('h2', { text: '⏱️ Bi-Vocational Pastor · 15-Minute Weekly Check-In' }),
-          el('p', { class: 'muted', text: 'Your 3 highest-leverage shepherd touches this week while routine weekday triage stays routed to your Care Lead.' })
+          el('h2', { text: '⏱️ Bi-Vocational Pastor · 15-Minute Weekly Focus' }),
+          el('p', {
+            class: 'muted',
+            text: `Your 3 highest-leverage shepherd touches this week while routine weekday triage routes to your ${careLeadTerm}.`
+          })
         ]),
         el('span', { class: 'badge badge-amber', text: '15-Min Focus' })
       ]),
       el('div', { class: 'data-list block-gap-sm' }, [
         el('div', { class: 'data-row' }, [
-          el('span', { text: `1. Active Care Queue: ${openCount} open household item(s) — verify each has an owner.` }),
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Review Queue', onClick: () => setLayer('l2', 'active') })
+          el('span', { text: `1. Active Care Queue: ${openCount} open household item(s) — confirm each has an owner.` }),
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Open Care Desk', onClick: () => setLayer('l2', 'active') })
         ]),
         el('div', { class: 'data-row' }, [
           el('span', { text: '2. Shepherd’s Watch: Review top 1–2 households showing a sustained rhythm shift.' }),
@@ -328,14 +457,17 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
 
   const onCall = idbGet(ON_CALL_KEY, {
     primaryPastor: 'Pastor Eli',
-    backupLeader: 'Deacon Sarah M.',
+    backupLeader: 'Sarah M.',
     windowLabel: 'This Week (Mon 8 AM – Mon 8 AM)'
   });
 
   const delegations = idbGet(DELEGATION_KEY, [
-    { id: 'del_1', task: 'Confirm Week 2 meal & grocery slots for Peterson recovery', owner: 'Deacon Sarah M.', dueLabel: 'Due Tomorrow 5 PM', status: 'Pending Ack' },
-    { id: 'del_2', task: 'Stage 2 standby snowblowers for NW Area forecast', owner: 'Marcus T. (Area Scout)', dueLabel: 'Due Thu 6 PM', status: 'Accepted ✓' }
-  ]);
+    { id: 'del_1', task: 'Confirm Week 2 meal & grocery spots for Peterson recovery', owner: 'Sarah M.', dueLabel: 'Due Tomorrow 5 PM', status: 'Pending Ack' },
+    { id: 'del_2', task: 'Stage 2 standby snowblowers for NW Area winter forecast', owner: 'Marcus T. (Neighborhood Care Lead)', dueLabel: 'Due Thu 6 PM', status: 'Accepted ✓' }
+  ]).map(d => ({
+    ...d,
+    owner: String(d.owner || '').replace(/Area Scout/g, 'Neighborhood Care Lead')
+  }));
 
   const handoffDuties = idbGet(HANDOFF_DUTIES_KEY, [
     { id: 'hd_1', label: 'Routine Sunday lobby & newcomer follow-up scheduling', handedOff: true },
@@ -346,12 +478,13 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
   const pulseCard = el('div', { id: 'l3-pulse', class: 'card card-emerald card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Strip 1 · Today’s Pulse & On-Call Pastor Rotation' }),
+        el('h2', { text: 'Today’s Shepherd Pulse & On-Call Pastor Rotation' }),
         el('p', { class: 'muted', text: `Active On-Call: ${onCall.primaryPastor} (Backup: ${onCall.backupLeader}) · ${onCall.windowLabel}` })
       ]),
       el('div', { class: 'stack-row' }, [
         el('span', { class: cfg.practiceMode ? 'badge badge-amber' : 'badge badge-emerald', text: cfg.practiceMode ? 'Practice Mode' : 'Live' }),
-        (cfg.bivocationalMode || cfg.biVocationalMode) ? el('span', { class: 'badge badge-harbor', text: 'Bi-Vocational Mode' }) : null,
+        cfg.quietLaunchMode ? el('span', { class: 'badge badge-harbor', text: '14-Day Quiet Launch' }) : null,
+        (cfg.bivocationalMode || cfg.biVocationalMode) ? el('span', { class: 'badge badge-harbor', text: 'Bi-Vocational' }) : null,
         el('button', {
           type: 'button',
           class: 'btn btn-harbor btn-sm',
@@ -359,7 +492,7 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
           onClick: () => {
             const nextPrimary = onCall.primaryPastor === 'Pastor Eli' ? 'Pastor Jeremiah' : 'Pastor Eli';
             idbSet(ON_CALL_KEY, { ...onCall, primaryPastor: nextPrimary });
-            showToast(`On-Call Pastor rotated to ${nextPrimary} — crisis routing updated.`);
+            showToast(`On-Call Pastor rotated to ${nextPrimary}.`);
             setTab('overview');
           }
         })
@@ -368,24 +501,24 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
     spofAlerts.length
       ? el('div', {
           class: 'notice-bar notice-amber block-gap-sm',
-          text: `Two-Deep Redundancy Check (Single-Point-of-Failure Alert): ${spofAlerts.join(' · ')}. Add a named backup in Keys & Trust.`
+          text: `Two-Deep Backup Check: ${spofAlerts.join(' · ')}. Add a named backup in Keys & Trust.`
         })
-      : el('div', { class: 'notice-bar notice-emerald block-gap-sm', text: 'Two-Deep Backup Redundancy Healthy: Every critical pastoral & care role has 2+ active holders.' }),
+      : el('div', { class: 'notice-bar notice-emerald block-gap-sm', text: 'Two-Deep Redundancy Healthy: Every critical pastoral & care role has 2+ active holders.' }),
     el('div', { class: 'data-list block-gap-sm' }, [
       el('div', { class: 'data-row' }, [el('span', { text: 'Open Care Requests' }), el('strong', { text: `${openCount} Active` })]),
-      el('div', { class: 'data-row' }, [el('span', { text: 'Peer Care Bridge Queue' }), el('strong', { text: `${(state.valleyBridgeQueue || []).length} Awaiting Review` })]),
-      el('div', { class: 'data-row' }, [el('span', { text: 'Active Trusted Keys & Area Label' }), el('strong', { text: `${activeKeys.length} Leaders · ${getAreaLabel()}` })])
+      el('div', { class: 'data-row' }, [el('span', { text: 'Walked-This-Road Peer Introductions' }), el('strong', { text: `${(state.valleyBridgeQueue || []).length} Awaiting Review` })]),
+      el('div', { class: 'data-row' }, [el('span', { text: 'Active Trusted Keys & Area Term' }), el('strong', { text: `${activeKeys.length} Leaders · ${getAreaLabel()}` })])
     ])
   ]);
 
   const taskIn = el('input', { class: 'input', placeholder: 'Delegate follow-through item (e.g., Call hospital family Friday morning)' });
-  const ownerIn = el('input', { class: 'input', placeholder: 'Owner (e.g., Deacon Mark)' });
+  const ownerIn = el('input', { class: 'input', placeholder: `Owner (e.g., ${careLeadTerm} Mark)` });
 
   const delCard = el('div', { id: 'l3-delegation', class: 'card card-amber card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: 'Delegation & Sustainable Pastor Load' }),
-        el('p', { class: 'muted', text: 'Every delegated task requires explicit acknowledgment or auto-escalates before its deadline.' })
+        el('p', { class: 'muted', text: 'Delegated items confirm explicit acceptance or surface back before their deadline.' })
       ]),
       el('span', { class: 'badge badge-amber', text: `${delegations.length} Tracked` })
     ]),
@@ -429,22 +562,22 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
             id: `del_${Date.now()}`,
             task: taskIn.value.trim(),
             owner: ownerIn.value.trim(),
-            dueLabel: 'Due in 24 Hours (Auto-Escalates)',
+            dueLabel: 'Due in 24 Hours',
             status: 'Pending Ack'
           });
           idbSet(DELEGATION_KEY, delegations.slice(0, 20));
-          showToast('Delegation assigned with automatic 24-hr escalation guard.');
+          showToast('Delegation assigned with 24-hour check-in.');
           setTab('overview');
         }
       })
     ]),
-    el('strong', { class: 'block-gap-md', text: '3–5 Duties I Am Handing Off (Elder-Supported Load Guard)' }),
+    el('strong', { class: 'block-gap-md', text: 'Duties Shared With Elders & Care Leads' }),
     el('div', { class: 'check-grid block-gap-sm' }, handoffDuties.map(hd => {
       const cb = el('input', { type: 'checkbox', checked: Boolean(hd.handedOff) });
       cb.addEventListener('change', () => {
         hd.handedOff = cb.checked;
         idbSet(HANDOFF_DUTIES_KEY, handoffDuties);
-        showToast(cb.checked ? `Marked handed off: ${hd.label}` : 'Moved back to review.');
+        showToast(cb.checked ? `Shared with team: ${hd.label}` : 'Returned to pastor review.');
       });
       return el('label', { class: 'check-tile' }, [cb, el('span', { text: hd.label })]);
     }))
@@ -453,41 +586,42 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
   container.appendChild(el('div', { class: 'card-grid cols-2' }, [pulseCard, delCard]));
 }
 
-// ===== STRIP 3: BOARD & GROWTH DRAWER =====
+// ===== 8. BOARD, MENTORING & MONTHLY STEWARDSHIP SNAPSHOT =====
 function renderBoardAndGrowthDrawer(container, tenant) {
   container.appendChild(el('div', { id: 'l3-board', class: 'card card-harbor block-gap-md' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Strip 3 · Board, Mentoring & Fruit of Care' }),
-        el('p', { class: 'muted', text: 'Elder Board brief, Life & Faith Mentoring approvals, 2-Question Check-In aggregate, and year-end Fruit of Care.' })
+        el('h2', { text: 'Elder Board Summary, Mentoring & Fruit of Care' }),
+        el('p', { class: 'muted', text: '1-page Board summary, Life & Faith Mentoring pairings, 2-Question Check-In aggregate, and monthly Fruit of Care.' })
       ]),
-      el('span', { class: 'badge badge-harbor', text: 'Executive Summary' })
+      el('span', { class: 'badge badge-harbor', text: 'Zero-PII Aggregate' })
     ]),
     el('div', { class: 'data-list block-gap-sm' }, [
       el('div', { class: 'data-row' }, [
         el('div', {}, [
-          el('strong', { text: '2-Question Church Check-In (Anonymous Aggregate)' }),
-          el('p', { class: 'muted', text: 'Top reported barrier this quarter: Work shift / Sunday schedule conflict (38%) — zero individual identities exposed.' })
+          el('strong', { text: '2-Question Church Check-In (Anonymous Summary)' }),
+          el('p', { class: 'muted', text: 'Top reported schedule barrier this quarter: Work shift / Sunday schedule conflict (38%) — zero individual identities stored.' })
         ]),
-        el('span', { class: 'badge badge-emerald', text: 'Aggregate Safe' })
+        el('span', { class: 'badge badge-emerald', text: 'Aggregate Only' })
       ]),
       el('div', { class: 'data-row' }, [
         el('div', {}, [
-          el('strong', { text: 'Fruit of Care & Year-of-Care Snapshot' }),
-          el('p', { class: 'muted', text: '42 households supported · 118 porch meals & favors · 6 Local Landmarks active · 100% Direct-to-Vendor audit compliance.' })
+          el('strong', { text: 'Monthly & Year-End Fruit of Care Snapshot' }),
+          el('p', { class: 'muted', text: '42 households walked alongside · 118 porch meals & favors · 6 Local Landmarks encouraged · 100% Direct-to-Vendor stewardship compliance.' })
         ]),
         el('button', {
           type: 'button',
           class: 'btn btn-amber btn-sm',
-          text: 'Print Fruit of Care Brief',
+          text: 'Print Board Snapshot',
           onClick: () => openQuickCard({
-            title: `${tenant.name} — Fruit of Care & Year-of-Care Snapshot`,
-            subtitle: 'Printable Elder Board & Annual Congregation Report (Zero Private Personal Details)',
+            title: `${tenant.name} — Fruit of Care & Elder Board Snapshot`,
+            subtitle: 'Printable 1-Page Elder Board & Congregation Summary (Zero Private Household Details)',
             printable: true,
             items: [
-              { label: 'Practical Care & Hospitality', detail: '42 households walked alongside through surgery, newborns, grief, and winter storms; 118 practical favors covered.' },
-              { label: 'Relational & Spiritual Growth', detail: '19 Shared Tables hosted · 14 Life-Stage & Small Groups active · 8 Life & Faith Mentoring pairs approved.' },
-              { label: 'Local Landmark Impact', detail: '6 neighborhood landmarks adopted (student-privacy-safe school supply bridge + senior wellness checks).' }
+              { label: 'Neighbors & Families Cared For', detail: '42 households supported through surgery, newborns, bereavement, and winter storms; 118 practical favors covered.' },
+              { label: 'Tables, Groups & Mentoring', detail: '19 Shared Tables hosted · 14 Small Groups & Circles active · 8 Pastor-approved Mentoring pairs walking together.' },
+              { label: 'Community Landmarks & School Bridges', detail: '6 local schools, senior homes, and pantries served (100% student-privacy-safe Zero-Name School Supply Bridge).' },
+              { label: 'Financial Stewardship Integrity', detail: '100% Direct-to-Vendor vouchers & <=$50 itemized Accountable Plan receipts with Two-Deep leader approval.' }
             ]
           })
         })
@@ -495,10 +629,10 @@ function renderBoardAndGrowthDrawer(container, tenant) {
     ])
   ]));
 }
-
-// ===== F-040: 20-SECOND AUTOFILL-HARDENED LOBBY KIOSK =====
+// ===== 9. F-040: 20-SECOND AUTOFILL-HARDENED LOBBY KIOSK =====
 function openLobbyKioskSheet() {
   const tenant = getTenant();
+  const careTeamTerm = getTerm('careTeam', 'Care Team');
   const guestWindow = getResponseWindow('guest');
   const randSuffix = Math.random().toString(36).slice(2, 8);
   let secondsLeft = 20;
@@ -517,12 +651,12 @@ function openLobbyKioskSheet() {
     autocomplete: 'off',
     placeholder: 'Mobile number or email (never saved to browser)'
   });
-  const needSel = el('select', { class: 'select', 'aria-label': 'How can we help?' }, [
-    el('option', { value: 'First-Time Guest Welcome', text: 'Say Hello — First-Time Guest (30-Day No-Ask Shield)' }),
-    el('option', { value: 'Coming Back After Time Away', text: 'Coming Back After Time Away (Unhurried, No Callouts)' }),
-    el('option', { value: 'Request Prayer', text: 'Request Prayer Today' }),
-    el('option', { value: 'Ask for Practical Help', text: 'Ask for Practical Help (Care Team Check-In)' }),
-    el('option', { value: 'Walk In With Me', text: 'Connect Me With a Friendly Neighbor' })
+  const needSel = el('select', { class: 'select', 'aria-label': 'How can we welcome you?' }, [
+    el('option', { value: 'First-Time Guest Welcome', text: 'I’m New — Just Saying Hello (30-Day No-Ask Promise)' }),
+    el('option', { value: 'Coming Back After Time Away', text: 'Coming Back After Time Away (Unhurried Welcome)' }),
+    el('option', { value: 'Request Prayer', text: 'Pray for Me This Week' }),
+    el('option', { value: 'Ask for Practical Help', text: `Ask for Practical Help (${careTeamTerm} Check-In)` }),
+    el('option', { value: 'Walk In With Me', text: 'Pair Me With a Friendly Neighbor Host' })
   ]);
 
   const clearFields = (silent = false) => {
@@ -544,13 +678,19 @@ function openLobbyKioskSheet() {
   needSel.addEventListener('change', resetTimer);
 
   const stopTimer = () => {
-    if (timerId) { window.clearInterval(timerId); timerId = null; }
+    if (timerId) {
+      window.clearInterval(timerId);
+      timerId = null;
+    }
     document.removeEventListener('splice:shell-closed', stopTimer);
   };
   document.addEventListener('splice:shell-closed', stopTimer);
 
   timerId = window.setInterval(() => {
-    if (!timerLabel.isConnected) { stopTimer(); return; }
+    if (!timerLabel.isConnected) {
+      stopTimer();
+      return;
+    }
     if (!nameIn.value && !contactIn.value) return;
     secondsLeft -= 1;
     if (secondsLeft <= 0) {
@@ -565,11 +705,14 @@ function openLobbyKioskSheet() {
     subtitle: 'Shared-tablet hardened · Zero browser autofill · Zero saved visitor details on device',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar', text: `Privacy Shield: Browser autofill is disabled and entries wipe automatically after 20 seconds of inactivity. Follow-up window: ${guestWindow}.` }),
+        el('div', {
+          class: 'notice-bar',
+          text: `Privacy Shield: Browser autofill is disabled and entries clear automatically after 20 seconds of inactivity. Personal follow-up window: ${guestWindow}.`
+        }),
         timerLabel,
         el('div', { class: 'field' }, [el('label', { text: 'First Name' }), nameIn]),
-        el('div', { class: 'field' }, [el('label', { text: 'Best Phone or Email' }), contactIn]),
-        el('div', { class: 'field' }, [el('label', { text: 'How Can We Welcome You?' }), needSel])
+        el('div', { class: 'field' }, [el('label', { text: 'Best Mobile Number or Email' }), contactIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'How Can We Welcome You Today?' }), needSel])
       ])
     ],
     footerNodes: [
@@ -580,23 +723,23 @@ function openLobbyKioskSheet() {
         text: 'Submit & Clear for Next Guest ✓',
         onClick: () => {
           if (!nameIn.value.trim() || !contactIn.value.trim()) {
-            showToast('Please enter a first name and phone/email.');
+            showToast('Please enter a first name and mobile/email.');
             return;
           }
           pushCareQueueItem({
             label: `Lobby Kiosk (${needSel.value}): ${nameIn.value.trim()}`,
-            tier: 'Guest Welcome / Care Team',
+            tier: `Guest Welcome / ${careTeamTerm}`,
             category: 'guest'
           });
           clearFields(true);
-          showToast(`Welcome received! Screen wiped cleanly for the next visitor (${guestWindow}).`);
+          showToast(`Welcome received! Screen cleared for the next visitor (${guestWindow}).`);
         }
       })
     ]
   });
 }
 
-// ===== 3-OPTION PRINTABLE PACK & CHAIR-BACK QR + 1-WORD SMS KEYWORDS =====
+// ===== 10. 3-OPTION PRINTABLE PACK & CHAIR-BACK QR + 1-WORD SMS KEYWORDS =====
 function openPrintablePackOption(optionKey) {
   const tenant = getTenant();
   const cfg = getConfig();
@@ -605,12 +748,12 @@ function openPrintablePackOption(optionKey) {
   if (optionKey === 'pew') {
     openQuickCard({
       title: `Chair-Back QR & 1-Word SMS Card — ${tenant.name}`,
-      subtitle: 'Option 1 · Print 4-up on cardstock for seatbacks or lobby tables',
+      subtitle: 'Option 1 · Print 4-up on cardstock for seatbacks or welcome tables',
       printable: true,
       items: [
-        { label: 'Scan or Visit (No App Install Needed)', detail: 'https://www.splicetogether.com/?mode=pew — Save a seat, request prayer, or say hello.' },
-        { label: `Or Text 1 Word to ${phoneTxt}`, detail: 'Text SEAT (Save a Sunday Seat) · PRAY (Prayer Team) · HELP (Practical Need) · PASTOR (Private Callback) · SAFE (Confidential Help). Reply STOP anytime.' },
-        { label: '30-Day No-Ask Shield', detail: `One real person follows up (${getResponseWindow('guest')}) with zero volunteer asks for 30 days.` }
+        { label: 'Scan or Visit (No App Download Required)', detail: 'https://www.splicetogether.com/?mode=pew — Save a seat, share prayer, or say hello in 15 seconds.' },
+        { label: `Or Text 1 Word to ${phoneTxt}`, detail: 'Text SEAT (Save a Sunday Seat) · PRAY (Prayer Team) · HELP (Practical Hand) · PASTOR (Private Callback) · SAFE (Confidential Help). Reply STOP anytime.' },
+        { label: '30-Day No-Ask Promise', detail: `One real person follows up (${getResponseWindow('guest')}) with zero volunteer asks for 30 days.` }
       ]
     });
     return;
@@ -622,11 +765,11 @@ function openPrintablePackOption(optionKey) {
       subtitle: 'Option 2 · Half-page insert introducing the 4 Care Doors',
       printable: true,
       items: [
-        { label: '1. Ask for Practical Help', detail: `Meals, moving, rides, snow/yard, or utility bridges (${getResponseWindow('help')}). Street addresses auto-delete in 7 days.` },
-        { label: '2. Request Prayer', detail: 'Share privately with pastors, activate the 24-Hr Prayer Watch, or post to the church wall.' },
-        { label: '3. Private Pastor Talk', detail: `Confidential live conversation with an Ordained Pastor (${getResponseWindow('pastor')}).` },
-        { label: '4. Crisis & Care', detail: `Calm Mode step-by-step guides + 911 / 988 lifelines (${getResponseWindow('crisis')}).` },
-        { label: 'Install as Phone App', detail: 'Open https://www.splicetogether.com on your phone → tap Me → Install Splice App.' }
+        { label: '1. Ask for Practical Help', detail: `Meals, groceries, rides, snow clearing, or utility bridges (${getResponseWindow('help')}). Anonymous until claimed; street addresses erase in 7 days.` },
+        { label: '2. Prayer & Good News', detail: 'Share a prayer request privately or on the church wall—or celebrate an answered prayer.' },
+        { label: '3. Private Pastor Talk', detail: `Confidential conversation with an Ordained Pastor (${getResponseWindow('pastor')}).` },
+        { label: '4. Urgent Crisis & Care Guides', detail: `Calm step-by-step checklists + 911 / 988 lifelines (${getResponseWindow('crisis')}).` },
+        { label: 'Works Alongside Our Existing Church Tools', detail: 'Open https://www.splicetogether.com on any phone or right inside our church app’s Care tab.' }
       ]
     });
     return;
@@ -634,43 +777,48 @@ function openPrintablePackOption(optionKey) {
 
   openQuickCard({
     title: `Large-Print Non-Smartphone Care Card — ${tenant.name}`,
-    subtitle: 'Option 3 · Fridge-ready card for seniors & low-tech households',
+    subtitle: 'Option 3 · Fridge-ready card for seniors & flip-phone/landline households',
     printable: true,
     items: [
       { label: 'Emergency Lifelines (24/7)', detail: 'Emergency: 911 · Suicide & Crisis Lifeline: Call or Text 988 (ASL & Spanish "Ayuda") · Domestic Safety: 1-800-799-7233.' },
       { label: `${tenant.name} Care Desk Phone`, detail: `${phoneTxt} — Call anytime for meals, rides, snow clearing, a friendly visit, or prayer.` },
-      { label: 'Senior Scam-Shield & AI Voice-Clone Check', detail: 'Before buying gift cards, wiring money, or responding to a panicked voice call, ask your family safe word, hang up, and call our Care Desk.' },
-      { label: 'Local 211 & Eldercare Locator', detail: 'Dial 211 (County Food/Utility Help) · National Eldercare Locator: 1-800-677-1116.' },
+      { label: 'Senior Scam-Shield & AI Voice-Clone Check', detail: 'Before buying gift cards, wiring money, or responding to an urgent family call, ask for your family safe word, hang up, and call their saved number directly.' },
+      { label: 'Local 211 & Eldercare Locator', detail: 'Dial 211 (County Food & Utility Help) · National Eldercare Locator: 1-800-677-1116.' },
       { label: 'Care Commitment', detail: cfg.welcomeLine }
     ]
   });
 }
 
-// ===== WORKSPACE 1: L3 PASTOR HOME =====
+// ===== 11. WORKSPACE 1: L3 PASTOR HOME =====
 function renderOverview(container, tenant, cfg) {
   const phoneMissing = isPlaceholderPhone(tenant.carePhone);
 
   if (phoneMissing) {
     container.appendChild(el('div', { class: 'notice-bar notice-amber card-spaced' }, [
       el('strong', { text: 'Pre-Launch Check Needed: ' }),
-      el('span', { text: `Your Care Desk phone is still a placeholder (${tenant.carePhone}). Update it in Church Setup so offline crisis cards show your real church number.` })
+      el('span', {
+        text: `Your Care Desk phone is still a placeholder (${tenant.carePhone}). Add your real church phone in Church Setup so printed fridge cards and offline crisis fallbacks dial your desk.`
+      })
     ]));
   }
 
-  // Strip 1: Today's Pulse + Two-Deep SPOF Radar + On-Call Rotation + Delegation
+  // Strip 1: Monday 3-2-1 Care Brief + Today's Shepherd Pulse + Delegation
   renderTodaysPulseAndDelegation(container, tenant, cfg);
 
-  // Strip 2: Compact Shared Visit Loops Summary + Staff Rest Shield + Mission Partners + Quiet Heroes
+  // Strip 2: Shared Visit Loops Summary + Staff Rest Shield + Mission Partners
   container.appendChild(el('div', { class: 'card card-harbor card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: 'Shared Visit Loops, Staff Rest Shield & Mission Partners' }),
-        el('p', { class: 'muted', text: '2 Visit Loops active · Today’s 1 Prayer Household ready · Protecting both pastors and non-pastoral staff days off.' })
+        el('p', {
+          class: 'muted',
+          text: '2 paired visit loops active · Today’s 1 Prayer Household ready · Protecting weekly rest for both pastors and ministry staff.'
+        })
       ]),
       el('button', {
         type: 'button',
         class: 'btn btn-amber btn-sm',
-        text: 'Open Full Visit Loops →',
+        text: 'Open Visit Loops →',
         onClick: () => setLayer('l2', 'drift')
       })
     ]),
@@ -678,20 +826,20 @@ function renderOverview(container, tenant, cfg) {
       el('div', { class: 'data-row' }, [
         el('div', {}, [
           el('strong', { text: 'Staff & Ministry Team Rest Shield (Includes Non-Pastoral Staff)' }),
-          el('p', { class: 'muted', text: 'Office admin, kids/youth leads & facilities staff protected for 1 full disconnected day off per week.' })
+          el('p', { class: 'muted', text: 'Office admin, kids/youth leads, and facilities staff are protected for 1 full unplugged rest day every week.' })
         ]),
         el('span', { class: 'badge badge-emerald', text: 'Active ✓' })
       ]),
       el('div', { class: 'data-row' }, [
         el('div', {}, [
-          el('strong', { text: 'Mission Partners & Furlough Care' }),
-          el('p', { class: 'muted', text: 'Prayer, encouragement notes & stateside furlough hospitality only (zero foreign financial disbursements).' })
+          el('strong', { text: 'Mission Partners & Stateside Furlough Hospitality' }),
+          el('p', { class: 'muted', text: 'Prayer, encouragement notes, and furlough housing/vehicle care only (zero foreign financial transfers).' })
         ]),
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',
           text: 'Send Encouragement Note',
-          onClick: () => showToast('Encouragement & prayer card queued for Mission Partner family.')
+          onClick: () => showToast('Encouragement & prayer note queued for Mission Partner family.')
         })
       ])
     ])
@@ -704,8 +852,11 @@ function renderOverview(container, tenant, cfg) {
   container.appendChild(el('div', { class: 'card card-emerald card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Quiet Heroes Weekly Thank-You (Behind-the-Scenes Encouragement)' }),
-        el('p', { class: 'muted', text: 'Highlights faithful low-profile helpers (snow shoveling, porch drops, nursery, hospital rides) so pastors can send a 1-on-1 thank-you note.' })
+        el('h2', { text: 'Quiet Heroes Weekly Thank-You (Personal Encouragement)' }),
+        el('p', {
+          class: 'muted',
+          text: 'Surfaces steady behind-the-scenes helpers (snow clearing, porch meals, nursery, hospital rides) so you can send a 1-on-1 thank-you.'
+        })
       ]),
       el('button', {
         type: 'button',
@@ -716,13 +867,13 @@ function renderOverview(container, tenant, cfg) {
     ])
   ]));
 
-  // Strip 3: Board, Mentoring, Weekly Pastor Care Summary & Fruit of Care
+  // Strip 3: Weekly Pastor Care Summary, Shepherd Radar & Board Snapshot
   renderCommandBriefAndPresets(container);
   renderShepherdRadar(container, tenant, cfg);
   renderBoardAndGrowthDrawer(container, tenant);
 }
 
-// ===== WORKSPACE 3: OUTREACH & COMMS =====
+// ===== 12. WORKSPACE 3: OUTREACH, PASTOR VOICE, MARGIN NOTES & PRINT PACKS =====
 function renderOutreachEquip(container, tenant) {
   const cfg = getConfig();
   const p3 = getChurchProfile3Axis();
@@ -731,43 +882,84 @@ function renderOutreachEquip(container, tenant) {
   const welcomeIn = el('input', { class: 'input', value: cfg.welcomeLine || '' });
   const crisisHopeIn = el('input', {
     class: 'input',
-    value: cfg.crisisHopeMessage || 'God’s love holds the center when life feels out of control — take one calm step at a time.'
+    value: cfg.crisisHopeMessage || 'God’s love holds the center when life feels overwhelming — take one calm step at a time.'
   });
   const redemptionIn = el('input', {
     class: 'input',
-    value: cfg.redemptionMessage || 'God is our Refuge, Defender, and Redeemer (Psalm 46:1) — you are safe to bring the truth into the light.'
+    value: cfg.redemptionMessage || 'God is our Refuge, Defender, and Redeemer (Psalm 46:1) — you are welcome to speak honestly in confidence and grace.'
   });
   const officeHoursIn = el('input', {
     class: 'input',
-    value: cfg.pastoralOfficeHours || 'Tue/Thu 1–4 PM (15-Min Check-In · 30-Min Coffee · 60-Min Heavy Talk · Protected Emergency Hold)'
+    value: cfg.pastoralOfficeHours || 'Tue/Thu 1–4 PM (15-Min Check-In · 30-Min Coffee · 60-Min Pastoral Conversation)'
+  });
+
+  const mondayStepIn = el('input', {
+    class: 'input',
+    value: cfg.mondayStepPrompt || 'Reach out to one neighbor or coworker you have not spoken with lately and ask how their week is going.'
+  });
+  const sundayPreviewIn = el('input', {
+    class: 'input',
+    value: cfg.sundayPreview || 'This Sunday: Worship & Scripture teaching (~65 min) · Unhurried welcome · Quiet sensory room open if needed.'
+  });
+
+  const marginNotes = { ...(cfg.pastorMarginNotes || {}) };
+  const marginDefs = [
+    { id: 'lw1', label: 'Grief & Heavy Days (Psalm 23 & 34:18)' },
+    { id: 'lw2', label: 'Financial Strain & Uncertainty (Matthew 6:25–34)' },
+    { id: 'lw3', label: 'Steady Everyday Service (Galatians 6:2)' },
+    { id: 'lw4', label: 'Honest Questions & Starting Fresh (Mark 9:24)' }
+  ];
+  const marginInputs = marginDefs.map(md => {
+    const inp = el('input', {
+      class: 'input',
+      maxlength: '220',
+      value: marginNotes[md.id] || '',
+      placeholder: 'Optional pastor reflection note shown on Member Faith & Readiness…'
+    });
+    inp.addEventListener('input', () => { marginNotes[md.id] = inp.value; });
+    return el('div', { class: 'field' }, [el('label', { text: md.label }), inp]);
   });
 
   container.appendChild(el('div', { id: 'l3-playbooks', class: 'card card-emerald card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Pastor Voice, Hope Copy & Category-Based Office Hours' }),
-        el('p', { class: 'muted', text: 'Tailor Scripture hope messages across Member doors and publish warm, category-based coffee/call windows.' })
+        el('h2', { text: 'Pastor Voice, Weekday Walk & Office Hours' }),
+        el('p', {
+          class: 'muted',
+          text: 'Customize your congregation’s Scripture hope lines, Sunday preview, weekday step, and Pastor Margin Notes.'
+        })
       ]),
       el('button', {
         type: 'button',
         class: 'btn btn-emerald btn-sm',
-        text: 'Save Voice & Hours ✓',
+        text: 'Save Pastor Voice ✓',
         onClick: () => {
           updateTenantConfig({
             welcomeLine: welcomeIn.value.trim() || cfg.welcomeLine,
             crisisHopeMessage: crisisHopeIn.value.trim(),
             redemptionMessage: redemptionIn.value.trim(),
-            pastoralOfficeHours: officeHoursIn.value.trim()
+            pastoralOfficeHours: officeHoursIn.value.trim(),
+            mondayStepPrompt: mondayStepIn.value.trim(),
+            sundayPreview: sundayPreviewIn.value.trim(),
+            pastorMarginNotes: marginNotes
           });
-          showToast('Pastoral voice, hope messages & office hours updated.');
+          showToast('Saved Pastor Voice, This Week’s Walk & Margin Notes.');
         }
       })
     ]),
     el('div', { class: 'data-list block-gap-sm' }, [
-      el('div', { class: 'field' }, [el('label', { text: '1. Member Home Welcome Scripture / Line' }), welcomeIn]),
-      el('div', { class: 'field' }, [el('label', { text: '2. Crisis & Care Calm Hope Message' }), crisisHopeIn]),
-      el('div', { class: 'field' }, [el('label', { text: '3. Private Pastor Talk Refuge & Redemption Message' }), redemptionIn]),
-      el('div', { class: 'field' }, [el('label', { text: '4. Category-Based Pastoral Coffee & Call Windows' }), officeHoursIn])
+      el('div', { class: 'field' }, [el('label', { text: '1. Home Porch Welcome Scripture / Line' }), welcomeIn]),
+      el('div', { class: 'field' }, [el('label', { text: '2. Urgent Crisis & Care Calm Hope Message' }), crisisHopeIn]),
+      el('div', { class: 'field' }, [el('label', { text: '3. Private Pastor Talk Refuge & Grace Message' }), redemptionIn]),
+      el('div', { class: 'field' }, [el('label', { text: '4. Pastoral Coffee & Call Windows' }), officeHoursIn])
+    ]),
+    el('details', { class: 'schematic-collapse block-gap-sm' }, [
+      el('summary', { class: 'schematic-summary', text: 'Customize Sunday Preview, Everyday Weekday Step & Pastor’s Margin Notes ▾' }),
+      el('div', { class: 'data-list block-gap-sm' }, [
+        el('div', { class: 'field' }, [el('label', { text: 'What to Expect This Sunday (Weekend Card)' }), sundayPreviewIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Everyday Step This Week (Home Porch Walk Card)' }), mondayStepIn]),
+        ...marginInputs
+      ])
     ])
   ]));
 
@@ -777,7 +969,7 @@ function renderOutreachEquip(container, tenant) {
         el('h2', { text: 'Chair-Back QR, 1-Word SMS & Print Pack' }),
         el('span', { class: 'badge badge-amber', text: 'Zero-App Inclusion' })
       ]),
-      el('p', { class: 'muted', text: 'Seatback QR stickers + 1-word SMS keywords (SEAT, PRAY, HELP, PASTOR, SAFE) keep every visitor and senior included.' }),
+      el('p', { class: 'muted', text: 'Seatback QR cards + 1-word SMS keywords (SEAT, PRAY, HELP, PASTOR, SAFE) include every guest and flip-phone household.' }),
       el('div', { class: 'stack-row block-gap-sm' }, [
         el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '1. Chair-Back QR & SMS Card', onClick: () => openPrintablePackOption('pew') }),
         el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '2. Bulletin 4-Door Insert', onClick: () => openPrintablePackOption('bulletin') }),
@@ -789,7 +981,7 @@ function renderOutreachEquip(container, tenant) {
         el('h2', { text: isPortable ? 'Welcome Tent Kiosk & Storm Walk-Up QR' : '20-Sec Lobby Kiosk & Storm Walk-Up QR' }),
         el('span', { class: 'badge badge-emerald', text: 'Shared-Tablet Safe' })
       ]),
-      el('p', { class: 'muted', text: 'Autofill-hardened lobby kiosk (wipes in 20s) plus 60-second Walk-Up Storm Helper staging under a named Site Captain.' }),
+      el('p', { class: 'muted', text: 'Autofill-hardened lobby kiosk (auto-clears in 20s) plus 60-second Walk-Up Storm Helper staging under a screened Site Captain.' }),
       el('div', { class: 'stack-row block-gap-sm' }, [
         el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: 'Launch Lobby Kiosk', onClick: openLobbyKioskSheet }),
         el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '⛈️ Walk-Up Storm Helper QR', onClick: openWalkUpStormQrSheet })
@@ -803,7 +995,7 @@ function renderOutreachEquip(container, tenant) {
   renderOutreachEquipWorkspace(container, tenant);
 }
 
-// ===== OPERATIONAL BACKUP EXPORT & CHURCH OFFBOARDING CHECKLIST =====
+// ===== 13. OPERATIONAL BACKUP EXPORT & CHURCH OFFBOARDING CHECKLIST =====
 function exportChurchOperationalBackup(tenant, cfg) {
   const payload = {
     exportedAt: new Date().toISOString(),
@@ -811,7 +1003,13 @@ function exportChurchOperationalBackup(tenant, cfg) {
     tenantId: tenant.id,
     note: 'Operational configuration, non-PII audit trail & aggregate care snapshot (excludes clergy-walled Private Pastor Talk & Deck 7 raw notes).',
     config: cfg,
-    teamKeys: (state.teamKeys || []).map(k => ({ id: k.id, name: k.name, roleKey: k.roleKey, status: k.status, updatedAt: k.updatedAt })),
+    teamKeys: (state.teamKeys || []).map(k => ({
+      id: k.id,
+      name: k.name,
+      roleKey: k.roleKey,
+      status: k.status,
+      updatedAt: k.updatedAt
+    })),
     auditLog: state.auditLog || []
   };
   const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: 'application/json;charset=utf-8' });
@@ -822,28 +1020,29 @@ function exportChurchOperationalBackup(tenant, cfg) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   addAuditEntry('Senior Pastor', 'Exported Church Operational Backup JSON');
   showToast('Downloaded Church Operational Backup JSON.');
 }
 
 function openChurchOffboardingSheet(tenant) {
+  const careFundTerm = getTerm('careFund', 'Care Fund');
   openQuickCard({
     title: `${tenant.name} — Clean Church Offboarding & Data Exit Checklist`,
-    subtitle: 'Your congregation owns its data — zero lock-in, full statutory & member protection',
+    subtitle: 'Your congregation owns its records — zero lock-in, full statutory & member protection',
     printable: true,
     items: [
-      { label: '1. Export Operational & Accounting Records', detail: 'Download your Operational Backup JSON (here) and your 2026 IRS Benevolence CSV (Care Fund → Export One-Way Accounting CSV) for your 7-year CPA archive.' },
-      { label: '2. Notify Members to Save Personal Binders', detail: 'Give members 14 days notice to download their personal Care Card or print their on-device Emergency Fridge Binder.' },
-      { label: '3. Revoke External App & Calendar Links', detail: 'Disconnect any read-only ChMS API key and remove chair-back QR cards from pews.' },
-      { label: '4. Final Tenant Purge & Statutory Retention', detail: 'Upon Elder confirmation, Splice purges active church & member tables while preserving legally required 7-year IRS benevolence records, 10-year TCPA opt-out suppressions, and safety locks.' }
+      { label: '1. Export Operational & Accounting Records', detail: `Download your Operational Backup JSON (here) and your 2026 IRS Benevolence CSV (${careFundTerm} → Export One-Way Accounting CSV) for your 7-year CPA archive.` },
+      { label: '2. Invite Members to Save Personal Binders', detail: 'Give members 14 days notice to download their personal Care Card or print their on-device Peace-of-Mind Binder.' },
+      { label: '3. Remove App-Tab & Calendar Links', detail: 'Remove the ?embed=1 Care tab link from your church app, disconnect any read-only calendar feed, and retire chair-back QR cards.' },
+      { label: '4. Final Tenant Purge & Statutory Retention', detail: 'Upon Elder confirmation, active church tables purge cleanly while retaining legally required 7-year IRS disbursement logs, 10-year TCPA opt-out suppressions, and safety separation records.' }
     ]
   });
 }
 
-// ===== KEYS & TRUST, BREAK-GLASS 24H (CLERGY WALL EXCLUDED), SANCTUARY LOCK & CLEAN OFFBOARDING =====
+// ===== 14. KEYS & TRUST, BREAK-GLASS 24H (CLERGY WALL EXCLUDED) & SANCTUARY LOCK =====
 function renderKeysAndTrust(tenant, cfg) {
-  const nameIn = el('input', { class: 'input', placeholder: 'Leader name (e.g., Deacon David)' });
+  const nameIn = el('input', { class: 'input', placeholder: 'Leader name (e.g., David R.)' });
   const roleSel = el('select', { class: 'select', 'aria-label': 'Trust role key' },
     Object.entries(ROLE_DESCRIPTIONS).map(([k, lbl]) => el('option', { value: k, text: lbl }))
   );
@@ -854,7 +1053,11 @@ function renderKeysAndTrust(tenant, cfg) {
   const teamRows = el('div', { class: 'data-list' }, (state.teamKeys || []).map(member => {
     const isActive = member.status === 'Active';
     const verifiedBadge = formatChurchVerifiedBadge(
-      { backgroundChecked: isActive && Boolean(member.dualApproved || member.roleKey === 'ordained_pastor'), verifiedAt: member.updatedAt, expiresAt: '2028-12-31' },
+      {
+        backgroundChecked: isActive && Boolean(member.dualApproved || member.roleKey === 'ordained_pastor'),
+        verifiedAt: member.updatedAt,
+        expiresAt: '2028-12-31'
+      },
       tenant.name
     );
 
@@ -878,8 +1081,8 @@ function renderKeysAndTrust(tenant, cfg) {
               class: 'btn btn-rose-outline btn-sm',
               text: 'Step Down / Offboard',
               onClick: () => openSafetyGate({
-                title: `Step Down & Cleanly Offboard ${member.name}?`,
-                warning: `Immediately revokes ${member.name}’s leadership key, wipes active sessions, queues a 30-day "Leader Stepped Down — Check On Group" soft landing inside Shepherd's Watch, and logs the change.`,
+                title: `Step Down & Offboard ${member.name}?`,
+                warning: `Immediately revokes ${member.name}’s leadership key, ends active sessions, queues a 30-day "Leader Stepped Down — Check On Group" reminder inside Shepherd’s Watch, and logs the change.`,
                 confirmLabel: 'Confirm Clean Offboarding',
                 onConfirm: () => {
                   updateTeamKey(member.id, { status: 'Stepped Down', sessionRevoked: true });
@@ -947,14 +1150,17 @@ function renderKeysAndTrust(tenant, cfg) {
               const nextLog = [{ at: new Date().toISOString().slice(0, 10), expires, clergyWallProtected }, ...bgLog].slice(0, 10);
               idbSet(BREAK_GLASS_KEY, nextLog);
               addAuditEntry('Senior Pastor', `Break-Glass 24h activated (expires ${expires}; Private Pastor Talk & Deck 7 remain walled off)`);
-              showToast(`Break-Glass 24h active (expires ${expires}; Clergy Wall remains strictly protected).`);
+              showToast(`Break-Glass 24h active (expires ${expires}; Clergy Wall strictly protected).`);
               setTab('setup');
             }
           })
         })
       ])
     ]),
-    el('p', { class: 'muted', text: 'Grant or step down Care Helper, Care Team, and Pastor & Elders keys cleanly. Stepping down a leader revokes active sessions and creates a 30-day check-in for their group.' }),
+    el('p', {
+      class: 'muted',
+      text: 'Grant or step down Care Helper, Care Team, and Pastor & Elders keys cleanly. Stepping down a leader revokes active sessions and schedules a 30-day check-in for their group.'
+    }),
     teamRows,
     el('div', { class: 'card block-gap-md' }, [
       el('strong', { text: '+ Grant a Leadership or Care Key' }),
@@ -986,9 +1192,159 @@ function renderKeysAndTrust(tenant, cfg) {
   ]);
 }
 
-// ===== WORKSPACE 4: CHURCH SETUP & GOVERNANCE =====
+// ===== 15. CHURCH APP COEXISTENCE (?embed=1), 14-DAY QUIET LAUNCH & CUSTOM TERMINOLOGY =====
+function renderCoexistenceAndTerminologyCard(tenant, cfg) {
+  const baseDefaults = {
+    careTeam: 'Care Team',
+    careLead: 'Care Lead',
+    smallGroup: 'Small Group',
+    careFund: 'Care Fund'
+  };
+  const terms = { ...baseDefaults, ...(cfg.terminology || {}) };
+  const originUrl = window.location?.origin || 'https://www.splicetogether.com';
+  const embedUrl = `${originUrl}/?embed=1`;
+
+  const termCareTeamIn = el('input', { class: 'input', maxlength: '32', value: terms.careTeam, placeholder: 'e.g., Care Team, Deacons, or Mercy Team' });
+  const termCareLeadIn = el('input', { class: 'input', maxlength: '32', value: terms.careLead, placeholder: 'e.g., Care Lead, Deacon, or Shepherd' });
+  const termGroupIn = el('input', { class: 'input', maxlength: '32', value: terms.smallGroup, placeholder: 'e.g., Small Group, Life Group, or Home Group' });
+  const termFundIn = el('input', { class: 'input', maxlength: '32', value: terms.careFund, placeholder: 'e.g., Care Fund, Benevolence Fund, or Deacons Fund' });
+
+  const squadHrsSel = el('select', { class: 'select', 'aria-label': 'Squad-first routing hours' }, [
+    el('option', { value: '2', text: '2 Hours to Group / 12-Home Squad First', selected: Number(cfg.routeSquadFirstHours) === 2 }),
+    el('option', { value: '4', text: '4 Hours to Group / 12-Home Squad First (Recommended)', selected: Number(cfg.routeSquadFirstHours || 4) === 4 }),
+    el('option', { value: '6', text: '6 Hours to Group / 12-Home Squad First', selected: Number(cfg.routeSquadFirstHours) === 6 })
+  ]);
+
+  const escHrsSel = el('select', { class: 'select', 'aria-label': 'Unclaimed backup safety-net hours' }, [
+    el('option', { value: '6', text: '6 Hours Unclaimed -> Alert Backup Lead', selected: Number(cfg.unclaimedEscalationHours) === 6 }),
+    el('option', { value: '8', text: '8 Hours Unclaimed -> Alert Backup Lead (Recommended)', selected: Number(cfg.unclaimedEscalationHours || 8) === 8 }),
+    el('option', { value: '12', text: '12 Hours Unclaimed -> Alert Backup Lead', selected: Number(cfg.unclaimedEscalationHours) === 12 })
+  ]);
+
+  const auracastIn = el('input', {
+    class: 'input',
+    maxlength: '120',
+    value: Array.isArray(cfg.auracastChannels) ? cfg.auracastChannels.join(', ') : '',
+    placeholder: 'Optional assistive audio channels (e.g., Sanctuary Hearing Loop · Spanish FM 89.3)'
+  });
+
+  return el('div', { id: 'l3-coexistence', class: 'card card-emerald card-spaced' }, [
+    el('div', { class: 'card-head' }, [
+      el('div', {}, [
+        el('h2', { text: 'Church App Coexistence Tab, 14-Day Quiet Launch & Custom Vocabulary' }),
+        el('p', {
+          class: 'muted',
+          text: 'Drop Splice into your existing Subsplash, Church Center, Pushpay, or Tithe.ly app as a "Care & Community" tab — zero ChMS migration required.'
+        })
+      ]),
+      el('span', { class: 'badge badge-emerald', text: 'Zero Rip-and-Replace' })
+    ]),
+    el('div', { class: 'data-list block-gap-sm' }, [
+      el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: 'Embeddable Church App Tab URL (?embed=1)' }),
+          el('p', {
+            class: 'muted',
+            text: `${embedUrl} — Suppresses browser-install prompts and extra chrome cleanly inside native church app WebViews.`
+          })
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber btn-sm',
+          text: 'Copy App-Tab URL',
+          onClick: () => {
+            navigator.clipboard?.writeText(embedUrl).catch(() => {});
+            showToast('Copied ?embed=1 Care Tab URL — paste into Subsplash, Church Center, or Tithe.ly.');
+          }
+        })
+      ]),
+      el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: '14-Day Quiet Launch Mode (Seed Bench Before Sunday Announcement)' }),
+          el('p', {
+            class: 'muted',
+            text: 'Onboards Elders, Care Leads, and 12-Home Squad Captains for 2 weeks first so the very first member request meets a warm, ready bench.'
+          })
+        ]),
+        el('button', {
+          type: 'button',
+          class: cfg.quietLaunchMode ? 'btn btn-harbor btn-sm' : 'btn btn-neutral btn-sm',
+          text: cfg.quietLaunchMode ? '14-Day Quiet Launch: ON ✓' : 'Turn On Quiet Launch',
+          onClick: () => {
+            const next = !cfg.quietLaunchMode;
+            updateTenantConfig({ quietLaunchMode: next });
+            showToast(next ? '14-Day Quiet Launch active — bench seeding mode enabled.' : 'Full congregation launch mode active.');
+          }
+        })
+      ]),
+      el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: 'Sunday Live Sanctuary Captions Feed' }),
+          el('p', {
+            class: 'muted',
+            text: 'Powers the 8-language Live Captions listener in Member Accessibility.'
+          })
+        ]),
+        el('button', {
+          type: 'button',
+          class: cfg.mediaEdgeCaptionsEnabled ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
+          text: cfg.mediaEdgeCaptionsEnabled ? 'Live Feed: ON ✓' : 'Standby Mode',
+          onClick: () => {
+            const next = !cfg.mediaEdgeCaptionsEnabled;
+            updateTenantConfig({ mediaEdgeCaptionsEnabled: next });
+            showToast(next ? 'Sunday Live Sanctuary Captions feed enabled.' : 'Switched to device-caption standby mode.');
+          }
+        })
+      ]),
+      el('div', { class: 'cols-2 card-grid block-gap-sm' }, [
+        el('div', { class: 'field' }, [el('label', { text: 'Squad-First Local Window' }), squadHrsSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Unclaimed Request Safety-Net Escalation' }), escHrsSel])
+      ]),
+      el('div', { class: 'field' }, [
+        el('label', { text: 'Assistive Audio / Hearing Loop Channels (Shown in Live Captions Sheet)' }),
+        auracastIn
+      ]),
+      el('strong', { class: 'block-gap-sm', text: `Custom Church Vocabulary for ${tenant.name}` }),
+      el('div', { class: 'cols-2 card-grid' }, [
+        el('div', { class: 'field' }, [el('label', { text: 'Care Team Name' }), termCareTeamIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Care Lead Title' }), termCareLeadIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Small Group Name' }), termGroupIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Care / Benevolence Fund Name' }), termFundIn])
+      ]),
+      el('div', { class: 'stack-row block-gap-sm' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn btn-emerald btn-sm',
+          text: 'Save Coexistence & Vocabulary ✓',
+          onClick: () => {
+            const channels = auracastIn.value
+              .split(',')
+              .map(s => s.trim())
+              .filter(Boolean);
+            updateTenantConfig({
+              routeSquadFirstHours: Number(squadHrsSel.value) || 4,
+              unclaimedEscalationHours: Number(escHrsSel.value) || 8,
+              auracastChannels: channels,
+              terminology: {
+                careTeam: termCareTeamIn.value.trim() || baseDefaults.careTeam,
+                careLead: termCareLeadIn.value.trim() || baseDefaults.careLead,
+                smallGroup: termGroupIn.value.trim() || baseDefaults.smallGroup,
+                careFund: termFundIn.value.trim() || baseDefaults.careFund
+              }
+            });
+            addAuditEntry('Senior Pastor', 'Updated Church App Coexistence routing & custom church vocabulary');
+            showToast('Saved coexistence routing windows, assistive audio & church vocabulary.');
+          }
+        })
+      ])
+    ])
+  ]);
+}
+
+// ===== 16. WORKSPACE 4: CHURCH SETUP & GOVERNANCE =====
 function renderSetup(container, tenant, cfg) {
   renderLaunchStudio(container, tenant, cfg);
+  container.appendChild(renderCoexistenceAndTerminologyCard(tenant, cfg));
 
   const phoneIn = el('input', {
     class: 'input',
@@ -999,7 +1355,7 @@ function renderSetup(container, tenant, cfg) {
 
   const churchNameIn = el('input', {
     class: 'input',
-    placeholder: 'e.g., Grace Fellowship or Trinity Assembly of God',
+    placeholder: 'e.g., Grace Fellowship or Trinity Lutheran',
     value: cfg.churchNameOverride || tenant.name || ''
   });
 
@@ -1014,7 +1370,7 @@ function renderSetup(container, tenant, cfg) {
     class: 'input',
     maxlength: '5',
     placeholder: '5-Digit ZIP (e.g., 55376)',
-    value: cfg.churchZip || '55376'
+    value: cfg.zipCode || cfg.churchZip || '55376'
   });
 
   const areaSel = el('select', { class: 'select', 'aria-label': 'Area terminology' }, AREA_LABELS.map(lbl =>
@@ -1033,7 +1389,6 @@ function renderSetup(container, tenant, cfg) {
     showToast(`Church accent updated: ${ACCENT_LABELS[accentSel.value] || accentSel.value}`);
   });
 
-  // Client-Side Church Front Porch Photo Upload (<60 KB WebP/JPEG, face-free guidance)
   const porchFileIn = el('input', {
     type: 'file',
     accept: 'image/jpeg,image/png,image/webp',
@@ -1055,12 +1410,12 @@ function renderSetup(container, tenant, cfg) {
         updatedAt: new Date().toISOString().slice(0, 10)
       }
     });
-    showToast(`Front Porch photo saved (${Math.round(res.bytes / 1024)} KB) — ready for your welcome banner.`);
+    showToast(`Front Porch photo saved (${Math.round(res.bytes / 1024)} KB) — EXIF stripped on device.`);
   });
 
   const responseSelectors = Object.entries(RESPONSE_OPTIONS).map(([lane, opts]) => {
     const laneNames = {
-      crisis: 'Crisis & Care Check-In Goal',
+      crisis: 'Urgent Crisis & Care Check-In Goal',
       pastor: 'Private Pastor Talk Callback Goal',
       help: 'Practical Help Acknowledgment Goal',
       guest: 'First-Time Guest Welcome Goal'
@@ -1070,7 +1425,7 @@ function renderSetup(container, tenant, cfg) {
     ));
     sel.addEventListener('change', () => {
       updateTenantConfig({ responseWindows: { [lane]: sel.value } });
-      showToast('Response window updated across member doors and care alerts.');
+      showToast('Response window updated across member doors and care receipts.');
     });
     return el('div', { class: 'field' }, [el('label', { text: laneNames[lane] }), sel]);
   });
@@ -1087,8 +1442,7 @@ function renderSetup(container, tenant, cfg) {
     return el('label', { class: 'check-tile' }, [cb, el('span', { text: l.label })]);
   }));
 
-  // Granular Pastor Capability Studio (Both whole-ladder toggle + 211 redirect AND option-level toggles)
-  const capHost = el('div', { class: 'data-list' }, [el('p', { class: 'muted', text: 'Loading church care guides…' })]);
+  const capHost = el('div', { class: 'data-list' }, [el('p', { class: 'muted', text: 'Loading church care categories…' })]);
 
   loadNeedLadders().then(ladders => {
     if (!capHost.isConnected) return;
@@ -1102,7 +1456,7 @@ function renderSetup(container, tenant, cfg) {
       const offSet = new Set(disabledOpts[ladder.id] || []);
       const redirectIn = el('input', {
         class: 'input block-gap-sm',
-        placeholder: ladder.partnerFallback || 'Local partner or 211 redirect message when off…',
+        placeholder: ladder.partnerFallback || 'Local partner or 211 redirect message when paused…',
         value: redirects[ladder.id] || ''
       });
       redirectIn.addEventListener('change', () => {
@@ -1147,12 +1501,17 @@ function renderSetup(container, tenant, cfg) {
         el('div', { class: 'card-head' }, [
           el('div', {}, [
             el('strong', { text: `${ladder.icon ? `${ladder.icon} ` : ''}${ladder.label}` }),
-            el('p', { class: 'muted', text: isOff ? 'OFF — Members see Local Partner / 211 Redirect' : `ON — ${ladder.tier} (${Math.max(0, (ladder.options?.length || 0) - offSet.size)}/${ladder.options?.length || 0} options active)` })
+            el('p', {
+              class: 'muted',
+              text: isOff
+                ? 'Paused — Members see Local Partner / 211 Redirect'
+                : `Active — ${ladder.tier} (${Math.max(0, (ladder.options?.length || 0) - offSet.size)}/${ladder.options?.length || 0} options enabled)`
+            })
           ]),
           el('button', {
             type: 'button',
             class: isOff ? 'btn btn-neutral btn-sm' : 'btn btn-emerald btn-sm',
-            text: isOff ? 'Off (211 Redirect)' : 'Enabled ✓',
+            text: isOff ? 'Paused (211 Redirect)' : 'Enabled ✓',
             onClick: () => {
               if (disabled.has(ladder.id)) disabled.delete(ladder.id);
               else disabled.add(ladder.id);
@@ -1189,7 +1548,7 @@ function renderSetup(container, tenant, cfg) {
         el('div', { class: 'data-row' }, [
           el('div', {}, [
             el('strong', { text: 'Practice Mode (Nothing Sends)' }),
-            el('p', { class: 'muted', text: 'Mutes real alerts so staff and elders can rehearse safely.' })
+            el('p', { class: 'muted', text: 'Holds real texts and alerts so pastors, elders, and Care Leads can rehearse safely.' })
           ]),
           el('button', {
             type: 'button',
@@ -1204,7 +1563,7 @@ function renderSetup(container, tenant, cfg) {
         el('div', { class: 'data-row' }, [
           el('div', {}, [
             el('strong', { text: 'Bi-Vocational Pastor Mode' }),
-            el('p', { class: 'muted', text: 'Enables the 15-Minute Weekly Check-In on Pastor Home and routes routine weekday pings to Care Lead first.' })
+            el('p', { class: 'muted', text: 'Adds the 15-Minute Weekly Focus card on Pastor Home and routes weekday triage to your Care Lead first.' })
           ]),
           el('button', {
             type: 'button',
@@ -1213,7 +1572,7 @@ function renderSetup(container, tenant, cfg) {
             onClick: () => {
               const next = !isBiVo;
               updateTenantConfig({ bivocationalMode: next, biVocationalMode: next });
-              showToast(next ? 'Bi-Vocational Mode ON — 15-Minute Weekly Check-In active.' : 'Bi-Vocational Mode off.');
+              showToast(next ? 'Bi-Vocational Mode ON — 15-Minute Weekly Focus active.' : 'Bi-Vocational Mode off.');
             }
           })
         ]),
@@ -1236,6 +1595,7 @@ function renderSetup(container, tenant, cfg) {
                   churchNameOverride: churchNameIn.value.trim(),
                   stateCodeOverride: st,
                   churchZip: cleanZip,
+                  zipCode: cleanZip,
                   campusStateCodes: { ...(cfg.campusStateCodes || {}), [state.campusId || 'main']: st },
                   carePhoneOverride: phoneIn.value.trim()
                 });
@@ -1246,7 +1606,7 @@ function renderSetup(container, tenant, cfg) {
         ]),
         el('div', { class: 'field' }, [el('label', { text: 'Church Brand Accent Color (Warm Front Porch Palette)' }), accentSel]),
         el('div', { class: 'field' }, [
-          el('label', { text: 'Our Church’s Front Porch Photo (Optional · <60 KB · Skip Identifiable Faces)' }),
+          el('label', { text: 'Our Church’s Front Porch Photo (Optional · <60 KB · Building/Exterior Only)' }),
           porchFileIn,
           cfg.porchPhoto?.dataUrl
             ? el('div', { class: 'stack-row block-gap-sm' }, [
@@ -1263,9 +1623,9 @@ function renderSetup(container, tenant, cfg) {
               ])
             : null
         ].filter(Boolean)),
-        el('div', { class: 'field' }, [el('label', { text: 'Area Terminology (Non-Denominational)' }), areaSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Area Terminology' }), areaSel]),
         el('div', { class: 'data-row' }, [
-          el('span', { text: 'Church Driver Insurance Confirmed' }),
+          el('span', { text: 'Church Non-Owned Auto / Driver Insurance Confirmed' }),
           el('button', {
             type: 'button',
             class: cfg.hnoaVerified ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
@@ -1274,11 +1634,11 @@ function renderSetup(container, tenant, cfg) {
           })
         ]),
         el('div', { class: 'data-row' }, [
-          el('span', { text: 'Allow Motorized Shed Gear (Snowblowers/Generators)' }),
+          el('span', { text: 'Allow Motorized Shed Equipment (Snowblowers/Generators)' }),
           el('button', {
             type: 'button',
             class: cfg.motorizedGearAllowed ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-            text: cfg.motorizedGearAllowed ? 'Allowed ✓' : 'Off',
+            text: cfg.motorizedGearAllowed ? 'Allowed ✓' : 'Steward Only',
             onClick: () => updateTenantConfig({ motorizedGearAllowed: !cfg.motorizedGearAllowed })
           })
         ]),
@@ -1288,17 +1648,19 @@ function renderSetup(container, tenant, cfg) {
             type: 'button',
             class: 'btn btn-neutral btn-sm',
             text: cfg.prayerModerationMode === 'queue' ? 'Care Team Review First' : 'Instant Post',
-            onClick: () => updateTenantConfig({ prayerModerationMode: cfg.prayerModerationMode === 'queue' ? 'instant' : 'queue' })
+            onClick: () => updateTenantConfig({
+              prayerModerationMode: cfg.prayerModerationMode === 'queue' ? 'instant' : 'queue'
+            })
           })
         ])
       ])
     ]),
     el('div', { class: 'card card-harbor' }, [
       el('h2', { text: 'Response Goals & Regional Languages' }),
-      el('p', { class: 'muted', text: 'Caring response goals (non-promissory). Changes update member trust labels immediately.' }),
+      el('p', { class: 'muted', text: 'Caring response goals (non-promissory). Updates member predictability receipts immediately.' }),
       el('div', { class: 'data-list' }, [
         ...responseSelectors,
-        el('strong', { class: 'block-gap-sm', text: 'Regional Languages Shown in Member Menu' }),
+        el('strong', { class: 'block-gap-sm', text: 'Regional Languages Enabled for Members & Live Captions' }),
         langGrid
       ]),
       el('div', { class: 'stack-row block-gap-md' }, [
@@ -1308,14 +1670,17 @@ function renderSetup(container, tenant, cfg) {
           text: 'Save Settings to Church Cloud',
           onClick: async () => {
             const res = await apiSaveConfig(tenant.id, getConfig());
-            showToast(res.ok ? 'Church settings saved to cloud.' : 'Saved on this device (cloud save requires Pastor sign-in).');
+            showToast(res.ok ? 'Church settings saved to cloud.' : 'Saved on this device (cloud sync requires Pastor sign-in).');
           }
         }),
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',
           text: 'Reset Defaults',
-          onClick: () => { resetTenantConfig(); showToast('Church settings reset to defaults.'); }
+          onClick: () => {
+            resetTenantConfig();
+            showToast('Church settings reset to defaults.');
+          }
         })
       ])
     ])
@@ -1327,10 +1692,13 @@ function renderSetup(container, tenant, cfg) {
 
   container.appendChild(el('div', { class: 'card card-emerald block-gap-md' }, [
     el('div', { class: 'card-head' }, [
-      el('h2', { text: 'Granular Pastor Capability Studio (Care Lane & Option Guardrails)' }),
-      el('span', { class: 'badge badge-emerald', text: 'Keep Within Church Capacity' })
+      el('h2', { text: 'Granular Pastor Capability Studio (Care Category & Option Guardrails)' }),
+      el('span', { class: 'badge badge-emerald', text: 'Match Real Capacity' })
     ]),
-    el('p', { class: 'muted', text: 'Turn off entire care lanes (with a Local Partner / 211 redirect) or pause individual options inside Practical Help so your church never offers what it cannot safely staff.' }),
+    el('p', {
+      class: 'muted',
+      text: 'Pause entire care categories (with a Local Partner / 211 redirect) or toggle individual options inside Practical Help so your church never offers more than your volunteers can comfortably carry.'
+    }),
     capHost
   ]));
 }

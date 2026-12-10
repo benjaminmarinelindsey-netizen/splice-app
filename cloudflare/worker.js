@@ -20,6 +20,11 @@
 
 import { WorkflowEntrypoint } from 'cloudflare:workers';
 import {
+  handleCoexistenceV203Routes,
+  evaluateServerPeerCooldown,
+  checkUnclaimedSafetyNetEvents
+} from './coexistence-v203.js';
+import {
   handleGisWeather,
   handleGisCensus,
   handleGisProfile,
@@ -28,7 +33,7 @@ import {
   runPersonalBaselineDriftCheck
 } from './spatial-drift.js';
 
-const BUILD_VERSION = 'v20.0.0-4a';
+const BUILD_VERSION = 'v20.3.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -70,7 +75,7 @@ const ALLOWED_TURNSTILE_HOSTS = new Set([
   'localhost'
 ]);
 
-const VALID_EVENT_STATUSES = ['open', 'claimed', 'en_route', 'completed', 'cancelled', 'accidental'];
+const VALID_EVENT_STATUSES = ['open', 'triage_hold', 'claimed', 'en_route', 'completed', 'accidental', 'cancelled'];
 
 export const TCPA_OPT_OUT_KEYWORDS = [
   'STOP',
@@ -868,6 +873,7 @@ async function filterEventsForMember(env, tenantId, viewerId, viewerRole, rows) 
 
   return (rows || []).filter(ev => {
     if (ev.lane === 'pastor' && viewerRole !== 'ordained_pastor') return false;
+    if (ev.status === 'triage_hold' && !isLeaderRole(viewerRole)) return false;
     if (ev.is_proxy === 1 && ev.proxy_consented === 0 && !isLeaderRole(viewerRole)) return false;
     if (ev.is_motorized === 1 && !cfg.motorizedGearAllowed && !isLeaderRole(viewerRole)) return false;
     if (viewerId && ev.requester_user_id && blockedIds.has(ev.requester_user_id)) return false;
@@ -972,6 +978,10 @@ async function purgeExpiredAddresses(env) {
     `DELETE FROM salted_hash_mesh
      WHERE rowid IN (SELECT rowid FROM salted_hash_mesh WHERE expires_at <= datetime('now') LIMIT ${D1_MAX_BATCH_ROWS})`
   ).run();
+
+  await env.DB.prepare(
+    `DELETE FROM care_page_shadow_holds WHERE rowid IN (SELECT rowid FROM care_page_shadow_holds WHERE expires_at <= datetime('now') LIMIT ${D1_MAX_BATCH_ROWS})`
+  ).run().catch(() => {});
 
   return {
     purgedAddresses: addrRes.meta?.changes || 0,
@@ -1190,6 +1200,8 @@ export default {
         fiftyStateHardened: true,
         calendarSyncReady: true,
         edgeTranslationReady: Boolean(env.AI),
+        sanctuaryCaptionsReady: true,
+        coexistenceV203Ready: true,
         latencyMs: Date.now() - t0,
         checkedAt: new Date().toISOString()
       }, 200, origin);
@@ -1376,14 +1388,20 @@ export default {
         } catch { /* workflow binding fallback */ }
       }
 
+      let initialStatus = 'open';
+      if (lane === 'help' && viewerId && !isLeaderRole(viewerRole)) {
+        const cd = await evaluateServerPeerCooldown(env, tenantId, viewerId).catch(() => ({ triageHold: false }));
+        if (cd.triageHold) initialStatus = 'triage_hold';
+      }
+
       if (env.DB) {
         await env.DB.prepare(
           `INSERT INTO care_events
            (id, tenant_id, category, lane, title, status, requester_user_id, window_label, street_address,
             is_proxy, proxy_consented, is_motorized, workflow_instance_id, metadata_json, version)
-           VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, 1)`
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`
         ).bind(
-          id, tenantId, category, lane, title,
+          id, tenantId, category, lane, title, initialStatus,
           viewerId,
           String(body.windowLabel || '').slice(0, 80),
           body.streetAddress ? String(body.streetAddress).slice(0, 160) : null,
@@ -1393,7 +1411,7 @@ export default {
         await appendAuditChain(env, tenantId, 'EVENT_CREATED', viewerRole, `${lane}:${category}:${id}`);
       }
 
-      return jsonResp({ id, tenantId, lane, status: 'open', version: 1, workflowInstanceId }, 201, origin);
+      return jsonResp({ id, tenantId, lane, status: initialStatus, version: 1, workflowInstanceId }, 201, origin);
     }
 
     // 9. Acknowledge Crisis / Pastor Escalation Workflow
@@ -1874,6 +1892,22 @@ export default {
       return handleGisHexes(request, env, (data, status) => jsonResp(data, status, origin), tid);
     }
 
+    const v203Resp = await handleCoexistenceV203Routes({
+      request,
+      url,
+      env,
+      origin,
+      viewerRole,
+      isLeader: isLeaderRole(viewerRole),
+      jsonResp,
+      sanitizeText: sanitizeCalendarText,
+      getHashPepper,
+      sha256Hex,
+      appendAudit: appendAuditChain,
+      queueTask: queueAutomationTask
+    });
+    if (v203Resp) return v203Resp;
+
     return jsonResp({ error: 'not_found' }, 404, origin);
   },
 
@@ -1902,6 +1936,7 @@ export default {
 
       if (cron === '0 */6 * * *') {
         const spatial = await runPersonalBaselineDriftCheck(env);
+        await checkUnclaimedSafetyNetEvents(env, queueAutomationTask).catch(() => {});
         for (const tid of tenantIds) {
           await appendAuditChain(
             env,
@@ -1915,6 +1950,7 @@ export default {
 
       if (cron === '0 6 * * *' || !cron) {
         const purge = await purgeExpiredAddresses(env);
+        const unclaimed = await checkUnclaimedSafetyNetEvents(env, queueAutomationTask).catch(() => ({ escalatedUnclaimed: 0 }));
         const pace = await resetRollingMemberPace(env);
         const promoted = await promoteDueAnchorsAndGuests(env);
         const stuck = await checkStuckClaimedEvents(env);
@@ -1925,7 +1961,7 @@ export default {
             tid,
             'DAILY_CRON_COMPLETE',
             'system',
-            `addrPurge=${purge.purgedAddresses},quietClosed=${purge.closedQuietWeeks},pace14d=${pace.reset14d},paceMo=${pace.resetMonthly},anchors=${promoted.promotedAnchors},guests=${promoted.overdueGuests},stuckClaimed=${stuck.nudgedClaimed},h3=${drift.h3CellsUpdated || 0},drift=${drift.driftFlagged || 0}`
+            `addrPurge=${purge.purgedAddresses},quietClosed=${purge.closedQuietWeeks},pace14d=${pace.reset14d},paceMo=${pace.resetMonthly},anchors=${promoted.promotedAnchors},guests=${promoted.overdueGuests},stuckClaimed=${stuck.nudgedClaimed},unclaimed8h=${unclaimed.escalatedUnclaimed},h3=${drift.h3CellsUpdated || 0},drift=${drift.driftFlagged || 0}`
           );
         }
       }
