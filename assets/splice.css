@@ -1290,6 +1290,35 @@
   }
 
   /* Horizontal 7-Pill Deck Selector Bar & Steady Stage Card (My Care & Serve Card v20.1) */
+  .mosaic-wallet-mirror {
+    padding: 13px 15px;
+    border-radius: var(--radius);
+    background: radial-gradient(120% 140% at 0% 0%, var(--emerald-bg) 0%, transparent 70%), var(--surface);
+    border: 1px solid var(--emerald);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-block-end: 14px;
+  }
+  .mosaic-mirror-sentence { font-family: var(--font-serif); font-size: 1.02rem; line-height: 1.45; color: var(--text); margin: 0; }
+  .mosaic-archetype-strip { display: flex; gap: 7px; overflow-x: auto; padding-block: 4px 8px; scrollbar-width: thin; }
+  .mosaic-archetype-pill {
+    flex: 0 0 auto; min-height: 38px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--border-strong); background: var(--bg-soft); color: var(--text);
+    font-size: 0.83rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .mosaic-archetype-pill:hover, .mosaic-archetype-pill:focus-visible { border-color: var(--brand); background: var(--brand-soft); outline: 2px solid var(--brand); outline-offset: 1px; }
+  .mosaic-grid-8 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-block-top: 12px; }
+  @media (max-width: 355px) { .mosaic-grid-8 { grid-template-columns: 1fr; } }
+  .mosaic-tile-card {
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+    text-align: start; gap: 6px; padding: 13px 14px; border-radius: var(--radius);
+    border: 1px solid var(--border-strong); background: var(--bg-soft); color: var(--text); cursor: pointer;
+  }
+  .mosaic-tile-card:hover, .mosaic-tile-card:focus-visible { border-color: var(--brand); background: var(--surface-hover); outline: 2px solid var(--brand); outline-offset: 1px; }
+  .mosaic-tile-card.has-signals { border-color: var(--emerald); background: var(--surface); }
+  .mosaic-tile-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .mosaic-candidate-box { margin-block-top: 10px; padding: 12px 14px; border-radius: var(--radius-sm); border: 1px dashed var(--brand); background: var(--brand-soft); display: flex; flex-direction: column; gap: 8px; }
   .week-feel-bar {
     display: flex;
     flex-wrap: wrap;

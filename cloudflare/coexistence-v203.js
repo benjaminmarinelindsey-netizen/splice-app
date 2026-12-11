@@ -1,7 +1,6 @@
 /**
- * Splice™ v20.3.1 — Coexistence, Dignity, Tax, COPPA & Accessibility Edge Handlers
- * Pure standard Web Fetch/D1/KV/AI module (zero cloudflare:workers virtual import)
- * so both Cloudflare workerd and Node E2E SQLite/D1 contract tests run identical code.
+ * Splice™ v20.5.0 — Coexistence, Dignity, Tax, COPPA, HMAC Member Token & Accessibility Edge Handlers
+ * Pure standard Web Fetch/D1/KV/AI module (zero cloudflare:workers virtual import).
  */
 
 const ALLOWED_LANGS = new Set(['en', 'es', 'so', 'hmn', 'vi', 'ar', 'ru', 'zh']);
@@ -18,19 +17,17 @@ const THIRD_PARTY_PROXY_RISK_RE =
 const STREET_OR_SSN_RE =
   /\b(\d{3}-\d{2}-\d{4}|\d{1,5}\s+[A-Za-z0-9.'-]+\s+(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Ct|Court|Blvd|Way|Pl|Place)\b)/i;
 
-// Apr 22, 2026 FTC COPPA Free-Text Child PII Detector (under-13 age/grade paired with named child or DOB)
 export const FREE_TEXT_UNDER13_PII_RE =
   /\b((?:[1-9]|1[0-2])\s*(?:-\s*)?(?:year|yr)s?\s*(?:-\s*)?old\s+[A-Z][a-z]+\s+[A-Z][a-z]+|(?:kindergart(?:en|ner)|[1-6](?:st|nd|rd|th)\s+grad(?:e|er))\s+[A-Z][a-z]+\s+[A-Z][a-z]+|(?:child|minor|student)\s+dob\b)/;
 
 export const MULTILINGUAL_TCPA_OPT_OUT_KEYWORDS = [
   'STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'REVOKE', 'OPT OUT',
-  'ALTO', 'PARAR', 'CANCELAR', 'BAJA', 'DETENER', // Spanish
-  'JOOJI', // Somali
-  'TSUM', // Hmong
-  'DUNG', // Vietnamese
-  'СТОП', 'ОТПИСАТЬСЯ' // Russian
+  'ALTO', 'PARAR', 'CANCELAR', 'BAJA', 'DETENER',
+  'JOOJI',
+  'TSUM',
+  'DUNG',
+  'СТОП', 'ОТПИСАТЬСЯ'
 ];
-
 
 async function hmacSha256Hex(secret, message) {
   const enc = new TextEncoder();
@@ -151,7 +148,7 @@ export async function handleCoexistenceV203Routes({
 }) {
   const clean = (s, max = 160) => sanitizeText(s, max);
 
-  // 1. Live Sanctuary Captions & Sound-Desk Broadcaster (/api/sanctuary/captions & /api/captions/live)
+  // 1. Live Sanctuary Captions & Sound-Desk Broadcaster
   if (url.pathname === '/api/sanctuary/captions' || url.pathname === '/api/captions/live' || url.pathname === '/api/sanctuary/caption-chunk') {
     if (request.method === 'GET') {
       const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
@@ -220,7 +217,7 @@ export async function handleCoexistenceV203Routes({
     }
   }
 
-  // 2. Restored Good News & Answered Prayers Wall (With COPPA & Proxy-Safety Hold)
+  // 2A. Good News & Answered Prayers Wall (GET & POST)
   if (url.pathname === '/api/good-news' && request.method === 'GET') {
     const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
     const includeHeld = isLeader && url.searchParams.get('includeHeld') === '1';
@@ -266,30 +263,6 @@ export async function handleCoexistenceV203Routes({
     const status = needsReview ? 'review_hold' : 'approved';
     const id = 'gn_' + crypto.randomUUID().slice(0, 12);
 
-    const suppliedEditKey = String(request.headers.get('X-CarePage-Edit-Key') || body.editKey || '').trim();
-    let existingStoredHash = env.SPLICE_KV ? await env.SPLICE_KV.get(`cp_edit:${shareToken}`).catch(() => null) : null;
-    let existingDbPage = null;
-    if (env.DB) {
-      existingDbPage = await env.DB.prepare('SELECT id FROM care_pages WHERE public_share_token = ?').bind(shareToken).first();
-    }
-    if ((existingDbPage || existingStoredHash) && !isLeader) {
-      if (!suppliedEditKey || !existingStoredHash) {
-        return jsonResp({ error: 'care_page_edit_unauthorized' }, 403, origin);
-      }
-      const candidateKeyHash = await sha256Hex(`${getHashPepper(env)}|cp_edit|${suppliedEditKey}`);
-      if (!safeTimingEqual(candidateKeyHash, existingStoredHash)) {
-        return jsonResp({ error: 'care_page_edit_unauthorized' }, 403, origin);
-      }
-    }
-    let issuedEditKey = '';
-    if (!existingDbPage && !existingStoredHash) {
-      issuedEditKey = 'cpk_' + crypto.randomUUID().replace(/-/g, '');
-      if (env.SPLICE_KV) {
-        const keyHash = await sha256Hex(`${getHashPepper(env)}|cp_edit|${issuedEditKey}`);
-        await env.SPLICE_KV.put(`cp_edit:${shareToken}`, keyHash, { expirationTtl: 15552000 }).catch(() => {});
-      }
-    }
-
     if (env.DB) {
       await ensureTenantRowExists(env, tenantId);
       await env.DB.prepare(
@@ -303,6 +276,7 @@ export async function handleCoexistenceV203Routes({
     return jsonResp({ ok: true, id, tenantId, status }, 201, origin);
   }
 
+  // 2B. Good News 1-Tap Rejoice (KV-Deduplicated Per Actor for 7 Days)
   if (url.pathname.match(/^\/api\/good-news\/[^/]+\/rejoice$/) && request.method === 'POST') {
     const postId = clean(url.pathname.split('/')[3], 40);
     const actorRaw = request.headers.get('X-Member-Token') || request.headers.get('CF-Connecting-IP') || 'anon';
@@ -326,7 +300,27 @@ export async function handleCoexistenceV203Routes({
     return jsonResp({ ok: true, id: postId, rejoiceCount: 2 }, 200, origin);
   }
 
-  // 3A. Care Pages 2.0: Upsert Non-PII Care Page Share Token Into D1 (Fixes Bug #1)
+  // 2C. Care Lead Good News Moderation (PATCH /api/good-news/:id)
+  if (url.pathname.match(/^\/api\/good-news\/[^/]+$/) && request.method === 'PATCH') {
+    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
+    const postId = clean(url.pathname.split('/')[3], 40);
+    const body = await request.json().catch(() => ({}));
+    const nextStatus = ['approved', 'review_hold', 'archived_private'].includes(body.status)
+      ? body.status
+      : 'approved';
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    if (env.DB) {
+      await env.DB.prepare(
+        'UPDATE good_news_posts SET status = ? WHERE id = ?'
+      ).bind(nextStatus, postId).run();
+      if (typeof appendAudit === 'function') {
+        await appendAudit(env, tenantId, 'GOOD_NEWS_MODERATED', viewerRole, `${postId}:${nextStatus}`);
+      }
+    }
+    return jsonResp({ ok: true, id: postId, status: nextStatus }, 200, origin);
+  }
+
+  // 3A. Care Pages 2.0: Upsert Non-PII Care Page Share Token (Protected by Organizer Edit-Key)
   if (url.pathname === '/api/care-pages' && request.method === 'POST') {
     const body = await request.json().catch(() => ({}));
     if (containsUnder13PayloadOrText(body, [body.title, body.porchNotes])) {
@@ -344,6 +338,34 @@ export async function handleCoexistenceV203Routes({
     }
     if (STREET_OR_SSN_RE.test(`${title} ${body.porchNotes || ''}`)) {
       return jsonResp({ error: 'pii_or_address_prohibited' }, 422, origin);
+    }
+
+    const suppliedEditKey = String(request.headers.get('X-CarePage-Edit-Key') || body.editKey || '').trim();
+    const existingStoredHash = env.SPLICE_KV
+      ? await env.SPLICE_KV.get(`cp_edit:${shareToken}`).catch(() => null)
+      : null;
+    let existingDbPage = null;
+    if (env.DB) {
+      existingDbPage = await env.DB.prepare('SELECT id FROM care_pages WHERE public_share_token = ?').bind(shareToken).first();
+    }
+
+    if ((existingDbPage || existingStoredHash) && !isLeader) {
+      if (!suppliedEditKey || !existingStoredHash) {
+        return jsonResp({ error: 'care_page_edit_unauthorized' }, 403, origin);
+      }
+      const candidateKeyHash = await sha256Hex(`${getHashPepper(env)}|cp_edit|${suppliedEditKey}`);
+      if (!safeTimingEqual(candidateKeyHash, existingStoredHash)) {
+        return jsonResp({ error: 'care_page_edit_unauthorized' }, 403, origin);
+      }
+    }
+
+    let issuedEditKey = '';
+    if (!existingDbPage && !existingStoredHash) {
+      issuedEditKey = 'cpk_' + crypto.randomUUID().replace(/-/g, '');
+      if (env.SPLICE_KV) {
+        const keyHash = await sha256Hex(`${getHashPepper(env)}|cp_edit|${issuedEditKey}`);
+        await env.SPLICE_KV.put(`cp_edit:${shareToken}`, keyHash, { expirationTtl: 15552000 }).catch(() => {});
+      }
     }
 
     const id = clean(body.id || `cp_${shareToken}`, 48);
@@ -376,10 +398,16 @@ export async function handleCoexistenceV203Routes({
       ).run();
     }
 
-    return jsonResp({ ok: true, id, tenantId, shareToken, ...(issuedEditKey ? { editKey: issuedEditKey } : {}) }, 201, origin);
+    return jsonResp({
+      ok: true,
+      id,
+      tenantId,
+      shareToken,
+      ...(issuedEditKey ? { editKey: issuedEditKey } : {})
+    }, 201, origin);
   }
 
-  // 3B. Care Pages 2.0: Zero-Login Neighbor Link Shadow-Hold (Auto-Seeds Offline Token If Needed)
+  // 3B. Care Pages 2.0: Zero-Login Neighbor Link Shadow-Hold
   if (url.pathname.match(/^\/api\/care-pages\/[^/]+\/shadow-hold$/) && request.method === 'POST') {
     const shareToken = String(url.pathname.split('/')[3] || '')
       .replace(/[^a-zA-Z0-9_-]/g, '')
@@ -412,7 +440,6 @@ export async function handleCoexistenceV203Routes({
         'SELECT id, tenant_id, title FROM care_pages WHERE public_share_token = ?'
       ).bind(shareToken).first();
 
-      // Resilient Offline-First Auto-Registration: never 404 a valid neighbor link created offline
       if (!page) {
         await env.DB.prepare(
           `INSERT OR IGNORE INTO care_pages
@@ -538,7 +565,7 @@ export async function handleCoexistenceV203Routes({
     return jsonResp({ ok: true, id, tenantId, amountCents, exemptAccountablePlan: true }, 201, origin);
   }
 
-  // 5. FCC Nov 25, 2026 Verbal / Email / Lobby TCPA Opt-Out D1 Sync (10-Yr Multi-Category Preservation)
+  // 5. FCC Nov 25, 2026 Verbal / Email / Lobby TCPA Opt-Out D1 Sync
   if (url.pathname === '/api/tcpa/verbal-optout' && request.method === 'POST') {
     if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
     const body = await request.json().catch(() => ({}));
@@ -579,7 +606,7 @@ export async function handleCoexistenceV203Routes({
     return jsonResp({ ok: true, tenantId, scope, retainSuppressionUntil: retainUntil }, 201, origin);
   }
 
-  // 6. Monthly Zero-PII Pastor Impact & 90-Day Live Impact Pulse (/api/pulse/monthly)
+  // 6. Monthly Zero-PII Pastor Impact & 90-Day Live Impact Pulse
   if (url.pathname === '/api/pulse/monthly' && request.method === 'GET') {
     const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
     if (!env.DB) {
@@ -611,28 +638,7 @@ export async function handleCoexistenceV203Routes({
     }, 200, origin);
   }
 
-
-  // 2B. Care Lead Good News Moderation (PATCH /api/good-news/:id)
-  if (url.pathname.match(/^\/api\/good-news\/[^/]+$/) && request.method === 'PATCH') {
-    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
-    const postId = clean(url.pathname.split('/')[3], 40);
-    const body = await request.json().catch(() => ({}));
-    const nextStatus = ['approved', 'review_hold', 'archived_private'].includes(body.status)
-      ? body.status
-      : 'approved';
-    const tenantId = clean(body.tenantId || 'westbridge', 40);
-    if (env.DB) {
-      await env.DB.prepare(
-        'UPDATE good_news_posts SET status = ? WHERE id = ?'
-      ).bind(nextStatus, postId).run();
-      if (typeof appendAudit === 'function') {
-        await appendAudit(env, tenantId, 'GOOD_NEWS_MODERATED', viewerRole, `${postId}:${nextStatus}`);
-      }
-    }
-    return jsonResp({ ok: true, id: postId, status: nextStatus }, 200, origin);
-  }
-
-  // 7. Passwordless 6-Digit Invite Code & 7-Day Self-Accept Role Invite Verification
+  // 7. Passwordless 6-Digit Invite Code & HMAC-Signed Member Token Issuance
   if (url.pathname === '/api/auth/invite-request' && request.method === 'POST') {
     const body = await request.json().catch(() => ({}));
     const tenantId = clean(body.tenantId || 'westbridge', 40);
@@ -659,10 +665,14 @@ export async function handleCoexistenceV203Routes({
     const code = String(body.code || '').trim().replace(/\D/g, '').slice(0, 6);
     const churchCode = clean(body.inviteCode || '', 40);
 
-    // Path A: Shared Church Porch Code check (e.g., WESTBRIDGE-CARE)
     if (churchCode && !code) {
       const memberTok = (await sha256Hex(`${getHashPepper(env)}|${tenantId}|${churchCode}|${Date.now()}`)).slice(0, 32);
-      return jsonResp({ ok: true, tenantId, memberToken: await createSignedMemberToken(env, tenantId, memberTok), verifiedBy: 'church_porch_code' }, 200, origin);
+      return jsonResp({
+        ok: true,
+        tenantId,
+        memberToken: await createSignedMemberToken(env, tenantId, memberTok),
+        verifiedBy: 'church_porch_code'
+      }, 200, origin);
     }
 
     if (!contact || code.length !== 6) return jsonResp({ error: 'invalid_verification_code' }, 400, origin);
@@ -688,10 +698,15 @@ export async function handleCoexistenceV203Routes({
     }
 
     const memberTok = (await sha256Hex(`${getHashPepper(env)}|${tenantId}|${contactHash}`)).slice(0, 32);
-    return jsonResp({ ok: true, tenantId, memberToken: await createSignedMemberToken(env, tenantId, memberTok), verifiedBy: 'otp_6digit' }, 200, origin);
+    return jsonResp({
+      ok: true,
+      tenantId,
+      memberToken: await createSignedMemberToken(env, tenantId, memberTok),
+      verifiedBy: 'otp_6digit'
+    }, 200, origin);
   }
 
-  // 8. Local 211 / Relief Partner Status Ping (/api/partners/ping)
+  // 8. Local 211 / Relief Partner Status Ping (Leader-Guarded)
   if (url.pathname === '/api/partners/ping' && request.method === 'POST') {
     if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
     const body = await request.json().catch(() => ({}));
@@ -705,5 +720,15 @@ export async function handleCoexistenceV203Routes({
     return jsonResp({ ok: true, tenantId, partnerName, status, updatedAt: new Date().toISOString() }, 200, origin);
   }
 
+  // 9. WA MHMDA (RCW 19.373) 1-Tap Consumer Health Signal Withdrawal & Erasure
+  if (url.pathname === '/api/privacy/erase-health' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    if (typeof appendAudit === 'function' && env.DB) {
+      await ensureTenantRowExists(env, tenantId);
+      await appendAudit(env, tenantId, 'MHMDA_HEALTH_SIGNALS_ERASED', viewerRole, 'unbundled_health_consent_withdrawn');
+    }
+    return jsonResp({ ok: true, tenantId, erasedHealthSignals: true, fulfilledAt: new Date().toISOString() }, 200, origin);
+  }
   return null;
 }

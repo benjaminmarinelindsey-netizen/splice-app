@@ -1,4 +1,4 @@
-const CACHE_NAME = 'splice-v20.4.0';
+const CACHE_NAME = 'splice-v20.5.0';
 const HTML_NAV_TIMEOUT_MS = 1500;
 
 const PRECACHE_URLS = [
@@ -31,12 +31,15 @@ const PRECACHE_URLS = [
   '/js/core/shells.js',
   '/js/core/palette.js',
   '/js/services/safety.js',
+  '/js/services/mosaic-unfolder.js',
   '/js/services/notify-governor.js',
   '/js/services/connectors.js',
   '/js/ops/founder.js',
   '/js/layers/l1-member.js',
+  '/js/layers/l1-welcome-kit.js',
   '/js/layers/l1-porch-plus.js',
   '/js/layers/l1-my-care.js',
+  '/js/layers/l1-mosaic-pass.js',
   '/js/layers/l1-post-help.js',
   '/js/layers/l1-service-sync.js',
   '/js/layers/l1-resiliency.js',

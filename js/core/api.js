@@ -298,3 +298,9 @@ export function apiPushSanctuaryAudioChunk(payload) {
 export function apiFetchPastorHeroPulse(tenantId) {
   return requestJson(`/api/pulse/monthly?tenant=${encodeURIComponent(tenantId)}`);
 }
+export function apiEraseHealthSignals(tenantId) {
+  return requestJson('/api/privacy/erase-health', {
+    method: 'POST',
+    body: { tenantId }
+  });
+}

@@ -30,6 +30,7 @@ import {
   renderCrossCulturalBlindSpotCard, renderExtendedDisruptionCard
 } from './l3-ecosystem.js';
 import { renderLaunchStudio } from './l3-launch-studio.js';
+import { renderWelcomePackageSetupCard } from './l1-welcome-kit.js';
 
 const ON_CALL_KEY = 'splice_v196_on_call_rotation';
 const DELEGATION_KEY = 'splice_v196_delegation_board';
@@ -1444,6 +1445,7 @@ function renderCoexistenceAndTerminologyCard(tenant, cfg) {
 // ===== 16. WORKSPACE 4: CHURCH SETUP & GOVERNANCE =====
 function renderSetup(container, tenant, cfg) {
   renderLaunchStudio(container, tenant, cfg);
+  renderWelcomePackageSetupCard(container);
   container.appendChild(renderCoexistenceAndTerminologyCard(tenant, cfg));
 
   const phoneIn = el('input', {

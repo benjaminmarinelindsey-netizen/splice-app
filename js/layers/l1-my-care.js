@@ -26,6 +26,9 @@ import { openSheet, openSafetyGate, closeShell } from '../core/shells.js';
 import {
   assertPairSafe, sanitizeCustomGiftTag, formatChurchVerifiedBadge
 } from '../services/safety.js';
+import {
+  ensureMosaicSignalsShape, mountLivingMosaicHeader, mountStatutoryPrivacyRightsCard
+} from './l1-mosaic-pass.js';
 
 const MY_CARE_DECKS_KEY = 'splice_v196_my_care_decks';
 const VOUCH_INBOX_KEY = 'splice_v196_vouch_inbox';
@@ -1246,7 +1249,9 @@ function buildPortableDataSnapshot() {
       skills: state.profile.skills,
       certifications: state.profile.certifications,
       shedItems: state.profile.shedItems,
-      hasLocalKeyHolder: Boolean(state.profile.hasLocalKeyHolder)
+      hasLocalKeyHolder: Boolean(state.profile.hasLocalKeyHolder),
+      optOutSmartMatching: Boolean(state.profile.optOutSmartMatching),
+      mosaicSignals: ensureMosaicSignalsShape()
     },
     myCareDecks: ds.selectedChips,
     privacyLocksByDeck: ds.privacyByDeck
@@ -1306,6 +1311,8 @@ function executeLeaveCleanly() {
   state.profile.consentHealthShare = false;
   state.profile.consentSensitiveRoads = false;
   state.profile.hasLocalKeyHolder = false;
+  state.profile.optOutSmartMatching = false;
+  state.profile.mosaicSignals = {};
   saveProfile();
   emitBus('sign_out', { reason: 'leave_cleanly' });
   showToast('Your profile and local data were cleared cleanly. Text opt-outs and safety separations remain protected.');
@@ -1468,6 +1475,7 @@ export function renderMyCareCardView(container) {
   const stageHost = el('div', {});
 
   const drawReadinessMeter = () => {
+    if (typeof mosaicCtl !== "undefined" && mosaicCtl) mosaicCtl.refreshMosaic();
     clear(meterHost);
     const r = computeReadinessStage(getDeckState());
     meterHost.appendChild(el('div', { class: 'stack-row' }, [
@@ -1609,23 +1617,41 @@ export function renderMyCareCardView(container) {
 
   const clearanceBadge = formatChurchVerifiedBadge(p.clearances);
 
+  let mosaicCtl = null;
+  mosaicCtl = mountLivingMosaicHeader(container, {
+    decksCatalog: MY_CARE_DECKS,
+    getDeckTotalSelected,
+    getDeckState,
+    saveDeckState,
+    openDeckDeepDetailsSheet,
+    onCorridorSynced: val => { corridorSel.value = val; },
+    onSelectDeckTab: dId => { activeDeckId = dId; drawPillBar(); drawActiveDeckStage(); },
+    onSignalsChanged: () => { drawReadinessMeter(); drawPillBar(); drawActiveDeckStage(); }
+  });
+
   container.appendChild(el('div', { class: 'card card-emerald card-spaced', id: 'l1-mycare-card' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'My Care & Serve Card' }),
+        el('h2', { text: 'Zone 2 · What We Bring to the Neighborhood (Living Mosaic)' }),
         el('p', {
           class: 'muted',
-          text: 'Every household both gives and receives across different seasons. Step through the 7 tabs below at your own pace.'
+          text: 'Type one casual sentence, tap a work/life starter bundle, or tap any of the 8 tiles below—zero tedious forms.'
         })
       ]),
       el('span', { class: clearanceBadge.active ? 'badge badge-emerald' : 'badge', text: clearanceBadge.label })
     ]),
     meterHost,
-    el('div', { class: 'field block-gap-sm' }, [
-      el('label', { text: 'My Neighborhood or Daily Commute Route' }),
-      corridorSel
+    el('div', { class: 'cols-2 card-grid block-gap-sm' }, [
+      mosaicCtl.sentenceField,
+      el('div', { class: 'field block-gap-sm' }, [
+        el('label', { text: 'My Neighborhood or Daily Commute Route (Zero-Detour Favors)' }),
+        corridorSel
+      ])
     ]),
-    actionToolbar
+    mosaicCtl.candidateHost,
+    mosaicCtl.archetypeField,
+    actionToolbar,
+    mosaicCtl.mosaicGridHost
   ]));
 
   // 5. Inline Follow-Ups for the Currently Active Deck Stage
@@ -2059,8 +2085,10 @@ export function renderMyCareCardView(container) {
   drawPillBar();
   drawActiveDeckStage();
 
-  container.appendChild(pillBarHost);
-  container.appendChild(stageHost);
+  container.appendChild(el('details', { class: 'card card-spaced', id: 'l1-mosaic-detail-fold' }, [
+    el('summary', { text: 'Browse All 7 Detailed Section Checklists & Per-Section Visibility Locks ▾' }),
+    el('div', { class: 'block-gap-sm' }, [pillBarHost, stageHost])
+  ]));
 }
 
 // ===== SUB-VIEW 2: MESSAGES, QUIET HOURS & PRIVACY (PRESERVES renderAlertsAndBoundariesView EXPORT) =====
@@ -2194,6 +2222,8 @@ export function renderAlertsAndBoundariesView(container) {
       seasonDateIn
     ])
   ]));
+
+  mountStatutoryPrivacyRightsCard(container, { getDeckState, saveDeckState });
 
   container.appendChild(el('div', { class: 'card' }, [
     el('h2', { text: 'Account Safety, Backup Copy & Clean Exit' }),

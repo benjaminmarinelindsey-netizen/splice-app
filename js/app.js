@@ -23,6 +23,7 @@ import {
 import { openCommandPalette } from './core/palette.js';
 import { openFounderOps } from './ops/founder.js';
 import { renderLayer1, openCoreDoor, openCarePageByToken, setLayer1SubView } from './layers/l1-member.js';
+import { createGuestWelcomePackageSelector } from './layers/l1-welcome-kit.js';
 import { renderLayer15 } from './layers/l15-helper.js';
 import { renderLayer2 } from './layers/l2-care.js';
 import { renderLayer3 } from './layers/l3-leader.js';
@@ -1346,6 +1347,7 @@ function renderGuestPorch(container) {
     }
   };
   drawIntentTiles();
+  const welcomePkgCtl = createGuestWelcomePackageSelector();
 
   const nameIn = el('input', { class: 'input', placeholder: 'Your first name', autocomplete: 'given-name' });
   const contactIn = el('input', { class: 'input', placeholder: 'Mobile number or email', autocomplete: 'off' });
@@ -1388,12 +1390,12 @@ function renderGuestPorch(container) {
         showToast('Please confirm you are 18+ (or a parent/guardian for your household).');
         return;
       }
-      const giftLabel = noteIn.value.trim()
-        ? `${selectedIntent} — ${noteIn.value.trim()}`
-        : selectedIntent;
+      if (!welcomePkgCtl.validateDelivery()) return;
+      const giftLabel = welcomePkgCtl.buildGiftSummaryString(selectedIntent, noteIn.value.trim());
 
       if (cfg.practiceMode) {
-        showToast(`[Practice Mode] Sunday card tested (${selectedIntent}) — follow-up window: ${guestWindow}.`);
+        showToast(`[Practice Mode] Sunday card tested (${giftLabel}) — follow-up window: ${guestWindow}.`);
+        welcomePkgCtl.openPostSubmitKitIfRequested();
         return;
       }
       submitBtn.disabled = true;
@@ -1406,7 +1408,7 @@ function renderGuestPorch(container) {
           source: String(entrySource).slice(0, 32),
           requestedGift: giftLabel.slice(0, 80)
         }, turnstileToken);
-        if (res.ok) showToast(`Thank you! A pastor or welcome host will reach out (${guestWindow}).`);
+        if (res.ok) { showToast(`Thank you! A pastor or welcome host will reach out (${guestWindow}).`); welcomePkgCtl.openPostSubmitKitIfRequested(); }
         else showToast(res.friendlyMessage || 'Could not send right now—please speak with a host at the door.');
       } finally {
         submitBtn.disabled = false;
@@ -1431,6 +1433,7 @@ function renderGuestPorch(container) {
       text: 'Takes 15 seconds, with no account or app download required. Tap what fits today and one real person from our church will follow up.'
     }),
     intentGrid,
+    welcomePkgCtl.node,
     el('div', { class: 'data-list block-gap-md' }, [
       el('div', { class: 'cols-2 card-grid' }, [
         el('div', { class: 'field' }, [el('label', { text: 'First Name' }), nameIn]),

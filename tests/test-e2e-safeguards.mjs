@@ -518,5 +518,24 @@ assert.equal(authEditCp.status, 201, 'Organizer with valid editKey can update Ca
 const unauthPing = await runEdgeWithD1('/api/partners/ping', 'POST', { tenantId: 'westbridge', partnerName: '211', status: 'Full' }, false);
 assert.equal(unauthPing.status, 403, 'Unauthenticated partner ping must return 403');
 
-console.log('ALL SPLICE v20.4.0 E2E SAFEGUARD, COEXISTENCE, OPSEC, RED-TEAM & ARCHITECTURE CONTRACT TESTS PASSED.');
+
+// 15. v20.5.0 Wave B (Chunk B-1) Living Mosaic Unfolder & WA MHMDA Erasure Tests (v2050MosaicChunkB1Verified)
+const mosaicMod = await import('../js/services/mosaic-unfolder.js');
+const parsedSignals = mosaicMod.parseNaturalSentenceToSignals('Pediatric nurse driving I-94 East past Costco with a snowblower and conversational Spanish');
+assert.ok(parsedSignals.length >= 4, 'Natural sentence parser must extract route, store, healthcare, shed & language signals');
+assert.ok(parsedSignals.every(s => s.confidence === 0.6), 'Unconfirmed parsed signals must start at 0.6 candidate confidence');
+const vsoArch = mosaicMod.unfoldArchetypeToSignals('veteran_first_responder');
+assert.ok(vsoArch.mosaicChips.some(c => c.includes('VA-Accredited')), 'Veteran unfolder must route strictly to VA-Accredited VSOs (38 CFR 14.629)');
+const mhmdaResp = await runEdgeWithD1('/api/privacy/erase-health', 'POST', { tenantId: 'westbridge' }, false);
+assert.equal(mhmdaResp.status, 200, 'WA MHMDA 1-tap health-signal erasure route must return 200');
+
+
+// 16. v20.5.0 Wave B (Chunk B-2) Restored Visitor Welcome Package Contract Tests (v2050WelcomeKitVerified)
+const wkMod = await import('../js/layers/l1-welcome-kit.js');
+const enabledPkgs = wkMod.getEnabledWelcomePackages({ welcomeKitOptions: { studyBible: true, welcomeTote: false } });
+assert.ok(enabledPkgs.some(p => p.id === 'study_bible'), 'Study Bible must be enabled by default');
+assert.ok(!enabledPkgs.some(p => p.id === 'welcome_tote_coffee'), 'Disabled tote option must filter out cleanly');
+assert.ok(enabledPkgs.some(p => p.id === 'bless_food_shelf'), 'Food-shelf charity-in-honor option must be available');
+
+console.log('ALL SPLICE v20.5.0 WAVE B (LIVING MOSAIC & VISITOR WELCOME PACKAGE) TESTS PASSED.');
 process.exit(0);

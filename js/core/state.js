@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 20.4;
+export const SPLICE_VERSION = 20.5;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -292,6 +292,8 @@ function defaultConfig() {
     calendarIcsUrl: '',
     externalGivingUrl: '',
     inviteCode: 'WESTBRIDGE-CARE',
+    welcomeTableLabel: 'Lobby Welcome Table',
+    welcomeKitOptions: { digitalDevotional: true, studyBible: true, kidsBible: true, devotionalJournal: true, welcomeTote: true, charityHonorGift: true },
     mondayStepPrompt: 'Reach out to one neighbor or coworker you haven’t spoken with lately and ask how their week is truly going.',
     dinnerQuestions: [
       'Where did you notice unexpected kindness or grace this week?',
@@ -657,6 +659,7 @@ function deepMergeConfig(base, incoming) {
     dinnerQuestions: Array.isArray(incoming.dinnerQuestions) && incoming.dinnerQuestions.length
       ? incoming.dinnerQuestions.slice(0, 5)
       : base.dinnerQuestions,
+    welcomeKitOptions: { ...(base.welcomeKitOptions || {}), ...(incoming.welcomeKitOptions || {}) },
     campusStateCodes: { ...base.campusStateCodes, ...(incoming.campusStateCodes || {}) },
     terminologyOverrides: { ...base.terminologyOverrides, ...(incoming.terminologyOverrides || {}) },
     pastorDelegations: { ...base.pastorDelegations, ...(incoming.pastorDelegations || {}) },
