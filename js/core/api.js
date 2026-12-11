@@ -34,6 +34,7 @@ export const FRIENDLY_API_MESSAGES = Object.freeze({
   csrf_origin_rejected: 'Please refresh the page once and try again.',
   leader_session_required: 'Please sign in with your Pastor or Care Lead key to save changes to the church cloud.',
   pastor_session_required: 'Please sign in with your Pastor key to update church configuration.',
+  care_page_edit_unauthorized: 'Only the Care Page organizer or a Care Lead can edit allergy and porch instructions.',
   unauthorized: 'Please verify your church invite code or leader sign-in to complete that step.',
   timeout: 'Weak cell signal detected — saved safely on your device until connection steadies.',
   network_error: 'Working offline — saved safely on your device and ready to sync once signal returns.'
@@ -152,11 +153,34 @@ export function apiGetCarePage(shareToken) {
   return requestJson(`/api/care-pages/${encodeURIComponent(shareToken)}`);
 }
 
-export function apiUpsertCarePage(payload) {
-  return requestJson('/api/care-pages', {
+function readCarePageEditKey(shareToken) {
+  try {
+    const map = JSON.parse(localStorage.getItem('splice_cp_edit_keys') || '{}');
+    return map[shareToken] || '';
+  } catch { return ''; }
+}
+
+function saveCarePageEditKey(shareToken, editKey) {
+  if (!shareToken || !editKey) return;
+  try {
+    const map = JSON.parse(localStorage.getItem('splice_cp_edit_keys') || '{}');
+    map[shareToken] = editKey;
+    localStorage.setItem('splice_cp_edit_keys', JSON.stringify(map));
+  } catch { /* ignore */ }
+}
+
+export async function apiUpsertCarePage(payload) {
+  const tok = String(payload?.shareToken || payload?.publicShareToken || '').trim();
+  const existingKey = tok ? readCarePageEditKey(tok) : '';
+  const res = await requestJson('/api/care-pages', {
     method: 'POST',
-    body: payload
+    body: payload,
+    headers: existingKey ? { 'X-CarePage-Edit-Key': existingKey } : {}
   });
+  if (res.ok && tok && res.data?.editKey) {
+    saveCarePageEditKey(tok, res.data.editKey);
+  }
+  return res;
 }
 
 export function apiSubmitCarePageShadowHold(shareToken, payload) {

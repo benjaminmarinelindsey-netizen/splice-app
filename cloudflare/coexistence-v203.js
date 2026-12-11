@@ -31,6 +31,48 @@ export const MULTILINGUAL_TCPA_OPT_OUT_KEYWORDS = [
   'СТОП', 'ОТПИСАТЬСЯ' // Russian
 ];
 
+
+async function hmacSha256Hex(secret, message) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(String(secret || 'splice_member_hmac_fallback')),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message));
+  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function safeTimingEqual(a, b) {
+  const sa = String(a || '');
+  const sb = String(b || '');
+  if (!sa || sa.length !== sb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i++) diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  return diff === 0;
+}
+
+export async function createSignedMemberToken(env, tenantId, memberHash) {
+  const cleanTenant = String(tenantId || 'westbridge').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  const cleanHash = String(memberHash || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
+  const secret = env?.SESSION_HMAC_SECRET || env?.HASH_PEPPER || 'splice_member_hmac_fallback';
+  const sig = await hmacSha256Hex(secret, `${cleanTenant}:${cleanHash}`);
+  return `mbr.${cleanTenant}.${cleanHash}.${sig}`;
+}
+
+export async function verifySignedMemberToken(env, rawToken) {
+  const parts = String(rawToken || '').trim().split('.');
+  if (parts.length !== 4 || parts[0] !== 'mbr') return null;
+  const [, tenantId, memberHash, sig] = parts;
+  if (!tenantId || !memberHash || !sig) return null;
+  const secret = env?.SESSION_HMAC_SECRET || env?.HASH_PEPPER || 'splice_member_hmac_fallback';
+  const expected = await hmacSha256Hex(secret, `${tenantId}:${memberHash}`);
+  if (!safeTimingEqual(sig, expected)) return null;
+  return { tenantId, memberId: `mbr_${memberHash}` };
+}
+
 export function containsUnder13PayloadOrText(body, textFields = []) {
   if (body && typeof body === 'object') {
     if (body.isChild === true || body.under13 === true) return true;
@@ -224,6 +266,30 @@ export async function handleCoexistenceV203Routes({
     const status = needsReview ? 'review_hold' : 'approved';
     const id = 'gn_' + crypto.randomUUID().slice(0, 12);
 
+    const suppliedEditKey = String(request.headers.get('X-CarePage-Edit-Key') || body.editKey || '').trim();
+    let existingStoredHash = env.SPLICE_KV ? await env.SPLICE_KV.get(`cp_edit:${shareToken}`).catch(() => null) : null;
+    let existingDbPage = null;
+    if (env.DB) {
+      existingDbPage = await env.DB.prepare('SELECT id FROM care_pages WHERE public_share_token = ?').bind(shareToken).first();
+    }
+    if ((existingDbPage || existingStoredHash) && !isLeader) {
+      if (!suppliedEditKey || !existingStoredHash) {
+        return jsonResp({ error: 'care_page_edit_unauthorized' }, 403, origin);
+      }
+      const candidateKeyHash = await sha256Hex(`${getHashPepper(env)}|cp_edit|${suppliedEditKey}`);
+      if (!safeTimingEqual(candidateKeyHash, existingStoredHash)) {
+        return jsonResp({ error: 'care_page_edit_unauthorized' }, 403, origin);
+      }
+    }
+    let issuedEditKey = '';
+    if (!existingDbPage && !existingStoredHash) {
+      issuedEditKey = 'cpk_' + crypto.randomUUID().replace(/-/g, '');
+      if (env.SPLICE_KV) {
+        const keyHash = await sha256Hex(`${getHashPepper(env)}|cp_edit|${issuedEditKey}`);
+        await env.SPLICE_KV.put(`cp_edit:${shareToken}`, keyHash, { expirationTtl: 15552000 }).catch(() => {});
+      }
+    }
+
     if (env.DB) {
       await ensureTenantRowExists(env, tenantId);
       await env.DB.prepare(
@@ -239,6 +305,17 @@ export async function handleCoexistenceV203Routes({
 
   if (url.pathname.match(/^\/api\/good-news\/[^/]+\/rejoice$/) && request.method === 'POST') {
     const postId = clean(url.pathname.split('/')[3], 40);
+    const actorRaw = request.headers.get('X-Member-Token') || request.headers.get('CF-Connecting-IP') || 'anon';
+    const actorHash = (await sha256Hex(`${getHashPepper(env)}|rej|${actorRaw}`)).slice(0, 20);
+    const rejoiceDedupKey = `rejoice:${postId}:${actorHash}`;
+    if (env.SPLICE_KV) {
+      const already = await env.SPLICE_KV.get(rejoiceDedupKey).catch(() => null);
+      if (already) {
+        const cur = env.DB ? await env.DB.prepare('SELECT rejoice_count FROM good_news_posts WHERE id = ?').bind(postId).first() : null;
+        return jsonResp({ ok: true, id: postId, rejoiceCount: Number(cur?.rejoice_count || 1), deduplicated: true }, 200, origin);
+      }
+      await env.SPLICE_KV.put(rejoiceDedupKey, '1', { expirationTtl: 604800 }).catch(() => {});
+    }
     if (env.DB) {
       await env.DB.prepare(
         'UPDATE good_news_posts SET rejoice_count = rejoice_count + 1 WHERE id = ?'
@@ -299,7 +376,7 @@ export async function handleCoexistenceV203Routes({
       ).run();
     }
 
-    return jsonResp({ ok: true, id, tenantId, shareToken }, 201, origin);
+    return jsonResp({ ok: true, id, tenantId, shareToken, ...(issuedEditKey ? { editKey: issuedEditKey } : {}) }, 201, origin);
   }
 
   // 3B. Care Pages 2.0: Zero-Login Neighbor Link Shadow-Hold (Auto-Seeds Offline Token If Needed)
@@ -585,7 +662,7 @@ export async function handleCoexistenceV203Routes({
     // Path A: Shared Church Porch Code check (e.g., WESTBRIDGE-CARE)
     if (churchCode && !code) {
       const memberTok = (await sha256Hex(`${getHashPepper(env)}|${tenantId}|${churchCode}|${Date.now()}`)).slice(0, 32);
-      return jsonResp({ ok: true, tenantId, memberToken: `mbr_${memberTok}`, verifiedBy: 'church_porch_code' }, 200, origin);
+      return jsonResp({ ok: true, tenantId, memberToken: await createSignedMemberToken(env, tenantId, memberTok), verifiedBy: 'church_porch_code' }, 200, origin);
     }
 
     if (!contact || code.length !== 6) return jsonResp({ error: 'invalid_verification_code' }, 400, origin);
@@ -611,11 +688,12 @@ export async function handleCoexistenceV203Routes({
     }
 
     const memberTok = (await sha256Hex(`${getHashPepper(env)}|${tenantId}|${contactHash}`)).slice(0, 32);
-    return jsonResp({ ok: true, tenantId, memberToken: `mbr_${memberTok}`, verifiedBy: 'otp_6digit' }, 200, origin);
+    return jsonResp({ ok: true, tenantId, memberToken: await createSignedMemberToken(env, tenantId, memberTok), verifiedBy: 'otp_6digit' }, 200, origin);
   }
 
   // 8. Local 211 / Relief Partner Status Ping (/api/partners/ping)
   if (url.pathname === '/api/partners/ping' && request.method === 'POST') {
+    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
     const body = await request.json().catch(() => ({}));
     const tenantId = clean(body.tenantId || 'westbridge', 40);
     const partnerName = clean(body.partnerName || body.name || 'Local 211 Partner', 64);

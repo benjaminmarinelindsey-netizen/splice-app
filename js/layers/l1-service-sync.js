@@ -118,7 +118,7 @@ export const SECOND_ORDER_RIPPLE_PLAYBOOKS = [
     id: 'rip_job_loss',
     trigger: 'Layoff / Sudden Income Drop',
     title: 'Ripple 3 · Kids’ Activities Continuity & Career Bridge',
-    summary: 'Covers youth camp or sports fees directly to the league (zero donor earmarking) and connects a Deck 4 Career Mentor for resume and interview prep.',
+    summary: 'Covers youth camp or sports fees directly to the league (zero donor earmarking) and connects a Career & Trade Mentor for resume and interview prep.',
     actionLabel: 'Activate Job-Shift Family Ripple'
   },
   {
@@ -1584,7 +1584,7 @@ export function renderLifeStageBridgesCard(container) {
       id: 'job_1',
       badge: 'Job Transition & Career Pivot',
       title: 'Resume Reviews, Mock Interviews & Observational Shadowing',
-      detail: 'Practical encouragement with church hiring managers and Deck 4 trade/career mentors.'
+      detail: 'Practical encouragement with church hiring managers and experienced trade/career mentors.'
     },
     {
       id: 'bg_1',

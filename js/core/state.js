@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 20.3;
+export const SPLICE_VERSION = 20.4;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -610,7 +610,8 @@ export function setLaunchStage(stage) {
   if (!LAUNCH_STAGES.includes(stage)) return;
   const patch = {
     launchStage: stage,
-    practiceMode: stage === 'practice'
+    practiceMode: stage === 'practice',
+    quietLaunchMode: stage === 'quiet_seed_14d'
   };
   if (stage === 'quiet_seed_14d' && !getConfig().quietSeedStartedAt) {
     patch.quietSeedStartedAt = new Date().toISOString().slice(0, 10);
@@ -723,6 +724,8 @@ function persistState() {
       profile: state.profile,
       configByTenant: state.configByTenant,
       liveCollections: live,
+      demoCareQueue: demoCollections.careQueue,
+      demoMyUpcoming: demoCollections.myUpcoming,
       valleyBridgeQueue: demoCollections.valleyBridgeQueue,
       impactLog: demoCollections.impactLog,
       goodNewsFeed: demoCollections.goodNewsFeed,
@@ -798,6 +801,8 @@ function hydrateSavedSnapshot(saved) {
       auditLog: Array.isArray(saved.liveCollections.auditLog) ? saved.liveCollections.auditLog : baseLive.auditLog
     };
   }
+  if (Array.isArray(saved.demoCareQueue)) demoCollections.careQueue = saved.demoCareQueue;
+  if (Array.isArray(saved.demoMyUpcoming)) demoCollections.myUpcoming = saved.demoMyUpcoming;
   if (Array.isArray(saved.valleyBridgeQueue)) demoCollections.valleyBridgeQueue = saved.valleyBridgeQueue;
   if (Array.isArray(saved.impactLog)) demoCollections.impactLog = saved.impactLog;
   if (Array.isArray(saved.goodNewsFeed)) demoCollections.goodNewsFeed = saved.goodNewsFeed;
@@ -1056,6 +1061,7 @@ export function updateTenantConfig(patch) {
 
 export function resetTenantConfig() {
   state.configByTenant[state.tenantId] = defaultConfig();
+  Object.assign(demoCollections, createDemoCollections());
   syncActiveCollections();
   applyDocumentFlags();
   notify();

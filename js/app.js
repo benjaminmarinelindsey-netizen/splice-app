@@ -3,17 +3,19 @@ import {
   setMenuScrollLock, setLeaderAppBadge, clearLeaderAppBadge
 } from './core/dom.js';
 import {
-  LAYERS, state, initStateAsync, getTenant, getConfig, getResponseWindow,
+  LAYERS, state, initStateAsync, getTenant, getConfig, getTerm, getResponseWindow,
   getAuthorizedHats, setLayer, setTab, setLanguage, setTheme, setFontScale,
   toggleEasyView, toggleCalmDisplay, toggleLowSignal, toggleQuietWeek,
-  updateTenantConfig, isIosNonStandalone, resolveDeepLinkAlias,
+  updateTenantConfig, saveProfile, addTeamKey, isIosNonStandalone, resolveDeepLinkAlias,
   setSyncStatus, reopenWelcomeCurtain, subscribe
 } from './core/state.js';
 import { onBus } from './core/bus.js';
 import {
   getSearchableManifestEntries, resolveLegacyAlias, getNestedSectionsForLayer
 } from './core/nav-manifest.js';
-import { apiSubmitGuestRelayWithTurnstile, apiGetConfig } from './core/api.js';
+import {
+  apiSubmitGuestRelayWithTurnstile, apiGetConfig, apiRequestInviteCode, apiVerifyInviteCode
+} from './core/api.js';
 import { SUPPORTED_LANGUAGES, initI18n, loadLocaleDictionary, t } from './core/i18n.js';
 import {
   isShellOpen, closeShell, openSheet, openQuickCard, quickExitSafe, createPredictabilityReceipt
@@ -26,16 +28,22 @@ import { renderLayer2 } from './layers/l2-care.js';
 import { renderLayer3 } from './layers/l3-leader.js';
 import { openFieldManualHub } from './layers/l3-field-manual.js';
 import {
-  startRoleSpotlightTour, initLongPressCardGuides, openWelcomeCurtain, maybeShowWelcomeCurtain
+  startRoleSpotlightTour, stopRoleSpotlightTour, initLongPressCardGuides,
+  openWelcomeCurtain, maybeShowWelcomeCurtain
 } from './core/tours.js';
 import { initOfflineQueueSync } from './core/offline-queue.js';
 
-let deferredInstallPrompt = null;
+let deferredInstallPrompt = (typeof window !== 'undefined' && window.__spliceDeferredInstall) || null;
+let relatedAppInstalled = Boolean(typeof window !== 'undefined' && window.__spliceAppInstalled);
 let waitingSw = null;
 let deepLinkHandled = false;
 let lastRenderedLayer = '';
 let lastRenderedTab = '';
 let activeForChurchesLanding = false;
+let iosPointerEl = null;
+
+// Preserved initial query string before state.js scrubs sensitive tokens (?ops=1, ?invite_role=)
+const INITIAL_BOOT_SEARCH = typeof window !== 'undefined' ? (window.location.search || '') : '';
 
 const activeRailSubByTab = {
   serve: 'needs',
@@ -57,7 +65,7 @@ const expandedRailSections = new Set([
  */
 export function isEmbeddedCareTabMode() {
   try {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(window.location.search || INITIAL_BOOT_SEARCH);
     if (params.get('embed') === '1') {
       sessionStorage.setItem('splice_embed_mode', '1');
       return true;
@@ -94,10 +102,125 @@ function syncEmbedAttributes() {
   }
 }
 
-/**
- * Injects & syncs a 1-tap `☀️ Daylight / 🌙 Evening` button directly in the top bar
- * beside `Aa` so users never have to dig into a menu to switch light/dark mode.
- */
+// ===== 4-STATE UNIVERSAL PWA INSTALL ENGINE =====
+function isStandaloneMode() {
+  return Boolean(
+    relatedAppInstalled ||
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    window.matchMedia?.('(display-mode: window-controls-overlay)').matches ||
+    window.navigator.standalone === true
+  );
+}
+
+function detectInstallEnvironment() {
+  if (isEmbeddedCareTabMode()) return { mode: 'embedded_church_app' };
+  if (isStandaloneMode()) return { mode: 'installed' };
+
+  const activePrompt = window.__spliceDeferredInstall || deferredInstallPrompt;
+  if (activePrompt) return { mode: 'native_prompt', promptEvent: activePrompt };
+
+  const ua = String(navigator.userAgent || '');
+  const isIosDevice = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isInAppSocialOrSmsWebView = /\b(FBAN|FBAV|Instagram|Line|MicroMessenger|Slack|GSA\/|Twitter|TikTok|wv\b)/i.test(ua);
+  const isNonSafariOnIos = isIosDevice && /\b(CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo)\b/i.test(ua);
+
+  if (isInAppSocialOrSmsWebView || isNonSafariOnIos) {
+    return {
+      mode: 'in_app_webview',
+      targetBrowser: isIosDevice ? 'Safari' : 'Chrome'
+    };
+  }
+
+  if (isIosDevice && isIosNonStandalone()) {
+    return { mode: 'ios_safari' };
+  }
+
+  return { mode: 'manual_browser_menu' };
+}
+
+function syncHeaderInstallButton() {
+  const btn = document.getElementById('headerInstallBtn');
+  if (!btn) return;
+  const env = detectInstallEnvironment();
+  // Show 1-tap header Install button whenever native prompt is ready, on iOS Safari, or inside a WebView needing breakout
+  const shouldShow =
+    env.mode === 'native_prompt' ||
+    env.mode === 'ios_safari' ||
+    env.mode === 'in_app_webview';
+  btn.hidden = !shouldShow;
+  const lbl = btn.querySelector('.install-btn-label');
+  if (lbl) {
+    lbl.textContent = env.mode === 'native_prompt' ? 'Install' : 'Save App';
+  }
+}
+
+function dismissIosSharePointer() {
+  if (iosPointerEl && iosPointerEl.isConnected) {
+    iosPointerEl.remove();
+  }
+  iosPointerEl = null;
+}
+
+function showIosSafariSharePointer() {
+  dismissIosSharePointer();
+  iosPointerEl = el('div', {
+    class: 'ios-share-pointer',
+    role: 'status',
+    'aria-live': 'polite'
+  }, [
+    el('div', { class: 'ios-share-pointer-text' }, [
+      el('strong', { text: 'Tap Safari’s Share button below' }),
+      el('span', { text: 'Then choose "Add to Home Screen" → "Add"' })
+    ]),
+    el('div', { class: 'stack-row' }, [
+      el('span', { class: 'ios-share-arrow', 'aria-hidden': 'true', text: '↓' }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: 'Got It',
+        onClick: dismissIosSharePointer
+      })
+    ])
+  ]);
+  document.body.appendChild(iosPointerEl);
+  window.setTimeout(dismissIosSharePointer, 14000);
+}
+
+// Sync with synchronous <head> pwa-capture.js events + Chromium getInstalledRelatedApps
+window.addEventListener('splice:install-ready', () => {
+  deferredInstallPrompt = window.__spliceDeferredInstall || deferredInstallPrompt;
+  syncHeaderInstallButton();
+  renderAvatarMenu();
+});
+
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  if (isEmbeddedCareTabMode()) return;
+  deferredInstallPrompt = event;
+  window.__spliceDeferredInstall = event;
+  syncHeaderInstallButton();
+  renderAvatarMenu();
+});
+
+window.addEventListener('splice:app-installed', () => {
+  deferredInstallPrompt = null;
+  relatedAppInstalled = true;
+  dismissIosSharePointer();
+  syncHeaderInstallButton();
+  showToast('Installed on your Home Screen — offline Care Pass & binders active.');
+  renderAvatarMenu();
+});
+
+if (typeof navigator !== 'undefined' && typeof navigator.getInstalledRelatedApps === 'function') {
+  navigator.getInstalledRelatedApps().then(apps => {
+    if (Array.isArray(apps) && apps.length > 0) {
+      relatedAppInstalled = true;
+      syncHeaderInstallButton();
+      renderAvatarMenu();
+    }
+  }).catch(() => {});
+}
+
 function ensureQuickThemeToggleBtn() {
   let btn = document.getElementById('quickThemeToggleBtn');
   if (!btn) {
@@ -132,23 +255,6 @@ function ensureQuickThemeToggleBtn() {
     el('span', { 'aria-hidden': 'true', text: isDark ? '☀️' : '🌙' }),
     el('span', { class: 'theme-quick-label', text: isDark ? 'Daylight' : 'Evening' })
   );
-}
-
-window.addEventListener('beforeinstallprompt', event => {
-  event.preventDefault();
-  if (isEmbeddedCareTabMode()) return;
-  deferredInstallPrompt = event;
-  renderAvatarMenu();
-});
-
-window.addEventListener('appinstalled', () => {
-  deferredInstallPrompt = null;
-  showToast('Saved to your Home Screen for offline access.');
-  renderAvatarMenu();
-});
-
-function isStandaloneMode() {
-  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
 
 function getTimeOfDayGreeting() {
@@ -188,43 +294,58 @@ function openSyncStatusSheet() {
   const rows = [
     el('div', { class: 'data-row' }, [
       el('div', {}, [
-        el('strong', { text: online ? 'Connected & Saved Locally' : 'Working Without Signal — Saved on Your Device' }),
+        el('strong', { text: online ? 'Connected & Cached Offline' : 'Working Offline — Saved on Your Device' }),
         el('p', {
           class: 'muted',
           text: online
-            ? 'Emergency guides, your Care & Serve Card, and private household binders stay available even if signal drops.'
-            : 'Everything you enter is held safely on your device and sends automatically once connection returns.'
+            ? 'Crisis checklists, your Care & Serve Pass, and private household binders keep working even if cell reception drops.'
+            : 'Everything you enter stays safe on your device and syncs automatically once signal returns.'
         })
       ]),
       el('span', { class: online ? 'badge badge-emerald' : 'badge badge-amber', text: online ? 'Online' : 'Offline' })
+    ]),
+    el('div', { class: 'data-row' }, [
+      el('div', {}, [
+        el('strong', { text: isStandaloneMode() ? 'Installed on Home Screen ✓' : 'Home Screen App Status' }),
+        el('p', {
+          class: 'muted',
+          text: isStandaloneMode()
+            ? 'Full-screen offline storage is locked in on this device.'
+            : 'Install Splice to your Home Screen for 1-tap full-screen launch and permanent offline binder storage.'
+        })
+      ]),
+      el('span', {
+        class: isStandaloneMode() ? 'badge badge-emerald' : 'badge badge-amber',
+        text: isStandaloneMode() ? 'Installed ✓' : 'Browser Tab'
+      })
     ])
   ];
 
   if (iosWarn) {
     rows.push(
       el('div', { class: 'notice-bar notice-amber' }, [
-        el('strong', { text: 'Browser Storage Tip: ' }),
+        el('strong', { text: 'iPhone / iPad Storage Tip: ' }),
         el('span', {
-          text: 'Mobile browsers clear temporary site data after 7 quiet days. Save this page to your Home Screen to keep your Care Card and Emergency Binder permanently.'
+          text: 'Safari clears temporary browser tabs after 7 inactive days. Save Splice to your Home Screen so your private Peace-of-Mind Binder stays stored permanently.'
         })
       ])
     );
   }
 
   openSheet({
-    title: 'Connection & Offline Readiness',
-    subtitle: 'Your church care tools keep working even when cell reception drops.',
+    title: 'Connection & Home Screen Readiness',
+    subtitle: 'Your church care tools work reliably even in 1-bar rural reception.',
     bodyNodes: [el('div', { class: 'data-list' }, rows)],
     footerNodes: [
       !isStandaloneMode() && !embedded
         ? el('button', {
             type: 'button',
-            class: 'btn btn-neutral btn-sm',
-            text: 'Save to Home Screen',
+            class: 'btn btn-amber btn-sm',
+            text: 'Install to Home Screen →',
             onClick: () => { closeShell(true); openInstallGuideSheet(); }
           })
         : null,
-      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Close', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Close', onClick: () => closeShell(true) })
     ].filter(Boolean)
   });
 }
@@ -250,10 +371,6 @@ function flashSectionTarget(node) {
   }, 1600);
 }
 
-/**
- * Resolves exact IDs, data-section attributes, OR plain-English card headings
- * so zero left-rail links ever dead-end across L1, L1.5, L2, or L3.
- */
 function scrollToSectionAnchor(anchorId, matchText = '', attemptsLeft = 6) {
   if (!anchorId && !matchText) return;
   const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
@@ -351,6 +468,13 @@ export function openQuickJumpPalette() {
     })),
     {
       group: 'Comfort & Help Guides',
+      label: 'Install Splice to Home Screen',
+      sub: 'Pin Splice as a full-screen offline app on iPhone, Android, or Desktop.',
+      keywords: 'install app home screen download offline pwa',
+      run: () => openInstallGuideSheet()
+    },
+    {
+      group: 'Comfort & Help Guides',
       label: state.theme === 'dark' ? 'Switch to Warm Daylight Mode' : 'Switch to Warm Evening (Dark) Mode',
       sub: 'Toggle between sunlit linen and warm evening slate in one tap.',
       keywords: 'dark mode light mode daylight dusk theme brightness',
@@ -369,8 +493,8 @@ export function openQuickJumpPalette() {
     },
     {
       group: 'Comfort & Help Guides',
-      label: 'Interactive Step-by-Step Walkthrough',
-      sub: 'Take a 60-second guided tour of this screen.',
+      label: 'Interactive Spotlight Walkthrough',
+      sub: 'Take a non-blocking guided tour of this screen.',
       keywords: 'tour walkthrough guide help spotlight',
       run: () => startRoleSpotlightTour(state.layer)
     },
@@ -386,7 +510,7 @@ export function openQuickJumpPalette() {
   const searchIn = el('input', {
     class: 'input',
     type: 'search',
-    placeholder: 'Type what you are looking for—meals, prayer, dark mode, shared dinner, map…',
+    placeholder: 'Type what you need—meals, install, prayer, dark mode, shared table, map…',
     'aria-label': 'Find anything in Splice'
   });
   const resultsHost = el('div', { class: 'data-list block-gap-sm' });
@@ -404,7 +528,7 @@ export function openQuickJumpPalette() {
       resultsHost.appendChild(
         el('p', {
           class: 'muted',
-          text: 'Nothing matched that phrase—try "meals", "prayer", "dark mode", "care card", or "map".'
+          text: 'Nothing matched that phrase—try "meals", "install", "prayer", "care card", or "map".'
         })
       );
       return;
@@ -450,19 +574,29 @@ export function openQuickJumpPalette() {
   requestAnimationFrame(() => searchIn.focus({ preventScroll: true }));
 }
 
-function openInstallGuideSheet() {
-  if (isEmbeddedCareTabMode()) {
-    const cleanUrl = `${window.location.origin}/?church=${encodeURIComponent(getTenant().id || 'westbridge')}`;
+async function openInstallGuideSheet() {
+  const tenant = getTenant();
+  const cleanUrl = `${window.location.origin}/`;
+  const env = detectInstallEnvironment();
+
+  // State 4: Already installed in standalone / WebAPK mode
+  if (env.mode === 'installed') {
+    showToast('Splice is already installed on your Home Screen ✓');
+    return;
+  }
+
+  // Embedded inside Church Center / Subsplash / Tithe.ly app tab
+  if (env.mode === 'embedded_church_app') {
     openSheet({
-      title: 'Save for Offline Access & Care Alerts',
-      subtitle: 'Open your church Care Porch in your main mobile browser to pin it to your Home Screen.',
+      title: 'Save Full-Screen Offline Copy',
+      subtitle: 'Open your church Care Porch in your main phone browser to pin it to your Home Screen.',
       bodyNodes: [
         el('div', { class: 'data-list' }, [
           el('div', { class: 'data-row' }, [
-            el('span', { text: '1. Copy your church Care Porch link below and paste it into your phone’s main web browser.' })
+            el('span', { text: '1. Tap "Copy Link" below and paste it into Safari (iPhone/iPad) or Chrome (Android).' })
           ]),
           el('div', { class: 'data-row' }, [
-            el('span', { text: '2. Choose "Add to Home Screen" in your browser menu so emergency guides and instant care alerts work offline.' })
+            el('span', { text: '2. Choose "Add to Home Screen" / "Install App" so your Peace-of-Mind Binder stays stored permanently offline.' })
           ])
         ])
       ],
@@ -470,9 +604,9 @@ function openInstallGuideSheet() {
         el('button', {
           type: 'button',
           class: 'btn btn-amber',
-          text: 'Copy Care Porch Link',
+          text: 'Copy Link →',
           onClick: async () => {
-            try { await navigator.clipboard.writeText(cleanUrl); showToast('Link copied—open your main browser and paste.'); }
+            try { await navigator.clipboard.writeText(cleanUrl); showToast('Link copied—paste into Safari or Chrome.'); }
             catch { showToast(cleanUrl); }
             closeShell(true);
           }
@@ -483,46 +617,138 @@ function openInstallGuideSheet() {
     return;
   }
 
-  if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    deferredInstallPrompt.userChoice.finally(() => {
+  // State 1: Native 1-Tap Chromium / Android / Desktop Prompt Ready!
+  if (env.mode === 'native_prompt' && env.promptEvent) {
+    try {
+      await env.promptEvent.prompt();
+      const choice = await env.promptEvent.userChoice;
       deferredInstallPrompt = null;
-      renderAvatarMenu();
+      window.__spliceDeferredInstall = null;
+      delete document.documentElement.dataset.installReady;
+      if (choice?.outcome === 'accepted') {
+        relatedAppInstalled = true;
+        showToast('Installing Splice to your Home Screen ✓');
+      }
+    } catch { /* prompt already consumed; fall through cleanly */ }
+    syncHeaderInstallButton();
+    renderAvatarMenu();
+    return;
+  }
+
+  // State 2: In-App SMS / Social WebView or Non-Safari Browser on iOS
+  if (env.mode === 'in_app_webview') {
+    openSheet({
+      title: `Open in ${env.targetBrowser} to Install`,
+      subtitle: `In-app link previews hide the Home Screen install button—opening in ${env.targetBrowser} unlocks 1-tap full-screen installation.`,
+      bodyNodes: [
+        el('div', { class: 'data-list' }, [
+          el('div', {
+            class: 'notice-bar notice-amber',
+            text: `Quick Escape: Tap the ⋯ or compass icon in the corner of this window and choose "Open in ${env.targetBrowser}"—or copy the link below.`
+          }),
+          el('div', { class: 'data-row' }, [
+            el('span', { text: `1. Open ${cleanUrl} in ${env.targetBrowser}.` })
+          ]),
+          el('div', { class: 'data-row' }, [
+            el('span', {
+              text: env.targetBrowser === 'Safari'
+                ? '2. Tap Safari’s Share button (square with upward arrow) → "Add to Home Screen".'
+                : '2. Tap Chrome’s menu (⋮) → "Install app" or "Add to Home screen".'
+            })
+          ])
+        ])
+      ],
+      footerNodes: [
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber',
+          text: `Copy Link for ${env.targetBrowser} →`,
+          onClick: async () => {
+            try { await navigator.clipboard.writeText(cleanUrl); showToast(`Copied! Paste into ${env.targetBrowser} to install.`); }
+            catch { showToast(cleanUrl); }
+            closeShell(true);
+          }
+        }),
+        el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => closeShell(true) })
+      ]
     });
     return;
   }
 
-  const isIos = isIosNonStandalone();
-  openSheet({
-    title: t('install_app_btn', 'Save to Home Screen'),
-    subtitle: 'Opens full-screen with reliable offline access for your Care Card and Emergency Binder.',
-    bodyNodes: [
-      el('div', { class: 'data-list' }, isIos
-        ? [
-            el('div', { class: 'data-row' }, [el('span', { text: '1. Tap the Share icon (square with upward arrow) in your browser bar.' })]),
-            el('div', { class: 'data-row' }, [el('span', { text: '2. Scroll down and tap "Add to Home Screen".' })]),
-            el('div', { class: 'data-row' }, [el('span', { text: '3. Tap Add — your church Care Porch icon will open full-screen and keep your private binders saved offline.' })])
-          ]
-        : [
-            el('div', { class: 'data-row' }, [el('span', { text: '1. Tap the browser menu (⋮) in the top corner of your screen.' })]),
-            el('div', { class: 'data-row' }, [el('span', { text: '2. Tap "Install app" or "Add to Home screen" for 1-tap offline access.' })])
+  // State 3: iOS Safari (With Visual Bottom-Toolbar Share Pointer!)
+  if (env.mode === 'ios_safari') {
+    openSheet({
+      title: 'Add Splice to Your iPhone / iPad Home Screen',
+      subtitle: `Opens ${tenant.name} full-screen and protects your offline binders from 7-day tab cleanup.`,
+      bodyNodes: [
+        el('div', { class: 'data-list' }, [
+          el('div', { class: 'data-row' }, [
+            el('span', { text: '1. Tap the Share button (square with upward arrow ⬆️) in Safari’s toolbar.' })
+          ]),
+          el('div', { class: 'data-row' }, [
+            el('span', { text: '2. Scroll down slightly and tap "Add to Home Screen".' })
+          ]),
+          el('div', { class: 'data-row' }, [
+            el('span', { text: '3. Tap "Add" in the top-right corner — done!' })
           ])
+        ])
+      ],
+      footerNodes: [
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral',
+          text: 'Save Contact Card (.vcf)',
+          onClick: () => { closeShell(true); downloadChurchPorchContactCard(); }
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber',
+          text: 'Point to Share Button ↓',
+          onClick: () => {
+            closeShell(true);
+            showIosSafariSharePointer();
+          }
+        })
+      ]
+    });
+    return;
+  }
+
+  // Fallback: Desktop Safari / Firefox / Android Browser Menu (or already installed in Chrome)
+  openSheet({
+    title: t('install_app_btn', 'Save Splice to Your Device'),
+    subtitle: 'Pin Splice for 1-tap full-screen launch and offline readiness.',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar',
+          text: 'Already installed? Check your phone’s Home Screen or app drawer for the Splice arch icon—browsers hide the install prompt once an app is already installed.'
+        }),
+        el('div', { class: 'data-row' }, [
+          el('span', { text: '• Android Chrome / Edge: Tap the browser menu (⋮) → "Install app" or "Add to Home screen".' })
+        ]),
+        el('div', { class: 'data-row' }, [
+          el('span', { text: '• Desktop Chrome / Edge / Safari: Click the Install icon in the right side of the address bar (or File → Add to Dock).' })
+        ])
+      ])
     ],
     footerNodes: [
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral',
+        text: 'Save Care Contact Card (.vcf)',
+        onClick: () => { closeShell(true); downloadChurchPorchContactCard(); }
+      }),
       el('button', { type: 'button', class: 'btn btn-amber', text: 'Got It', onClick: () => closeShell(true) })
     ]
   });
 }
 
-/**
- * $0 Zero-App Church Porch Contact & Lock-Screen Card (.vcf vCard)
- * Works on 100% of phones today without requiring an app download or Apple/Google certificate.
- */
 function downloadChurchPorchContactCard() {
   const tenant = getTenant();
   const phoneClean = String(tenant.carePhone || '').replace(/[^\d+]/g, '');
   const includePhone = phoneClean && !String(tenant.carePhone || '').includes('555-');
-  const porchUrl = `${window.location.origin}/?church=${encodeURIComponent(tenant.id || 'westbridge')}`;
+  const porchUrl = `${window.location.origin}/`;
 
   const lines = [
     'BEGIN:VCARD',
@@ -547,16 +773,104 @@ function downloadChurchPorchContactCard() {
 }
 
 /**
- * Self-Enrollment via Church Invite Code + 30-Second Verification
- * Eliminates brittle 2-way ChMS API roster syncing while confirming real church neighbors.
+ * 7-Day Self-Accept Role Invite Sheet (`/?invite_role=care_helper&exp=7d`)
+ * Lets invited helpers/deacons/elders confirm their own Confidentiality Pledge,
+ * communication consent, and protected weekly rest day directly on their own device.
  */
+export function openSelfAcceptRoleInviteSheet(rawRole = 'care_helper', expLabel = '7d') {
+  const tenant = getTenant();
+  const ROLE_TITLES = {
+    care_helper: 'Care Helper',
+    care_team: `${getTerm('careTeam', 'Care Team')} Lead`,
+    ordained_pastor: `${getTerm('pastor', 'Pastor')} / Elder`,
+    ops_admin: 'Church Setup & Media Admin'
+  };
+  const roleKey = ROLE_TITLES[rawRole] ? rawRole : 'care_helper';
+  const roleTitle = ROLE_TITLES[roleKey];
+
+  const nameIn = el('input', { class: 'input', placeholder: 'Your first name & last initial (e.g., Sarah M.)', autocomplete: 'name' });
+  const sabbathSel = el('select', { class: 'select', 'aria-label': 'Protected weekly rest day' },
+    ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map(day =>
+      el('option', { value: day, text: `${day} (Protected Rest Day)`, selected: (state.profile?.sabbathDay || 'Saturday') === day })
+    )
+  );
+  const capSel = el('select', { class: 'select', 'aria-label': 'Comfortable monthly serving cap' }, [
+    el('option', { value: '2', text: 'Up to 2 touches / month (Light & Steady)' }),
+    el('option', { value: '4', text: 'Up to 4 touches / month (Weekly Rhythm)', selected: true }),
+    el('option', { value: '6', text: 'Up to 6 touches / month (Point Lead)' })
+  ]);
+  const pledgeCb = el('input', { type: 'checkbox' });
+  const consentCb = el('input', { type: 'checkbox', checked: true });
+
+  openSheet({
+    title: `Accept ${roleTitle} Invitation — ${tenant.name}`,
+    subtitle: `Self-consent onboarding (${expLabel} invite link) · You set your own rest day and monthly pace.`,
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', {
+          class: 'notice-bar notice-emerald',
+          text: 'Healthy Ministry Promise: You control your weekly rest day, quiet hours (8 PM–9 AM), and monthly cap—and you can take a 1-tap Quiet Week anytime.'
+        }),
+        el('div', { class: 'field' }, [el('label', { text: 'Your Name' }), nameIn]),
+        el('div', { class: 'cols-2 card-grid' }, [
+          el('div', { class: 'field' }, [el('label', { text: 'Weekly Protected Rest Day' }), sabbathSel]),
+          el('div', { class: 'field' }, [el('label', { text: 'Monthly Care Pace Cap' }), capSel])
+        ]),
+        el('label', { class: 'check-tile' }, [
+          pledgeCb,
+          el('span', {
+            text: 'Confidentiality & Safety Pledge: I will hold household care details in strict confidence, respect Two-Adult youth boundaries, and contact 911 / statutory protection immediately for any life-safety emergency.'
+          })
+        ]),
+        el('label', { class: 'check-tile' }, [
+          consentCb,
+          el('span', {
+            text: `Alert Consent: Send me ${tenant.name} care coordination updates within my non-quiet hours (opt out anytime in 1 tap or reply STOP).`
+          })
+        ])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Not Now', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber',
+        text: `Accept ${roleTitle} Role ✓`,
+        onClick: () => {
+          const nm = nameIn.value.trim();
+          if (!nm) { showToast('Please enter your name first.'); return; }
+          if (!pledgeCb.checked) { showToast('Please confirm the Confidentiality & Safety Pledge to accept.'); return; }
+
+          state.profile.sabbathDay = sabbathSel.value;
+          state.profile.monthlyCap = Number(capSel.value) || 4;
+          state.profile.smsConsentCategories.serving_shifts = Boolean(consentCb.checked);
+          saveProfile();
+          addTeamKey(nm, roleKey, false);
+
+          state.opsEnabled = true;
+          state.leaderVerified = true;
+          try {
+            sessionStorage.setItem('splice_ops_session', '1');
+            sessionStorage.setItem('splice_leader_verified', '1');
+          } catch { /* ignore */ }
+
+          closeShell(true);
+          const targetLayer = roleKey === 'care_helper' ? 'l15' : (roleKey === 'care_team' ? 'l2' : 'l3');
+          setLayer(targetLayer);
+          showToast(`Welcome aboard, ${nm}! Your ${sabbathSel.value} rest shield is active.`);
+        }
+      })
+    ]
+  });
+}
+
 export function openJoinChurchSheet(prefillCode = '') {
   const tenant = getTenant();
   const cfg = getConfig();
   const codeIn = el('input', {
     class: 'input',
-    value: prefillCode || (tenant.inviteCode || `${(tenant.id || 'GRACE').toUpperCase()}-CARE`),
-    placeholder: 'e.g. GRACE-CARE',
+    value: prefillCode || (tenant.inviteCode || `${(tenant.id || 'WESTBRIDGE').toUpperCase()}-CARE`),
+    placeholder: 'e.g. WESTBRIDGE-CARE',
     autocomplete: 'off'
   });
   const nameIn = el('input', { class: 'input', placeholder: 'Your first name', autocomplete: 'given-name' });
@@ -591,11 +905,7 @@ export function openJoinChurchSheet(prefillCode = '') {
           pinIn.value = '246810';
           showToast('Practice Mode: sample verification code 246810 pre-filled.');
         } else {
-          fetch('/api/auth/invite-request', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tenantId: tenant.id, inviteCode: code, firstName, contact })
-          }).catch(() => {});
+          await apiRequestInviteCode({ tenantId: tenant.id, inviteCode: code, firstName, contact });
           showToast('Verification code sent—check your messages.');
         }
         requestAnimationFrame(() => pinIn.focus({ preventScroll: true }));
@@ -607,8 +917,24 @@ export function openJoinChurchSheet(prefillCode = '') {
         return;
       }
 
+      let memberToken = '';
+      if (!cfg.practiceMode && navigator.onLine) {
+        const verifyRes = await apiVerifyInviteCode({
+          tenantId: tenant.id,
+          contact,
+          code: pinIn.value.trim(),
+          inviteCode: code
+        });
+        if (!verifyRes.ok) {
+          showToast(verifyRes.friendlyMessage);
+          return;
+        }
+        memberToken = verifyRes.data?.memberToken || '';
+      }
+
       const storeTarget = sharedDeviceCb.checked ? sessionStorage : localStorage;
       try {
+        if (memberToken) storeTarget.setItem('splice_member_token', memberToken);
         storeTarget.setItem('splice_verified_member', JSON.stringify({
           tenantId: tenant.id,
           inviteCode: code,
@@ -760,6 +1086,7 @@ function renderRoleMenu() {
       role: 'menuitem',
       onClick: () => {
         closeMenus();
+        stopRoleSpotlightTour();
         activeForChurchesLanding = false;
         setLayer(hatId);
       }
@@ -777,16 +1104,21 @@ function renderAvatarMenu() {
   if (!menu) return;
   clear(menu);
   const embedded = isEmbeddedCareTabMode();
+  const installEnv = detectInstallEnvironment();
 
-  if (!isStandaloneMode() && !embedded) {
+  if (!embedded) {
+    const installed = installEnv.mode === 'installed';
     menu.appendChild(el('button', {
       type: 'button',
       class: 'menu-item',
       role: 'menuitem',
       onClick: () => { closeMenus(); openInstallGuideSheet(); }
     }, [
-      el('span', { text: t('install_app_btn', 'Save to Home Screen') }),
-      el('span', { class: 'badge badge-amber', text: deferredInstallPrompt ? '1-Tap' : 'Guide' })
+      el('span', { text: installed ? 'Installed on Home Screen' : t('install_app_btn', 'Install to Home Screen') }),
+      el('span', {
+        class: installed ? 'badge badge-emerald' : 'badge badge-amber',
+        text: installed ? 'Active ✓' : (installEnv.mode === 'native_prompt' ? '1-Tap' : 'Guide')
+      })
     ]));
   }
 
@@ -837,7 +1169,7 @@ function renderAvatarMenu() {
     class: 'menu-item',
     role: 'menuitem',
     onClick: () => { closeMenus(); startRoleSpotlightTour(state.layer); }
-  }, [el('span', { text: '60-Second Guided Tour' }), el('span', { class: 'badge badge-amber', text: 'Tour' })]));
+  }, [el('span', { text: '60-Second Spotlight Tour' }), el('span', { class: 'badge badge-amber', text: 'Tour' })]));
 
   menu.appendChild(el('button', {
     type: 'button',
@@ -901,15 +1233,15 @@ function renderAvatarMenu() {
 
 export function openConsumerHealthDataNotice() {
   openSheet({
-    title: 'Health & Allergy Privacy Promise',
-    subtitle: 'Plain-English commitment to protecting optional allergy, mobility, and recovery notes.',
+    title: 'Consumer Health & Allergy Privacy Notice',
+    subtitle: 'Unbundled, plain-English commitment covering optional allergy, mobility, and recovery signals.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar', text: 'Splice is a local church care porch—not a medical provider or insurer. Sharing allergy, mobility, or recovery details is always optional.' }),
-        el('div', { class: 'data-row' }, [el('span', { text: '1. Only What Helps Neighbors Serve Safely: Food allergies, step-free porch notes, and recovery preferences you explicitly enter.' })]),
-        el('div', { class: 'data-row' }, [el('span', { text: '2. Explicit Opt-In Consent: Saving notes on your Care Card and sharing them with an assigned Care Helper are separate choices you control.' })]),
-        el('div', { class: 'data-row' }, [el('span', { text: '3. Never Sold, Never Tracked: Zero advertising pixels, zero data brokers, and zero home GPS pins.' })]),
-        el('div', { class: 'data-row' }, [el('span', { text: '4. Instant Deletion Anytime: Remove health notes or leave cleanly in My Care → Messages, Quiet Hours & Privacy.' })])
+        el('div', { class: 'notice-bar', text: 'Splice is a local church care porch—not a medical provider or insurer. Sharing allergy, mobility, or recovery notes is 100% optional and governed by separate opt-in consent.' }),
+        el('div', { class: 'data-row' }, [el('span', { text: '1. Only What Helps Neighbors Serve Safely: Food allergies, step-free porch notes, and recovery preferences you explicitly confirm.' })]),
+        el('div', { class: 'data-row' }, [el('span', { text: '2. Unbundled Opt-In Consent: Saving notes on your Care Pass and sharing them with an assigned Care Helper are separate switches you control.' })]),
+        el('div', { class: 'data-row' }, [el('span', { text: '3. Never Sold, Never Profiled for Ads: Zero advertising pixels, zero data brokers, and zero home GPS pins.' })]),
+        el('div', { class: 'data-row' }, [el('span', { text: '4. 1-Tap Withdrawal & Erasure: Withdraw consent and erase health signals anytime in My Care → Messages, Quiet Hours & Privacy.' })])
       ])
     ],
     footerNodes: [
@@ -973,15 +1305,14 @@ function openPrivacySheet() {
   });
 }
 
-/**
- * 15-Second Sunday Response & Welcome Card (`/?mode=pew` / Guest Porch)
- * Reuses existing sanctuary NFC chair discs cleanly and respects `?embed=1` Zero-Giving rules.
- */
 function renderGuestPorch(container) {
   const tenant = getTenant();
   const cfg = getConfig();
   const embedded = isEmbeddedCareTabMode();
   const guestWindow = getResponseWindow('guest');
+  const bootParams = new URLSearchParams(INITIAL_BOOT_SEARCH);
+  const entrySource = bootParams.get('source') || (state.entryMode === 'pew' ? 'pew_nfc_qr' : 'web_porch');
+
   let turnstileToken = '';
   let tsWidgetId = null;
 
@@ -1004,7 +1335,9 @@ function renderGuestPorch(container) {
       const active = selectedIntent === item.id;
       intentGrid.appendChild(el('button', {
         type: 'button',
-        class: active ? 'profile-tile tile-selected' : 'profile-tile', role: 'radio', 'aria-checked': String(active),
+        class: active ? 'profile-tile tile-selected' : 'profile-tile',
+        role: 'radio',
+        'aria-checked': String(active),
         onClick: () => { selectedIntent = item.id; drawIntentTiles(); }
       }, [
         el('strong', { text: `${active ? '✓ ' : ''}${item.title}` }),
@@ -1070,12 +1403,11 @@ function renderGuestPorch(container) {
           firstName: nameIn.value.trim(),
           contactChannel: contactIn.value.includes('@') ? 'email' : 'sms',
           contactValue: contactIn.value.trim(),
-          source: state.entryMode === 'pew' ? 'pew_nfc_qr' : 'web_porch',
+          source: String(entrySource).slice(0, 32),
           requestedGift: giftLabel.slice(0, 80)
         }, turnstileToken);
         if (res.ok) showToast(`Thank you! A pastor or welcome host will reach out (${guestWindow}).`);
-        else if (res.status === 403) showToast('Please complete the quick human check just above the button.');
-        else showToast('Could not send right now—please check your connection or speak with a host at the door.');
+        else showToast(res.friendlyMessage || 'Could not send right now—please speak with a host at the door.');
       } finally {
         submitBtn.disabled = false;
         turnstileToken = '';
@@ -1084,7 +1416,6 @@ function renderGuestPorch(container) {
     }
   });
 
-  // External Giving Bridge (Allows 1 single NFC disc per sanctuary chair; strictly hidden in `?embed=1` for App Store compliance)
   const rawGivingUrl = String(cfg.externalGivingUrl || '').trim();
   const safeGivingUrl = (!embedded && /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}/i.test(rawGivingUrl))
     ? rawGivingUrl
@@ -1153,12 +1484,6 @@ function renderGuestPorch(container) {
   ]));
 }
 
-/**
- * 1-Page Executive Pastor Overview (`/?for-churches=1`)
- * Explains Zero-Choice "Add a Care Tab" coexistence, 5 built-in pastoral guardrails,
- * Model 1 transparent pricing ($0 / $19 Founding / $25 Covenant), and the 14-Day Quiet Seed launch.
- * Hard-disabled inside `?embed=1` so embedded church apps stay 100% App-Store compliant.
- */
 function renderForChurchesLanding(container) {
   const cards = el('div', { class: 'card-grid' }, [
     el('div', { class: 'card card-amber woven-bg' }, [
@@ -1191,7 +1516,7 @@ function renderForChurchesLanding(container) {
           onClick: () => {
             activeForChurchesLanding = false;
             if (getAuthorizedHats().includes('l3')) setLayer('l3', 'overview');
-            else { setLayer('l1', 'home'); showToast('Tip: Append ?ops=1 to preview the Pastor & Elder Desk.'); }
+            else { setLayer('l1', 'home'); showToast('Tip: Append ?ops=1 in Practice Mode to preview the Pastor & Elder Desk.'); }
           }
         })
       ])
@@ -1228,7 +1553,7 @@ function renderForChurchesLanding(container) {
           el('div', { class: 'data-row' }, [el('span', { text: '• No Unclaimed-Need Sting: Anonymous-until-claimed option + silent 8-hour Care Lead backup alert.' })]),
           el('div', { class: 'data-row' }, [el('span', { text: '• Relationships Over Transactions: Routes to Small Groups & 12-Home Squads first before church-wide posts.' })]),
           el('div', { class: 'data-row' }, [el('span', { text: '• Chronic-Ask Protection: Repeat non-crisis asks (>2 in 30 days) route quietly to Deacon triage.' })]),
-          el('div', { class: 'data-row' }, [el('span', { text: '• Zero Staff Double Entry: 1-click anonymized Monthly Board Digest (PDF/CSV) + automatic burnout caps.' })]),
+          el('div', { class: 'data-row' }, [el('span', { text: '• Zero Staff Double Entry: 1-click anonymized Monthly Board Digest (PDF/CSV) + automatic rest caps.' })]),
           el('div', { class: 'data-row' }, [el('span', { text: '• Privacy Shield: Zero home pins, 7-day street-address auto-purge, and 120-char structured templates.' })])
         ])
       ])
@@ -1335,6 +1660,69 @@ function buildEmbedTopPillNav(layerDef, activeTabId) {
   return nav;
 }
 
+/**
+ * Portrait-First Mobile Section Jump-Chip Strip (< 960px)
+ * Surfaces 100% of the section jump-anchors & sub-views from `buildDesktopRail`
+ * on portrait phones so rotating between portrait and landscape never hides navigation.
+ */
+function buildMobileSectionJumpBar(activeTabId) {
+  const nestedSections = getNestedSectionsForLayer(state.layer);
+  const sectionMeta = nestedSections.find(s => s.tabId === activeTabId);
+  const anchors = sectionMeta?.anchors || [];
+
+  const strip = el('nav', {
+    class: 'mobile-jump-strip',
+    'aria-label': 'Jump to section on this screen'
+  });
+
+  for (const anchor of anchors) {
+    const isSubActive = anchor.sub
+      ? activeRailSubByTab[activeTabId] === anchor.sub
+      : Boolean(activeRailAnchorId && activeRailAnchorId === anchor.id);
+
+    strip.appendChild(el('button', {
+      type: 'button',
+      class: 'mobile-jump-chip',
+      'aria-current': isSubActive ? 'location' : null,
+      text: anchor.label,
+      onClick: () => {
+        activeForChurchesLanding = false;
+        if (anchor.door) {
+          setLayer('l1', 'home');
+          openCoreDoor(anchor.door);
+          return;
+        }
+        if (anchor.sub && state.layer === 'l1') {
+          activeRailSubByTab[activeTabId] = anchor.sub;
+          activeRailAnchorId = '';
+          setTab(activeTabId);
+          setLayer1SubView(activeTabId, anchor.sub);
+          scrollToWorkspaceTop({ smooth: !prefersReducedMotion() });
+          return;
+        }
+        activeRailAnchorId = anchor.id || '';
+        requestAnimationFrame(() => scrollToSectionAnchor(anchor.id, anchor.matchText || anchor.label));
+      }
+    }));
+  }
+
+  strip.appendChild(el('button', {
+    type: 'button',
+    class: 'mobile-jump-chip mobile-jump-chip-util',
+    text: '✨ Tour',
+    onClick: () => startRoleSpotlightTour(state.layer)
+  }));
+
+  strip.appendChild(el('button', {
+    type: 'button',
+    class: 'mobile-jump-chip mobile-jump-chip-util',
+    text: '📘 Guides',
+    onClick: () => openFieldManualHub('All')
+  }));
+
+  return strip;
+}
+
 function buildDesktopRail(layerDef, activeTabId) {
   const rail = el('nav', { class: 'desktop-rail', 'aria-label': 'Workspace Menu' }, [
     el('div', { class: 'stack-row' }, [
@@ -1418,7 +1806,7 @@ function buildDesktopRail(layerDef, activeTabId) {
     onClick: () => startRoleSpotlightTour(state.layer)
   }, [
     el('span', { text: '✨', 'aria-hidden': 'true' }),
-    el('span', { text: '60-Second Guided Tour' })
+    el('span', { text: '60-Second Spotlight Tour' })
   ]));
 
   rail.appendChild(el('button', {
@@ -1437,6 +1825,7 @@ function paintActiveView({ preserveScroll = false } = {}) {
   syncDaypartAtmosphere();
   syncEmbedAttributes();
   ensureQuickThemeToggleBtn();
+  syncHeaderInstallButton();
 
   const embedded = isEmbeddedCareTabMode();
   if (embedded && activeForChurchesLanding) {
@@ -1470,7 +1859,6 @@ function paintActiveView({ preserveScroll = false } = {}) {
 
   const showNav = state.layer !== 'guest' && !activeForChurchesLanding;
   if (mobileDock) {
-    // Prevent double bottom-bar collision inside embedded church apps
     mobileDock.hidden = !showNav || embedded;
   }
 
@@ -1497,13 +1885,7 @@ function paintActiveView({ preserveScroll = false } = {}) {
   const main = document.getElementById('mainView');
   if (!main) return;
 
-  // Lock height before swapping DOM so in-place state updates never yank window.scrollY upward
   const savedScrollY = window.scrollY;
-  const prevHeight = main.offsetHeight;
-  if (preserveScroll && prevHeight > 0) {
-    main.style.minHeight = `${prevHeight}px`;
-  }
-
   const layerContent = el('div', { id: 'layerContent' });
   const showGreeting = !activeForChurchesLanding && state.layer === 'l1' && tabDef.id === 'home';
 
@@ -1522,6 +1904,7 @@ function paintActiveView({ preserveScroll = false } = {}) {
       el('h1', { text: headingTitle }),
       el('p', { text: headingPurpose })
     ]),
+    showNav ? buildMobileSectionJumpBar(tabDef.id) : null,
     layerContent
   ].filter(Boolean));
 
@@ -1547,7 +1930,9 @@ function paintActiveView({ preserveScroll = false } = {}) {
   updateAmbientSyncPill();
   updateLeaderUrgentBadge();
 
-  if (preserveScroll) { window.scrollTo({ top: savedScrollY, behavior: 'auto' }); requestAnimationFrame(() => {
+  if (preserveScroll) {
+    window.scrollTo({ top: savedScrollY, behavior: 'auto' });
+    requestAnimationFrame(() => {
       if (Math.abs(window.scrollY - savedScrollY) > 2) {
         window.scrollTo({ top: savedScrollY, behavior: 'auto' });
       }
@@ -1577,12 +1962,22 @@ function renderActiveView() {
 function runInitialDeepLink() {
   if (deepLinkHandled) return;
   deepLinkHandled = true;
-  const params = new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(window.location.search || INITIAL_BOOT_SEARCH);
   const door = params.get('door');
   const carepage = params.get('carepage');
   const goSlug = params.get('go');
   const inviteCode = params.get('invite');
+  const inviteRole = params.get('invite_role');
+  const expWindow = params.get('exp') || '7d';
+  const mapArea = params.get('area');
+  const mapLat = params.get('lat');
+  const mapLng = params.get('lng');
+  const sourceParam = params.get('source');
   const forChurches = params.get('for-churches') === '1';
+
+  if (sourceParam) {
+    state.entrySource = String(sourceParam).slice(0, 32);
+  }
 
   if (forChurches && !isEmbeddedCareTabMode()) {
     activeForChurchesLanding = true;
@@ -1590,8 +1985,35 @@ function runInitialDeepLink() {
     return;
   }
 
+  if (inviteRole) {
+    try {
+      if (window.history?.replaceState) {
+        const clean = new URLSearchParams(window.location.search);
+        clean.delete('invite_role');
+        clean.delete('exp');
+        const qs = clean.toString();
+        window.history.replaceState({}, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+      }
+    } catch { /* ignore */ }
+    openSelfAcceptRoleInviteSheet(inviteRole, expWindow);
+    return;
+  }
+
   if (inviteCode) {
     openJoinChurchSheet(inviteCode);
+    return;
+  }
+
+  if (mapArea || (mapLat && mapLng)) {
+    state.mapFocusTarget = {
+      area: mapArea || '',
+      lat: mapLat ? Number(mapLat) : null,
+      lng: mapLng ? Number(mapLng) : null
+    };
+    if (getAuthorizedHats().includes('l3')) {
+      setLayer('l3', 'mission');
+    }
+    document.dispatchEvent(new CustomEvent('splice:map-focus', { detail: state.mapFocusTarget }));
     return;
   }
 
@@ -1622,6 +2044,9 @@ document.addEventListener('click', e => {
     setTheme(next);
     ensureQuickThemeToggleBtn();
     showToast(next === 'dark' ? 'Warm Evening dark mode active.' : 'Warm Daylight mode active.');
+  } else if (action === 'open-install-guide') {
+    closeMenus();
+    openInstallGuideSheet();
   } else if (action === 'open-palette') {
     closeMenus();
     openQuickJumpPalette();
@@ -1692,17 +2117,16 @@ document.addEventListener('keydown', e => {
     if (!state.calmMode) openQuickJumpPalette();
   } else if (e.key === 'Escape') {
     closeMenus();
+    dismissIosSharePointer();
     closeShell(false);
   }
 });
 
-// Subtle header elevation once scrolled
 window.addEventListener('scroll', () => {
   const hdr = document.getElementById('appHeader');
   if (hdr) hdr.classList.toggle('is-scrolled', window.scrollY > 8);
 }, { passive: true });
 
-// Live Ambient Sync Pill & online/focus refresh
 window.addEventListener('online', () => {
   setSyncStatus('ready');
   updateAmbientSyncPill();
@@ -1780,6 +2204,11 @@ initOfflineQueueSync();
   syncEmbedAttributes();
   await initStateAsync();
   await initI18n();
+  // Ensure deep-link flags (?invite_role=, ?door=, ?carepage=, ?for-churches=1) bypass Welcome Curtain
+  const bootParams = new URLSearchParams(INITIAL_BOOT_SEARCH);
+  if (bootParams.get('invite_role') || bootParams.get('invite') || bootParams.get('for-churches') === '1') {
+    state.bypassWelcome = true;
+  }
   renderActiveView();
   runInitialDeepLink();
   if (!isEmbeddedCareTabMode()) {

@@ -5,7 +5,7 @@
     "indicators": [
       { "id": "ci1", "metric": "Older Adults Living Alone (65+)", "value": "14.8%", "trend": "Rising", "openDoor": "Winter driveway blitzes, Senior Scam-Shield coffee, and weekly friendly visits." },
       { "id": "ci2", "metric": "Cost-Burdened Renters (>30% Income)", "value": "39.2%", "trend": "High Pressure", "openDoor": "Four-Walls budget coaching, direct-to-utility Care Fund bridges, and 211 referrals." },
-      { "id": "ci3", "metric": "Households Speaking Non-English at Home", "value": "9.4%", "trend": "Growing", "openDoor": "Bilingual Open Tables, Community Bridge co-design, and Top-8 language QR cards." },
+      { "id": "ci3", "metric": "Households Speaking Non-English at Home", "value": "9.4%", "trend": "Growing", "openDoor": "Bilingual Shared Tables, Community Bridge co-design, and Top-8 language QR cards." },
       { "id": "ci4", "metric": "Single-Parent & Shift-Work Households", "value": "18.1%", "trend": "Steady", "openDoor": "Free single-parent oil/tire safety checks, Parent Respite Nights, and snow-day backup." }
     ],
     "local211Map": [
@@ -188,7 +188,7 @@
     { "id": "hub_senior", "icon": "🏡", "name": "Assisted Living & Memory Care", "contactRole": "Activity Director", "rhythm": "Monthly", "zeroNameBridge": false, "svgX": 140, "svgY": 118, "actions": "Hymn sings, puzzle & coffee hours, holiday flower drops, and adopting residents with no local family." },
     { "id": "hub_first_resp", "icon": "🚒", "name": "Fire, Police, EMS & 911 Dispatch", "contactRole": "Shift Commander / Chaplain Liaison", "rhythm": "Quarterly + Holidays", "zeroNameBridge": false, "svgX": 300, "svgY": 230, "actions": "Night-shift hot meal drops, quiet spouse/family support during critical incidents, and CPST car-seat clinic partnership." },
     { "id": "hub_hospitals", "icon": "🏥", "name": "Regional Hospitals & Clinics", "contactRole": "Hospital Chaplaincy / Charge Nurse", "rhythm": "Quarterly + Holiday Shifts", "zeroNameBridge": false, "svgX": 438, "svgY": 135, "actions": "ER/ICU night-shift snack baskets, waiting-room charger & comfort bags, and quiet pastoral presence." },
-    { "id": "hub_colleges", "icon": "🎓", "name": "Colleges, Trade Schools & International Students", "contactRole": "Student Life / Campus Ministry Lead", "rhythm": "Semester Start & Finals", "zeroNameBridge": false, "svgX": 470, "svgY": 248, "actions": "Move-in muscle crews, airport pickups, Sunday Open Table seats, and finals-week soup/snack drops." },
+    { "id": "hub_colleges", "icon": "🎓", "name": "Colleges, Trade Schools & International Students", "contactRole": "Student Life / Campus Ministry Lead", "rhythm": "Semester Start & Finals", "zeroNameBridge": false, "svgX": 470, "svgY": 248, "actions": "Move-in muscle crews, airport pickups, Sunday Shared Table seats, and finals-week soup/snack drops." },
     { "id": "hub_motels", "icon": "🏨", "name": "Extended-Stay Motels & Mobile Home Parks", "contactRole": "Property Manager / County Liaison", "rhythm": "Bi-Monthly", "zeroNameBridge": false, "svgX": 158, "svgY": 252, "actions": "Dignified laundry-quarter & detergent packs, microwave-friendly pantry bags, and kids winter gear with zero stigma." }
   ],
   "commonsPlaybooks": [
@@ -197,7 +197,7 @@
       "title": "Suburban Snow-Blitz in 90 Minutes (Zero Roofs / Zero Ladders)",
       "authorChurch": "Midsize Church · Wright County, MN",
       "peerReviewed": true,
-      "fieldNotes": "Split crews into 2-person teams with 1 blower + 1 hand shovel; cap at 3 driveways per team so nobody strains their back. Door-hanger QR card brought 4 new families to an Open Table.",
+      "fieldNotes": "Split crews into 2-person teams with 1 blower + 1 hand shovel; cap at 3 driveways per team so nobody strains their back. Door-hanger QR card brought 4 new families to an Shared Table.",
       "upvotes": 19
     },
     {
@@ -224,7 +224,7 @@
     { "month": "April", "focus": "Easter Neighbor Welcome & Walk-In-With-Me", "scale": "Mid", "hub": "All Neighborhoods" },
     { "month": "May", "focus": "Teacher Appreciation & Bus Garage Blessing", "scale": "Small", "hub": "Public Schools" },
     { "month": "June", "focus": "Free Single-Parent & Senior Car Care Clinic", "scale": "Mid", "hub": "All Neighborhoods" },
-    { "month": "July", "focus": "Porch Firepits & Open Tables Summer Push", "scale": "Small", "hub": "5-House Porch Circles" },
+    { "month": "July", "focus": "Porch Firepits & Shared Tables Summer Push", "scale": "Small", "hub": "5-House Porch Circles" },
     { "month": "August", "focus": "Private School Supply Bridge & College Move-In", "scale": "Mid", "hub": "Schools & Colleges" },
     { "month": "September", "focus": "First Responder 9/11 Night-Shift Meal Drops", "scale": "Small", "hub": "Fire, Police & EMS" },
     { "month": "October", "focus": "Winter Coat & Boots Pop-Up Fair + CPST Clinic", "scale": "Large", "hub": "Schools & Families" },
@@ -241,7 +241,7 @@
   ],
   "restorationRoadmap": [
     { "stage": "Stage 1 · Stabilize (Days 1–14)", "goal": "Protect Four Walls & Safety", "steps": "Emergency groceries, utility disconnect hold, safe shelter, Quiet Week on, and zero shaming." },
-    { "stage": "Stage 2 · Surround (Days 15–45)", "goal": "Replace Isolation With Steady Community", "steps": "Assign 1 Care Helper, invite to 1 low-pressure Open Table, and connect Peer Care Bridge if desired." },
+    { "stage": "Stage 2 · Surround (Days 15–45)", "goal": "Replace Isolation With Steady Community", "steps": "Assign 1 Care Helper, invite to 1 low-pressure Shared Table, and connect Peer Care Bridge if desired." },
     { "stage": "Stage 3 · Rebuild (Days 46–120)", "goal": "Restore Practical Independence", "steps": "Four-Walls budget coaching, Ask-a-Pro resume/car check, Fair-Chance employer intros, and 211 long-term benefits." },
     { "stage": "Stage 4 · Overflow (Month 4+)", "goal": "Walk With Someone Else When Ready", "steps": "Optional transition from receiving care to serving 1x/month or adding a 'Ready' Valley on their own timeline." }
   ],
@@ -268,7 +268,7 @@
       "isCareDesert": true,
       "stormExposure": true,
       "recommendedTemplateId": "ot_snow_blitz",
-      "summary": "High solo-senior concentration + winter storm exposure with 0 local snowblowers and 0 Open Tables staged."
+      "summary": "High solo-senior concentration + winter storm exposure with 0 local snowblowers and 0 Shared Tables staged."
     },
     {
       "id": "hex_central",
@@ -292,7 +292,7 @@
       "isCareDesert": false,
       "stormExposure": false,
       "recommendedTemplateId": "ot_car_care",
-      "summary": "Overflow readiness hub — strong volunteer core, 3 Shed snowblowers, and 4 Open Tables able to deploy outward."
+      "summary": "Overflow readiness hub — strong volunteer core, 3 Shed snowblowers, and 4 Shared Tables able to deploy outward."
     },
     {
       "id": "hex_east",
@@ -316,7 +316,7 @@
       "isCareDesert": true,
       "stormExposure": false,
       "recommendedTemplateId": "ot_budget_cohort",
-      "summary": "Relational Cold Spot: 2nd-wave bereavement meal lull approaching and 0 Open Tables active east of I-94."
+      "summary": "Relational Cold Spot: 2nd-wave bereavement meal lull approaching and 0 Shared Tables active east of I-94."
     },
     {
       "id": "hex_sw",
@@ -388,7 +388,7 @@
       "isCareDesert": false,
       "stormExposure": false,
       "recommendedTemplateId": "ot_foster_duffels",
-      "summary": "Fast-growing apartment & college commuter corridor — prime area for Walk In With Me greeters and Sunday Open Tables."
+      "summary": "Fast-growing apartment & college commuter corridor — prime area for Walk In With Me greeters and Sunday Shared Tables."
     }
   ],
   "shepherdsWatchSeeds": [
@@ -397,8 +397,8 @@
       "household": "Keller Household (Newcomer · Day 48)",
       "stage": "before",
       "corridor": "East Corridor / Rogers Border",
-      "signal": "Zero-to-Two Anchors Window: Sunday-only at Day 48 (0 Circles, 0 Open Tables yet)",
-      "messenger": "Rung 1 · Open Table Host (East Corridor)",
+      "signal": "Zero-to-Two Anchors Window: Sunday-only at Day 48 (0 Circles, 0 Shared Tables yet)",
+      "messenger": "Rung 1 · Shared Table Host (East Corridor)",
       "statusLabel": "Newcomer Anchor Needed",
       "nextTouch": "Low-Pressure Firepit / Dinner Invite (Zero Volunteer Ask)",
       "spaceHonored": false,
@@ -448,7 +448,7 @@
       "signal": "Extended Quiet (>10 Weeks) after busy fall work shift",
       "messenger": "Rung 4 · Handwritten Card + Seasonal Bridge",
       "statusLabel": "Reconnecting Gently",
-      "nextTouch": "Attach Walk-In-With-Me + Holiday / Winter Open Table",
+      "nextTouch": "Attach Walk-In-With-Me + Holiday / Winter Shared Table",
       "spaceHonored": false,
       "lastNote": "Zero pressure to reply — remove the fear of walking back in alone."
     }

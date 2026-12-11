@@ -39,7 +39,7 @@ export const CHURCH_SIZE_BANDS = [
 
 export const CAMPUS_MODELS = [
   { id: 'single_site', label: 'Single Permanent Building', tip: 'Unlocks 7-Day Open Community Spaces and Lobby Welcome Kiosk.' },
-  { id: 'portable', label: 'Portable / Rented Facility (School/Theater)', tip: 'Adapts Lobby Kiosk to Welcome Tent mode and emphasizes Open Tables in homes.' },
+  { id: 'portable', label: 'Portable / Rented Facility (School/Theater)', tip: 'Adapts Lobby Kiosk to Welcome Tent mode and emphasizes Shared Tables in homes.' },
   { id: 'multi_campus', label: 'Multi-Campus / Regional Sites', tip: 'Enables Multi-Campus Zones and corridor-level Care Team routing.' }
 ];
 
@@ -845,18 +845,18 @@ const RECON_REPORTS_KEY = 'splice_v195_recon_reports';
 
 export function getReconLeads() {
   return loadJson(RECON_LEADS_KEY, {
-    nw_albertville: { name: 'Marcus T.', role: 'Snow & Access Area Scout', assignedAt: '2026-12-01' },
+    nw_albertville: { name: 'Marcus T.', role: 'Snow & Access Neighborhood Care Lead', assignedAt: '2026-12-01' },
     central_st_michael: { name: 'Hannah R.', role: 'Civic Hub Liaison', assignedAt: '2026-12-01' }
   });
 }
 
-export function assignReconLead(corridorId, name, role = 'Area Scout') {
+export function assignReconLead(corridorId, name, role = 'Neighborhood Care Lead') {
   const cleanName = String(name || '').trim().slice(0, 60);
   if (!corridorId || !cleanName) return getReconLeads();
   const map = getReconLeads();
   map[corridorId] = {
     name: cleanName,
-    role: String(role || 'Area Scout').trim().slice(0, 60),
+    role: String(role || 'Neighborhood Care Lead').trim().slice(0, 60),
     assignedAt: new Date().toISOString().slice(0, 10)
   };
   saveJson(RECON_LEADS_KEY, map);
@@ -888,7 +888,7 @@ export function logReconReport({ corridorId, corridorName, status, condition, no
     status: ['CLEAR', 'WATCH', 'ACTION'].includes(status) ? status : 'WATCH',
     condition: String(condition || 'General Check').trim().slice(0, 40),
     note: String(note || '').trim().slice(0, 180),
-    leadName: String(leadName || 'Area Scout').trim().slice(0, 60),
+    leadName: String(leadName || 'Neighborhood Care Lead').trim().slice(0, 60),
     loggedAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
   };
   list.unshift(entry);

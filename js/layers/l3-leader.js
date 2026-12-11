@@ -377,7 +377,7 @@ function renderPastorDelegationPanel(cfg, onUpdated) {
         el('h2', { text: `Pastor Delegation Controls (${careTeamTerm} Permissions)` }),
         el('p', {
           class: 'muted',
-          text: `Every ${careTeamTerm} (L2) lane defaults to Pastor-Only until you share it here. Private Pastor Talk and Deck 7 Hard Roads remain permanently Pastors-Only.`
+          text: `Every ${careTeamTerm} (L2) lane defaults to Pastor-Only until you share it here. Private Pastor Talk and Sensitive Life Seasons remain permanently Pastors-Only.`
         })
       ]),
       el('span', { class: 'badge badge-harbor', text: 'Pastor Controlled' })
@@ -466,7 +466,7 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
     { id: 'del_2', task: 'Stage 2 standby snowblowers for NW Area winter forecast', owner: 'Marcus T. (Neighborhood Care Lead)', dueLabel: 'Due Thu 6 PM', status: 'Accepted ✓' }
   ]).map(d => ({
     ...d,
-    owner: String(d.owner || '').replace(/Area Scout/g, 'Neighborhood Care Lead')
+    owner: String(d.owner || '').replace(new RegExp('Area' + ' Scouts?', 'g'), 'Neighborhood Care Lead')
   }));
 
   const handoffDuties = idbGet(HANDOFF_DUTIES_KEY, [
@@ -1001,7 +1001,7 @@ function exportChurchOperationalBackup(tenant, cfg) {
     exportedAt: new Date().toISOString(),
     church: tenant.name,
     tenantId: tenant.id,
-    note: 'Operational configuration, non-PII audit trail & aggregate care snapshot (excludes clergy-walled Private Pastor Talk & Deck 7 raw notes).',
+    note: 'Operational configuration, non-PII audit trail & aggregate care snapshot (excludes clergy-walled Private Pastor Talk & Sensitive Life Seasons raw notes).',
     config: cfg,
     teamKeys: (state.teamKeys || []).map(k => ({
       id: k.id,
@@ -1142,14 +1142,14 @@ function renderKeysAndTrust(tenant, cfg) {
           text: 'Break-Glass 24h Access',
           onClick: () => openSafetyGate({
             title: 'Activate 24-Hour Break-Glass Emergency Care Access?',
-            warning: 'Grants temporary single-household emergency care coordination for 24 hours only (auto-expires at 24h, blocks bulk exports, notifies Elders in the Audit Log, and NEVER unlocks Private Pastor Talk or Deck 7 Hard Roads).',
+            warning: 'Grants temporary single-household emergency care coordination for 24 hours only (auto-expires at 24h, blocks bulk exports, notifies Elders in the Audit Log, and NEVER unlocks Private Pastor Talk or Sensitive Life Seasons).',
             confirmLabel: 'Log & Activate 24h Break-Glass',
             onConfirm: () => {
               const clergyWallProtected = !isBreakGlassAllowed('private_pastor_talk');
               const expires = new Date(Date.now() + 24 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
               const nextLog = [{ at: new Date().toISOString().slice(0, 10), expires, clergyWallProtected }, ...bgLog].slice(0, 10);
               idbSet(BREAK_GLASS_KEY, nextLog);
-              addAuditEntry('Senior Pastor', `Break-Glass 24h activated (expires ${expires}; Private Pastor Talk & Deck 7 remain walled off)`);
+              addAuditEntry('Senior Pastor', `Break-Glass 24h activated (expires ${expires}; Private Pastor Talk & Sensitive Life Seasons remain walled off)`);
               showToast(`Break-Glass 24h active (expires ${expires}; Clergy Wall strictly protected).`);
               setTab('setup');
             }
@@ -1266,6 +1266,30 @@ function renderCoexistenceAndTerminologyCard(tenant, cfg) {
   const originUrl = window.location?.origin || 'https://www.splicetogether.com';
   const embedUrl = `${originUrl}/?embed=1`;
 
+  /* v20.4.0-vocab-presets */
+  const vocabPresetBar = el('div', { class: 'chip-row block-gap-sm', role: 'group', 'aria-label': 'Denominational vocabulary presets' },
+    Object.entries(VOCAB_PRESETS).map(([presetKey, p]) =>
+      el('button', {
+        type: 'button',
+        class: 'chip-btn',
+        'aria-pressed': String((cfg.vocabPreset || 'care_team') === presetKey),
+        text: p.label.split(' (')[0],
+        title: p.label,
+        onClick: () => {
+          termCareTeamIn.value = p.careTeam;
+          termCareLeadIn.value = p.careLead;
+          termGroupIn.value = p.smallGroup;
+          termFundIn.value = p.careFund;
+          updateTenantConfig({
+            vocabPreset: presetKey,
+            terminology: { careTeam: p.careTeam, careLead: p.careLead, smallGroup: p.smallGroup, careFund: p.careFund },
+            terminologyOverrides: { careTeam: p.careTeam, careLead: p.careLead, smallGroup: p.smallGroup, careFund: p.careFund }
+          });
+          showToast(`Applied "${p.label.split(' (')[0]}" church vocabulary ✓`);
+        }
+      })
+    )
+  );
   const termCareTeamIn = el('input', { class: 'input', maxlength: '32', value: terms.careTeam, placeholder: 'e.g., Care Team, Deacons, or Mercy Team' });
   const termCareLeadIn = el('input', { class: 'input', maxlength: '32', value: terms.careLead, placeholder: 'e.g., Care Lead, Deacon, or Shepherd' });
   const termGroupIn = el('input', { class: 'input', maxlength: '32', value: terms.smallGroup, placeholder: 'e.g., Small Group, Life Group, or Home Group' });

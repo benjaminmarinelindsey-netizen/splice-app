@@ -91,7 +91,7 @@ export const MY_CARE_DECKS = [
     iconName: 'rhythm',
     customKey: 'rhythm',
     customPlaceholder: 'Add another availability or comfort note (e.g., Free Tuesday mornings)…',
-    title: 'Deck 1 · Pace, Comfort & Availability',
+    title: '1 · Pace, Comfort & Availability',
     payback: 'Sets your monthly cap, protected rest day, and comfort style so leaders respect your family’s margin.',
     detailBtnLabel: 'Monthly Cap, Rest Day & Porch Notes…',
     defaultOpen: true,
@@ -114,7 +114,7 @@ export const MY_CARE_DECKS = [
     iconName: 'wrench',
     customKey: 'skills',
     customPlaceholder: 'Add another skill you enjoy sharing (e.g., Sewing/mending, small-engine repair)…',
-    title: 'Deck 2 · Practical Skills, Trades & Everyday Advice',
+    title: '2 · Practical Skills, Trades & Everyday Advice',
     payback: 'Lets neighbors ask a 20-minute practical question or team up on hands-on help (protected from sales pitches).',
     detailBtnLabel: 'Serve Packs, Credentials & Buddy Spot…',
     defaultOpen: false,
@@ -140,7 +140,7 @@ export const MY_CARE_DECKS = [
     iconName: 'shed',
     customKey: 'shed',
     customPlaceholder: 'Add equipment you could lend if asked privately (e.g., Chainsaw, folding wheelchair)…',
-    title: 'Deck 3 · Garage Tools, Vehicles & Standby Gear',
+    title: '3 · Garage Tools, Vehicles & Standby Gear',
     payback: 'Everything stays in your garage—Care Leads check with you privately before matching any loan.',
     detailBtnLabel: 'Full Standby Tool Shed List…',
     defaultOpen: false,
@@ -164,7 +164,7 @@ export const MY_CARE_DECKS = [
     iconName: 'lantern',
     customKey: 'business',
     customPlaceholder: 'Add a workplace or hospitality resource for pastors only (e.g., Forklift job shadowing)…',
-    title: 'Deck 4 · Local Business, Career Shadowing & Emergency Rooms',
+    title: '4 · Local Business, Career Shadowing & Emergency Rooms',
     payback: 'Visible strictly to Pastors & Care Leads for career shadowing, second-chance interviews, and emergency heat/power outages.',
     detailBtnLabel: 'Business Focus, Shadowing & Room Rules…',
     defaultOpen: false,
@@ -187,7 +187,7 @@ export const MY_CARE_DECKS = [
     iconName: 'globe',
     customKey: 'languages',
     customPlaceholder: 'Add another spoken language or cultural bridge (e.g., Amharic, Swahili, French)…',
-    title: 'Deck 5 · Languages, ASL & Cultural Bridges',
+    title: '5 · Languages, ASL & Cultural Bridges',
     payback: 'Helps welcome Deaf, multilingual, and newly arrived families in their heart language.',
     detailBtnLabel: 'All Languages & Interpreter Levels…',
     defaultOpen: false,
@@ -210,7 +210,7 @@ export const MY_CARE_DECKS = [
     iconName: 'table',
     customKey: 'heart',
     customPlaceholder: 'Add a people group or welcome touch on your heart (e.g., Single parents, college students)…',
-    title: 'Deck 6 · Hospitality, Shared Meals & People You Notice',
+    title: '6 · Hospitality, Shared Meals & People You Notice',
     payback: 'Connects you to shared dinner tables, Sunday door welcomes, and neighbors who need a steady friend.',
     detailBtnLabel: 'Best Way to Reach Me & Table Fit…',
     defaultOpen: false,
@@ -233,7 +233,7 @@ export const MY_CARE_DECKS = [
     iconName: 'compass',
     customKey: 'roads',
     customPlaceholder: 'Add a life road you have walked (visible strictly to pastors—never shared without asking)…',
-    title: 'Deck 7 · Hard Roads Walked & Redeemed Strength',
+    title: '7 · Roads We’ve Walked & Lived Strength',
     payback: 'Visible strictly to Pastors & Care Leads—leaders always ask your permission privately before introducing anyone.',
     detailBtnLabel: 'All Life Roads & Learning Preferences…',
     defaultOpen: false,
@@ -993,7 +993,7 @@ export function openDeckDeepDetailsSheet(deckId, onSaved = null) {
     return;
   }
 
-  // Deck 7: Full Life Roads Catalog & Learning Preferences
+  // Sensitive Life Seasons: Full Life Roads Catalog & Learning Preferences
   p.valleys = p.valleys && typeof p.valleys === 'object' ? p.valleys : {};
   p.learningTracks = Array.isArray(p.learningTracks) ? p.learningTracks : [];
   const valleys = getValleysCatalog();
@@ -1732,7 +1732,7 @@ export function renderMyCareCardView(container) {
           drawReadinessMeter();
           drawPillBar();
           drawActiveDeckStage();
-          showToast('Cleared Deck 7 life-road notes.');
+          showToast('Cleared lived-experience notes.');
           return;
         }
         saveProfileSilent();

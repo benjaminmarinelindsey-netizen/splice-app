@@ -3,8 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Splice™ — Church Care &amp; Community</title>
-  <meta name="description" content="Calm, private neighborly care, prayer, pastoral connection, and local outreach for your church family.">
+  <title>Splice™ — Everyday Neighbor Care & Hospitality for Local Churches</title>
+  <meta name="description" content="Splice (Splice Together) helps local church families coordinate practical neighbor care, meals, prayer, confidential pastoral support, and welcoming tables—privately and at a healthy pace.">
+  <meta property="og:site_name" content="Splice™ (Splice Together)">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.splicetogether.com/">
+  <meta property="og:title" content="Splice™ — Everyday Neighbor Care & Hospitality for Local Churches">
+  <meta property="og:description" content="Practical neighbor help, shared tables, prayer, and pastoral care—built to coexist calmly alongside your church’s existing tools.">
   <meta name="theme-color" content="#faf8f5" id="themeColorMeta">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,17 +19,18 @@
   <link rel="icon" type="image/svg+xml" href="/assets/splice-arch.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon-v202-180.png">
   <link rel="stylesheet" href="/assets/splice.css">
+  <script src="/js/core/pwa-capture.js"></script>
 </head>
 <body>
-  <a href="#mainView" class="skip-link">Skip to content</a>
+  <a href="#mainView" class="skip-link" data-nosnippet>Skip to content</a>
 
   <div id="readingProgressBar" class="reading-progress" aria-hidden="true"></div>
 
-  <div id="practiceRibbon" class="status-ribbon ribbon-amber" hidden role="status">
+  <div id="practiceRibbon" class="status-ribbon ribbon-amber" data-nosnippet hidden role="status">
     <span>Practice Mode (Safe to Click — No Real Texts or Alerts Will Send)</span>
   </div>
 
-  <div id="updateBanner" class="status-ribbon ribbon-harbor" hidden role="status">
+  <div id="updateBanner" class="status-ribbon ribbon-harbor" data-nosnippet hidden role="status">
     <span>A newer version of Splice is ready.</span>
     <button type="button" class="btn btn-neutral btn-sm" data-action="apply-sw-update">Refresh Now</button>
   </div>
@@ -48,9 +54,14 @@
       <nav id="desktopTabs" class="desktop-tabs" aria-label="Primary navigation"></nav>
 
       <div class="header-actions">
+        <button type="button" class="btn btn-amber btn-sm" id="headerInstallBtn" data-action="open-install-guide" hidden title="Save Splice to your Home Screen for 1-tap offline access">
+          <span aria-hidden="true">📲</span>
+          <span class="install-btn-label">Install</span>
+        </button>
+
         <button type="button" class="btn btn-neutral btn-sm search-trigger" id="searchJumpBtn" data-action="open-palette" aria-label="Find Anything or Jump">
           <span aria-hidden="true">⌕</span>
-          <span class="search-label" id="searchJumpLabel">Find Anything</span>
+          <span class="search-label" id="searchJumpLabel">Find</span>
           <kbd class="kbd-hint">Ctrl K</kbd>
         </button>
 
@@ -86,9 +97,9 @@
 
   <footer class="app-footer" role="contentinfo">
     <div class="footer-inner">
-      <span>Splice™ · Private Church Care &amp; Community</span>
+      <span>Splice™ (Splice Together) · Private Church Care & Community</span>
       <div class="footer-links">
-        <button type="button" class="footer-link-btn" data-action="open-privacy-notice">Privacy &amp; Data Promise</button>
+        <button type="button" class="footer-link-btn" data-action="open-privacy-notice">Privacy & Data Promise</button>
         <button type="button" class="footer-link-btn" data-action="open-health-privacy-notice">Consumer Health Data Notice</button>
       </div>
     </div>
@@ -98,7 +109,7 @@
 
   <div id="shellRoot" class="shell-root" hidden></div>
 
-  <div id="inactivityMask" class="privacy-mask" hidden role="dialog" aria-modal="true" aria-label="Privacy Cover">
+  <div id="inactivityMask" class="privacy-mask" data-nosnippet hidden role="dialog" aria-modal="true" aria-label="Privacy Cover">
     <div class="card privacy-mask-card">
       <h2>Screen Paused for Your Privacy</h2>
       <p class="muted">Tap below when it is safe to resume, or use Quick Exit to open weather.gov.</p>
@@ -109,11 +120,11 @@
     </div>
   </div>
 
-  <div id="offlineCover" class="offline-cover" hidden role="dialog" aria-modal="true" aria-label="Local Weather & Recipe">
+  <div id="offlineCover" class="offline-cover" data-nosnippet hidden role="dialog" aria-modal="true" aria-label="Local Weather & Recipe">
     <div class="offline-cover-inner">
       <div class="card">
-        <span class="badge">Almanac &amp; Kitchen</span>
-        <h2>Slow-Cooker Beef &amp; Barley Stew</h2>
+        <span class="badge">Almanac & Kitchen</span>
+        <h2>Slow-Cooker Beef & Barley Stew</h2>
         <p class="muted">Classic 6-hour hearty winter stew — serves 6.</p>
         <div class="data-list">
           <div class="data-row"><span>2 lbs chuck roast (cubed), 4 carrots, 3 celery stalks, 1 yellow onion</span></div>
@@ -125,7 +136,7 @@
   </div>
 
   <div id="srAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true">
+  <div id="toastRegion" class="toast-region" data-nosnippet aria-live="polite" aria-atomic="true">
     <div id="toastStack" class="toast-stack"></div>
   </div>
 

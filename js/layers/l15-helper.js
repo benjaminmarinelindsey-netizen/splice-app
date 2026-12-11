@@ -201,7 +201,7 @@ const SCENARIO_DRILLS = [
 const DEFAULT_LONG_TAIL = [
   { id: 'lt1', anchor: '30-Day Check-In', household: 'Bereavement Support — Northside Household', note: 'Three weeks after funeral; drop a handwritten card or soup in porch cooler—no reply expected.', status: 'open' },
   { id: 'lt2', anchor: '60-Day Check-In', household: 'Caregiver Breather — West Area', note: 'Check if caregiving spouse would welcome a 2-hour Saturday afternoon errand break.', status: 'open' },
-  { id: 'lt3', anchor: '90-Day Check-In', household: 'Career Rebuild — Meadow Creek', note: 'Coffee check-in; confirm utility bridge settled and offer Deck 4 career mentor intro if helpful.', status: 'open' },
+  { id: 'lt3', anchor: '90-Day Check-In', household: 'Career Rebuild — Meadow Creek', note: 'Coffee check-in; confirm utility bridge settled and offer Career & Budget career mentor intro if helpful.', status: 'open' },
   { id: 'lt4', anchor: '1-Year Check-In', household: 'First Anniversary Remembrance', note: 'Mark loved one’s 1-year date with a handwritten note so the household knows they are remembered.', status: 'open' }
 ];
 

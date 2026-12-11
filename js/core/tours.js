@@ -1,11 +1,8 @@
 /**
- * Splice™ v19.8 — Welcome Curtain, Interactive Spotlight Tours & 500ms Long-Press Field Guides
+ * Splice™ v20.4.0 — Welcome Curtain, Non-Occluding Cutout-Spotlight Tours & 500ms Long-Press Guides
  * Tier 1 Core Module (strictly imports ./dom.js, ./state.js, ./shells.js, ./art.js only).
- * Every tour step and long-press card explains:
- *  1. What It Does
- *  2. When You Would Need It
- *  3. How It Works
- *  4. What Happens Next (Follow-Up & Privacy)
+ * Mobile Spotlight Guarantee: Scrolls target into unobstructed viewport space, illuminates target
+ * with a CSS cutout frame, and docks a compact 2-line coachmark at the opposite screen edge.
  */
 
 import { el, clear, showToast } from './dom.js';
@@ -23,132 +20,132 @@ function dispatchL1SubView(tab, sub) {
 
 export const CARD_GUIDE_REGISTRY = [
   {
-    match: '4 Core Doors|Practical Help|Request Prayer|Private Pastor Talk|Crisis & Care',
-    title: 'The 4 Core Care Doors',
-    what: 'Four clear front doors for everyday church life: Practical Help (meals, rides, snow, fixes), Prayer, Private Pastor Talk, and Crisis & Care.',
-    when: 'Use anytime your household hits a practical pinch, needs prayer, wants a confidential pastor call, or faces an urgent medical, family, or storm crisis.',
-    how: 'Tap any door to open a calm 2–3 step guide. You choose who sees it (Pastors only, Care Team review first, or Church Board) and how it is safe to reach you.',
-    followup: 'Your street address is shared only with the single matched helper and automatically deletes 7 days after completion. Crisis & Pastor alerts trigger prayer first.'
+    match: '4 Core Doors|4 Care Doors|Practical Help|Request Prayer|Private Pastor Talk|Crisis & Care',
+    title: 'The 4 Care Doors',
+    what: 'Four clear front doors for everyday church life: Practical Help (meals, rides, snow, safe fixes), Prayer & Good News, Private Pastor Talk, and Crisis & Care.',
+    when: 'Use anytime your household hits a practical pinch, wants prayer, needs a confidential pastor call, or faces an urgent medical, family, or weather emergency.',
+    how: 'Tap any door to open a calm 2–3 step guide. You choose who sees it (Pastors only, Care Team review, or Anonymous-Until-Claimed) and how it is safe to reach you.',
+    followup: 'Your street address shares only with your single matched helper and erases automatically 7 days after completion.'
   },
   {
     match: 'Your Next 7 Days|Your Next 14 Days|This Week at',
     title: 'This Week at Church & Your Next 7–14 Days',
-    what: 'Shows upcoming church events alongside the favors you agreed to cover and the Shared Tables or Care Page slots you joined.',
-    when: 'Check before the weekend to save a calendar invite (.ics), finish a 20-second check-out after serving, or hand off a shift if life comes up.',
+    what: 'Shows upcoming church events alongside the neighbor favors you agreed to cover and the Shared Tables or Care Page slots you joined.',
+    when: 'Check before the weekend to save a calendar invite (.ics), finish a 20-second check-out after serving, or hand off a shift if plans change.',
     how: 'Tap "Done ✓" after helping to log a quick check-out, or tap "Hand Off Shift" to reopen the slot cleanly for a backup neighbor.',
-    followup: 'Handing off a shift notifies the Care Team quietly with zero guilt or explanation required. Completing 3 favors in 14 days automatically turns on a 7-day rest week.'
+    followup: 'Handing off a shift notifies the Care Team quietly with no explanation needed. Completing 3 favors in 14 days turns on an automatic 7-day rest week.'
   },
   {
-    match: 'My Care Card|My Care & Serve Card|7 Focused Decks|Garage, Vehicles|Trades, Licenses|Hard Roads Walked|Languages, Doors',
-    title: 'My Care & Serve Card (7 Focused Decks)',
-    what: 'A 60-second way to share what God has placed in your hands (rhythm, tools, trades, languages, lived experience, or hospitality) with per-deck privacy locks.',
-    when: 'Fill out once when joining Splice or whenever your season changes—so your church only pings you when a neighbor need actually matches your gifts and schedule.',
-    how: 'Open one deck at a time, tap any chips that fit, set who can see that deck, and tap "Save & Next Deck →" to move cleanly at your own pace.',
-    followup: 'Nothing is ever broadcast publicly without your chosen lock. If you select a "Hard Road Walked," leaders always ask you privately before introducing you to someone.'
+    match: 'My Care Card|My Care & Serve|Pace, Comfort|Garage Tools|Languages, ASL|Hospitality, Shared Meals',
+    title: 'My Care & Serve Pass',
+    what: 'A calm way to share your household’s care preferences alongside the skills, tools, languages, and lived wisdom you enjoy offering.',
+    when: 'Update anytime your season changes—so your church only invites you when a neighbor need truly fits your schedule, route, and comfort.',
+    how: 'Set how this week feels in one tap, add allergy or porch notes once, and select any practical skills or tools you enjoy sharing.',
+    followup: 'Nothing is broadcast publicly outside your chosen privacy setting. For lived hard seasons, pastors always ask you privately before making an introduction.'
   },
   {
     match: 'Alert Diet|Quiet Hours|Rest, Sabbath|Download My Info|Leave Cleanly',
-    title: 'Alerts, Quiet Hours & Clean Exit',
-    what: 'Gives you full control over when Splice can message you, personal shift-worker sleep windows, seasonal breaks, and full data export/deletion.',
-    when: 'Use if you work night shifts, have a newborn or busy travel season, want critical-only alerts, or ever want to download or delete your info.',
-    how: 'Pick your Alert Diet, set a custom daytime/nighttime quiet window, or pick a "Season Off Until" date. Routine messages are always paused from 8:00 PM to 9:00 AM.',
-    followup: 'Leaving Cleanly wipes your profile and local storage immediately while keeping your SMS opt-out and safety separation locks active so you are never contacted again.'
+    title: 'Messages, Quiet Hours & Clean Exit',
+    what: 'Gives you full control over how often Splice messages you, personal shift-worker sleep windows, seasonal pauses, and instant data export or deletion.',
+    when: 'Use if you work night shifts, welcome a new baby, travel for a season, prefer urgent-only alerts, or want to download or remove your profile.',
+    how: 'Choose your message pace, set a custom quiet window, or pick a "Season Off Until" date. Routine messages always pause from 8:00 PM to 9:00 AM.',
+    followup: 'Leaving Cleanly clears your profile immediately while keeping your text opt-out and safety separation locks active for 10 years.'
   },
   {
-    match: 'Resiliency Track|Storm Ready|Life & Faith Mentoring|Life & Faith Shelf|My Strengths & Interests|Sunday Accessibility',
-    title: 'Resiliency, Mentoring & Growth',
-    what: 'Equips your household before storms hit, pairs you with a pastor-approved mentor, offers 9 seasons of Scripture & counseling guides, and stores an offline Fridge Binder.',
-    when: 'Use to check your 5-point Storm Ready list, print an emergency EMS sheet for your fridge, request a 6-month mentor, or quietly flag a Caregiver Battery or Tight Month check-in.',
-    how: 'Check off your 5 Storm Ready steps, open your 100% on-device Emergency Fridge Binder to print, or tap "Hold Onto Hope" for audio Scripture comfort.',
-    followup: 'Your Emergency Fridge Binder never leaves your phone/browser unless you print it. Mentoring requests go straight to Pastors for vetted same-gender or couples matching.'
+    match: 'Resiliency Track|Storm Ready|Life & Faith Mentoring|Life & Faith Shelf|My Strengths & Interests|Sunday Accessibility|Peace-of-Mind Binder',
+    title: 'Preparedness, Mentoring & Accessibility',
+    what: 'Equips your household ahead of storms, pairs you with a pastor-approved mentor, provides live Sunday captions, and stores an on-device Peace-of-Mind Binder.',
+    when: 'Use to check your 5-point Storm Ready list, print an emergency fridge sheet for first responders, or turn on live translated sanctuary captions.',
+    how: 'Check off your Storm Ready steps, open your 100% on-device Peace-of-Mind Binder to print, or tap "Hold Onto Hope" for audio Scripture encouragement.',
+    followup: 'Your Peace-of-Mind Binder stays strictly on your phone or browser unless you print it, and mentoring requests route straight to pastors.'
   },
   {
-    match: 'Open Neighbor Needs|Ride-Along',
-    title: 'Open Neighbor Needs & +1 Ride-Along',
-    what: 'Lists practical, verified ways to bless a neighbor this week—from 15-minute porch drops to snow shoveling—plus "+1 Ride-Along" spots to learn alongside a buddy.',
-    when: 'Open on your free day when you have 15–60 minutes to step into a concrete need near your neighborhood or commute.',
-    how: 'Filter by day of the week or "15-Min Quick Favors," check the tier badge, and tap "Cover This" or "+1 Ride-Along."',
-    followup: 'Once you claim a favor, only you see the porch instructions. Afterward, a 20-second check-out lets you flag if the family needs more help next week.'
+    match: 'Open Neighbor Needs|Ride-Along|Small Wishes',
+    title: 'Open Neighbor Needs & +1 Buddy Spots',
+    what: 'Lists practical, verified ways to encourage a neighbor this week—from 15-minute porch drops to snow clearing—plus "+1 Ride-Along" buddy spots.',
+    when: 'Open on your free day when you have 15–60 minutes to step into a concrete need near your neighborhood or weekday drive.',
+    how: 'Filter by open day or quick favors, review the scope, and tap "Cover This" or "+1 Ride-Along."',
+    followup: 'Drop-off details unlock only after confirmation, followed by a 20-second check-out to note if Week-2 support would help.'
   },
   {
-    match: 'Errand Radar|Free Gear|Tool & Gear Shed',
-    title: 'Errand Radar, Tool Shed & Free Gear',
-    what: 'Turns routine grocery runs into effortless care, lets neighbors borrow recovery/storm tools from the church Shed, and passes along free household blessings.',
-    when: 'Use before heading to the store ("I’m Running Out"), when recovering from surgery (knee scooter/ramp), or when passing along furniture or kids gear.',
-    how: 'Post a 2–4 hour Errand Radar beacon, borrow Shed gear under grace-first policies, or list free household items (regulated items like used car seats and medications are automatically blocked).',
-    followup: 'Errand Radar beacons auto-expire after 2–4 hours so boards never go stale. Shed loans check back cleanly at 72 hours.'
+    match: 'Errand Radar|Free Gear|Tool & Gear Shed|90-Min Surplus',
+    title: 'Errand Radar, Tool Shed & Bulk Co-Op',
+    what: 'Turns routine store runs into easy neighbor care, loans recovery and storm equipment from the church Shed, and shares household items safely.',
+    when: 'Use before heading to the grocery store, when recovering from surgery (ramps, walkers), or when passing along gently used household gear.',
+    how: 'Post a 2–4 hour Errand Radar run, check out Shed tools, or share free items (recalled items, medications, and used car seats are automatically filtered).',
+    followup: 'Errand runs and 90-minute food rescues expire automatically so boards always stay fresh.'
   },
   {
-    match: 'Member Services|Ask-a-Pro|Senior Scam-Shield',
-    title: 'Member Services & Ask-a-Pro Benches',
-    what: 'A plan-ahead directory for neighbor chores, parent-managed teen work, and private babysitting—paired with free 20-minute second opinions from skilled church pros.',
-    when: 'Use when planning ahead for yard/pet help, looking for a trusted teen babysitter, or getting a second pair of eyes before signing a contractor bid or paying a hospital bill.',
-    how: 'Browse by lane, message parents directly for teen listings (zero under-18 direct messaging), or tap "Senior Scam-Shield" for a quick second opinion before wiring money or signing contracts.',
-    followup: 'Strict 30-Day No-Pitch promise: pros never solicit business through Splice, and any private work arranged later happens strictly off-platform.'
+    match: 'Member Services|Ask-a-Pro|Senior Scam-Shield|2-Min Quick Look',
+    title: 'Neighbor Skills, Ask-a-Pro & Quick Look',
+    what: 'Connects neighbors for plan-ahead chores and free 20-minute wisdom check-ins with experienced church members before signing contracts or big bills.',
+    when: 'Use when planning yard help, checking a suspicious text/invoice via Senior Scam-Shield, or requesting a 2-minute visual look at an appliance.',
+    how: 'Browse by category, message parents directly for teen yard helpers, or start a 20-minute Ask-a-Pro navigation chat.',
+    followup: 'Guided by our 30-Day No-Pitch rule: helpers offer published guidance and checklists only—never sales pitches or licensed legal/clinical representation.'
   },
   {
     match: 'Open Seat Next to Me|Carpool|Family Care Pages|Walk In With Me',
-    title: 'Weekend Welcome, Open Seats & Care Pages',
-    what: 'Helps newcomers and solo attendees find a friendly seat or ride to church, and coordinates multi-week meals and errands for families after surgery, birth, or loss.',
-    when: 'Use before Sunday to save a seat with a welcoming family, share a ride along your corridor, or sign up for a Week 2–4 meal slot on a Family Care Page.',
-    how: 'Tap "Sit With Us" on an Open Seat (auto-clears 2 hours after service), request a front-door greeter via "Walk In With Me," or open a Care Page calendar to claim a meal or send a local grocery e-gift.',
-    followup: 'Care Pages hide street addresses until you claim a slot and include printable FDA Top-9 allergen dish labels and a "Freezer Is Full" converter.'
+    title: 'Sunday Welcome, Open Seats & Family Care Pages',
+    what: 'Helps newcomers and solo attenders find a friendly Sunday seat or ride, and coordinates multi-week meals and hospital vigils for recovering households.',
+    when: 'Use before Sunday to sit with a welcoming household, share a carpool, or claim a Week 2–4 meal slot on a Family Care Page.',
+    how: 'Tap "Sit With Us" (auto-clears 2 hours after service), request a front-door greeter via "Walk In With Me," or reserve a Care Page meal slot.',
+    followup: 'Zero-login neighbor links hold street addresses back until the Care Page Captain confirms, and print FDA Top-9 allergen dish labels.'
   },
   {
-    match: 'Small Groups|Shared Tables|Open Tables|Table for 6|My 5 Neighbors',
+    match: 'Small Groups|Shared Tables|Table for 6|My 5 Neighbors',
     title: 'Small Groups, Shared Tables & My 5 Neighbors',
-    what: 'Connects you into ongoing Bible studies, low-pressure Shared Tables, rotating 6-household supper clubs, and an on-device prayer list for 5 neighbors on your street.',
-    when: 'Use when looking for genuine Christian community without awkward icebreakers, or when hosting 2–8 open chairs around your dinner table.',
-    how: 'Read the 4-item First-Timer Preview before joining a Table for 6, host your own Shared Table with Address Shield, or jot down 5 neighbors on your block on your own device.',
-    followup: 'First-time hosts can request a Co-Pilot buddy or quiet grocery support so budget never keeps anyone from practicing hospitality.'
+    what: 'Connects you into ongoing study groups, unhurried Shared Tables, rotating 6-household supper circles, and an on-device prayer list for 5 nearby neighbors.',
+    when: 'Use when looking for warm Christian friendship around a meal table or hosting 2–8 open seats on your porch or kitchen table.',
+    how: 'Read the 4-item First-Timer Preview before RSVPing, host a Shared Table with Address Shield, or pray by name for 5 neighbors on your block.',
+    followup: 'First-time hosts can pair with a seasoned Co-Host or use a <=$50 Micro-Blessing grocery receipt so cost never blocks hospitality.'
   },
   {
-    match: 'Assigned Starter Households|Long-Tail Care Queue|Empty Chair|Pocket Visit|Soul-Care|90-Day Care Helper|Scenario Drills|Academy',
-    title: 'Care Helper Equipping & Ongoing Check-Ins',
-    what: 'Equips trained Care Helpers to walk steadily with 2 starter households and follow up at Day 30, 60, 90, and 1-year milestones long after initial meals stop.',
-    when: 'Use before a visit to print your Pocket Visit Card, after a visit to leave a 1-line practical cue for the next helper, or during onboarding to practice 2-minute scenario drills.',
-    how: 'Log a Warm Touch with a brief practical note (porch rules, freezer status), hand off complex needs to the Care Team in 1 tap, or meet privately with your Soul-Care Partner.',
-    followup: 'Continuity cues sync straight to the Care Team so families never have to repeat their story, while your Soul-Care Partner stays 100% walled off from staff reports.'
+    match: 'Assigned Starter Households|Long-Tail Care Queue|Empty Chair|Pocket Visit|Soul-Care|90-Day Care Helper|Scenario Drills|Ready Table',
+    title: 'Care Helper Households & Pocket Visit Tools',
+    what: 'Equips Care Helpers to walk steadily with assigned households and follow up at Day 30, 60, 90, and 1-year tender milestones.',
+    when: 'Use before a visit to open your Pocket Visit Card, after a visit to record a 30-second voice/text cue, or during onboarding for 5-minute Ready Table drills.',
+    how: 'Log a Warm Touch with practical notes (porch cooler, meal preferences), hand complex needs up to the Care Team in 1 tap, or check in with your Soul-Care Partner.',
+    followup: 'Logistical cues carry forward cleanly so families never repeat their story, while your Soul-Care Partner stays private from staff reports.'
   },
   {
-    match: 'Weekend & Late-Night|Needs Attention Now|Visitor Welcome|1-Hr Parking Lot|Peer Care Bridge|Post-Help Check-Outs',
-    title: 'Care Team Triage & Late-Night Response',
-    what: 'Gives Deacons and Care Team leads one calm workspace for active care requests, 11 PM emergency lifelines, 1-hour Sunday guest welcomes, and double-blind peer matching.',
-    when: 'Use during Sunday huddles, when an urgent late-night call comes in, or within 1 hour of service to send a warm human hello to first-time guests.',
-    how: 'Assign an owner to open requests, toggle Weather Phone-Visit Mode during ice storms, send nameless previews for Peer Care matches, and review sealed safety flags.',
-    followup: 'Marking a request covered starts the 7-day street-address deletion clock and 90-day routine note cleanup automatically.'
+    match: 'Weekend & Late-Night|Needs Attention Now|Visitor Welcome|1-Hr Parking Lot|Walked-This-Road|Post-Help Check-Outs',
+    title: 'Care Team Triage & Newcomer Welcome',
+    what: 'Gives Deacons and Care Leads one calm workspace for incoming requests, 8-hour unclaimed backup alerts, 48-hour newcomer welcomes, and peer introductions.',
+    when: 'Check during weekly huddles, when an urgent evening need arrives, or right after Sunday worship to welcome first-time guests.',
+    how: 'Assign a primary and backup owner, toggle Weather Phone-Visit Mode during storms, and approve third-party Good News holds.',
+    followup: 'Closing a request starts the 7-day street-address deletion clock and 90-day routine logistical note cleanup automatically.'
   },
   {
-    match: 'Business Vouchers|Local 211|Benevolence Vault|Volunteer Safety|Screening Radar|Safety Team Companion|Weekend & Team Coverage',
-    title: 'Care Fund Stewardship, Weekend Coverage & Safety Ops',
-    what: 'Manages direct-to-vendor benevolence vouchers, 2026 IRS 1099/W-9 tracking, Sunday volunteer coverage swaps, and volunteer screening renewal dates.',
-    when: 'Use when paying a landlord/utility directly, swapping a Sunday nursery/safety shift, or exporting clean CSV batches to QuickBooks, Aplos, Realm, or your CPA.',
-    how: 'Require two distinct leader approvers on every voucher/disbursement, track W-9s clearly for 2026 thresholds, and swap Sunday shifts using only active background-cleared substitutes.',
-    followup: 'Zero raw background reports, SSNs, or donor giving records are ever stored—keeping church audit trails clean and member privacy protected.'
+    match: 'Business Vouchers|Local 211|Benevolence Vault|Micro-Blessing|Volunteer Safety|Screening Radar|Weekend & Team Coverage|Care Squads',
+    title: 'Care Fund Stewardship, Squads & Team Coverage',
+    what: 'Manages direct-to-vendor relief vouchers, <=$50 Accountable Micro-Blessing receipts, 2026 IRS thresholds, 12-home Care Squads, and cleared Sunday shift swaps.',
+    when: 'Use when paying a landlord/utility directly, reimbursing an itemized grocery drop receipt, or swapping a Sunday nursery/welcome shift.',
+    how: 'Require two distinct approvers on every disbursement, track 2026 W-9 thresholds automatically, and swap shifts exclusively among cleared helpers.',
+    followup: 'Exports clean 1-way accounting batches to QuickBooks, Aplos, Realm, or IRS IRIS with zero donor giving data ever touched.'
   },
   {
-    match: 'Today’s Pulse|Pastor Home|Delegation|Shepherd’s Watch|Quiet Heroes|Weekly Pastor Care Summary|Mission Partners',
-    title: 'Pastor & Elders Executive Overview',
-    what: 'Surfaces church-wide care health cleanly: weekly On-Call Pastor rotation & delegated tasks, Shepherd’s Watch drift signals, Mission Partners, and Elder Board summaries.',
-    when: 'Review Monday morning or before Elder meetings to spot silent member drift early, verify delegated follow-through, and thank behind-the-scenes volunteers.',
-    how: 'Rotate the weekly On-Call Pastor in 1 tap, check why a household surfaced on Shepherd’s Watch, and print the Weekly Pastor Care Summary.',
-    followup: 'Delegated tasks auto-escalate if unacknowledged before their deadline so no hurting household falls through the cracks.'
+    match: 'Monday 3-2-1|Today’s Shepherd Pulse|Pastor Home|Delegation|Shepherd’s Watch|Quiet Heroes|Elder Board',
+    title: 'Pastor Home & Monday 3-2-1 Shepherd Brief',
+    what: 'Starts the pastor’s week with a 5-minute shortlist: 3 households to call or pray for, 2 quiet helpers to thank, and 1 answered prayer ready for Sunday.',
+    when: 'Open Monday morning or ahead of Elder meetings to rotate On-Call Pastor duty, verify delegations, and spot subtle relational drift early.',
+    how: 'Tap "Thank →" to send personal gratitude, review "Why They Surfaced" badges on Shepherd’s Watch, and print the 1-Page Elder Board Care Brief.',
+    followup: 'Unacknowledged delegations escalate automatically at 24 hours, and weekly Staff Rest Shields protect pastoral family margin.'
   },
   {
-    match: 'Community Map|Mission Field Map|Area Scouts|3-Wave Relief|Weather Roll Call',
-    title: 'Community Map & Storm Response',
-    what: 'Combines live weather advisories, Census baselines, and privacy-shielded neighborhood zones with local Area Scouts and 3-Wave storm/crisis relief plans.',
-    when: 'Use when planning seasonal outreach, responding to a winter storm or outage, or scouting where solo seniors and renters need practical backup.',
-    how: 'Toggle map layers, assign Area Scouts to log CLEAR/WATCH/ACTION updates, schedule 3-Wave relief (0–72h, Days 4–21, Days 22–90), or launch Severe Weather Roll Call.',
-    followup: 'Zero private home addresses ever appear on the map—helper counts hide below 5 households and care demand hides below 11 households.'
+    match: 'Community Map|Mission Field Map|Neighborhood Care Leads|3-Wave Relief|Weather Roll Call',
+    title: 'Privacy-Shielded Community Map & Local Landmarks',
+    what: 'Combines live NWS weather alerts, public Census/211 pressure, adopted civic landmarks, and Neighborhood Care Lead corridor status.',
+    when: 'Use when planning seasonal neighborhood care, staging winter storm or heat-wave check-ins, or supporting local schools and senior homes.',
+    how: 'Toggle map layers, assign Neighborhood Care Leads to corridors, launch 3-Wave storm response, or queue a Zero-Name School Supply Bridge drop.',
+    followup: 'Zero private home pins ever appear—helper readiness bands hide below 5 households and care demand hides below 11 households.'
   },
   {
-    match: 'Pastor Voice|Chair-Back QR|Language & Hospitality|Regional Church|About Our Church|Keys & Trust',
-    title: 'Outreach Tools, About Our Church & Governance',
-    what: 'Customizes your church’s Scripture & hope messages, generates seatback QR & 1-word SMS cards, tailors Splice to your church size, and manages leadership keys.',
-    when: 'Use during initial church launch, when onboarding a new pastor/deacon, or when coordinating storm sectors with neighboring partner churches.',
-    how: 'Tailor About Our Church (Size, Campus Model, Setting, Accent), auto-fill public info from your website, and manage dual-approved Clergy Locks or 24-hour Break-Glass access.',
-    followup: 'Stepping down a leader immediately revokes active sessions and queues a 30-day check-in for their group so nobody drifts unseen.'
+    match: 'Pastor Voice|Chair-Back QR|Language & Hospitality|Regional Partner|About Our Church|Keys & Trust|Coexistence',
+    title: 'Church Setup, App-Tab Coexistence & Keys',
+    what: 'Embeds Splice inside your existing church app (?embed=1), syncs your 1-way .ics calendar, tailors denominational terms, and manages dual-approved Clergy Locks.',
+    when: 'Use during your 14-Day Quiet Launch, when customizing terms like Deacons or Life Groups, or when onboarding and offboarding leaders.',
+    how: 'Copy your 1-tap Church Center/Subsplash/Tithe.ly Care Tab link, run the Sound-Desk Live Caption Broadcaster, or share a 7-day self-accept role invite.',
+    followup: 'Stepping down a leader revokes active cloud sessions immediately and schedules a 30-day check-in for their group.'
   }
 ];
 
@@ -156,95 +153,85 @@ export const ROLE_TOUR_BRANCHES = {
   l1: [
     {
       id: 'l1_startup',
-      title: '1. Home & The 4 Core Care Doors',
-      desc: 'How to ask for help, request prayer, talk privately with a pastor, or open Calm Mode crisis guides.',
+      title: '1. Home & The 4 Care Doors',
+      desc: 'Ask for practical help, share prayer or good news, talk privately with a pastor, or open step-by-step crisis guides.',
       lofi: 'doors',
       steps: [
         {
           tab: 'home',
           selector: '.hero-doors',
-          title: 'The 4 Core Care Doors',
-          what: 'Your four front doors for practical help, prayer, private pastoral care, and step-by-step crisis support.',
-          when: 'Tap whenever your family needs a meal or ride, wants prayer, needs a confidential pastor call, or hits an urgent emergency.',
-          how: 'Choose a door and answer 2–3 simple prompts. You control who sees your request and whether it is safe to call or text.',
-          followup: 'Street addresses share only with your matched helper and auto-delete 7 days after completion. Crisis & Pastor alerts trigger prayer first.',
-          ctaLabel: 'Preview Practical Help Door →',
+          title: 'The 4 Care Doors',
+          what: 'Four calm front doors for practical neighbor help, prayer, confidential pastor calls, and urgent crisis checklists.',
+          when: 'Tap anytime your household needs a meal or ride, wants prayer, or faces an unexpected emergency.',
+          how: 'Pick a door and tap 2–3 simple choices—you control whether a request stays Pastors-Only, Care Team, or Anonymous-Until-Claimed.',
+          followup: 'Your street address is shared only with your matched neighbor and auto-erases 7 days after help finishes.',
+          ctaLabel: 'Try Practical Help →',
           onCta: () => document.dispatchEvent(new CustomEvent('splice:open-door', { detail: 'help' }))
         },
         {
           tab: 'home',
-          selector: '#layerContent .card:last-child',
-          title: 'This Week at Church & Next 7–14 Days',
-          what: 'Your personal schedule of favors you are covering and Shared Tables or Care Page slots you joined.',
-          when: 'Check before the weekend to save a calendar invite (.ics), check out after helping, or hand off a shift if plans change.',
-          how: 'Tap "Done ✓" for a 20-second check-out or "Hand Off Shift" to reopen the slot for a backup neighbor.',
-          followup: 'Handing off notifies the Care Team quietly with zero guilt. Covering 3 favors in 14 days automatically gives you a 7-day rest week.'
+          selector: '#l1-this-weeks-walk',
+          title: 'This Week’s Walk & Good News',
+          what: 'Carries Sunday into Monday with a 2-minute audio Prayer Pause, dinner-table questions, and real answered prayers.',
+          when: 'Check mid-week for a quiet 2-minute reset or to celebrate an answered prayer with your church family.',
+          how: 'Tap "2-Min Prayer Pause" to read or listen aloud, or tap "Share Good News" to post a short note of gratitude.',
+          followup: 'Handing off any upcoming favor notifies the Care Team quietly—and 3 serves in 14 days turns on an automatic rest week.'
         }
       ]
     },
     {
       id: 'l1_mycare',
-      title: '2. My Care Card, Boundaries & Resiliency',
-      desc: 'Build your 60-second Care & Serve Card, set quiet hours, and prepare your offline Fridge Binder.',
+      title: '2. My Care Pass, Quiet Hours & Binders',
+      desc: 'Set how this week feels, share skills at your own pace, and keep your offline Peace-of-Mind Binder ready.',
       lofi: 'stack',
       steps: [
         {
           tab: 'mycare',
           sub: 'card',
           selector: '#layerContent .card-emerald',
-          title: 'My Care & Serve Card (7 Focused Decks)',
-          what: 'A single, calm card where you open one deck at a time to share your rhythm, tools, skills, languages, and life roads.',
-          when: 'Set up once in 60 seconds so your church only pings you when a need matches your neighborhood, schedule, and comfort level.',
-          how: 'Pick your neighborhood area, tap chips that fit inside each deck, choose who can see it, and tap "Save & Next Deck →".',
-          followup: 'Nothing is shared outside your chosen lock. "Hard Roads Walked" stay strictly Pastors-Only until you consent to an introduction.'
+          title: 'My Care & Serve Card',
+          what: 'Shares your household allergies, porch drop notes, and practical skills or tools so matches fit your real life.',
+          when: 'Set up in 60 seconds when joining—or adjust your weekly margin anytime life feels full.',
+          how: 'Tap how this week feels at the top, then tap any skill, tool, or language chips you enjoy offering.',
+          followup: 'Sensitive lived experiences stay locked to Pastors-Only until you explicitly approve a 1-on-1 introduction.'
         },
         {
           tab: 'mycare',
           sub: 'boundaries',
           selector: '#layerContent .card-harbor',
-          title: 'Alerts, Shift Quiet Window & Clean Exit',
-          what: 'Controls your Alert Diet, custom sleep/shift quiet hours, seasonal breaks, and one-tap data export or deletion.',
-          when: 'Use if you work night shifts, need a 7-day Quiet Week or a whole season off, or want to download/delete your info.',
-          how: 'Routine texts are always paused 8:00 PM–9:00 AM. Add a custom daytime quiet window or pick a "Season Off Until" date anytime.',
-          followup: 'Downloading exports a full JSON copy; Leaving Cleanly wipes your profile while keeping your SMS opt-out and safety locks active.'
-        },
-        {
-          tab: 'mycare',
-          sub: 'growth',
-          selector: '#layerContent .card-harbor',
-          title: 'Resiliency, Life & Faith Shelf & Fridge Binder',
-          what: '5-Check Storm Ready list, on-device printable EMS Fridge Binder, Pastor-approved mentoring, My Strengths & Interests, and 9 seasons of Scripture & counseling guides.',
-          when: 'Use to prepare your home for winter outages, print an emergency magnet sheet for EMS/babysitters, or request a 6-month mentor.',
-          how: 'Check off your 5 Storm Ready steps, open the Fridge Binder to print, or tap "Hold Onto Hope" for audio Scripture comfort.',
-          followup: 'Your Fridge Binder stays 100% on your device (never uploaded to church servers) and can be printed and wiped in one tap.'
+          title: 'Quiet Hours, Rest Day & Data Control',
+          what: 'Protects your weekly Sabbath, custom shift-worker sleep hours, 3 text categories, and 1-tap data export or exit.',
+          when: 'Use whenever you need a 7-day Quiet Week, work night shifts, or want a copy of your information.',
+          how: 'Routine alerts always pause 8 PM–9 AM; toggle any category off or pick a "Season Off Until" date in one tap.',
+          followup: 'Leaving Cleanly erases your profile right away while preserving your 10-year text opt-out lock.'
         }
       ]
     },
     {
       id: 'l1_serve_gather',
       title: '3. Serve & Share + People & Groups',
-      desc: 'Cover 15-min favors, post Errand Radar runs, save an Open Seat Sunday, or join a Shared Table.',
+      desc: 'Cover quick neighborhood favors, borrow from the Tool Shed, save a Sunday seat, or join a Shared Table.',
       lofi: 'doors',
       steps: [
         {
           tab: 'serve',
           sub: 'needs',
           selector: '.workspace-subbar',
-          title: 'Serve & Share (Needs, Shed & Services)',
-          what: 'Three clean tabs for open neighbor favors (+1 Ride-Along), Errand Radar & Tool Shed loans, and Member Services / Ask-a-Pro.',
-          when: 'Open on your free day to cover a 15-minute favor, post a 2-hour grocery run, or get a free Before-You-Sign second opinion.',
-          how: 'Filter by open day, tap "Cover This" or "+1 Ride-Along" to shadow a buddy, or switch to Tools & Free Gear to borrow recovery gear.',
-          followup: 'After serving, a 20-second check-out lets you privately flag if the family needs more help next week.'
+          title: 'Serve & Share (Favors, Shed & Ask-a-Pro)',
+          what: 'Switch cleanly between open neighbor favors, Errand Radar & Tool Shed loans, and 20-minute Ask-a-Pro check-ins.',
+          when: 'Open when you have 15–60 minutes on your free day or before heading out on a grocery run.',
+          how: 'Filter by open day, tap "Cover This" or "+1 Ride-Along" to team up with a seasoned buddy.',
+          followup: 'Drop-off addresses stay hidden until confirmed and clear automatically 7 days after you check out.'
         },
         {
           tab: 'gather',
           sub: 'weekend',
           selector: '#layerContent .card-emerald',
-          title: 'People & Groups (Open Seats, Shared Tables & 5 Neighbors)',
-          what: 'Save an Open Seat next to a friendly family Sunday, share a carpool, join a Shared Table or Table for 6, or pray for 5 neighbors on your block.',
-          when: 'Use before the weekend so nobody walks into church alone, or when looking for an unhurried dinner table or small group.',
-          how: 'Tap "Sit With Us" on an Open Seat (auto-clears 2 hours after service), read the 4-item First-Timer Preview on Table for 6, or start a Family Care Page.',
-          followup: 'Open Seats and Carpools auto-expire after service; Family Care Pages hide street addresses until a neighbor claims a slot.'
+          title: 'Shared Tables, Sunday Seats & Care Pages',
+          what: 'Save an Open Seat for Sunday, rally around a recovering family’s Care Page, or share an unhurried meal table.',
+          when: 'Use ahead of Sunday worship or whenever hosting or joining a neighborhood meal.',
+          how: 'Tap "Sit With Us," preview a Shared Table’s 4-line host note, or claim a Week 2–4 Care Page meal slot.',
+          followup: 'Open Seats expire 2 hours after service, and Care Pages generate printable allergen dish labels.'
         }
       ]
     }
@@ -252,57 +239,29 @@ export const ROLE_TOUR_BRANCHES = {
   l15: [
     {
       id: 'l15_queue',
-      title: '1. Starter Households & Ongoing Check-Ins',
-      desc: 'How Care Helpers walk steadily with 2 starter households and follow up at Day 30, 60, 90, and 1-year milestones.',
+      title: '1. Assigned Households & Milestone Check-Ins',
+      desc: 'Walk steadily with entrusted households and remember Day 30, 60, 90, and 1-year milestones.',
       lofi: 'stack',
       steps: [
         {
           tab: 'queue',
           anchor: 'l15-starters',
           selector: '#l15-starters',
-          title: '2 Assigned Starter Households',
-          what: 'New Care Helpers start with just 2 steady households backed by a named Care Helper Coach.',
-          when: 'Check weekly to log a quick porch drop or 10-minute phone check-in and leave a 1-line practical cue for the next helper.',
-          how: 'Tap "Log Warm Touch" to record a visit and add a practical cue (like "Freezer full — soup next week"), or ping your Coach anytime.',
-          followup: 'Your practical cue syncs straight to the Care Team so the family never has to repeat their story.'
+          title: 'My Assigned Households',
+          what: 'Keeps your assigned households and their practical porch preferences in one calm view.',
+          when: 'Review weekly before making a 10-minute phone check-in or porch drop.',
+          how: 'Tap "Log Warm Touch" to save a brief logistical note so the household never has to repeat preferences.',
+          followup: 'Need pastoral or Care Fund backup? Tap "Hand to Care Team" to escalate cleanly in one tap.'
         },
-        {
-          tab: 'queue',
-          anchor: 'l15-anchors',
-          selector: '#l15-anchors',
-          title: 'Ongoing Check-Ins & Empty Chair Radar',
-          what: 'Tracks Day 30, 60, 90, 1-year anniversary, and 5-day pre-holiday check-ins long after the first week of casseroles ends.',
-          when: 'Use when a grieving or recovering household hits a quiet milestone or holiday week.',
-          how: 'Tap "Log Warm Touch" after dropping a card/meal, or tap "Hand to Care Team" if a financial or pastoral need surfaces.',
-          followup: 'Handing to Care Team moves the item straight to Layer 2 Needs Attention Now and marks your card Handed Off ✓.'
-        }
-      ]
-    },
-    {
-      id: 'l15_kit_academy',
-      title: '2. Printable Field Kit, Soul-Care & 2-Min Drills',
-      desc: 'Offline pocket cards with Wake Lock, private Soul-Care encouragement, and practical scenario drills.',
-      lofi: 'doors',
-      steps: [
         {
           tab: 'kit',
           anchor: 'l15-pocket',
           selector: '#l15-pocket',
-          title: 'Printable Pocket Visit & 7-Step High-Risk Cards',
-          what: 'Offline printable cards with Scripture prompts, Dementia Visit Tips, listening posture, and 911/988/mandatory reporting red lines.',
-          when: 'Print once to keep in your glovebox or phone before knocking on a hospital or home door.',
-          how: 'Tap "Print Pocket Visit Card" or "7-Step High-Risk Card" for a clean print-formatted sheet, or connect with your private Soul-Care Partner.',
-          followup: 'Your Soul-Care Partner is strictly walled off from leadership reports so you can share honestly without being graded.'
-        },
-        {
-          tab: 'academy',
-          anchor: 'l15-drills',
-          selector: '#l15-drills',
-          title: '2-Minute "What Would You Do?" Scenario Drills',
-          what: 'Short real-world practice drills covering porch boundaries, cash requests, and immediate safety reporting.',
-          when: 'Review during your 90-day onboarding or before stepping into a new care lane.',
-          how: 'Read each scenario, check the Best Next Move, and complete the 6 short Care Training modules below.',
-          followup: 'Completing all 6 modules and your 4-point Observed-Visit Checklist commissions you into steady Care Helper rotation.'
+          title: 'Pocket Visit Guide & Tap-and-Talk Note',
+          what: 'Parked-car Scripture & listening guide with screen wake-lock, 30-second voice check-in, and private Coach support.',
+          when: 'Open for 60 seconds in your parked car before a hospital or home visit, or right afterward to dictate a quick note.',
+          how: 'Tap "Open Pocket Card" or use Tap & Talk (auto-stops after 8s of silence; zero cloud voiceprints stored).',
+          followup: 'Your Soul-Care Partner check-in stays completely private from leadership metrics.'
         }
       ]
     }
@@ -310,57 +269,29 @@ export const ROLE_TOUR_BRANCHES = {
   l2: [
     {
       id: 'l2_triage',
-      title: '1. Needs Attention Now, 11 PM Quick Help & Visitor Track',
-      desc: 'How Deacons and Care Team leads triage active requests, late-night calls, and 1-hour Sunday visitor welcomes.',
+      title: '1. Needs Attention Now & Visitor Welcomes',
+      desc: 'Coordinate incoming requests, 8-hour backup safety nets, and 48-hour newcomer welcomes.',
       lofi: 'stack',
       steps: [
         {
           tab: 'active',
           anchor: 'l2-queue',
           selector: '#l2-queue',
-          title: 'Needs Attention Now & Weekend Quick Help',
-          what: 'Central triage board for open household requests, 11 PM crisis lifelines, and Weather Phone-Visit Mode.',
-          when: 'Check daily and during Sunday huddles to ensure every request has an owner within your church’s check-in goal.',
-          how: 'Tap "Assign to Me" to own a request, toggle Weather Phone-Visit Mode during ice storms, or tap "Mark Covered ✓" when complete.',
-          followup: 'Marking a request covered starts the 7-day street-address deletion timer and 90-day routine note sunset automatically.'
-        },
-        {
-          tab: 'active',
-          anchor: 'l2-guest-bridge',
-          selector: '#l2-guest-bridge',
-          title: '3-Step Visitor Welcome Track',
-          what: 'Sends one warm, personal hello from a real greeter within 1 hour of Sunday service with zero volunteer asks.',
-          when: 'Run right after Sunday services for first-time guests who filled out a Pew QR or Lobby Kiosk card.',
-          how: 'Review the pre-written warm hello and tap "Send Warm Hello ✓" (automatically queues cleanly during 8 PM–9 AM quiet hours).',
-          followup: 'Enforces the 30-Day No-Ask Shield so new visitors are welcomed warmly before ever being asked to serve.'
-        }
-      ]
-    },
-    {
-      id: 'l2_ops',
-      title: '2. Weekend Coverage, Benevolence Vault & Safety Screening',
-      desc: 'Policy-guarded Sunday shift swaps, 2026 IRS 1099/W-9 stewardship, and state volunteer clearance tracking.',
-      lofi: 'doors',
-      steps: [
-        {
-          tab: 'fieldops',
-          anchor: 'l2-shuffler',
-          selector: '#l2-shuffler',
-          title: 'Weekend & Team Coverage',
-          what: 'Lets teams swap Sunday shifts safely while enforcing active background clearances, Two-Adult floors, and practical handoff notes.',
-          when: 'Use mid-week or Sunday morning when a nursery, welcome, or safety volunteer needs a cleared substitute.',
-          how: 'Tap "Swap / Note" to pick from policy-cleared substitutes and leave a practical handoff note for the incoming volunteer.',
-          followup: 'Works offline with automatic conflict detection so two people never double-book the same shift.'
+          title: 'Active Care Triage & Two-Deep Ownership',
+          what: 'Pairs every open request with a primary owner and 8-hour backup lead so no neighbor request sits unseen.',
+          when: 'Check daily and during quick Sunday huddles.',
+          how: 'Assign an owner, review any 3rd-in-30-days soft cooldown holds, and mark completed loops covered.',
+          followup: 'Closing a loop starts the 7-day street-address deletion clock automatically.'
         },
         {
           tab: 'carefund',
           anchor: 'l2-vault',
           selector: '#l2-vault',
-          title: '2026 IRS Benevolence Vault & Exports',
-          what: 'Tracks direct-to-vendor rent, utility, motel, and camp assistance with distinct dual-leader approval and 2026 IRS $2,000 W-9 rules.',
-          when: 'Use whenever issuing a closed-loop business voucher or paying a landlord/utility directly, and at year-end for CPA/IRIS export.',
-          how: 'Track vendor totals toward the 2026 federal $2,000 threshold, verify dual approval, and export 1-way CSVs to QuickBooks, Aplos, Realm, or IRS IRIS.',
-          followup: 'Zero recipient SSNs, bank numbers, or donor giving records are ever stored in Splice.'
+          title: 'Care Fund Vouchers & <=$50 Micro-Blessings',
+          what: 'Issues two-leader direct-to-vendor vouchers and logs itemized <=$50 volunteer grocery/supply receipts.',
+          when: 'Use whenever bridging a utility/rent bill or reimbursing a pre-approved porch meal drop.',
+          how: 'Enforces 2026 IRS $2,000 W-9 tracking (and $600 attorney / early medical W-9 checks) with 1-click CPA CSV export.',
+          followup: 'Zero donor giving data or recipient SSNs are ever stored in Splice.'
         }
       ]
     }
@@ -368,78 +299,62 @@ export const ROLE_TOUR_BRANCHES = {
   l3: [
     {
       id: 'l3_overview',
-      title: '1. Pastor Home & Executive Care Health',
-      desc: 'Weekly On-Call Pastor rotation, delegated follow-through, Shepherd’s Watch drift signals, and Weekly Pastor Care Summary.',
+      title: '1. Monday 3-2-1 Brief & Shepherd’s Watch',
+      desc: 'Start Monday in 5 minutes: 3 priority calls, 2 quiet helpers to thank, and 1 answered prayer for Sunday.',
       lofi: 'stack',
       steps: [
         {
           tab: 'overview',
-          anchor: 'l3-pulse',
-          selector: '#l3-pulse',
-          title: 'Today’s Pulse, On-Call Rotation & Delegation',
-          what: 'Shows open care requests, active On-Call Pastor rotation, and delegated tasks with automatic escalation.',
-          when: 'Review Monday morning to rotate weekly on-call duty and verify every delegated pastoral task was acknowledged.',
-          how: 'Tap "Rotate On-Call" to switch the primary on-call pastor, or assign a follow-through item with a 24-hour escalation guard.',
-          followup: 'If a delegated task goes unacknowledged past its deadline, it escalates back automatically so nothing drops.'
+          anchor: 'l3-monday-321',
+          selector: '#l3-monday-321',
+          title: 'Monday 3-2-1 Shepherd Care Brief',
+          what: 'Distills church-wide care into 3 households to call, 2 quiet helpers to thank, and 1 Sunday-approved praise.',
+          when: 'Open Monday morning for a calm 5-minute pastoral rhythm.',
+          how: 'Tap "Thank →" to send personal encouragement, rotate weekly On-Call Pastor duty, and check Staff Rest Shields.',
+          followup: 'Delegated lanes escalate back automatically if unacknowledged past 24 hours.'
         },
-        {
-          tab: 'overview',
-          anchor: 'l3-watch',
-          selector: '#l3-watch',
-          title: 'Shepherd’s Watch & Quiet Heroes',
-          what: 'Surfaces households showing early relational drift—showing exact observed reasons—plus weekly thank-yous for behind-the-scenes helpers.',
-          when: 'Review weekly with Elders or Care Leads to reach out warmly before a family quietly slips out the back door.',
-          how: 'Read the "Why They Surfaced" signal badges on each card, pick the right messenger, and log a 1-tap outreach outcome.',
-          followup: 'Logging "Respect Space" or travel blockouts silences alerts cleanly so leaders never pester resting families.'
-        }
-      ]
-    },
-    {
-      id: 'l3_mission_setup',
-      title: '2. Community Map, About Our Church & Governance',
-      desc: 'Read neighborhood needs safely, tailor About Our Church, and manage leadership keys.',
-      lofi: 'doors',
-      steps: [
         {
           tab: 'mission',
           anchor: 'l3-map',
           selector: '#l3-map',
-          title: 'Privacy-Shielded Community Map & Area Scouts',
-          what: 'Displays live weather alerts, Census baselines, adopted local landmarks, Area Scout reports, and 3-Wave relief schedules.',
-          when: 'Use when planning seasonal outreach or staging storm/snow relief across local corridors.',
-          how: 'Review the top action cards, check map markings, assign Area Scouts, or launch a 3-Wave relief plan.',
-          followup: 'Zero home addresses ever appear—helper readiness hides below 5 households and care demand hides below 11 households.'
-        },
+          title: 'Community Map & Neighborhood Care Leads',
+          what: 'Overlays live weather alerts, public Census/211 pressure, adopted local landmarks, and corridor readiness bands.',
+          when: 'Use ahead of severe weather or seasonal outreach.',
+          how: 'Assign Neighborhood Care Leads to corridors, launch 3-Wave storm response, or queue a Zero-Name School Bridge drop.',
+          followup: 'Zero private home pins ever appear—all counts are privacy-banded.'
+        }
+      ]
+    },
+    {
+      id: 'l3_setup',
+      title: '2. 5-Min App-Tab Coexistence & Quiet Launch',
+      desc: 'Add Splice inside your existing church app (?embed=1), customize vocabulary, and run a 14-Day Quiet Launch.',
+      lofi: 'doors',
+      steps: [
         {
           tab: 'setup',
-          anchor: 'l3-launch-studio',
-          selector: '#l3-launch-studio',
-          title: 'About Our Church & Keys & Trust',
-          what: 'Tailors Splice to your church’s size, campus model, setting, and accent palette, auto-fills public info, and manages Clergy Locks.',
-          when: 'Use during church setup, when onboarding a new pastor/deacon, or when stepping a leader down cleanly.',
-          how: 'Select your Size Band, Campus Model, Setting, and Core Care Start preset, and manage dual-approved Clergy Locks.',
-          followup: 'Stepping down a leader revokes active sessions immediately and queues a 30-day check-in for their group.'
+          anchor: 'l3-coexistence',
+          selector: '#l3-coexistence',
+          title: 'Add a Care Tab to Your Existing Church App',
+          what: 'Generates your ready-to-paste ?embed=1 Care Tab link for Church Center, Subsplash, Tithe.ly, or Pushpay.',
+          when: 'Use during initial setup alongside your 1-way .ics church calendar link and custom church vocabulary.',
+          how: 'Copy your embed URL, test the Sound-Desk Live Caption Broadcaster, and walk through the 14-Day Quiet Launch checklist.',
+          followup: 'Keeps online giving, kids check-in, and your ChMS untouched with zero double data entry.'
         }
       ]
     }
   ]
 };
 
-const DOCK_POSITIONS = [
-  { id: 'br', label: 'Bottom Right', cls: '' },
-  { id: 'bl', label: 'Bottom Left', cls: 'tour-pos-left' },
-  { id: 'tr', label: 'Top Right', cls: 'tour-pos-top' },
-  { id: 'tl', label: 'Top Left', cls: 'tour-pos-top tour-pos-left' }
-];
-
 let activeTour = null;
 let dockEl = null;
 let highlightedEl = null;
 let longPressWired = false;
+let resizeRepositionWired = false;
 
 function clearHighlight() {
   if (highlightedEl) {
-    highlightedEl.classList.remove('tour-highlight');
+    highlightedEl.classList.remove('tour-highlight', 'tour-spotlight-target');
     highlightedEl = null;
   }
 }
@@ -451,12 +366,51 @@ export function stopRoleSpotlightTour() {
   activeTour = null;
 }
 
-function scrollAndFocusAnchor(anchorId, selector) {
+/**
+ * Scrolls the target card into the unobstructed viewport zone OPPOSITE the docked coachmark
+ * so the tour bar never covers the subject matter on mobile portrait or landscape screens.
+ */
+function positionTargetAndChooseDockEdge(target, forceFlip = false) {
+  if (!target || typeof window === 'undefined') return 'bottom';
+
+  const headerH = document.getElementById('appHeader')?.offsetHeight || 68;
+  const jumpH = document.querySelector('.mobile-jump-strip')?.offsetHeight || 0;
+  const topClearance = headerH + jumpH + 14;
+
+  const rect = target.getBoundingClientRect();
+  const absTop = window.scrollY + rect.top;
+  const docHeight = Math.max(
+    document.documentElement?.scrollHeight || 0,
+    document.body?.scrollHeight || 0
+  );
+  const viewH = window.innerHeight || 800;
+
+  // Default: place target cleanly at topClearance and dock coachmark at the bottom.
+  // If the target sits near the very bottom of the page (cannot scroll up to topClearance),
+  // dock the coachmark at the top instead!
+  const desiredScrollY = Math.max(0, absTop - topClearance);
+  const maxPossibleScrollY = Math.max(0, docHeight - viewH);
+  const willSitInLowerHalf = desiredScrollY > maxPossibleScrollY + 40;
+
+  let dockEdge = willSitInLowerHalf ? 'top' : 'bottom';
+  if (forceFlip) {
+    dockEdge = dockEdge === 'bottom' ? 'top' : 'bottom';
+  }
+
+  const finalScrollY = dockEdge === 'bottom'
+    ? Math.max(0, absTop - topClearance)
+    : Math.max(0, absTop - Math.round(viewH * 0.36));
+
+  window.scrollTo({ top: finalScrollY, behavior: 'smooth' });
+  return dockEdge;
+}
+
+export function scrollAndFocusAnchor(anchorId, selector) {
   const target = (anchorId ? document.getElementById(anchorId) : null)
     || (selector ? document.querySelector(selector) : null)
     || document.querySelector('#layerContent .card');
   if (target) {
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    positionTargetAndChooseDockEdge(target, false);
   }
   return target;
 }
@@ -469,7 +423,7 @@ function waitForTarget(anchorId, selector, attemptsLeft, onFound) {
     onFound(target);
     return;
   }
-  window.setTimeout(() => waitForTarget(anchorId, selector, attemptsLeft - 1, onFound), 120);
+  window.setTimeout(() => waitForTarget(anchorId, selector, attemptsLeft - 1, onFound), 110);
 }
 
 function renderTourStep() {
@@ -492,87 +446,80 @@ function renderTourStep() {
 
   requestAnimationFrame(() => {
     if (!activeTour) return;
-    waitForTarget(step.anchor, step.selector, 5, target => {
+    waitForTarget(step.anchor, step.selector, 6, target => {
       if (!activeTour) return;
       clearHighlight();
+
+      let dockEdge = 'bottom';
       if (target) {
         highlightedEl = target;
-        highlightedEl.classList.add('tour-highlight');
-        highlightedEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        highlightedEl.classList.add('tour-highlight', 'tour-spotlight-target');
+        dockEdge = positionTargetAndChooseDockEdge(highlightedEl, Boolean(activeTour.flipEdge));
+      } else if (activeTour.flipEdge) {
+        dockEdge = 'top';
       }
 
-      const posObj = DOCK_POSITIONS[activeTour.posIdx] || DOCK_POSITIONS[0];
+      const dockCls = `tour-dock tour-coachmark ${dockEdge === 'top' ? 'tour-pos-top' : 'tour-pos-bottom'}`;
       if (!dockEl) {
         dockEl = el('aside', {
-          class: `tour-dock ${posObj.cls}`.trim(),
+          class: dockCls,
           role: 'dialog',
-          'aria-label': 'Interactive Field Guide'
+          'aria-label': 'Interactive Step-by-Step Guide'
         });
         document.body.appendChild(dockEl);
       } else {
-        dockEl.className = `tour-dock ${posObj.cls}`.trim();
+        dockEl.className = dockCls;
       }
 
       clear(dockEl);
       const isLastInBranch = activeTour.stepIdx >= branch.steps.length - 1;
       const hasNextBranch = activeTour.branchIdx < branches.length - 1;
 
-      if (activeTour.minimized) {
-        dockEl.appendChild(el('div', { class: 'card-head' }, [
-          el('strong', { text: `Live Guide · ${step.title} (${activeTour.stepIdx + 1}/${branch.steps.length})` }),
-          el('div', { class: 'stack-row' }, [
-            el('button', {
-              type: 'button',
-              class: 'btn btn-amber btn-sm',
-              text: 'Expand Guide',
-              onClick: () => { activeTour.minimized = false; renderTourStep(); }
-            }),
-            el('button', {
-              type: 'button',
-              class: 'btn btn-neutral btn-sm',
-              text: 'Done',
-              onClick: () => stopRoleSpotlightTour()
-            })
-          ])
-        ]));
-        return;
-      }
-
-      dockEl.appendChild(el('div', { class: 'card-head' }, [
-        el('strong', { text: `${branch.title} (${activeTour.stepIdx + 1}/${branch.steps.length})` }),
+      // Line 1: Compact Step Counter + Title + Flip Edge + Skip
+      dockEl.appendChild(el('div', { class: 'tour-coachmark-head' }, [
+        el('div', { class: 'tour-coachmark-title-wrap' }, [
+          el('span', { class: 'badge badge-amber', text: `${activeTour.stepIdx + 1}/${branch.steps.length}` }),
+          el('strong', { text: step.title })
+        ]),
         el('div', { class: 'stack-row' }, [
           el('button', {
             type: 'button',
-            class: 'btn btn-neutral btn-sm',
-            text: 'See It Live',
-            title: 'Minimize card so you can explore this live screen',
-            onClick: () => { activeTour.minimized = true; renderTourStep(); }
+            class: 'btn btn-neutral btn-sm tour-icon-btn',
+            title: 'Move guide bar to opposite edge of screen',
+            text: dockEdge === 'bottom' ? '↑ Top' : '↓ Bottom',
+            onClick: () => {
+              activeTour.flipEdge = !activeTour.flipEdge;
+              renderTourStep();
+            }
           }),
           el('button', {
             type: 'button',
-            class: 'btn btn-neutral btn-sm',
-            text: `Move (${posObj.label})`,
-            onClick: () => {
-              activeTour.posIdx = (activeTour.posIdx + 1) % DOCK_POSITIONS.length;
-              renderTourStep();
-            }
+            class: 'btn btn-neutral btn-sm tour-icon-btn',
+            text: 'Skip ✕',
+            onClick: () => stopRoleSpotlightTour()
           })
         ])
       ]));
 
-      dockEl.appendChild(el('strong', { text: step.title }));
-      dockEl.appendChild(el('div', { class: 'data-list' }, [
-        el('p', { class: 'muted', text: `What it does: ${step.what}` }),
-        el('p', { class: 'muted', text: `When to use it: ${step.when}` }),
-        el('p', { class: 'muted', text: `How it works: ${step.how}` }),
-        el('p', { class: 'muted', text: `What happens next: ${step.followup}` })
+      // Line 2: Single Crisp Sentence (Never buries the live card!)
+      dockEl.appendChild(el('p', { class: 'tour-coachmark-summary', text: step.what }));
+
+      // Optional 1-Tap Fold for When / How / Privacy (Collapsed by default so mobile viewport stays open)
+      dockEl.appendChild(el('details', { class: 'tour-more-fold' }, [
+        el('summary', { text: 'How it works & privacy details ▾' }),
+        el('div', { class: 'tour-more-body' }, [
+          el('p', { class: 'muted', text: `When to use: ${step.when}` }),
+          el('p', { class: 'muted', text: `How it works: ${step.how}` }),
+          el('p', { class: 'muted', text: `Privacy & follow-up: ${step.followup}` })
+        ])
       ]));
 
+      // Compact Bottom Navigation Row
       const actionButtons = [
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',
-          text: 'All Tracks',
+          text: 'All Guides',
           onClick: () => {
             const lyr = activeTour.layer;
             stopRoleSpotlightTour();
@@ -593,9 +540,9 @@ function renderTourStep() {
               class: 'btn btn-harbor btn-sm',
               text: step.ctaLabel,
               onClick: () => {
-                activeTour.minimized = true;
-                renderTourStep();
-                step.onCta();
+                const fn = step.onCta;
+                stopRoleSpotlightTour();
+                fn();
               }
             })
           : null,
@@ -603,8 +550,8 @@ function renderTourStep() {
           type: 'button',
           class: 'btn btn-amber btn-sm',
           text: !isLastInBranch
-            ? 'Next Step →'
-            : (hasNextBranch ? 'Next Track →' : 'Finish Guide ✓'),
+            ? 'Next →'
+            : (hasNextBranch ? 'Next Guide →' : 'Done ✓'),
           onClick: () => {
             if (!isLastInBranch) {
               activeTour.stepIdx += 1;
@@ -616,24 +563,34 @@ function renderTourStep() {
             } else {
               const lbl = LAYERS[activeTour.layer]?.label || 'Splice';
               stopRoleSpotlightTour();
-              showToast(`${lbl} walkthrough complete — tip: press & hold any card for 0.5s anytime for a 4-part guide.`);
+              showToast(`${lbl} tour complete — press & hold any card for 0.5s anytime for a quick guide.`);
             }
           }
         })
       ].filter(Boolean);
 
-      dockEl.appendChild(el('div', { class: 'stack-row' }, actionButtons));
+      dockEl.appendChild(el('div', { class: 'tour-coachmark-actions' }, actionButtons));
     });
   });
 }
 
+function wireTourViewportListeners() {
+  if (resizeRepositionWired || typeof window === 'undefined') return;
+  resizeRepositionWired = true;
+  const onViewportShift = () => {
+    if (!activeTour || !highlightedEl) return;
+    renderTourStep();
+  };
+  window.addEventListener('orientationchange', onViewportShift, { passive: true });
+}
+
 function launchBranch(layerId, branchIdx = 0) {
+  wireTourViewportListeners();
   activeTour = {
     layer: ROLE_TOUR_BRANCHES[layerId] ? layerId : 'l1',
     branchIdx,
     stepIdx: 0,
-    posIdx: 0,
-    minimized: false
+    flipEdge: false
   };
   renderTourStep();
 }
@@ -644,11 +601,14 @@ export function startRoleSpotlightTour(layerId = state.layer) {
   const layerLabel = LAYERS[targetLayer]?.label || 'Splice';
 
   openSheet({
-    title: `${layerLabel} — Interactive Walkthroughs`,
-    subtitle: 'Explains what each tool does, when you need it, how it works, and what happens next.',
+    title: `${layerLabel} — Interactive Spotlight Guides`,
+    subtitle: 'Highlights each live tool right on screen without covering your view.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar', text: 'Safe Practice: Running a walkthrough never sends alerts or changes your church data. Tap "See It Live" on any step to explore, or press Esc to exit.' }),
+        el('div', {
+          class: 'notice-bar',
+          text: 'Safe Rehearsal: Running a spotlight guide never sends alerts or alters church data. Each step frames the live card on screen with a slim guide bar below.'
+        }),
         el('div', { class: 'tour-branch-grid' }, branches.map((br, idx) =>
           el('div', { class: 'tour-branch-card' }, [
             lofiTourCard(br.lofi || 'doors'),
@@ -659,7 +619,7 @@ export function startRoleSpotlightTour(layerId = state.layer) {
             el('button', {
               type: 'button',
               class: 'btn btn-harbor btn-sm',
-              text: `Start Guide (${br.steps.length} steps) →`,
+              text: `Spotlight (${br.steps.length} steps) →`,
               onClick: () => { closeShell(true); launchBranch(targetLayer, idx); }
             })
           ])
@@ -671,7 +631,7 @@ export function startRoleSpotlightTour(layerId = state.layer) {
       el('button', {
         type: 'button',
         class: 'btn btn-amber',
-        text: 'Run Full Chained Guide →',
+        text: 'Start Full Tour →',
         onClick: () => { closeShell(true); launchBranch(targetLayer, 0); }
       })
     ]
@@ -679,37 +639,35 @@ export function startRoleSpotlightTour(layerId = state.layer) {
 }
 
 /**
- * First-Visit Welcome Curtain (Chunk 1B)
- * - 3 calm pillars with two-tone Warm Front Porch art & botanical divider
- * - Includes "Coming Back After Time Away" (Idea #5)
- * - Automatically bypassed on deep links (?door=, ?carepage=, ?mode=pew, ?go=)
+ * First-Visit Welcome Curtain (Warm Hospitality Voice — Zero Shame/Guilt Negation)
+ * Automatically bypassed on deep links (?door=, ?carepage=, ?mode=pew, ?go=, ?invite_role=)
  */
 export function openWelcomeCurtain() {
   const tenant = getTenant();
   const pillars = [
     {
-      title: '1. Ask Without Shame',
-      desc: 'Meals, rides, prayer, a private pastor call, or calm step-by-step help in a crisis — with strict privacy locks you choose.'
+      title: '1. Ask for a Hand Comfortably',
+      desc: 'Meals, rides, prayer, a confidential pastor call, or calm step-by-step guidance in a hard week — private until a neighbor steps in.'
     },
     {
-      title: '2. Serve at Your Own Pace',
-      desc: 'Share what you enjoy helping with on your Care & Serve Card. Quiet Hours, Sabbath, and Quiet Week always protect your rest.'
+      title: '2. Serve at a Sustainable Pace',
+      desc: 'Share the skills, tools, or hospitality you enjoy offering. Quiet Hours, your weekly rest day, and Quiet Weeks protect your family’s margin.'
     },
     {
       title: '3. Belong Around Real Tables',
-      desc: 'Save a seat for Sunday, join a low-pressure Shared Table, or walk alongside neighbors in your season of life.'
+      desc: 'Save a friendly seat for Sunday, pull up a chair at a neighborhood Shared Table, or rally around a recovering household.'
     }
   ];
 
   openSheet({
     title: `Welcome to ${tenant.name}`,
-    subtitle: 'A quiet, private front porch for neighborly care, prayer, and real community.',
+    subtitle: 'A calm, private front porch for everyday neighbor care, prayer, and real community.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'empty-state' }, [
           spotArt('welcome-porch', { variant: 'two-tone', label: 'Warm front porch illustration' }),
-          el('strong', { text: 'No ads. No social feed. No giving or donor tracking.' }),
-          el('p', { class: 'muted', text: 'You can browse freely right now — nothing is ever shared publicly without your permission.' })
+          el('strong', { text: 'No ads. No social feed. Zero donor or giving tracking.' }),
+          el('p', { class: 'muted', text: 'Look around freely — nothing is ever shared publicly without your permission.' })
         ]),
         botanicalDivider(),
         ...pillars.map(p =>
@@ -721,8 +679,8 @@ export function openWelcomeCurtain() {
           ])
         ),
         el('div', { class: 'card card-emerald block-gap-sm' }, [
-          el('strong', { text: 'Which fits you best today? (Optional)' }),
-          el('p', { class: 'muted block-gap-sm', text: 'Pick one to jump right in, or simply explore at your own pace.' }),
+          el('strong', { text: 'Where would you like to start today? (Optional)' }),
+          el('p', { class: 'muted block-gap-sm', text: 'Choose what fits best, or explore the porch at your own pace.' }),
           el('div', { class: 'stack-row block-gap-sm' }, [
             el('button', {
               type: 'button',
@@ -742,7 +700,7 @@ export function openWelcomeCurtain() {
                 markWelcomeSeen('returning');
                 closeShell(true);
                 setLayer('guest', 'welcome');
-                showToast('Welcome back — unhurried pace, zero stage callouts.');
+                showToast('Glad you’re here — move at your own pace, zero spotlight.');
               }
             }),
             el('button', {
@@ -763,17 +721,17 @@ export function openWelcomeCurtain() {
       el('button', {
         type: 'button',
         class: 'btn btn-harbor btn-sm',
-        text: 'Take a 60-Sec Tour',
+        text: '60-Sec Spotlight Tour',
         onClick: () => {
           markWelcomeSeen('tour');
           closeShell(true);
-          startRoleSpotlightTour(state.layer);
+          launchBranch(state.layer, 0);
         }
       }),
       el('button', {
         type: 'button',
         class: 'btn btn-amber btn-sm',
-        text: 'Explore Splice →',
+        text: 'Open Church Porch →',
         onClick: () => {
           markWelcomeSeen('explore');
           closeShell(true);
@@ -797,10 +755,10 @@ function resolveRichGuideForCard(cardNode) {
   }
   return {
     title: rawHeading || 'Splice Care Card',
-    what: 'Coordinates practical neighborly care and pastoral follow-up without exposing private household details.',
+    what: 'Coordinates practical neighborly care and pastoral follow-up while protecting household privacy.',
     when: 'Use whenever stepping into a practical need, welcoming a newcomer, or checking care readiness.',
-    how: 'Follow the primary action button on the card; any address or sensitive note stays protected by your church’s privacy locks.',
-    followup: 'Street addresses auto-purge 7 days after completion, Quiet Week pauses all pings, and financial giving data is never pulled into Splice.'
+    how: 'Follow the primary button on the card; addresses and personal notes stay protected by your church’s privacy rules.',
+    followup: 'Street addresses erase automatically 7 days after completion, Quiet Week pauses routine alerts, and giving data is never touched.'
   };
 }
 
@@ -809,20 +767,20 @@ function openCardGuideForElement(cardNode) {
 
   openSheet({
     title: `Quick Field Guide — ${guide.title}`,
-    subtitle: 'Opened via 500ms press-and-hold · Zero personal data changed',
+    subtitle: 'Opened via 0.5s press-and-hold · Zero personal data changed',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'data-row' }, [el('div', {}, [el('strong', { text: '1. What It Does' }), el('p', { class: 'muted', text: guide.what })])]),
-        el('div', { class: 'data-row' }, [el('div', {}, [el('strong', { text: '2. When You Would Need It' }), el('p', { class: 'muted', text: guide.when })])]),
+        el('div', { class: 'data-row' }, [el('div', {}, [el('strong', { text: '2. When You Would Use It' }), el('p', { class: 'muted', text: guide.when })])]),
         el('div', { class: 'data-row' }, [el('div', {}, [el('strong', { text: '3. How It Works' }), el('p', { class: 'muted', text: guide.how })])]),
-        el('div', { class: 'data-row' }, [el('div', {}, [el('strong', { text: '4. What Happens Next (Follow-Up & Privacy)' }), el('p', { class: 'muted', text: guide.followup })])])
+        el('div', { class: 'data-row' }, [el('div', {}, [el('strong', { text: '4. Privacy & What Happens Next' }), el('p', { class: 'muted', text: guide.followup })])])
       ])
     ],
     footerNodes: [
       el('button', {
         type: 'button',
         class: 'btn btn-harbor btn-sm',
-        text: 'Open Step-by-Step Walkthrough',
+        text: 'Spotlight Tour',
         onClick: () => { closeShell(true); startRoleSpotlightTour(state.layer); }
       }),
       el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Got It', onClick: () => closeShell(true) })
@@ -847,7 +805,7 @@ export function initLongPressCardGuides() {
 
   document.addEventListener('pointerdown', e => {
     if (state.calmMode || activeTour) return;
-    if (e.target.closest('input, textarea, select, a, .shell-panel, .tour-dock')) return;
+    if (e.target.closest('input, textarea, select, a, button, summary, .shell-panel, .tour-dock')) return;
     const card = e.target.closest('#layerContent .card, #layerContent .door-card');
     if (!card) return;
 
@@ -877,5 +835,3 @@ export function initLongPressCardGuides() {
     }
   });
 }
-
-export { scrollAndFocusAnchor };

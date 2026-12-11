@@ -13,6 +13,7 @@ const PRECACHE_URLS = [
   '/assets/apple-touch-icon-v202-180.png',
   '/assets/fonts/SourceSerif4-Variable.woff2',
   '/assets/fonts/Inter-Variable.woff2',
+  '/js/core/pwa-capture.js',
   '/js/app.js',
   '/js/core/theme-boot.js',
   '/js/core/art.js',

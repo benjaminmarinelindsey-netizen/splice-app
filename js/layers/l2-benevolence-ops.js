@@ -102,7 +102,7 @@ const DEFAULT_REBUILD_PLANS = [
     householdLabel: 'SW Area Household — Winter Utility & Shift-Change Bridge',
     stage: 2, // 1 = Days 1-30 Stabilize, 2 = Days 31-60 Margin & Ally, 3 = Days 61-90 Steady Ground
     step30: 'Direct utility payment + County Energy Assistance (211) application submitted',
-    step60: 'Paired with Deck 4 Budget & Utility Equal-Pay Mentor (1 coffee check-in)',
+    step60: 'Paired with Budget & Utility Equal-Pay Mentor (1 coffee check-in)',
     step90: 'Confirm winter utility stability & extend low-pressure Shared Table welcome',
     updatedAt: '2026-12-01'
   }
@@ -362,7 +362,7 @@ export function openBridgeRebuildPlanSheet(onSaved) {
   const s60In = el('input', {
     class: 'input',
     maxlength: '130',
-    value: 'Optional coffee check-in with Deck 4 Budget, Career, or Ask-a-Pro Ally',
+    value: 'Optional coffee check-in with a Budget, Career, or Ask-a-Pro Mentor',
     placeholder: 'Days 31–60 practical margin step'
   });
   const s90In = el('input', {

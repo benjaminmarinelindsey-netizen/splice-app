@@ -41,7 +41,7 @@ const FALLBACKS = {
   circles: [
     { id: 'c1', name: '🏡 Parents & Family Backup', tag: 'Family', bestFit: true, desc: 'Playdates, carpool swaps, and honest encouragement for parents in every season.' },
     { id: 'c2', name: '☕ Men’s Early-Morning Brotherhood', tag: 'Men', bestFit: true, desc: 'Coffee, Scripture, and practical accountability before work.' },
-    { id: 'c3', name: '🍽️ Neighborhood Open Tables', tag: 'Hospitality', bestFit: true, desc: 'Unrushed porch meals and firepit evenings open to newcomers, singles, couples, and families.' },
+    { id: 'c3', name: '🍽️ Neighborhood Shared Tables', tag: 'Hospitality', bestFit: true, desc: 'Unrushed porch meals and firepit evenings open to newcomers, singles, couples, and families.' },
     { id: 'c4', name: '🛡️ Veterans & First Responders', tag: 'Service', bestFit: false, privateRoster: true, desc: 'Steady camaraderie for those who have carried heavy watches and their families.' },
     { id: 'c5', name: '🕊️ Grief & Loss Companions (Private Roster)', tag: 'Care', bestFit: false, privateRoster: true, desc: 'Quiet, confidential circle for walking through bereavement.' },
     { id: 'c6', name: '🌅 Divorce & Single-Parent Support (Private Roster)', tag: 'Care', bestFit: false, privateRoster: true, desc: 'Practical backup and zero-judgment community.' },
@@ -275,7 +275,7 @@ export function getLearningTracks() {
   return [
     { id: 'lt_hospital', group: 'Ministry Formation Tracks', label: 'Hospital, Hospice & Shut-In Visitation' },
     { id: 'lt_crisis_listen', group: 'Ministry Formation Tracks', label: 'Crisis Listening & Calm De-Escalation' },
-    { id: 'lt_open_table', group: 'Ministry Formation Tracks', label: 'Hosting an Open Table or Small Group' },
+    { id: 'lt_open_table', group: 'Ministry Formation Tracks', label: 'Hosting an Shared Table or Small Group' },
     { id: 'lt_gospel_share', group: 'Ministry Formation Tracks', label: 'Sharing the Gospel Naturally in Everyday Life' },
     { id: 'lt_disability_buddy', group: 'Ministry Formation Tracks', label: '1:1 Disability & Sensory-Friendly Buddy Care' },
     { id: 'lt_intercession', group: 'Ministry Formation Tracks', label: 'Structured Prayer Intercession & Watch' },

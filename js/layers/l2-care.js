@@ -484,7 +484,7 @@ function openAssignNewcomerSponsorSheet(guest, allGuests) {
           class: 'notice-bar notice-emerald',
           text: 'Why Newcomer Sponsors Work: Staff greetings feel polite, while an ordinary peer household saving a seat on Sunday and hosting one easy supper turns a visitor into family. Protected by our 30-Day No-Ask Promise.'
         }),
-        el('div', { class: 'field' }, [el('label', { text: 'Select Sponsor Household (From Deck 6 Hospitality)' }), sponsorSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Select Sponsor Household (Hospitality & Welcome Hosts)' }), sponsorSel]),
         el('div', { class: 'field' }, [el('label', { text: 'Or Enter Another Sponsor Household' }), customIn])
       ])
     ],
@@ -1079,7 +1079,7 @@ function renderActiveQueue(container) {
 
   container.appendChild(el('div', {
     class: 'notice-bar card-spaced',
-    text: 'Pastoral Note Hygiene & Two-Deep Ownership: Every open item pairs a Primary Owner with a Named Backup (8h unclaimed safety net + 24h stalled check). Private Pastor Talk, Deck 7 raw notes, and Level 3–4 safety flags remain permanently walled off on L3.'
+    text: 'Pastoral Note Hygiene & Two-Deep Ownership: Every open item pairs a Primary Owner with a Named Backup (8h unclaimed safety net + 24h stalled check). Private Pastor Talk, Sensitive Life Seasons raw notes, and Level 3–4 safety flags remain permanently walled off on L3.'
   }));
   container.appendChild(weekendCard);
   if (triageCard) container.appendChild(triageCard);
