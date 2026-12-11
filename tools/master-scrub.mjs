@@ -70,21 +70,41 @@ if (fs.existsSync('index.html')) {
   if (html.includes('id="practiceRibbon"') && !/id="practiceRibbon"[^>]*data-nosnippet/i.test(html)) {
     warnings.push('[GATE 3 · SEO] index.html #practiceRibbon is missing data-nosnippet attribute.');
   }
-  if (!html.includes('beforeinstallprompt')) {
+  const hasSyncCaptureScript = html.includes('/js/core/pwa-capture.js') &&
+    fs.existsSync('js/core/pwa-capture.js') &&
+    fs.readFileSync('js/core/pwa-capture.js', 'utf8').includes('beforeinstallprompt');
+  if (!html.includes('beforeinstallprompt') && !hasSyncCaptureScript) {
     warnings.push('[GATE 3 · PWA_INSTALL] index.html <head> is missing synchronous beforeinstallprompt capture.');
   }
 }
 
-// GATE 4: CSS Portrait vs. Landscape Parity Check (<768px display:none cliffs)
+// GATE 4: CSS Portrait vs. Landscape Parity Check (Balanced-Brace <= 820px Scanner)
 if (fs.existsSync('assets/splice.css')) {
-  const css = fs.readFileSync('assets/splice.css', 'utf8');
-  const mediaBlocks = css.match(/@media\s*\([^)]*max-width\s*:\s*(?:76[0-9]|7[0-5][0-9]|6[0-9]{2})px[^)]*\)\s*\{[\s\S]*?\n\}/g) || [];
-  mediaBlocks.forEach((blk, idx) => {
-    const hiddenSelectors = [...blk.matchAll(/([.#][a-zA-Z0-9_-]+)[^{]*\{[^}]*display\s*:\s*none/g)].map(m => m[1]);
-    if (hiddenSelectors.length) {
-      warnings.push(`[GATE 4 · PORTRAIT_CLIFF] assets/splice.css mobile @media block #${idx + 1} hides: ${hiddenSelectors.join(', ')}`);
+  const cssSrc = fs.readFileSync('assets/splice.css', 'utf8');
+  const mediaRe = /@media\s*\([^)]*max-width\s*:\s*(\d+)px[^)]*\)\s*\{/g;
+  let m;
+  while ((m = mediaRe.exec(cssSrc)) !== null) {
+    const bp = Number(m[1]);
+    if (bp > 820) continue;
+    let depth = 1;
+    let pos = m.index + m[0].length;
+    while (pos < cssSrc.length && depth > 0) {
+      if (cssSrc[pos] === '{') depth++;
+      else if (cssSrc[pos] === '}') depth--;
+      pos++;
     }
-  });
+    const blockBody = cssSrc.slice(m.index + m[0].length, pos - 1);
+    for (const ruleMatch of blockBody.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const sel = ruleMatch[1].trim();
+      const decl = ruleMatch[2];
+      if (!/display\s*:\s*none/i.test(decl)) continue;
+      const parts = sel.split(',').map(s => s.trim()).filter(Boolean);
+      const bad = parts.filter(p => !p.includes('[hidden]') && p !== '.kbd-hint' && !p.endsWith('-label'));
+      if (bad.length) {
+        warnings.push(`[GATE 4 · PORTRAIT_CLIFF] assets/splice.css @media (max-width: ${bp}px) hides functional UI: ${bad.join(', ')}`);
+      }
+    }
+  }
 }
 
 // GATE 5: Zero Inline Styles Across Client JS

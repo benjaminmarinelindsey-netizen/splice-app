@@ -25,7 +25,10 @@ import {
   checkUnclaimedSafetyNetEvents,
   containsUnder13PayloadOrText,
   MULTILINGUAL_TCPA_OPT_OUT_KEYWORDS
+  , verifySignedMemberToken
 } from './coexistence-v203.js';
+
+const verifiedMemberByReq = new WeakMap();
 import {
   handleGisWeather,
   handleGisCensus,
@@ -35,7 +38,7 @@ import {
   runPersonalBaselineDriftCheck
 } from './spatial-drift.js';
 
-const BUILD_VERSION = 'v20.3.2';
+const BUILD_VERSION = 'v20.4.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -140,7 +143,7 @@ function securityHeaders(origin) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Access-Control-Allow-Credentials'] = 'true';
     headers['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, HEAD, OPTIONS';
-    headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Turnstile-Token, X-Member-Id, X-Member-Token, X-Splice-Embed, If-Match, Range, X-Splice-Signature, X-Splice-Timestamp, X-Twilio-Signature';
+    headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Turnstile-Token, X-Member-Token, X-CarePage-Edit-Key, X-Splice-Embed, If-Match, Range, X-Splice-Signature, X-Splice-Timestamp, X-Twilio-Signature';
     headers['Access-Control-Expose-Headers'] = 'Accept-Ranges, Content-Range, Content-Length, ETag';
   }
   return headers;
@@ -1168,6 +1171,8 @@ export class PostHelpFollowUpWorkflow extends WorkflowEntrypoint {
 
 export default {
   async fetch(request, env) {
+    const _verifiedMbr = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (_verifiedMbr) verifiedMemberByReq.set(request, _verifiedMbr.memberId);
     const url = new URL(request.url);
     const origin = request.headers.get('Origin') || '';
 
@@ -1188,7 +1193,7 @@ export default {
 
     const session = await readSessionCookie(request, env);
     const viewerRole = session?.role || 'member';
-    const viewerId = session?.sub || request.headers.get('X-Member-Id') || null;
+    const viewerId = session?.sub || (verifiedMemberByReq.get(request) || '') || null;
 
     // 1. Zero-PII Production Health Endpoint
     if (url.pathname === '/api/health' && request.method === 'GET') {

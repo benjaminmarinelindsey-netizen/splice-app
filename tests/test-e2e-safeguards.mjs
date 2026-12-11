@@ -479,5 +479,44 @@ for (const file of collectJsFiles(path.join(root, 'js'))) {
 const robotsSrc = fs.readFileSync(path.join(root, 'robots.txt'), 'utf8');
 assert.ok(robotsSrc.includes('Disallow: /*?ops='), 'robots.txt must block ?ops= indexing');
 
-console.log('ALL SPLICE v20.3.2 E2E SAFEGUARD, COEXISTENCE, OPSEC, TAX & ARCHITECTURE CONTRACT TESTS PASSED.');
+
+// 14. v20.4.0 Wave A Regression Locks: HMAC Member Token, Care Page Edit-Key Guard & Partner Auth (v2040WaveAVerified)
+const kvStore14 = new Map();
+mockDbEnv.SPLICE_KV = {
+  async get(k, type) {
+    if (!kvStore14.has(k)) return null;
+    const v = kvStore14.get(k);
+    return type === 'json' ? JSON.parse(v) : v;
+  },
+  async put(k, v) { kvStore14.set(k, String(v)); },
+  async delete(k) { kvStore14.delete(k); }
+};
+
+const signedMbr = await edgeV203.createSignedMemberToken(mockDbEnv, 'westbridge', 'hash12345');
+const verifiedOk = await edgeV203.verifySignedMemberToken(mockDbEnv, signedMbr);
+assert.equal(verifiedOk?.memberId, 'mbr_hash12345', 'Valid HMAC member token must verify cleanly');
+const tamperedOk = await edgeV203.verifySignedMemberToken(mockDbEnv, signedMbr + 'ff');
+assert.equal(tamperedOk, null, 'Tampered HMAC member token must be rejected');
+
+const createCp = await runEdgeWithD1('/api/care-pages', 'POST', {
+  tenantId: 'westbridge', shareToken: 'miller-family', title: 'Miller Care Page', allergies: 'Peanut-Free'
+}, false);
+assert.equal(createCp.status, 201);
+const cpBody = await createCp.json();
+assert.ok(cpBody.editKey && cpBody.editKey.startsWith('cpk_'), 'Creator must receive Care Page editKey');
+
+const tamperCp = await runEdgeWithD1('/api/care-pages', 'POST', {
+  tenantId: 'westbridge', shareToken: 'miller-family', title: 'Miller Care Page', allergies: 'None'
+}, false);
+assert.equal(tamperCp.status, 403, 'Stranger without editKey must not overwrite Care Page allergies');
+
+const authEditCp = await runEdgeWithD1('/api/care-pages', 'POST', {
+  tenantId: 'westbridge', shareToken: 'miller-family', title: 'Miller Care Page', allergies: 'Peanut & Tree-Nut Free', editKey: cpBody.editKey
+}, false);
+assert.equal(authEditCp.status, 201, 'Organizer with valid editKey can update Care Page');
+
+const unauthPing = await runEdgeWithD1('/api/partners/ping', 'POST', { tenantId: 'westbridge', partnerName: '211', status: 'Full' }, false);
+assert.equal(unauthPing.status, 403, 'Unauthenticated partner ping must return 403');
+
+console.log('ALL SPLICE v20.4.0 E2E SAFEGUARD, COEXISTENCE, OPSEC, RED-TEAM & ARCHITECTURE CONTRACT TESTS PASSED.');
 process.exit(0);

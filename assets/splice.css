@@ -890,7 +890,6 @@
 
   @media (max-width: 350px) {
     .hero-doors { grid-template-columns: 1fr; }
-    .search-label, .install-btn-label { display: none; }
   }
 
   :root[data-font-scale="140"] .hero-doors,
@@ -899,8 +898,11 @@
   }
 
   @media (max-width: 520px) {
-    .theme-quick-label { display: none; }
-    .theme-quick-btn { padding-inline: 10px; }
+    .theme-quick-label,
+    .search-label,
+    .install-btn-label { display: none; }
+    .theme-quick-btn,
+    .search-trigger { padding-inline: 10px; }
   }
 
   .app-footer {

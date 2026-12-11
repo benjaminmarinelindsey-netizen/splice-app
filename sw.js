@@ -1,4 +1,4 @@
-const CACHE_NAME = 'splice-v20.3.2';
+const CACHE_NAME = 'splice-v20.4.0';
 const HTML_NAV_TIMEOUT_MS = 1500;
 
 const PRECACHE_URLS = [
