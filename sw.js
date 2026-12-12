@@ -1,6 +1,7 @@
-const CACHE_NAME = 'splice-v22.1.2';
-const HTML_NAV_TIMEOUT_MS = 1500;
-
+/**
+ * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
+ */
+const CACHE_NAME = 'splice-v22.1.4';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -89,166 +90,60 @@ const PRECACHE_URLS = [
   '/data/locales/zh.json'
 ];
 
-function isOptionalAsset(urlPath) {
-  return urlPath.startsWith('/assets/fonts/') || urlPath.startsWith('/assets/icon-') || urlPath.startsWith('/assets/apple-touch-icon-');
-}
-
-function fetchWithTimeout(request, timeoutMs, init = {}) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  return fetch(request, { ...init, signal: controller.signal })
-    .finally(() => clearTimeout(timer));
-}
-
 self.addEventListener('install', event => {
-  const coreUrls = PRECACHE_URLS.filter(u => !isOptionalAsset(u));
-  const optionalUrls = PRECACHE_URLS.filter(u => isOptionalAsset(u));
-
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async cache => {
-      await cache.addAll(coreUrls.map(url => new Request(url, { cache: 'reload' })));
-      await Promise.allSettled(
-        optionalUrls.map(url => cache.add(new Request(url, { cache: 'reload' })))
-      );
-    })
-  );
-});
-
-self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
+  if (typeof event.addRoutes === 'function') {
+    try {
+      event.addRoutes([{ condition: { urlPattern: { pathname: '/api/*' } }, source: 'network' }]);
+    } catch { /* optional C++ static routing */ }
   }
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.all(PRECACHE_URLS.map(async u => {
+      const resp = await fetch(new Request(u, { cache: "reload" }));
+      if (!resp.ok) throw new Error("Precache HTTP " + resp.status + " on " + u);
+      await cache.put(u, resp);
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', event => {
-  const { request } = event;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/go/')) return;
-
-  const isHtmlNav =
-    request.mode === 'navigate' ||
-    url.pathname === '/' ||
-    url.pathname === '/index.html';
-
-  if (isHtmlNav) {
-    event.respondWith(
-      fetchWithTimeout(request, HTML_NAV_TIMEOUT_MS, { cache: 'no-store' })
-        .then(response => {
-          if (response && response.ok && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put('/index.html', copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => caches.match('/index.html').then(hit => hit || caches.match('/')))
-    );
-    return;
-  }
-
-  if (isOptionalAsset(url.pathname)) {
-    event.respondWith(
-      caches.match(request).then(cached => {
-        if (cached) return cached;
-        return fetch(request).then(response => {
-          if (response && response.ok && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
-          }
-          return response;
-        });
-      })
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.open(CACHE_NAME).then(async cache => {
-      const cached = await cache.match(request);
-      const networkFetch = fetch(request)
-        .then(response => {
-          if (response && response.ok && response.type === 'basic') {
-            cache.put(request, response.clone()).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => null);
-
-      if (cached) {
-        event.waitUntil(networkFetch);
-        return cached;
-      }
-
-      const fresh = await networkFetch;
-      if (fresh) return fresh;
-      return caches.match('/index.html');
-    })
-  );
-});
-
-self.addEventListener('push', event => {
-  let payload = {
-    title: 'Splice™ Church Care',
-    body: 'Open Splice to view your care update.',
-    url: '/'
-  };
-  try {
-    if (event.data) {
-      const parsed = event.data.json();
-      const src = parsed?.notification || parsed || {};
-      payload = {
-        title: src.title || payload.title,
-        body: src.body || payload.body,
-        url: src.navigate || src.url || src.data?.url || '/'
-      };
-    }
-  } catch { /* fallback to neutral copy */ }
-
-  event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      icon: '/assets/icon-v202-icon-192.png',
-      badge: '/assets/icon-v202-icon-192.png',
-      data: { url: payload.url || '/' }
-    })
-  );
-});
-
-self.addEventListener('notificationclick', event => {
-  event.notification.close();
-  const targetUrl = event.notification?.data?.url || '/';
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
-      for (const client of clients) {
-        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
-          return client.focus();
-        }
-      }
-      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
-      return null;
-    })
-  );
-});
-// v22.1.0: Guarded skipWaiting listener + C++ Static Routing network bypass for /api/*
 self.addEventListener('message', event => {
   if (event.data && (event.data.type === 'SKIP_WAITING' || event.data.type === 'SPLICE_SKIP_WAITING')) {
     self.skipWaiting();
   }
 });
-self.addEventListener('install', event => {
-  if (typeof event.addRoutes === 'function') {
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/') || url.pathname === '/privacy' || url.pathname === '/terms') return;
+
+  // Network-First for HTML, JS modules, CSS & JSON catalogs so deploys appear on 1st refresh; instant cache fallback offline
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
     try {
-      event.addRoutes([{ condition: { urlPattern: { pathname: '/api/*' } }, source: 'network' }]);
-    } catch { /* progressive enhancement */ }
-  }
+      const fresh = await fetch(req);
+      if (fresh && fresh.ok) {
+        cache.put(req, fresh.clone()).catch(() => {});
+        return fresh;
+      }
+    } catch { /* offline — serve from verified versioned cache below */ }
+    const cached = await cache.match(req, { ignoreSearch: true });
+    if (cached) return cached;
+    if (req.mode === 'navigate') {
+      const shell = await cache.match('/index.html') || await cache.match('/');
+      if (shell) return shell;
+    }
+    return new Response('Offline', { status: 503, statusText: 'Offline' });
+  })());
 });

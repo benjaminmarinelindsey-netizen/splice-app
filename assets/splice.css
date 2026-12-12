@@ -3356,3 +3356,27 @@
   justify-content: space-between;
   gap: 10px;
 }
+
+/* 14. v22.1.4 W3C Ancestor Touch-Action Unlock & Me Hosted Overflow Fix */
+body.shell-open,
+#shellRoot,
+.shell-root,
+.shell-backdrop,
+.shell-overlay,
+.shell-panel {
+  touch-action: pan-y !important;
+}
+.shell-drag-handle {
+  touch-action: none !important;
+}
+#avatarMenu.me-sheet-hosted {
+  position: static !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 0 0 auto !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  width: 100% !important;
+  max-width: none !important;
+}

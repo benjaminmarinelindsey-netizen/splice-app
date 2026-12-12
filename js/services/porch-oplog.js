@@ -201,7 +201,7 @@ export function applyPorchDeltaOp(journalInput, op, taxonomy = null) {
 /**
  * Appends a local user tap as a compact ~120-byte delta op and queues it in `outbox`.
  */
-export function appendLocalPorchOp(journalInput, {
+function _baseAppendLocalPorchOp(journalInput, {
   ownerHash = 'mbr',
   opVerb,
   signalId = '_pass',
@@ -410,4 +410,34 @@ export function computeBranchingDealerQueue(taxonomy, journal, {
   });
 
   return filtered.sort((a, b) => (Number(a.dealerOrder) || 99) - (Number(b.dealerOrder) || 99));
+}
+
+// v2214MetaAndMasteryNormalized: guarantees SET_META, EQUIP mastery/energy, and UNEQUIP persistence
+export function appendLocalPorchOp(journal, params = {}) {
+  const res = _baseAppendLocalPorchOp(journal, params);
+  const j = res?.journal;
+  if (!j) return res;
+  const verb = String(params.opVerb || "").toUpperCase();
+  if (verb === "SET_META") {
+    const k = params.metaKey || params.payload?.key;
+    const val = (params.payload && "value" in params.payload) ? params.payload.value : params.metaValue;
+    if (k) j.householdMeta = { ...(j.householdMeta || {}), [k]: val };
+  } else if (verb === "EQUIP" && params.signalId) {
+    j.equipped = { ...(j.equipped || {}) };
+    const cur = j.equipped[params.signalId] || { status: "active" };
+    j.equipped[params.signalId] = {
+      ...cur,
+      status: "active",
+      ...(params.lock ? { lock: params.lock } : {}),
+      ...(params.triad ? { triad: params.triad } : {}),
+      ...(params.readiness ? { readiness: params.readiness } : {}),
+      ...(params.payload?.mastery ? { mastery: params.payload.mastery } : {}),
+      ...(params.payload?.energy ? { energy: params.payload.energy } : {})
+    };
+  } else if ((verb === "UNEQUIP" || verb === "REMOVE") && params.signalId && j.equipped) {
+    const nextEq = { ...j.equipped };
+    delete nextEq[params.signalId];
+    j.equipped = nextEq;
+  }
+  return res;
 }

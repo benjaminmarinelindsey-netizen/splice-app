@@ -1157,5 +1157,140 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   }
 }
 
-console.log('ALL SPLICE v22.1.2 MY CARE LIVE DOM RENDER, WHOLE-PERSON UNPACKER & 18-GATE TESTS PASSED.');
+
+// 32. v22.1.3 Strict Browser-WebIDL Render Test (Throws on appendChild(null), Tests Wizard Steps 1-5 & Populated Summary Sheet) (v2213StrictWebIdlMyCareVerified)
+{
+  const makeStrictEl = (tag) => {
+    const node = {
+      nodeType: 1,
+      tagName: String(tag || "div").toUpperCase(),
+      children: [],
+      attributes: {},
+      dataset: {},
+      style: { setProperty() {} },
+      listeners: {},
+      parentElement: null,
+      isConnected: true,
+      hidden: false,
+      value: "",
+      className: "",
+      _text: "",
+      get firstChild() { return this.children[0] || null; },
+      get firstElementChild() { return this.children.find(c => c.nodeType === 1) || null; },
+      get textContent() { return this._text + this.children.map(c => c.textContent || "").join(" "); },
+      set textContent(v) { this._text = String(v ?? ""); this.children = []; },
+      classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+      setAttribute(k, v) {
+        if (!/^[a-zA-Z_:][a-zA-Z0-9_.:-]*$/.test(String(k))) throw new Error("Invalid attribute name: " + k);
+        this.attributes[k] = String(v);
+      },
+      getAttribute(k) { return this.attributes[k] ?? null; },
+      removeAttribute(k) { delete this.attributes[k]; },
+      addEventListener(ev, fn) { (this.listeners[ev] ||= []).push(fn); },
+      removeEventListener() {},
+      insertBefore(n, ref) { return this.appendChild(n); },
+      appendChild(child) {
+        if (!child || typeof child !== "object" || !child.nodeType) {
+          throw new TypeError("Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node' (got " + String(child) + ")");
+        }
+        child.parentElement = this;
+        this.children.push(child);
+        return child;
+      },
+      append(...nodes) {
+        for (const n of nodes) {
+          if (n && typeof n === "object" && n.nodeType) this.appendChild(n);
+          else this.appendChild({ nodeType: 3, textContent: String(n) });
+        }
+      },
+      removeChild(c) { const i = this.children.indexOf(c); if (i !== -1) this.children.splice(i, 1); return c; },
+      matches() { return false; },
+      querySelectorAll() { return []; }
+    };
+    return node;
+  };
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  const prevFetch = globalThis.fetch;
+  const prevLS = globalThis.localStorage;
+  const memStore = new Map();
+  globalThis.localStorage = {
+    getItem: k => (memStore.has(k) ? memStore.get(k) : null),
+    setItem: (k, v) => memStore.set(k, String(v)),
+    removeItem: k => memStore.delete(k)
+  };
+  globalThis.document = {
+    documentElement: makeStrictEl("html"),
+    body: makeStrictEl("body"),
+    createElement: tag => makeStrictEl(tag),
+    createTextNode: txt => ({ nodeType: 3, textContent: String(txt ?? "") }),
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent() {},
+    querySelectorAll() { return []; },
+    getElementById() { return null; }
+  };
+  globalThis.window = { matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, setTimeout, clearTimeout };
+  globalThis.fetch = async (url) => {
+    const cleanPath = String(url).replace(/^https?:\/\/[^/]+/, "").replace(/^\//, "").split("?")[0];
+    const diskPath = path.join(root, cleanPath);
+    if (fs.existsSync(diskPath)) {
+      const txt = fs.readFileSync(diskPath, "utf8");
+      return { ok: true, status: 200, json: async () => JSON.parse(txt), text: async () => txt };
+    }
+    return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+  };
+  try {
+    const myCareMod32 = await import('../js/layers/l1-my-care.js');
+    // Test A: Fresh user -> Wizard renders cleanly under strict WebIDL appendChild
+    const parentWrap = makeStrictEl("main");
+    const subBar = makeStrictEl("div");
+    const mountHost32 = makeStrictEl("div");
+    parentWrap.appendChild(subBar);
+    parentWrap.appendChild(mountHost32);
+    await myCareMod32.renderMyCareCardView(mountHost32);
+    await new Promise(r => setTimeout(r, 20));
+    assert.ok(mountHost32.textContent.includes("Step 1 of 5"), "Fresh user must render Step 1 of 5 under strict WebIDL");
+    const findBtnByText = (n, substr) => {
+      if (!n) return null;
+      if (n.tagName === "BUTTON" && String(n.textContent || "").includes(substr)) return n;
+      for (const ch of (n.children || [])) { const h = findBtnByText(ch, substr); if (h) return h; }
+      return null;
+    };
+    // v2214InteractiveWizardAndSummaryVerified: click through all 5 steps into 3-Box Summary
+    for (let sNum = 1; sNum <= 4; sNum++) {
+      assert.ok(mountHost32.textContent.includes(`Step ${sNum} of 5`), `Expected Step ${sNum} of 5`);
+      const nb = findBtnByText(mountHost32, "Next Step");
+      assert.ok(nb?.listeners?.click?.[0], `Next Step button must be wired on Step ${sNum}`);
+      nb.listeners.click[0]({ preventDefault() {}, stopPropagation() {} });
+    }
+    assert.ok(mountHost32.textContent.includes("Step 5 of 5"), "Must reach Step 5 of 5");
+    const doneBtn = findBtnByText(mountHost32, "Save & View My Summary");
+    assert.ok(doneBtn?.listeners?.click?.[0], "Save & View My Summary button must exist");
+    doneBtn.listeners.click[0]({ preventDefault() {}, stopPropagation() {} });
+    assert.ok(mountHost32.textContent.includes("1. Can We Reach Out"), "Step 5 save must render Box 1 of Summary");
+    assert.ok(mountHost32.textContent.includes("2. My Whole-Life Skills"), "Step 5 save must render Box 2 of Summary");
+    assert.ok(mountHost32.textContent.includes("3. If My Family Ever Needs a Hand"), "Step 5 save must render Box 3 of Summary");
+
+    // Test B: Pre-populated user (Mode B 3-Box Summary Sheet) renders all 3 boxes with zero null-Node TypeErrors!
+    let seededJ = oplogMod.createInitialPorchJournal();
+    seededJ = oplogMod.appendLocalPorchOp(seededJ, { ownerHash: "mbr_32", opVerb: "EQUIP", signalId: "coach_fitness_strength", payload: { mastery: "certified", energy: "love" }, taxonomy: taxJson }).journal;
+    seededJ = oplogMod.appendLocalPorchOp(seededJ, { ownerHash: "mbr_32", opVerb: "SET_META", metaKey: "seeds", payload: { value: { seedCompleted: true, languages: ["English", "ASL (Sign Language)"], lifeChapters: ["chap_fitness_wellness", "chap_military_comms"] } }, taxonomy: taxJson }).journal;
+    memStore.set("splice_idb_mirror_splice_v22_porch_journal", JSON.stringify(seededJ));
+    const summaryHost32 = makeStrictEl("div");
+    parentWrap.appendChild(summaryHost32);
+    await myCareMod32.renderMyCareCardView(summaryHost32);
+    await new Promise(r => setTimeout(r, 20));
+    assert.ok(summaryHost32.textContent.includes("1. Can We Reach Out"), "Summary Mode Box 1 must render under strict WebIDL");
+    assert.ok(summaryHost32.textContent.includes("2. My Whole-Life Skills"), "Summary Mode Box 2 must render under strict WebIDL");
+    assert.ok(summaryHost32.textContent.includes("3. If My Family Ever Needs a Hand"), "Summary Mode Box 3 must render under strict WebIDL");
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+    globalThis.fetch = prevFetch;
+    globalThis.localStorage = prevLS;
+  }
+}
+
+console.log('ALL SPLICE v22.1.3 STRICT WEBIDL MY CARE RENDER, NETWORK-FIRST SW & 18-GATE TESTS PASSED.');
 process.exit(0);

@@ -518,6 +518,26 @@ function mountShell({
   root.hidden = false;
   document.body.classList.add('shell-open');
   setBackgroundInert(true);
+  // v2214EnforceSheetBodyScroll: guarantee flex scroll geometry & isolate body touch scrolling from panel drag-dismiss
+  for (const pnl of document.querySelectorAll('.shell-panel, .sheet-panel, .modal-panel, [data-detent]')) {
+    pnl.style.display = "flex";
+    pnl.style.flexDirection = "column";
+    pnl.style.overflow = "hidden";
+    pnl.style.touchAction = "pan-y";
+  }
+  for (const sb of document.querySelectorAll('.shell-body, .sheet-body, .modal-body')) {
+    sb.style.flex = "1 1 auto";
+    sb.style.minHeight = "0";
+    sb.style.overflowY = "auto";
+    sb.style.webkitOverflowScrolling = "touch";
+    sb.style.touchAction = "pan-y";
+    if (!sb.dataset.v2214TouchScrollIsolated) {
+      sb.dataset.v2214TouchScrollIsolated = "1";
+      sb.addEventListener('pointerdown', ev => ev.stopPropagation(), { passive: true });
+      sb.addEventListener('touchstart', ev => ev.stopPropagation(), { passive: true });
+      sb.addEventListener('touchmove', ev => ev.stopPropagation(), { passive: true });
+    }
+  }
   // v22.1.1: Prevent panel swipe-to-dismiss pointer capture from blocking inner .shell-body scrolling
   for (const sb of document.querySelectorAll('.shell-body')) {
     if (!sb.dataset.wpBodyScrollGuard) {

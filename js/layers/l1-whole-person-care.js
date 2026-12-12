@@ -276,8 +276,8 @@ export function renderWholePersonCareSurface({
       }
     }
   };
-  hideDuplicateParentSubBar();
-  if (typeof queueMicrotask === "function") queueMicrotask(hideDuplicateParentSubBar);
+  /* sub-bar managed cleanly by parent */
+  
 
   const journal = (typeof readJournal === "function" ? readJournal() : null) || createInitialPorchJournal();
   const seeds = getSeeds(journal);
@@ -914,14 +914,14 @@ export function renderWholePersonCareSurface({
         onChange: e => saveSeeds({ ...getSeeds(readJournal()), knownFriends: e.target.value.trim() })
       });
 
-      stepCard.append(
+      for (const _n of [
         el('h3', { text: 'Step 1 of 5 — Our Household, Languages & Ties' }),
         el('p', { class: 'muted', text: 'Helps match dinner tables, heart-language welcomes, and make sure newcomers never stand alone.' }),
         el('div', { class: 'field block-gap-sm' }, [el('label', { text: 'Life Stage (tap all that fit)' }), stageGrid]),
         el('div', { class: 'field block-gap-sm' }, [el('label', { text: 'Languages Spoken or Signed (including ASL)' }), langGrid]),
         el('div', { class: 'field block-gap-sm' }, [el('label', { text: 'Cultural or Family Hospitality Notes (Optional)' }), rootsIn]),
         el('div', { class: 'field block-gap-sm' }, [el('label', { text: '1–2 Church Friends Who Already Know Us (Optional)' }), friendsIn])
-      );
+      ].filter(Boolean)) stepCard.appendChild(_n);
     } else if (activeWizardStep === 1) {
       const chapGrid = el('div', { class: 'wp-chip-grid' }, WHOLE_LIFE_CHAPTERS.map(ch => {
         const on = seeds.lifeChapters.includes(ch.id);
@@ -959,7 +959,7 @@ export function renderWholePersonCareSurface({
 
       const unpackedList = equippedEntries.filter(([sid, v]) => v.status === 'active' && !sid.startsWith('valley_'));
 
-      stepCard.append(
+      for (const _n of [
         el('h3', { text: 'Step 2 of 5 — Every Hat You Have Worn (Past Jobs, Military & Side Certs)' }),
         el('p', { class: 'muted', text: 'Do not just pick your current job! Tap earlier careers, military service, trades, or volunteer certifications like fitness coaching or ASL so pastors see your full strengths.' }),
         el('div', { class: 'stack-row block-gap-sm' }, [
@@ -987,7 +987,7 @@ export function renderWholePersonCareSurface({
               ])
             ])
           : null
-      );
+      ].filter(Boolean)) stepCard.appendChild(_n);
     } else if (activeWizardStep === 2) {
       const curEq = journal?.equipped || {};
       const makeSigGrid = ids => el('div', { class: 'wp-chip-grid' }, ids.filter(id => sigById.has(id)).map(id => {
@@ -1044,7 +1044,7 @@ export function renderWholePersonCareSurface({
         });
       }));
 
-      stepCard.append(
+      for (const _n of [
         el('h3', { text: 'Step 3 of 5 — Everyday Hands, Host Spaces & How You Are Wired' }),
         el('p', { class: 'muted', text: 'Matches favors to how you actually enjoy serving—not just what you are capable of doing.' }),
         el('div', { class: 'field block-gap-sm' }, [el('label', { text: '20-Minute Neighbor Favors & Gear' }), makeSigGrid(EVERYDAY_HAND_IDS)]),
@@ -1052,10 +1052,10 @@ export function renderWholePersonCareSurface({
         el('div', { class: 'field block-gap-sm' }, [el('label', { text: 'How You Enjoy Helping' }), styleRow]),
         el('div', { class: 'field block-gap-sm' }, [el('label', { text: 'Who You Most Enjoy Encouraging' }), heartGrid]),
         el('div', { class: 'field block-gap-sm' }, [el('label', { text: 'Community & Workplace Bridges (Optional)' }), bridgeGrid])
-      );
+      ].filter(Boolean)) stepCard.appendChild(_n);
     } else if (activeWizardStep === 3) {
       const curEq = journal?.equipped || {};
-      stepCard.append(
+      for (const _n of [
         el('h3', { text: 'Step 4 of 5 — Hard Roads Walked (🔒 Visible Only to Pastors)' }),
         el('div', { class: 'notice-bar notice-emerald block-gap-sm' }, [
           el('span', { text: '100% optional and never shown to the public directory. Helps pastors care for tender seasons or ask before pairing you to encourage someone walking the same road.' })
@@ -1084,7 +1084,7 @@ export function renderWholePersonCareSurface({
             ])
           ]);
         }))
-      );
+      ].filter(Boolean)) stepCard.appendChild(_n);
     } else {
       const curScene = journal?.scene || 'steady';
       const paceMode = (curScene === 'away' || curScene === 'tender' || hh.monthlyCap === 0) ? 'paused' : (curScene === 'busy_week' || hh.monthlyCap === 1 ? 'light' : 'open');
@@ -1107,7 +1107,7 @@ export function renderWholePersonCareSurface({
         onChange: e => applyMeta('porchNote', e.target.value.trim())
       });
 
-      stepCard.append(
+      for (const _n of [
         el('h3', { text: 'Step 5 of 5 — Your Pace & If Your Family Ever Needs a Hand' }),
         el('p', { class: 'muted', text: 'Set boundaries we automatically respect, plus any drop-off note in case your household ever needs meals.' }),
         el('div', { class: 'wp-pace-row block-gap-sm' }, [
@@ -1120,7 +1120,7 @@ export function renderWholePersonCareSurface({
           el('div', { class: 'field' }, [el('label', { text: 'My Weekly Rest Day' }), restSel])
         ]),
         el('div', { class: 'field block-gap-sm' }, [el('label', { text: 'Drop-Off & Allergy Note for Our Home (Optional)' }), porchIn])
-      );
+      ].filter(Boolean)) stepCard.appendChild(_n);
     }
 
     stepCard.appendChild(el('div', { class: 'wp-step-nav block-gap-sm' }, [

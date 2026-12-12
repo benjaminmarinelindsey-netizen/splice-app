@@ -1,6 +1,6 @@
 import { triggerTactileHaptic, getDeviceProfile } from './device.js';
 
-export function el(tag, attrs = {}, children = []) {
+function _rawEl(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === null || v === undefined || v === false) continue;
@@ -420,4 +420,35 @@ export function initTouchRowSwipeAccelerator() {
       if (handBtn) { triggerTactileHaptic("medium"); handBtn.click(); }
     }
   }, { passive: true });
+}
+
+// v2213SafeAppendChildren: guarantees null/undefined/boolean never throw WebIDL TypeError in real browsers
+function _appendSafeChild(parent, child) {
+  if (child === null || child === undefined || child === false || child === true) return;
+  if (Array.isArray(child)) { for (const sub of child) _appendSafeChild(parent, sub); return; }
+  if (typeof child === 'string' || typeof child === 'number') {
+    parent.appendChild(document.createTextNode(String(child)));
+    return;
+  }
+  if (typeof child === 'object' && child.nodeType) {
+    parent.appendChild(child);
+  }
+}
+export function el(tag, attrs = {}, children = []) {
+  const cleanAttrs = {};
+  if (attrs && typeof attrs === "object" && !Array.isArray(attrs) && !attrs.nodeType) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === null || v === undefined || v === false) continue;
+      cleanAttrs[k] = v;
+    }
+  }
+  const rawKids = (Array.isArray(attrs) || (attrs && attrs.nodeType) || typeof attrs === "string") ? attrs : children;
+  const flatKids = [];
+  const collect = item => {
+    if (item === null || item === undefined || item === false || item === true) return;
+    if (Array.isArray(item)) { for (const x of item) collect(x); return; }
+    flatKids.push(item);
+  };
+  collect(rawKids);
+  return _rawEl(tag, cleanAttrs, flatKids);
 }
