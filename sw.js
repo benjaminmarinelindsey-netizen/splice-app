@@ -1,7 +1,7 @@
 /**
  * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
  */
-const CACHE_NAME = 'splice-v22.2.1';
+const CACHE_NAME = 'splice-v23.0.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -46,6 +46,12 @@ const PRECACHE_URLS = [
   '/js/layers/l1-mosaic-pass.js',
   '/js/layers/l1-porch-pass.js',
   '/js/layers/l1-whole-person-care.js',
+  '/js/layers/w1-signature-cards.js',
+  '/js/layers/w6-storm-print-kit.js',
+  '/js/layers/w5-desk-safeguards.js',
+  '/js/layers/w4-meal-buddy-flows.js',
+  '/js/layers/w3-emergency-binder.js',
+  '/js/services/zk-binder-vault.js',
   '/js/layers/l1-post-help.js',
   '/js/layers/l1-service-sync.js',
   '/js/layers/l1-resiliency.js',

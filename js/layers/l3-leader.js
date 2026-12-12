@@ -1,3 +1,4 @@
+import { renderPastorMorningCoffeeBrief } from './w1-signature-cards.js';
 /**
  * Splice™ v20.3 — Layer 3 Pastor & Elders Hub, Monday 3-2-1 Care Brief,
  * Church App Coexistence URL Generator, Custom Terminology & Governance (Step 3A-1)
@@ -1810,7 +1811,7 @@ function renderSetup(container, tenant, cfg) {
 export function renderLayer3(container, tabId) {
   const tenant = getTenant();
   const cfg = getConfig();
-  if (tabId === 'overview' || tabId === 'snapshot') renderOverview(container, tenant, cfg);
+  if (tabId === 'overview' || tabId === 'snapshot') { renderPastorMorningCoffeeBrief(container, { onThankQuietHero: () => openQuietHeroesThankYouSheet(tenant) }); renderOverview(container, tenant, cfg); }
   else if (tabId === 'mission') renderMissionFieldWorkspace(container);
   else if (tabId === 'outreach' || tabId === 'reach') renderOutreachEquip(container, tenant);
   else renderSetup(container, tenant, cfg);

@@ -1,3 +1,4 @@
+import { renderStandaloneScreeningGuardCard } from './w5-desk-safeguards.js';
 /**
  * Splice™ v20.2 — Layer 2 Care Fund Stewardship, 2026 IRS Benevolence Vault,
  * Accountable $50 Micro-Blessings, 30/60/90-Day Bridge-Not-Crutch Rebuild Plans,
@@ -1094,6 +1095,7 @@ function openOfferTermRestSheet(row, allRows, onUpdated) {
 
 // ===== 9. F-072: DYNAMIC [STATE] VOLUNTEER SAFETY & SCREENING, STAFFING FLOORS & SERVICE TERMS =====
 export function renderScreeningExpiryRadar(container) {
+  renderStandaloneScreeningGuardCard(container);
   const card = el('div', { id: 'l2-screening', class: 'card card-harbor card-spaced' });
   container.appendChild(card);
 

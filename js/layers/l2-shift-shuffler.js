@@ -1,3 +1,4 @@
+import { renderLiveSquadBalancerStrip } from './w5-desk-safeguards.js';
 /**
  * Splice™ v20.2 — 12-Household Neighborhood Care Squads + Weekend & Team Coverage (Step 2C-4)
  * Preserves exported renderShiftShuffler and #l2-shuffler anchor losslessly.
@@ -520,6 +521,7 @@ function openSwapOrNoteSheet(shift, allShifts, onUpdated) {
 
 // ===== 3. MAIN EXPORT: 12-HOME CARE SQUADS + WEEKEND & TEAM COVERAGE =====
 export function renderShiftShuffler(container) {
+  renderLiveSquadBalancerStrip(container);
   renderNeighborhoodSquadsSection(container);
 
   const card = el('div', { id: 'l2-shuffler', class: 'card card-harbor card-spaced' });

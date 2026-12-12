@@ -20,6 +20,25 @@ import {
 
 const ALLOWED_LANGS = new Set(['en', 'es', 'so', 'hmn', 'vi', 'ar', 'ru', 'zh']);
 
+export const PUBLIC_URL_SHORTENER_RE = /\b(?:https?:\/\/)?(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly|rb\.gy|cutt\.ly|shorturl\.at)\/\S+/i;
+export function validateCtia10dlcText(rawText = "") {
+  const txt = String(rawText || "");
+  if (PUBLIC_URL_SHORTENER_RE.test(txt)) return { ok: false, error: "public_shortener_prohibited" };
+  if (CHARLESTON_SOLICITATION_RE.test(txt)) return { ok: false, error: "solicitation_prohibited" };
+  if (STREET_OR_SSN_RE.test(txt)) return { ok: false, error: "pii_or_address_prohibited" };
+  return { ok: true };
+}
+let wave2TablesEnsured = false;
+async function ensureWave2Tables(db) {
+  if (wave2TablesEnsured || !db || typeof db.prepare !== "function") return;
+  try {
+    await db.prepare("CREATE TABLE IF NOT EXISTS care_seat_claims (tenant_id TEXT NOT NULL, seat_id TEXT NOT NULL, surface_type TEXT NOT NULL DEFAULT 'favor', claimed_by_hash TEXT NOT NULL, claimed_by_label TEXT NOT NULL DEFAULT 'A Church Neighbor', buddy_apprentice INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'claimed', version INTEGER NOT NULL DEFAULT 1, claimed_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, seat_id))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS warm_intro_requests (intro_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, skill_signal_id TEXT NOT NULL, skill_label TEXT NOT NULL, target_member_hash TEXT NOT NULL, target_display_label TEXT NOT NULL, context_note TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_by_role TEXT NOT NULL DEFAULT 'pastor', created_at TEXT NOT NULL DEFAULT (datetime('now')), responded_at TEXT)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS encrypted_binder_vaults (tenant_id TEXT NOT NULL, owner_hash TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 1, iv_b64 TEXT NOT NULL, ciphertext_b64 TEXT NOT NULL, slots_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, owner_hash))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS porch_prayer_glows (tenant_id TEXT NOT NULL, prayer_id TEXT NOT NULL, pray_count INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, prayer_id))").run();
+    wave2TablesEnsured = true;
+  } catch {}
+}
 export const CHARLESTON_SOLICITATION_RE =
   /\b(gofundme|venmo|cashapp|cash\s*app|zelle|paypal|donate\s+cash|wire\s+money|crowdfund\w*)\b/i;
 
@@ -1120,7 +1139,8 @@ export async function handleCoexistenceV203Routes({
           'INSERT INTO porch_pass_projection (owner_hash, tenant_id, current_epoch, last_seq, life_scene, equipped_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, datetime(\'now\')) ON CONFLICT(owner_hash, tenant_id) DO UPDATE SET current_epoch = MAX(porch_pass_projection.current_epoch, excluded.current_epoch), last_seq = CASE WHEN excluded.current_epoch > porch_pass_projection.current_epoch THEN excluded.last_seq ELSE MAX(porch_pass_projection.last_seq, excluded.last_seq) END, life_scene = excluded.life_scene, equipped_json = excluded.equipped_json, updated_at = datetime(\'now\')'
         ).bind(ownerHash, tenantId, maxEpoch, maxSeq, sceneVal, equippedStr)
       );
-      if (typeof env.DB.batch === 'function') await env.DB.batch(stmts);
+      const dbWritePrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      if (typeof dbWritePrimary.batch === 'function') await dbWritePrimary.batch(stmts);
       else for (const s of stmts) await s.run();
     }
 
@@ -1194,6 +1214,176 @@ export async function handleCoexistenceV203Routes({
     let packet = {};
     try { packet = JSON.parse(raw); } catch { packet = {}; }
     return jsonResp({ ok: true, tenantId, packet }, 200, origin);
+  }
+  if (url.pathname === '/api/seats/claim' && request.method === 'POST') {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (!isLeader && !verifiedTok) return jsonResp({ error: 'unauthorized' }, 401, origin);
+    const body = await request.json().catch(() => ({}));
+    if (containsUnder13PayloadOrText(body, [body.claimedByLabel, body.note])) return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+    const ctia = validateCtia10dlcText((body.claimedByLabel || "") + " " + (body.note || ""));
+    if (!ctia.ok) return jsonResp({ error: ctia.error }, 400, origin);
+    const tenantId = clean(verifiedTok?.tenantId || body.tenantId || 'westbridge', 40);
+    const seatId = clean(body.seatId || '', 64);
+    if (!seatId) return jsonResp({ error: 'missing_seat_id' }, 400, origin);
+    const surfaceType = ['favor', 'care_tide', 'table'].includes(body.surfaceType) ? body.surfaceType : 'favor';
+    const claimantHash = clean(verifiedTok?.memberId || body.memberHash || 'leader_claim', 40);
+    const claimantLabel = clean(body.claimedByLabel || 'A Church Neighbor', 48);
+    const buddyFlag = body.buddyApprentice ? 1 : 0;
+    if (!env.DB) return jsonResp({ ok: true, tenantId, seatId, status: "claimed", version: 1 }, 200, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const existing = await dbPrimary.prepare('SELECT claimed_by_hash, claimed_by_label, status, version FROM care_seat_claims WHERE tenant_id = ? AND seat_id = ?').bind(tenantId, seatId).first().catch(() => null);
+    if (existing && existing.status === 'claimed' && existing.claimed_by_hash !== claimantHash) {
+      return jsonResp({ error: 'already_claimed', seatId, claimedBy: existing.claimed_by_label || 'Another Church Neighbor', version: Number(existing.version || 1) }, 409, origin);
+    }
+    const nextVer = Number(existing?.version || 0) + 1;
+    await dbPrimary.prepare('INSERT INTO care_seat_claims (tenant_id, seat_id, surface_type, claimed_by_hash, claimed_by_label, buddy_apprentice, status, version, claimed_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, \'claimed\', ?, datetime(\'now\'), datetime(\'now\')) ON CONFLICT(tenant_id, seat_id) DO UPDATE SET claimed_by_hash = excluded.claimed_by_hash, claimed_by_label = excluded.claimed_by_label, buddy_apprentice = excluded.buddy_apprentice, status = \'claimed\', version = excluded.version, updated_at = datetime(\'now\')').bind(tenantId, seatId, surfaceType, claimantHash, claimantLabel, buddyFlag, nextVer).run();
+    return jsonResp({ ok: true, tenantId, seatId, status: "claimed", version: nextVer }, 200, origin);
+  }
+  if (url.pathname === '/api/seats/release' && request.method === 'POST') {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (!isLeader && !verifiedTok) return jsonResp({ error: 'unauthorized' }, 401, origin);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(verifiedTok?.tenantId || body.tenantId || 'westbridge', 40);
+    const seatId = clean(body.seatId || '', 64);
+    if (!seatId) return jsonResp({ error: 'missing_seat_id' }, 400, origin);
+    const nextStatus = body.completed === true ? 'completed' : 'released';
+    const actorHash = clean(verifiedTok?.memberId || body.memberHash || 'leader_claim', 40);
+    if (!env.DB) return jsonResp({ ok: true, tenantId, seatId, status: nextStatus }, 200, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const existing = await dbPrimary.prepare('SELECT claimed_by_hash, version FROM care_seat_claims WHERE tenant_id = ? AND seat_id = ?').bind(tenantId, seatId).first().catch(() => null);
+    if (existing && !isLeader && existing.claimed_by_hash !== actorHash) return jsonResp({ error: 'unauthorized' }, 403, origin);
+    const nextVer = Number(existing?.version || 0) + 1;
+    await dbPrimary.prepare('UPDATE care_seat_claims SET status = ?, version = ?, updated_at = datetime(\'now\') WHERE tenant_id = ? AND seat_id = ?').bind(nextStatus, nextVer, tenantId, seatId).run();
+    return jsonResp({ ok: true, tenantId, seatId, status: nextStatus, version: nextVer }, 200, origin);
+  }
+  if (url.pathname === '/api/seats/status' && request.method === 'GET') {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (!isLeader && !verifiedTok) return jsonResp({ error: 'unauthorized' }, 401, origin);
+    const tenantId = clean(verifiedTok?.tenantId || url.searchParams.get('tenant') || 'westbridge', 40);
+    if (!env.DB) return jsonResp({ ok: true, tenantId, seats: [] }, 200, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const { results } = await dbPrimary.prepare('SELECT seat_id AS seatId, surface_type AS surfaceType, claimed_by_label AS claimedByLabel, buddy_apprentice AS buddyApprentice, status, version, updated_at AS updatedAt FROM care_seat_claims WHERE tenant_id = ? AND status IN (\'claimed\', \'completed\') ORDER BY updated_at DESC LIMIT 100').bind(tenantId).all().catch(() => ({ results: [] }));
+    return jsonResp({ ok: true, tenantId, seats: results || [] }, 200, origin);
+  }
+  if (url.pathname === '/api/intros/ask-first' && request.method === 'POST') {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (!isLeader && !verifiedTok) return jsonResp({ error: 'leader_session_required' }, 401, origin);
+    const body = await request.json().catch(() => ({}));
+    if (containsUnder13PayloadOrText(body, [body.skillLabel, body.contextNote, body.targetDisplayLabel])) return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+    const ctia = validateCtia10dlcText((body.skillLabel || "") + " " + (body.contextNote || ""));
+    if (!ctia.ok) return jsonResp({ error: ctia.error }, 400, origin);
+    const tenantId = clean(verifiedTok?.tenantId || body.tenantId || 'westbridge', 40);
+    const introId = clean(body.introId || ('wi_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)), 48);
+    const skillSignalId = clean(body.skillSignalId || 'whole_life_skill', 64);
+    const skillLabel = clean(body.skillLabel || 'Practical Encouragement', 80);
+    const targetHash = clean(body.targetMemberHash || 'member_local', 40);
+    const targetLabel = clean(body.targetDisplayLabel || 'Church Member', 48);
+    const contextNote = clean(body.contextNote || '20-minute intro conversation', 140);
+    const createdByRole = viewerRole === 'ordained_pastor' ? 'pastor' : 'care_team';
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare('INSERT OR REPLACE INTO warm_intro_requests (intro_id, tenant_id, skill_signal_id, skill_label, target_member_hash, target_display_label, context_note, status, created_by_role, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, \'pending\', ?, datetime(\'now\'))').bind(introId, tenantId, skillSignalId, skillLabel, targetHash, targetLabel, contextNote, createdByRole).run();
+    }
+    return jsonResp({ ok: true, tenantId, introId, status: "pending" }, 200, origin);
+  }
+  if (url.pathname === '/api/intros/respond' && request.method === 'POST') {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (!isLeader && !verifiedTok) return jsonResp({ error: 'unauthorized' }, 401, origin);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(verifiedTok?.tenantId || body.tenantId || 'westbridge', 40);
+    const introId = clean(body.introId || '', 48);
+    const nextStatus = body.decision === 'accepted' ? 'accepted' : 'declined_gracefully';
+    if (!introId) return jsonResp({ error: 'intro_not_found' }, 404, origin);
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare('UPDATE warm_intro_requests SET status = ?, responded_at = datetime(\'now\') WHERE tenant_id = ? AND intro_id = ?').bind(nextStatus, tenantId, introId).run();
+    }
+    return jsonResp({ ok: true, tenantId, introId, status: nextStatus }, 200, origin);
+  }
+  if (url.pathname === '/api/intros/inbox' && request.method === 'GET') {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (!isLeader && !verifiedTok) return jsonResp({ error: 'unauthorized' }, 401, origin);
+    const tenantId = clean(verifiedTok?.tenantId || url.searchParams.get('tenant') || 'westbridge', 40);
+    if (!env.DB) return jsonResp({ ok: true, tenantId, intros: [] }, 200, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const stmt = isLeader
+      ? dbPrimary.prepare('SELECT intro_id AS introId, skill_label AS skillLabel, target_display_label AS targetDisplayLabel, context_note AS contextNote, status, created_by_role AS createdByRole, created_at AS createdAt FROM warm_intro_requests WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 40').bind(tenantId)
+      : dbPrimary.prepare('SELECT intro_id AS introId, skill_label AS skillLabel, target_display_label AS targetDisplayLabel, context_note AS contextNote, status, created_by_role AS createdByRole, created_at AS createdAt FROM warm_intro_requests WHERE tenant_id = ? AND target_member_hash = ? ORDER BY created_at DESC LIMIT 20').bind(tenantId, clean(verifiedTok?.memberId || '', 40));
+    const { results } = await stmt.all().catch(() => ({ results: [] }));
+    return jsonResp({ ok: true, tenantId, intros: results || [] }, 200, origin);
+  }
+  if (url.pathname === '/api/porch/prayer-glow' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const prayerId = clean(body.prayerId || 'p1', 48);
+    let prayCount = 1;
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare('INSERT INTO porch_prayer_glows (tenant_id, prayer_id, pray_count, updated_at) VALUES (?, ?, 1, datetime(\'now\')) ON CONFLICT(tenant_id, prayer_id) DO UPDATE SET pray_count = porch_prayer_glows.pray_count + 1, updated_at = datetime(\'now\')').bind(tenantId, prayerId).run();
+      const row = await dbPrimary.prepare('SELECT pray_count FROM porch_prayer_glows WHERE tenant_id = ? AND prayer_id = ?').bind(tenantId, prayerId).first().catch(() => null);
+      prayCount = Number(row?.pray_count || 1);
+    }
+    return jsonResp({ ok: true, tenantId, prayerId, prayCount }, 200, origin);
+  }
+
+  // 16A. Wave 3 Zero-Knowledge Encrypted Binder Vault Push (POST /api/binder/vault)
+  if (url.pathname === '/api/binder/vault' && request.method === 'POST') {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (!isLeader && !verifiedTok) return jsonResp({ error: 'unauthorized' }, 401, origin);
+    const body = await request.json().catch(() => ({}));
+    // Hard Zero-Knowledge Wall: reject any request that accidentally sends plaintext binder fields
+    if (body.plaintext || body.contacts || body.medications || body.medicalNotes || body.homeShutoffs) {
+      return jsonResp({ error: 'plaintext_rejected_zero_knowledge_only' }, 400, origin);
+    }
+    const tenantId = clean(verifiedTok?.tenantId || body.tenantId || 'westbridge', 40);
+    const ownerHash = clean(verifiedTok?.memberId || body.ownerHash || 'leader_vault', 40);
+    const envObj = body.envelope && typeof body.envelope === "object" ? body.envelope : body;
+    const ivB64 = String(envObj.ivB64 || "").trim();
+    const ciphertextB64 = String(envObj.ciphertextB64 || "").trim();
+    const slotsArr = Array.isArray(envObj.slots) ? envObj.slots : [];
+    const epoch = Math.max(1, Number(envObj.epoch) || 1);
+    if (!ivB64 || !ciphertextB64 || !slotsArr.length) {
+      return jsonResp({ error: 'invalid_encrypted_envelope' }, 400, origin);
+    }
+    const slotsJson = JSON.stringify(slotsArr);
+    if (ciphertextB64.length > 65536 || slotsJson.length > 16384) {
+      return jsonResp({ error: 'payload_too_large' }, 413, origin);
+    }
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare(
+        'INSERT INTO encrypted_binder_vaults (tenant_id, owner_hash, epoch, iv_b64, ciphertext_b64, slots_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, datetime(\'now\')) ON CONFLICT(tenant_id, owner_hash) DO UPDATE SET epoch = excluded.epoch, iv_b64 = excluded.iv_b64, ciphertext_b64 = excluded.ciphertext_b64, slots_json = excluded.slots_json, updated_at = datetime(\'now\')'
+      ).bind(tenantId, ownerHash, epoch, ivB64, ciphertextB64, slotsJson).run();
+    }
+    return jsonResp({ ok: true, tenantId, ownerHash, epoch, zeroKnowledgeStored: true }, 200, origin);
+  }
+
+  // 16B. Wave 3 Zero-Knowledge Encrypted Binder Vault Pull & Delete (GET / DELETE /api/binder/vault)
+  if (url.pathname === '/api/binder/vault' && (request.method === 'GET' || request.method === 'DELETE')) {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (!isLeader && !verifiedTok) return jsonResp({ error: 'unauthorized' }, 401, origin);
+    const tenantId = clean(verifiedTok?.tenantId || url.searchParams.get('tenant') || 'westbridge', 40);
+    const ownerHash = clean(verifiedTok?.memberId || 'leader_vault', 40);
+    if (!env.DB) return jsonResp({ ok: true, tenantId, envelope: null }, 200, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    if (request.method === 'DELETE') {
+      await dbPrimary.prepare('DELETE FROM encrypted_binder_vaults WHERE tenant_id = ? AND owner_hash = ?').bind(tenantId, ownerHash).run();
+      return jsonResp({ ok: true, tenantId, deleted: true }, 200, origin);
+    }
+    const row = await dbPrimary.prepare('SELECT epoch, iv_b64 AS ivB64, ciphertext_b64 AS ciphertextB64, slots_json AS slotsJson, updated_at AS updatedAt FROM encrypted_binder_vaults WHERE tenant_id = ? AND owner_hash = ?').bind(tenantId, ownerHash).first().catch(() => null);
+    if (!row) return jsonResp({ ok: true, tenantId, envelope: null }, 200, origin);
+    let slots = [];
+    try { slots = JSON.parse(row.slotsJson || "[]"); } catch { slots = []; }
+    return jsonResp({ ok: true, tenantId, envelope: { version: 1, epoch: Number(row.epoch || 1), ivB64: row.ivB64, ciphertextB64: row.ciphertextB64, slots, updatedAt: row.updatedAt } }, 200, origin);
   }
   return null;
 }

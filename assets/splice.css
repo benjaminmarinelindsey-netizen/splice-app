@@ -3520,3 +3520,38 @@ body.shell-open,
   align-items: center;
   justify-content: space-between;
 }
+
+/* 18. v22.3.0 Wave 1 (Chunk W1-3) & Wave 2 Signature Visuals */
+.prayer-glow-card { transition: box-shadow 0.45s ease, border-color 0.45s ease; }
+.prayer-glow-quote { font-size: 1.02rem; line-height: 1.5; margin: 4px 0 0; }
+.prayer-glow-card.prayer-glow-active { border-color: #d4943a; box-shadow: 0 0 0 3px rgba(212, 148, 58, 0.22), 0 8px 24px rgba(212, 148, 58, 0.16); }
+.ticket-stub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.ticket-stub-card { display: grid; grid-template-columns: 98px 1fr; border: 1px solid var(--border-subtle, rgba(28, 59, 47, 0.18)); border-radius: 14px; background: var(--surface-card, #ffffff); overflow: hidden; }
+.ticket-stub-left { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 12px 8px; background: rgba(212, 148, 58, 0.11); border-inline-end: 2px dashed rgba(28, 59, 47, 0.22); gap: 4px; }
+.ticket-stub-mins { font-size: 0.92rem; line-height: 1.2; }
+.ticket-stub-tier { font-size: 0.74rem; opacity: 0.85; }
+.ticket-stub-right { padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+.care-tide-ribbon { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 840px) { .care-tide-ribbon { grid-template-columns: repeat(14, minmax(0, 1fr)); } }
+.care-tide-cell { appearance: none; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 62px; padding: 6px 2px; border-radius: 11px; border: 1px solid rgba(28, 59, 47, 0.16); background: var(--surface-card, #ffffff); color: inherit; cursor: pointer; gap: 2px; }
+.care-tide-cell.tide-covered { background: rgba(28, 107, 74, 0.11); border-color: rgba(28, 107, 74, 0.34); }
+.care-tide-cell.tide-open { background: rgba(212, 148, 58, 0.14); border-color: rgba(212, 148, 58, 0.52); }
+.care-tide-cell.tide-week2-dip { border-width: 2px; }
+.care-tide-cell.tide-freezer_full { background: rgba(49, 87, 117, 0.10); border-color: rgba(49, 87, 117, 0.30); }
+.tide-day-lbl, .tide-date-lbl { font-size: 0.7rem; opacity: 0.85; }
+.tide-sym { font-size: 1rem; line-height: 1.1; }
+.morning-brief-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.ctia-disclosure-note { font-size: 0.84rem; line-height: 1.4; }
+
+/* 19. v23.0.0 Waves 3-6 Clean Print Media Rules */
+@media print {
+  .app-header, #mobileDock, .desktop-rail, .mobile-jump-strip, .app-footer, .shell-footer, .shell-drag-handle {
+    display: none !important;
+  }
+  .shell-root, .shell-panel, .shell-body {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+}

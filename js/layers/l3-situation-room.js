@@ -1,3 +1,4 @@
+import { createDoubleBlindWarmIntro } from './w1-signature-cards.js';
 function formatReadableAreaCode(raw) {
   const map = {
     STMICHAEL_CORE: 'St. Michael / Albertville',
@@ -509,7 +510,7 @@ function renderPastorWholeFlockFinder(host) {
           type: "button",
           class: "btn btn-amber btn-sm",
           text: m.friendsKnown === 0 ? "Invite to Shared Dinner" : "Send 'Ask First' Check",
-          onClick: () => showToast(m.friendsKnown === 0 ? "Queued warm dinner invite for " + m.name + " ✓" : "Sent zero-pressure check to " + m.name + " before sharing contact info ✓")
+          onClick: () => { if (m.friendsKnown === 0) { showToast("Queued warm dinner invite for " + m.name + " \u2713"); } else { createDoubleBlindWarmIntro({ skillId: "whole_life_match", skillLabel: (m.certs[0] || m.skills[0] || m.currentRole), targetName: m.name, contextNote: q.trim() || "20-minute neighbor encouragement conversation" }); } }
         })
       ]));
     }

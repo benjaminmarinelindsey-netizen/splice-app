@@ -1,3 +1,4 @@
+import { openZeroKnowledgeBinderSheet, getSavedBinderSummary } from './w3-emergency-binder.js';
 /**
  * Splice™ v22.1.5 — Universal Rule-of-7 "My Care" Summary Sheet & 4-Step Progressive Setup
  */
@@ -1259,7 +1260,8 @@ export function renderWholePersonCareSurface({
 
   // Box 3: If My Family Ever Needs a Hand
   const localBinder = readLocalBinder();
-  const hasBinder = Boolean(localBinder.contacts || localBinder.medicalNotes || localBinder.homeShutoffs);
+  const zkSummary = getSavedBinderSummary();
+  const hasBinder = Boolean(zkSummary.hasVault || localBinder.contacts || localBinder.medicalNotes || localBinder.homeShutoffs);
   const stageLabels = seeds.lifeStages.map(id => HOUSEHOLD_SEASONS.find(x => x.id === id)?.label).filter(Boolean);
 
   host.appendChild(el('section', { class: 'card card-spaced' }, [
@@ -1290,7 +1292,7 @@ export function renderWholePersonCareSurface({
           el('strong', { text: 'Emergency Contacts & Private Phone Binder 🔒' }),
           el('p', { class: 'muted', text: hasBinder ? ('Saved on this device (' + (localBinder.contacts || 'Notes saved') + ')') : 'Saved strictly on this device — works offline' })
         ]),
-        el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: hasBinder ? 'Edit' : 'Add', onClick: openLocalBinderSheet })
+        el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: hasBinder ? 'Open' : 'Set Up', onClick: () => openZeroKnowledgeBinderSheet({ onSaved: () => renderWholePersonCareSurface({ host, taxonomy, readJournal, commitJournal, onOpenPrivacySheet }) }) })
       ]),
       el('div', { class: 'data-row' }, [
         el('div', {}, [

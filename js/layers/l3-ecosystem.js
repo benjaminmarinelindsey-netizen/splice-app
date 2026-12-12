@@ -1,3 +1,4 @@
+import { renderOfflineStormPackCard } from './w6-storm-print-kit.js';
 /**
  * Splice™ v20.3 — Universal Church App Coexistence Hub, One-Way Calendar/CSV Sync,
  * Regional Church Network, Extended Disruption Roll Call & Monthly Care Velocity (Step 3A-2a)
@@ -604,6 +605,7 @@ export function renderChmsConnectors(container) {
 
 // ===== 7. F-076: REGIONAL CHURCH NETWORK, DISASTER SURGE MODE & 7-DAY OPEN SPACES =====
 export function renderRegionalMeshAndSurge(container) {
+  renderOfflineStormPackCard(container);
   const card = el('div', { id: 'l3-mesh', class: 'card card-amber card-spaced' });
   container.appendChild(card);
 

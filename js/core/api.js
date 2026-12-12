@@ -14,7 +14,11 @@ export const API_BASE = isSameOriginHost ? '' : 'https://www.splicetogether.com'
 
 export const FRIENDLY_API_MESSAGES = Object.freeze({
   version_conflict: 'Good news — another neighbor just covered that spot a moment ago!',
-  already_claimed: 'Good news — another neighbor just stepped in to cover that spot!',
+  already_claimed: 'Good news \u2014 another neighbor just stepped in to cover that spot!',
+  public_shortener_prohibited: 'Please paste the full link rather than a shortened URL (bit.ly/tinyurl) so mobile carriers deliver messages reliably.',
+  intro_not_found: 'That introduction check has already been closed or answered.',
+  plaintext_rejected_zero_knowledge_only: 'Your private binder must be locked on your device before saving an encrypted backup.',
+  invalid_encrypted_envelope: 'Could not verify the encrypted backup lock \u2014 please save again.',
   turnstile_failed: 'Please complete the quick human check just above the button before sending.',
   rate_limited: 'Moving a little fast — pause a few seconds and try again.',
   quiet_week_active: 'Your Quiet Week rest shield is active right now. Turn it off anytime in My Care if you want to jump in.',
@@ -397,3 +401,15 @@ export function apiCreatePorchHandoff(payload) {
 export function apiRedeemPorchHandoff(tenantId, code) {
   return requestJson('/api/porch/handoff?tenant=' + encodeURIComponent(tenantId) + '&code=' + encodeURIComponent(code));
 }
+
+export function apiClaimCareSeat(payload) { return requestJson('/api/seats/claim', { method: 'POST', body: payload }); }
+export function apiReleaseCareSeat(payload) { return requestJson('/api/seats/release', { method: 'POST', body: payload }); }
+export function apiFetchCareSeats(tenantId) { return requestJson('/api/seats/status?tenant=' + encodeURIComponent(tenantId)); }
+export function apiCreateWarmIntro(payload) { return requestJson('/api/intros/ask-first', { method: 'POST', body: payload }); }
+export function apiRespondWarmIntro(payload) { return requestJson('/api/intros/respond', { method: 'POST', body: payload }); }
+export function apiFetchWarmIntros(tenantId) { return requestJson('/api/intros/inbox?tenant=' + encodeURIComponent(tenantId)); }
+export function apiSendPrayerGlow(payload) { return requestJson('/api/porch/prayer-glow', { method: 'POST', body: payload }); }
+
+export function apiPushEncryptedBinder(payload) { return requestJson('/api/binder/vault', { method: 'POST', body: payload }); }
+export function apiPullEncryptedBinder(tenantId) { return requestJson('/api/binder/vault?tenant=' + encodeURIComponent(tenantId)); }
+export function apiDeleteEncryptedBinder(tenantId) { return requestJson('/api/binder/vault?tenant=' + encodeURIComponent(tenantId), { method: 'DELETE' }); }

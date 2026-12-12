@@ -1,3 +1,4 @@
+import { renderCareDeskInboxZeroCard } from './w1-signature-cards.js';
 /**
  * Splice™ v20.2 — Layer 2 Care Team Desk (Step 2C-2)
  * Delivers:
@@ -1302,7 +1303,7 @@ function renderFieldOpsWorkspace(container) {
 }
 
 export function renderLayer2(container, tabId) {
-  if (tabId === 'active') renderActiveQueue(container);
+  if (tabId === 'active') { renderCareDeskInboxZeroCard(container); renderActiveQueue(container); }
   else if (tabId === 'carefund') renderCareFundAndAid(container);
   else if (tabId === 'drift') renderDriftWorkspace(container);
   else renderFieldOpsWorkspace(container);

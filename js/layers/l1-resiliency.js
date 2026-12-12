@@ -1,3 +1,5 @@
+import { renderZeroKnowledgeBinderCard } from './w3-emergency-binder.js';
+import { renderOfflineStormPackCard } from './w6-storm-print-kit.js';
 /**
  * Splice™ v20.2 — Household Readiness, Unified Peace-of-Mind Binder & Resiliency Suite (Step 2B-3)
  * Preserves all v19.6–v20.1 exports and canonical hooks while adding:
@@ -553,6 +555,8 @@ function openChronicFlareSheet() {
 
 // ===== MAIN RENDERER FOR FAITH & HOUSEHOLD READINESS =====
 export function renderResiliencyAndGrowthSuite(container) {
+  renderZeroKnowledgeBinderCard(container);
+  renderOfflineStormPackCard(container);
   const cfg = getConfig();
   const p = state.profile;
   const embedded = isEmbeddedAppMode();

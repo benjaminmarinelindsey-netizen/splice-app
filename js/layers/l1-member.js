@@ -1,3 +1,5 @@
+import { renderGoodSamaritanMealShareCard } from './w4-meal-buddy-flows.js';
+import { renderPorchSignatureZone, renderPitchInSignatureZone, renderTogetherCareTideZone } from './w1-signature-cards.js';
 import { el, clear, showToast, createTrustFooter } from '../core/dom.js';
 import { apiUpsertCarePage, apiSubmitCarePageShadowHold } from '../core/api.js';
 import { botanicalDivider, spotArt } from '../core/art.js';
@@ -1966,6 +1968,8 @@ function renderHome(container, tenant) {
     }
   });
 
+  renderPorchSignatureZone(container, { prayers: l1Local.prayers, openCoreDoor });
+
   // 2. Calm 3-Step Care Progress Tracker (Auto-hidden when no open household request)
   renderMyCareProgressStrip(container);
 
@@ -2179,6 +2183,7 @@ function renderHome(container, tenant) {
 
 // ===== SERVE & SHARE TAB =====
 function renderServe(container) {
+  renderPitchInSignatureZone(container, { openNeeds: l1Local.openNeeds, onDownloadIcs: downloadIcsFile, onChanged: () => notify() });
   const cfg = getConfig();
   const areaLbl = getAreaLabel();
   const groupTerm = getTerm('smallGroup', 'Small Group');
@@ -2651,6 +2656,8 @@ function renderServe(container) {
 
 // ===== PEOPLE & GROUPS TAB =====
 function renderGather(container) {
+  renderTogetherCareTideZone(container, { onOpenFullCarePage: tok => openCarePageByToken(tok) });
+  renderGoodSamaritanMealShareCard(container);
   const cfg = getConfig();
   const tenant = getTenant();
   const groupTerm = getTerm('smallGroup', 'Small Groups');

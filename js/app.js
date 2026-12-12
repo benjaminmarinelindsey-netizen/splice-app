@@ -825,7 +825,7 @@ export function openSelfAcceptRoleInviteSheet(rawRole = 'care_helper', expLabel 
     el('option', { value: '6', text: 'Up to 6 touches / month (Point Lead)' })
   ]);
   const pledgeCb = el('input', { type: 'checkbox' });
-  const consentCb = el('input', { type: 'checkbox', checked: true });
+  const consentCb = el('input', { type: 'checkbox' });
 
   openSheet({
     title: `Accept ${roleTitle} Invitation — ${tenant.name}`,
@@ -850,7 +850,7 @@ export function openSelfAcceptRoleInviteSheet(rawRole = 'care_helper', expLabel 
         el('label', { class: 'check-tile' }, [
           consentCb,
           el('span', {
-            text: `Alert Consent: Send me ${tenant.name} care coordination updates within my non-quiet hours (opt out anytime in 1 tap or reply STOP).`
+            text: `Optional SMS Care Alerts (${tenant.name}): Receive care coordination text updates during non-quiet hours. Message frequency varies. Message and data rates may apply. Reply STOP to opt out anytime or HELP for help. Mobile info is never shared with third parties (see /privacy & /terms).`
           })
         ])
       ])
@@ -901,6 +901,7 @@ export function openJoinChurchSheet(prefillCode = '') {
   const nameIn = el('input', { class: 'input', placeholder: 'Your first name', autocomplete: 'given-name' });
   const contactIn = el('input', { class: 'input', placeholder: 'Mobile number or email for 6-digit code', autocomplete: 'off' });
   const sharedDeviceCb = el('input', { type: 'checkbox' });
+  const joinSmsOptInCb = el('input', { type: 'checkbox' });
   const pinIn = el('input', { class: 'input', placeholder: '6-digit verification code', inputmode: 'numeric', maxlength: '6' });
   const step2Wrap = el('div', { class: 'data-list block-gap-sm', hidden: true }, [
     el('div', { class: 'notice-bar', text: 'Enter the 6-digit code sent to you to finish joining your church porch.' }),
@@ -987,6 +988,10 @@ export function openJoinChurchSheet(prefillCode = '') {
         el('label', { class: 'check-tile' }, [
           sharedDeviceCb,
           el('span', { text: 'I am on a shared or public computer (sign me out automatically when I close this tab).' })
+        ]),
+        el('label', { class: 'check-tile' }, [
+          joinSmsOptInCb,
+          el('span', { class: 'ctia-disclosure-note', text: 'Optional SMS Alerts: Opt in to occasional care check-ins or requested volunteer texts from ' + tenant.name + '. Message frequency varies; message and data rates may apply. Reply STOP to opt out anytime or HELP for help. No mobile information is shared with third parties (/privacy \u00B7 /terms).' })
         ]),
         step2Wrap,
         createPredictabilityReceipt({
@@ -2785,8 +2790,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "22.2.1") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "22.2.1");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "23.0.0") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "23.0.0");
       } catch {}
       window.location.reload();
     });

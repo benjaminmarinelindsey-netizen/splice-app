@@ -1465,4 +1465,136 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.equal(dom34.getReversibleActions().length, 0, "Quick Exit clearAllReversibleActions must leave zero trace");
 }
 
-console.log('ALL SPLICE v22.2.1 (WAVE 1 CHUNK W1-2) BIOLOGICAL TOUCH, CIRCADIAN VIGIL & ZERO-TRACE UNDO TESTS PASSED.');
+// 35. v22.3.0 (Wave 1 Chunk W1-3 + Wave 2) Atomic D1 Seat Claims (409 Race), Double-Blind Intros & CTIA 10DLC Tests (v2230Wave13AndWave2LiveCoordinationVerified)
+{
+  const cx35 = await import('../cloudflare/coexistence-v203.js');
+  assert.equal(cx35.validateCtia10dlcText("Join: https://bit.ly/meal").error, "public_shortener_prohibited");
+  assert.equal(cx35.validateCtia10dlcText("Join: https://www.splicetogether.com/").ok, true);
+  const seatRows = new Map(), introRows = new Map(), glowRows = new Map(), vaultRows = new Map();
+  let withSessionCalls = 0;
+  const mockDb35 = {
+    withSession(mode) { assert.equal(mode, "first-primary"); withSessionCalls += 1; return this; },
+    prepare(sql) {
+      return {
+        _args: [], bind(...a) { this._args = a; return this; },
+        async first() {
+          if (sql.includes("FROM care_seat_claims")) return seatRows.get(this._args[0] + ":" + this._args[1]) || null;
+          if (sql.includes("FROM porch_prayer_glows")) return glowRows.get(this._args[0] + ":" + this._args[1]) || null;
+          if (sql.includes("FROM encrypted_binder_vaults")) return vaultRows.get(this._args[0] + ":" + this._args[1]) || null;
+          return null;
+        },
+        async run() {
+          if (sql.includes("INSERT INTO care_seat_claims")) { const [tid, sid, stype, chash, clabel, buddy, ver] = this._args; seatRows.set(tid + ":" + sid, { claimed_by_hash: chash, claimed_by_label: clabel, buddy_apprentice: buddy, status: "claimed", version: ver }); }
+          else if (sql.includes("UPDATE care_seat_claims SET status")) { const [st, ver, tid, sid] = this._args; const cur = seatRows.get(tid + ":" + sid); if (cur) { cur.status = st; cur.version = ver; } }
+          else if (sql.includes("INSERT OR REPLACE INTO warm_intro_requests")) { const [id, tid, sigId, slbl, thash, tlbl, note, role] = this._args; introRows.set(tid + ":" + id, { introId: id, status: "pending", createdByRole: role }); }
+          else if (sql.includes("UPDATE warm_intro_requests SET status")) { const [st, tid, id] = this._args; const cur = introRows.get(tid + ":" + id); if (cur) cur.status = st; }
+          else if (sql.includes("INSERT INTO porch_prayer_glows")) { const k = this._args[0] + ":" + this._args[1]; glowRows.set(k, { pray_count: (glowRows.get(k)?.pray_count || 0) + 1 }); }
+          else if (sql.includes("INSERT INTO encrypted_binder_vaults")) { const [tid, ohash, ep, iv, ct, sl] = this._args; vaultRows.set(tid + ":" + ohash, { epoch: ep, ivB64: iv, ciphertextB64: ct, slotsJson: sl, updatedAt: "2026-12-12" }); }
+          else if (sql.includes("DELETE FROM encrypted_binder_vaults")) { vaultRows.delete(this._args[0] + ":" + this._args[1]); }
+          return { success: true };
+        },
+        async all() { return { results: [] }; }
+      };
+    }
+  };
+  const env35 = { DB: mockDb35, SESSION_HMAC_SECRET: "test_wave2_hmac_secret" };
+  const tokA = await cx35.createSignedMemberToken(env35, "westbridge", "alice111");
+  const tokB = await cx35.createSignedMemberToken(env35, "westbridge", "bob222");
+  const callEdge = (pathname, method, bodyObj, tok, isLeader = false) => {
+    const fullUrl = new URL("https://www.splicetogether.com" + pathname);
+    const req = new Request(fullUrl, {
+      method,
+      headers: {
+        Origin: "https://www.splicetogether.com",
+        ...(bodyObj ? { "Content-Type": "application/json" } : {}),
+        ...(tok ? { "X-Member-Token": tok } : {})
+      },
+      body: bodyObj ? JSON.stringify(bodyObj) : undefined
+    });
+    return cx35.handleCoexistenceV203Routes({
+      request: req,
+      url: fullUrl,
+      env: env35,
+      origin: "https://www.splicetogether.com",
+      viewerRole: isLeader ? "ordained_pastor" : "member",
+      isLeader,
+      jsonResp: (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } }),
+      sanitizeText: (s, max = 160) => String(s ?? "").trim().slice(0, max),
+      getHashPepper: () => "test_pepper",
+      sha256Hex: async s => Buffer.from(String(s)).toString("hex").slice(0, 32),
+      appendAudit: async () => {},
+      queueTask: async () => {}
+    });
+  };
+
+  // Wave 2 Atomic Seat Claims + Twin-Seat Buddy Flag + 409 Race Collision
+  assert.equal((await callEdge("/api/seats/claim", "POST", { seatId: "n1", claimedByLabel: "Alice M.", buddyApprentice: true }, tokA)).status, 200);
+  assert.equal(seatRows.get("westbridge:n1")?.buddy_apprentice, 1, "Wave 4 Twin-Seat Buddy flag must persist in D1");
+  assert.equal((await callEdge("/api/seats/claim", "POST", { seatId: "n1", claimedByLabel: "Bob T." }, tokB)).status, 409);
+  assert.equal((await callEdge("/api/seats/release", "POST", { seatId: "n1", completed: false }, tokA)).status, 200);
+  assert.equal((await callEdge("/api/seats/claim", "POST", { seatId: "n1", claimedByLabel: "Bob T." }, tokB)).status, 200);
+
+  // Wave 2 Double-Blind Warm Intro + CTIA 10DLC Shortener Block + 30s Prayer Glow
+  assert.equal((await callEdge("/api/intros/ask-first", "POST", { introId: "wi_bad", skillLabel: "Fitness", contextNote: "bit.ly/x" }, tokA, true)).status, 400);
+  assert.equal((await callEdge("/api/intros/ask-first", "POST", { introId: "wi_ok", skillLabel: "Fitness", contextNote: "20m chat" }, tokA, true)).status, 200);
+  assert.equal(introRows.get("westbridge:wi_ok")?.createdByRole, "pastor");
+  assert.equal((await callEdge("/api/intros/respond", "POST", { introId: "wi_ok", decision: "accepted" }, tokA)).status, 200);
+  await callEdge("/api/porch/prayer-glow", "POST", { tenantId: "westbridge", prayerId: "p1" });
+  assert.equal((await (await callEdge("/api/porch/prayer-glow", "POST", { tenantId: "westbridge", prayerId: "p1" })).json()).prayCount, 2);
+
+  // 36. v23.0.0 (Waves 3, 4, 5 & 6) Multi-Slot Zero-Knowledge Binder, Good Samaritan $0 Meal Hygiene, FCRA/MN 13C.02 Guard & Offline Storm Pack
+  const zk36 = await import('../js/services/zk-binder-vault.js');
+  const w4 = await import('../js/layers/w4-meal-buddy-flows.js');
+  const w5 = await import('../js/layers/w5-desk-safeguards.js');
+  const w6 = await import('../js/layers/w6-storm-print-kit.js');
+
+  // 36a. Wave 3 Real Web Crypto Multi-Slot AES-GCM-256 Vault + Share Revocation Key Rotation + Edge Plaintext Rejection
+  const words12 = zk36.generateRecoveryWords(12);
+  assert.equal(words12.split(" ").length, 12, "Must mint 12-word recovery key");
+  const secretPayload = { contacts: "Sister Carla 612-555-0149", medications: "Lisinopril 10mg daily", shutoffs: "Main valve by basement meter" };
+  const builtVault = await zk36.createEncryptedBinderEnvelope({ binderData: secretPayload, recoveryPhrase: words12, passphrase: "porch-lantern-77" });
+  const serializedEnv = JSON.stringify(builtVault.envelope);
+  assert.equal(serializedEnv.includes("Lisinopril"), false, "Ciphertext envelope must contain ZERO plaintext medication strings");
+  assert.equal(serializedEnv.includes("basement meter"), false, "Ciphertext envelope must contain ZERO plaintext shutoff strings");
+  assert.equal(builtVault.envelope.slots.length, 2, "Must wrap Master DEK in both 12-word recovery slot and household passcode slot");
+
+  const unlockByWords = await zk36.unlockEncryptedBinderEnvelope(builtVault.envelope, words12);
+  assert.equal(unlockByWords.ok, true);
+  assert.equal(unlockByWords.data.medications, "Lisinopril 10mg daily");
+  const unlockByPass = await zk36.unlockEncryptedBinderEnvelope(builtVault.envelope, "porch-lantern-77");
+  assert.equal(unlockByPass.ok, true);
+  assert.equal((await zk36.unlockEncryptedBinderEnvelope(builtVault.envelope, "wrong-key")).ok, false);
+
+  const shared = await zk36.addTrustedShareSlot(builtVault.envelope, words12, "Adult Daughter");
+  assert.equal(shared.ok, true);
+  assert.equal((await zk36.unlockEncryptedBinderEnvelope(shared.envelope, shared.shareWords)).ok, true, "6-word Trusted Helper Share must unlock binder");
+  const revoked = await zk36.revokeTrustedShareSlots(shared.envelope, words12, "porch-lantern-77");
+  assert.equal(revoked.ok, true);
+  assert.equal(revoked.epoch, 2, "Revoking share must increment vault epoch and rotate Master DEK");
+  assert.equal((await zk36.unlockEncryptedBinderEnvelope(revoked.envelope, shared.shareWords)).ok, false, "Revoked 6-word share must FAIL to unlock rotated vault");
+  assert.equal((await zk36.unlockEncryptedBinderEnvelope(revoked.envelope, words12)).ok, true, "Primary 12-word recovery key must still unlock rotated vault");
+
+  // Edge Zero-Knowledge Wall: rejects accidental plaintext, stores & retrieves encrypted envelope via D1 primary session
+  assert.equal((await callEdge("/api/binder/vault", "POST", { medications: "Lisinopril" }, tokA)).status, 400, "Edge must reject plaintext binder fields");
+  assert.equal((await callEdge("/api/binder/vault", "POST", { envelope: revoked.envelope }, tokA)).status, 200);
+  const pulledVault = await (await callEdge("/api/binder/vault?tenant=westbridge", "GET", null, tokA)).json();
+  assert.equal(pulledVault.envelope?.epoch, 2);
+  assert.equal((await callEdge("/api/binder/vault?tenant=westbridge", "DELETE", null, tokA)).status, 200);
+
+  // 36b. Wave 4 Good Samaritan $0 Meal Hygiene & 2-Hour Auto-Expiry
+  assert.equal(w4.validateGoodSamaritanMealOffer({ dishTitle: "Soup $8", isFreeGiftConfirmed: true, safeTempConfirmed: true, allergensChecked: true }).error, "must_be_zero_dollar_gift");
+  assert.equal(w4.validateGoodSamaritanMealOffer({ dishTitle: "Wild Rice Soup", isFreeGiftConfirmed: true, safeTempConfirmed: true, allergensChecked: true }).ok, true);
+  assert.equal(w4.isExtraDinnerActive({ status: "open", expiresAtMs: 5000 }, 4000), true);
+  assert.equal(w4.isExtraDinnerActive({ status: "open", expiresAtMs: 5000 }, 6000), false, "Extra-dinner share must auto-expire past 2-hour window");
+
+  // 36c. Wave 5 FCRA & MN Stat. 13C.02 Standalone Disclosure Guard
+  assert.equal(w5.validateStandaloneScreeningPacket({ disclosureText: "Background check + release from liability", docADisclosureRead: true, docBSeparateAuthSigned: true }).error, "waiver_pollutes_standalone_disclosure");
+  assert.equal(w5.validateStandaloneScreeningPacket({ docADisclosureRead: true, docBSeparateAuthSigned: true, stateCode: "MN", mnFreeCopyOffered: true }).ok, true);
+
+  // 36d. Wave 6 Offline 72-Hour County Storm Pack
+  const stormPack = w6.buildOfflineCountyStormPack();
+  assert.equal(stormPack.steps.length, 4);
+  assert.ok(stormPack.steps[0].detail.includes("20+ feet"), "Storm pack must include 20+ ft outdoor generator CO safety");
+  assert.ok(withSessionCalls >= 10, "All stateful D1 routes across Waves 2-3 must enforce withSession('first-primary')");
+}
+console.log('ALL SPLICE v23.0.0 (WAVES 1 THROUGH 6 COMPLETE) FULL-STACK & ZERO-KNOWLEDGE TESTS PASSED.');

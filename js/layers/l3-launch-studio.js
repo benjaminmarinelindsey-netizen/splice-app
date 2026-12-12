@@ -1,3 +1,4 @@
+import { renderPrintablePewAndFridgeKitCard } from './w6-storm-print-kit.js';
 /**
  * Splice™ v20.3 — About Our Church, 14-Day Quiet Launch Path, Core Care Start Preset,
  * Public Homepage Auto-Fill, 90-Day Impact Milestone, Multi-Site Sync & Data Retention Schedule (Step 3A-2b)
@@ -155,6 +156,7 @@ function openOnboardingCrawlerSheet(onApplied) {
 }
 
 export function renderLaunchStudio(container, tenant, cfg) {
+  renderPrintablePewAndFridgeKitCard(container);
   const activeTenant = tenant || getTenant();
   const card = el('div', { id: 'l3-launch-studio', class: 'card card-harbor card-spaced' });
   container.appendChild(card);
