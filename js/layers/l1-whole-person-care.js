@@ -6,7 +6,7 @@
 import { el, clear, showToast, runViewTransition } from '../core/dom.js';
 import { openSheet, closeShell } from '../core/shells.js';
 import { state } from '../core/state.js';
-import { appendLocalPorchOp } from '../services/porch-oplog.js';
+import { appendLocalPorchOp, createInitialPorchJournal } from '../services/porch-oplog.js';
 import { WHOLE_LIFE_CHAPTERS, unfoldWholeLifeStory } from '../services/mosaic-unfolder.js';
 
 const LIFE_STAGES = [
@@ -271,14 +271,15 @@ export function renderWholePersonCareSurface({
     for (const child of parent.children) {
       if (child === host) continue;
       if (child.matches?.('.subnav-bar, .sub-tabs, [role="tablist"]') ||
-          (child.querySelectorAll?.('button').length === 2 && /Privacy|Boundaries/i.test(child.textContent || ''))) {
+          (child.querySelectorAll?.('button').length === 2 && /Privacy|Boundaries|My Care and Serve Card/i.test(child.textContent || ''))) {
         child.hidden = true;
       }
     }
   };
   hideDuplicateParentSubBar();
+  if (typeof queueMicrotask === "function") queueMicrotask(hideDuplicateParentSubBar);
 
-  const journal = readJournal();
+  const journal = (typeof readJournal === "function" ? readJournal() : null) || createInitialPorchJournal();
   const seeds = getSeeds(journal);
   const hh = getHouseholdSettings(journal);
   const equippedEntries = Object.entries(journal?.equipped || {}).filter(([, v]) => v && v.status !== 'removed');

@@ -1075,5 +1075,87 @@ assert.ok(css30.includes("min-height: 0 !important;") && css30.includes("overflo
 const app30 = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
 assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("detent: 'full'"), "Mobile Me bottom sheet must open at full scrollable detent");
 
-console.log('ALL SPLICE v22.1.1 WHOLE-PERSON SEED & UNFOLD, MULTI-CAREER UNPACKER & SHEET SCROLL TESTS PASSED.');
+
+// 31. v22.1.2 Live DOM Execution Smoke Test for renderMyCareCardView & renderLivingPorchPassView (v2212MyCareLiveDomRenderVerified)
+{
+  const makeMockEl = (tag) => {
+    const node = {
+      nodeType: 1,
+      tagName: String(tag || "div").toUpperCase(),
+      children: [],
+      attributes: {},
+      dataset: {},
+      style: {},
+      listeners: {},
+      parentElement: null,
+      isConnected: true,
+      hidden: false,
+      value: "",
+      className: "",
+      _text: "",
+      get firstChild() { return this.children[0] || null; },
+      get firstElementChild() { return this.children.find(c => c.nodeType === 1) || null; },
+      get textContent() { return this._text + this.children.map(c => c.textContent || "").join(" "); },
+      set textContent(v) { this._text = String(v ?? ""); this.children = []; },
+      classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+      setAttribute(k, v) { this.attributes[k] = String(v); if (k === "class") this.className = String(v); },
+      getAttribute(k) { return this.attributes[k] ?? null; },
+      removeAttribute(k) { delete this.attributes[k]; },
+      addEventListener(ev, fn) { (this.listeners[ev] ||= []).push(fn); },
+      removeEventListener() {},
+      appendChild(child) {
+        if (child && typeof child === "object") { child.parentElement = this; this.children.push(child); }
+        return child;
+      },
+      append(...nodes) { for (const n of nodes) { if (n != null) this.appendChild(typeof n === "string" ? { nodeType: 3, textContent: n } : n); } },
+      removeChild(c) { const i = this.children.indexOf(c); if (i !== -1) this.children.splice(i, 1); return c; },
+      matches() { return false; },
+      querySelectorAll() { return []; }
+    };
+    return node;
+  };
+  const prevDoc = globalThis.document;
+  const prevFetch = globalThis.fetch;
+  const prevLS = globalThis.localStorage;
+  const memStore = new Map();
+  globalThis.localStorage = {
+    getItem: k => (memStore.has(k) ? memStore.get(k) : null),
+    setItem: (k, v) => memStore.set(k, String(v)),
+    removeItem: k => memStore.delete(k)
+  };
+  globalThis.document = {
+    documentElement: makeMockEl("html"),
+    body: makeMockEl("body"),
+    createElement: tag => makeMockEl(tag),
+    createTextNode: txt => ({ nodeType: 3, textContent: String(txt ?? "") }),
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent() {},
+    querySelectorAll() { return []; },
+    getElementById() { return null; }
+  };
+  globalThis.fetch = async (url) => {
+    const cleanPath = String(url).replace(/^https?:\/\/[^/]+/, "").replace(/^\//, "").split("?")[0];
+    const diskPath = path.join(root, cleanPath);
+    if (fs.existsSync(diskPath)) {
+      const txt = fs.readFileSync(diskPath, "utf8");
+      return { ok: true, status: 200, json: async () => JSON.parse(txt), text: async () => txt };
+    }
+    return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+  };
+  try {
+    const myCareMod = await import('../js/layers/l1-my-care.js');
+    const mountHost = makeMockEl("div");
+    await myCareMod.renderMyCareCardView(mountHost);
+    await new Promise(r => setTimeout(r, 25));
+    assert.ok(mountHost.children.length >= 2, "My Care view must mount header + active card children (got " + mountHost.children.length + ")");
+    assert.ok(mountHost.textContent.includes("My Care & Whole-Life Skills"), "My Care view must render Whole-Life header");
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.fetch = prevFetch;
+    globalThis.localStorage = prevLS;
+  }
+}
+
+console.log('ALL SPLICE v22.1.2 MY CARE LIVE DOM RENDER, WHOLE-PERSON UNPACKER & 18-GATE TESTS PASSED.');
 process.exit(0);

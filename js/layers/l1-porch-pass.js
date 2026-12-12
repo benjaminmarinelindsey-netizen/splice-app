@@ -24,11 +24,7 @@ import {
   SAFE_HARBOR_GUARDRAILS, OCCUPATION_ARCHETYPES, parseNaturalSentenceToSignals
 } from '../services/mosaic-unfolder.js';
 import { compileProfileToBodyGraph } from '../services/body-graph.js';
-import {
-  bootstrapJournalFromLegacyProfile, appendLocalPorchOp, applyPorchDeltaOp,
-  acknowledgeStoredOps, createActiveThumbLock, projectJournalToLegacyProfile,
-  computeBranchingDealerQueue
-} from '../services/porch-oplog.js';
+import { bootstrapJournalFromLegacyProfile, appendLocalPorchOp, applyPorchDeltaOp, acknowledgeStoredOps, createActiveThumbLock, projectJournalToLegacyProfile, computeBranchingDealerQueue, createInitialPorchJournal } from '../services/porch-oplog.js';
 import {
   openChosenKinAndHouseInOrderSheet, openThisOrThatMicroStackSheet
 } from './l1-mosaic-pass.js';
@@ -391,15 +387,7 @@ function openPorchDiscoverySheet({
   });
 }
 
-export function renderLivingPorchPassView(container, {
-  corridors = [],
-  getDeckState,
-  saveDeckState,
-  ensureCustomByDeckShape,
-  openDeckDeepDetailsSheet,
-  openVouchAFriendSheet,
-  downloadMyInfoJson
-}) {
+export function renderLivingPorchPassView(container, opts = {}) {
   const host = el('div', { id: 'l1-mycare-card' });
   container.appendChild(host);
 
@@ -466,7 +454,7 @@ export function renderLivingPorchPassView(container, {
     }
 
     function drawPass() {
-      return renderWholePersonCareSurface({ host, taxonomy, readJournal: () => idbGet(PORCH_JOURNAL_KEY, null) || createInitialPorchJournal(), commitJournal: nextJ => { syncLegacyAndSave(nextJ); drawPass(); }, onOpenPrivacySheet: opts?.onOpenPrivacySheet });
+      return renderWholePersonCareSurface({ host: container, taxonomy, readJournal: () => idbGet(PORCH_JOURNAL_KEY, null) || createInitialPorchJournal(), commitJournal: nextJ => { syncLegacyAndSave(nextJ); drawPass(); }, onOpenPrivacySheet: (typeof opts === 'object' && opts) ? opts.onOpenPrivacySheet : undefined });
       if (!host.isConnected) return;
       clear(host);
       const journal = getJournal();
