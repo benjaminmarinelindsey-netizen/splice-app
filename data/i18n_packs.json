@@ -40,7 +40,17 @@
     "weekend_coverage_title": "Weekend & Team Coverage",
     "send_in_neighbor_lang": "Send in Neighbor's Language",
     "show_original": "Show Original",
-    "auto_translated_note": "Translated automatically · Verify critical details"
+    "auto_translated_note": "Translated automatically · Verify critical details",
+    "space_porch": "Porch",
+    "space_pitchin": "Pitch In",
+    "space_together": "Together",
+    "space_mypass": "My Pass",
+    "space_desk": "Desk",
+    "purpose_space_porch": "Ask for a practical hand, lift up prayer or good news, talk privately with a pastor, or see what is coming up this week.",
+    "purpose_space_pitchin": "Step in for a 20-minute neighbor favor, check entrusted household visits, borrow from the tool shed, or share everyday know-how.",
+    "purpose_space_together": "Share an easy meal, walk into Sunday alongside a friend, or rally around a recovering family.",
+    "purpose_space_mypass": "Set when we can reach out, share whole-life skills across the 7 areas, and keep drop-off notes and offline binders ready.",
+    "purpose_space_desk": "Coordinate incoming care requests, protect volunteer pace, review your morning pastor brief, and manage church safeguards."
   },
   "es": {
     "tab_home": "Inicio y Ayuda",
@@ -83,7 +93,17 @@
     "weekend_coverage_title": "Cobertura de Fin de Semana y Equipos",
     "send_in_neighbor_lang": "Enviar en el Idioma del Vecino",
     "show_original": "Mostrar Original",
-    "auto_translated_note": "Traducido automáticamente · Verifica detalles importantes"
+    "auto_translated_note": "Traducido automáticamente · Verifica detalles importantes",
+    "space_porch": "Pórtico",
+    "space_pitchin": "Ayudar",
+    "space_together": "Juntos",
+    "space_mypass": "Mi Pase",
+    "space_desk": "Mesa",
+    "purpose_space_porch": "Pida una mano práctica, comparta oración o buenas noticias, o hable en privado con un pastor.",
+    "purpose_space_pitchin": "Apoye a un vecino en 20 minutos, revise sus visitas o comparta herramientas y experiencia.",
+    "purpose_space_together": "Comparta una comida sencilla, camine acompañado el domingo o apoye a una familia en recuperación.",
+    "purpose_space_mypass": "Elija cuándo podemos escribirle, comparta sus habilidades y guarde notas de entrega y carpetas sin conexión.",
+    "purpose_space_desk": "Coordine solicitudes de cuidado, proteja el descanso de voluntarios y revise el resumen pastoral."
   },
   "so": {
     "tab_home": "Bogga Hore & Caawimaad",
@@ -126,7 +146,17 @@
     "weekend_coverage_title": "Daboolidda Sabtida & Axadda",
     "send_in_neighbor_lang": "Ku Dir Luqadda Deriska",
     "show_original": "Muuji Asalka",
-    "auto_translated_note": "Si otomaatig ah loo turjumay · Hubi faahfaahinta muhiimka ah"
+    "auto_translated_note": "Si otomaatig ah loo turjumay · Hubi faahfaahinta muhiimka ah",
+    "space_porch": "Barxad",
+    "space_pitchin": "Caawi",
+    "space_together": "Wadajir",
+    "space_mypass": "Kaarkayga",
+    "space_desk": "Xafiiska",
+    "purpose_space_porch": "Weydiiso caawimaad waxtar leh, la wadaag duco ama war wanaagsan, ama si gaar ah ula hadal wadaadka.",
+    "purpose_space_pitchin": "Caawi deriska 20 daqiiqo, eeg qoysaska laguu xilsaaray, ama wadaag qalab iyo aqoon.",
+    "purpose_space_together": "La wadaag cunto fudud, Axadda la soco saaxiib, ama garab istaag qoys soo kabasho ku jira.",
+    "purpose_space_mypass": "Dooro goorta aan kula soo xiriiri karno, wadaag xirfadahaaga, oo kaydi xusuusta guriga.",
+    "purpose_space_desk": "Isku dubarid codsiyada daryeelka, ilaali nasashada mutadawiciinta, oo eeg warbixinta subaxdii."
   },
   "hmn": {
     "tab_home": "Tsev & Kev Pab",
@@ -169,7 +199,17 @@
     "weekend_coverage_title": "Kev Pab Hnub So & Pab Pawg",
     "send_in_neighbor_lang": "Xa Ua Neeg Zej Zog Hom Lus",
     "show_original": "Qhia Cov Lus Qub",
-    "auto_translated_note": "Txhais tau txais · Xyuas cov ntsiab lus tseem ceeb"
+    "auto_translated_note": "Txhais tau txais · Xyuas cov ntsiab lus tseem ceeb",
+    "space_porch": "Ntug Tsev",
+    "space_pitchin": "Pab Zos",
+    "space_together": "Ua Ke",
+    "space_mypass": "Kuv Daim Npav",
+    "space_desk": "Roog Saib Xyuas",
+    "purpose_space_porch": "Thov kev pab, qhia lus thov Vajtswv lossis xov zoo, thiab nrog xibhwb tham ntiag tug.",
+    "purpose_space_pitchin": "Pab neeg zej zog 20 feeb, saib xyuas cov tsev neeg, lossis qhia kev txawj ntse.",
+    "purpose_space_together": "Noj mov ua ke, mus koom hnub Chiv nrog phooj ywg, thiab txhawb tsev neeg tab tom zoo.",
+    "purpose_space_mypass": "Teeb sijhawm sib cuag, qhia koj cov txujci hauv 7 fab, thiab khaws ntaub ntawv ceev hauv xov tooj.",
+    "purpose_space_desk": "Tswj cov kev thov kev pab, tiv thaiv cov neeg pab kom tsis txhob nkees, thiab saib xibhwb daim ntawv."
   },
   "vi": {
     "tab_home": "Trang Chủ & Trợ Giúp",
@@ -212,7 +252,17 @@
     "weekend_coverage_title": "Phân Công Cuối Tuần & Đội Nhóm",
     "send_in_neighbor_lang": "Gửi Bằng Ngôn Ngữ Của Hàng Xóm",
     "show_original": "Xem Bản Gốc",
-    "auto_translated_note": "Dịch tự động · Kiểm tra lại thông tin quan trọng"
+    "auto_translated_note": "Dịch tự động · Kiểm tra lại thông tin quan trọng",
+    "space_porch": "Hiên Nhà",
+    "space_pitchin": "Chung Tay",
+    "space_together": "Cùng Nhau",
+    "space_mypass": "Thẻ Của Tôi",
+    "space_desk": "Bàn Chăm Sóc",
+    "purpose_space_porch": "Nhờ giúp đỡ thiết thực, chia sẻ lời cầu nguyện hoặc trò chuyện riêng với mục sư.",
+    "purpose_space_pitchin": "Giúp hàng xóm trong 20 phút, xem lịch thăm viếng hoặc chia sẻ dụng cụ và kinh nghiệm.",
+    "purpose_space_together": "Dùng bữa thân mật, cùng bạn đi nhóm Chúa Nhật hoặc nâng đỡ gia đình đang hồi phục.",
+    "purpose_space_mypass": "Chọn thời gian liên hệ, chia sẻ kỹ năng trong 7 lĩnh vực và lưu sổ khẩn cấp ngoại tuyến.",
+    "purpose_space_desk": "Điều phối yêu cầu chăm sóc, bảo vệ nhịp nghỉ tình nguyện viên và xem bản tóm tắt mục vụ."
   },
   "ar": {
     "tab_home": "الرئيسية والمساعدة",
@@ -255,7 +305,17 @@
     "weekend_coverage_title": "تغطية نهاية الأسبوع والفرق",
     "send_in_neighbor_lang": "إرسال بلغة الجار",
     "show_original": "إظهار النص الأصلي",
-    "auto_translated_note": "مترجم تلقائياً · يرجى التحقق من التفاصيل المهمة"
+    "auto_translated_note": "مترجم تلقائياً · يرجى التحقق من التفاصيل المهمة",
+    "space_porch": "الشرفة",
+    "space_pitchin": "شارك",
+    "space_together": "معاً",
+    "space_mypass": "بطاقتي",
+    "space_desk": "المكتب",
+    "purpose_space_porch": "اطلب مساعدة عملية، شارك صلاة أو خبراً ساراً، أو تحدث بسرية مع الراعي.",
+    "purpose_space_pitchin": "ساعد جاراً في 20 دقيقة، تابع الزيارات، أو شارك الأدوات والخبرات.",
+    "purpose_space_together": "شارك وجبة ودية، احضر يوم الأحد مع صديق، أو ادعم عائلة في فترة تعافٍ.",
+    "purpose_space_mypass": "حدد أوقات التواصل، شارك مهاراتك في 7 مجالات، واحفظ ملاحظات الطوارئ على جهازك.",
+    "purpose_space_desk": "نسّق طلبات الرعاية، احمِ راحة المتطوعين، وراجع موجز الراعي الصباحي."
   },
   "ru": {
     "tab_home": "Главная и помощь",
@@ -298,7 +358,17 @@
     "weekend_coverage_title": "Дежурство на выходных и команды",
     "send_in_neighbor_lang": "Отправить на языке соседа",
     "show_original": "Показать оригинал",
-    "auto_translated_note": "Переведено автоматически · Проверьте важные детали"
+    "auto_translated_note": "Переведено автоматически · Проверьте важные детали",
+    "space_porch": "Крыльцо",
+    "space_pitchin": "Помочь",
+    "space_together": "Вместе",
+    "space_mypass": "Моя Карта",
+    "space_desk": "Пульт",
+    "purpose_space_porch": "Попросите о практической помощи, молитве или личной беседе с пастором.",
+    "purpose_space_pitchin": "Помогите соседу за 20 минут, проверьте посещения или поделитесь опытом.",
+    "purpose_space_together": "Разделите ужин, приходите в воскресенье с другом или поддержите семью.",
+    "purpose_space_mypass": "Настройте ритм участия, укажите навыки в 7 сферах и заметки для семьи.",
+    "purpose_space_desk": "Координируйте заботу, берегите силы волонтёров и читайте утреннюю сводку пастора."
   },
   "zh": {
     "tab_home": "首页与帮助",
@@ -341,6 +411,16 @@
     "weekend_coverage_title": "周末与团队排班替补",
     "send_in_neighbor_lang": "用邻舍的语言发送",
     "show_original": "显示原文",
-    "auto_translated_note": "自动翻译 · 请核对重要信息"
+    "auto_translated_note": "自动翻译 · 请核对重要信息",
+    "space_porch": "门廊",
+    "space_pitchin": "搭把手",
+    "space_together": "同行",
+    "space_mypass": "我的卡",
+    "space_desk": "关怀台",
+    "purpose_space_porch": "寻求日常帮助、分享代祷与感恩，或私下约牧者交谈。",
+    "purpose_space_pitchin": "用20分钟帮助邻舍、查看探访安排，或分享工具与经验。",
+    "purpose_space_together": "共享家常餐桌、主日结伴同行，或扶持康复中的家庭。",
+    "purpose_space_mypass": "设定联系节奏、分享7大领域的人生技能，并离线保存家庭应急备忘。",
+    "purpose_space_desk": "协调关怀请求、保护志愿者休息节奏，并查看牧者晨间简报。"
   }
 }

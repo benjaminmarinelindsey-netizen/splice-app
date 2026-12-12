@@ -49,9 +49,9 @@
       ]
     },
     {
-      "name": "Ways to Pitch In",
+      "name": "Pitch In Nearby",
       "short_name": "Pitch In",
-      "url": "/?go=serve",
+      "url": "/?go=pitch-in",
       "icons": [
         {
           "src": "/assets/splice-arch.svg",
@@ -64,7 +64,7 @@
     {
       "name": "My Household Pass",
       "short_name": "My Pass",
-      "url": "/?go=mycare",
+      "url": "/?go=my-pass",
       "icons": [
         {
           "src": "/assets/splice-arch.svg",

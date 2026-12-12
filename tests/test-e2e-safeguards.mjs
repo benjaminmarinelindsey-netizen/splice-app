@@ -1344,4 +1344,125 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
     globalThis.localStorage = prevLS;
   }
 }
-console.log('ALL SPLICE v22.1.5 UNIVERSAL 7-DOMAIN, RULE-OF-7 ANTI-BLOAT & 18-GATE TESTS PASSED.');
+
+// 33. v22.2.0 (Wave 1 Chunk W1-1) Option A 5-Space Unified Spine, LEGACY_ROUTE_MAP & Pilot Lens Security Tests (v2220Wave1Chunk1UnifiedShellVerified)
+{
+  const st33 = await import('../js/core/state.js');
+  const nm33 = await import('../js/core/nav-manifest.js');
+
+  // 33a. Everyday Member default sees 4 calm spaces (Porch, Pitch In, Together, My Pass); Desk hidden until leader/pilot active
+  st33.state.opsEnabled = false;
+  st33.state.pilotPersona = "member";
+  st33.updateTenantConfig({ practiceMode: true });
+  assert.deepEqual(st33.getVisibleUnifiedSpaces().map(s => s.id), ["porch", "pitchin", "together", "mypass"], "Member persona must see 4 clean spaces");
+
+  // 33b. Pilot Lens Pastor & Care Lead personas unlock 5th Space (Desk) & sync bidirectional layer/tab state
+  assert.equal(st33.setPilotPersona("pastor"), true, "Practice Mode must allow 1-tap Pastor Pilot persona");
+  assert.deepEqual(st33.getVisibleUnifiedSpaces().map(s => s.id), ["porch", "pitchin", "together", "mypass", "desk"], "Pastor persona must see all 5 unified spaces");
+  assert.equal(st33.state.space, "desk");
+  assert.equal(st33.state.layer, "l3");
+
+  st33.setLayer("l15", "kit");
+  assert.equal(st33.state.space, "pitchin", "L1.5 Visit Tools must fold seamlessly into Pitch In space");
+  st33.setSpace("together");
+  assert.equal(st33.state.layer, "l1");
+  assert.equal(st33.state.tab, "gather");
+  st33.setSpace("mypass");
+  assert.equal(st33.state.tab, "mycare");
+
+  // 33c. Pilot Lens 45 / 180 / 900+ Congregation Scale Switcher reconfigures church pacing in 0ms
+  const p45 = st33.setPilotScale("chapel_45");
+  assert.equal(p45?.id, "chapel_45");
+  assert.equal(st33.getConfig().bivocationalMode, true, "45-Person Chapel preset must enable bivocational pacing");
+  const p900 = st33.setPilotScale("multicampus_900");
+  assert.equal(p900?.campusId, "north_campus");
+  assert.equal(st33.getConfig().pastorDelegations.careFund, true, "900+ Multi-Campus preset must enable delegated Care Desk");
+  st33.setPilotScale("midsize_180");
+
+  // 33d. Strict Live-Tenant Security Wall: when practiceMode === false && opsEnabled === false, Pilot Lens refuses privilege escalation
+  st33.setPilotPersona("member");
+  st33.state.opsEnabled = false;
+  st33.updateTenantConfig({ practiceMode: false });
+  assert.equal(st33.setPilotPersona("pastor"), false, "Live non-practice tenant must block unauthenticated Pilot Lens role elevation");
+  assert.equal(st33.canAccessDesk(), false, "Unauthenticated live member must not access Desk");
+  st33.updateTenantConfig({ practiceMode: true });
+
+  // 33e. LEGACY_ROUTE_MAP & resolveLegacyAlias 100% Continuity Check
+  for (const slug of ["porch", "pitch-in", "together", "my-pass", "desk", "care-desk", "morning-brief", "open-table", "mycare", "serve"]) {
+    const resolved = nm33.resolveLegacyAlias(slug);
+    assert.ok(resolved && resolved.layer && resolved.tab, `Legacy/new route slug "${slug}" must resolve cleanly`);
+  }
+}
+
+
+// 34. v22.2.1 (Wave 1 Chunk W1-2) 1-Euro Steady-Touch, Magnetic Halo Safety, Rage-Tap Lifeline, Circadian Vigil & Zero-Trace Undo Tests (v2221Wave1Chunk2BioTouchVigilUndoVerified)
+{
+  const dev34 = await import('../js/core/device.js');
+  const dom34 = await import('../js/core/dom.js');
+  const st34 = await import('../js/core/state.js');
+
+  // 34a. 1-Euro Filter damps stationary micro-tremor jitter while tracking fast intentional sweeps
+  const euro = dev34.createOneEuroFilter({ minCutoff: 1.15, beta: 0.008 });
+  euro.filter2D(100, 100, 1000);
+  const jitterSample = euro.filter2D(106, 95, 1016);
+  assert.ok(Math.abs(jitterSample.x - 100) < 4.5, "1-Euro filter must damp 16ms micro-tremor spike");
+  const tremorEval = dev34.evaluatePointerTremor([
+    { x: 100, y: 100, t: 0 },
+    { x: 106, y: 103, t: 40 },
+    { x: 98, y: 99, t: 85 },
+    { x: 105, y: 104, t: 130 },
+    { x: 99, y: 100, t: 175 }
+  ]);
+  assert.equal(tremorEval.isTremor, true, "Oscillating stationary tap must classify as micro-tremor");
+  const cleanScrollEval = dev34.evaluatePointerTremor([
+    { x: 100, y: 240, t: 0 },
+    { x: 101, y: 190, t: 40 },
+    { x: 101, y: 130, t: 80 },
+    { x: 102, y: 70, t: 120 }
+  ]);
+  assert.equal(cleanScrollEval.isTremor, false, "Intentional vertical scroll swipe must never misclassify as tremor");
+
+  // 34b. 10px Safe Magnetic Near-Miss Halo recovers standard buttons within 10px & strictly excludes .btn-rose / quick-exit
+  const safeBtn = { hidden: false, classList: { contains: () => false }, dataset: {}, getBoundingClientRect: () => ({ left: 100, top: 100, right: 180, bottom: 144, width: 80, height: 44 }) };
+  const roseBtn = { hidden: false, classList: { contains: c => c === "btn-rose" }, dataset: {}, getBoundingClientRect: () => ({ left: 200, top: 100, right: 280, bottom: 144, width: 80, height: 44 }) };
+  const mockScope = { querySelectorAll: () => [safeBtn, roseBtn] };
+  assert.equal(dev34.findMagneticNearMissTarget(mockScope, 93, 120, 10), safeBtn, "7px near-miss tap must recover safe button");
+  assert.equal(dev34.findMagneticNearMissTarget(mockScope, 120, 120, 10), null, "Direct hit inside button bounds must let native click run untouched");
+  assert.equal(dev34.findMagneticNearMissTarget(mockScope, 194, 120, 10), null, "Destructive .btn-rose buttons must never trigger via magnetic halo");
+
+  // 34c. Rage-Tap Detector triggers on 4th clustered tap within 1600ms and enforces cooldown
+  const rage = dev34.createRageTapDetector({ threshold: 4, windowMs: 1600, radiusPx: 64, cooldownMs: 15000 });
+  assert.equal(rage.recordTap(150, 220, 1000).triggered, false);
+  assert.equal(rage.recordTap(154, 218, 1250).triggered, false);
+  assert.equal(rage.recordTap(148, 223, 1500).triggered, false);
+  assert.equal(rage.recordTap(152, 221, 1750).triggered, true, "4th rapid clustered tap must trigger calm escape hatch");
+  assert.equal(rage.recordTap(150, 220, 2000).triggered, false, "Cooldown must prevent back-to-back spam");
+
+  // 34d. Circadian Candlelight Vigil Window (10:30 PM - 5:30 AM) + Manual Override + Low-Overwhelm Flag
+  assert.equal(st34.isCircadianVigilHour(new Date(2026, 11, 12, 22, 45, 0)), true, "10:45 PM must activate Candlelight Vigil");
+  assert.equal(st34.isCircadianVigilHour(new Date(2026, 11, 13, 2, 15, 0)), true, "2:15 AM must activate Candlelight Vigil");
+  assert.equal(st34.isCircadianVigilHour(new Date(2026, 11, 12, 22, 15, 0)), false, "10:15 PM must stay normal evening");
+  assert.equal(st34.isCircadianVigilHour(new Date(2026, 11, 12, 13, 0, 0)), false, "1:00 PM must stay daylight");
+  st34.setVigilOverride("on");
+  assert.equal(st34.isVigilPacingActive(new Date(2026, 11, 12, 13, 0, 0)), true);
+  st34.setVigilOverride("auto");
+  assert.equal(st34.toggleLowOverwhelm(), true);
+  assert.equal(st34.toggleLowOverwhelm(), false);
+
+  // 34e. Zero-Trace Two-Tier Safe Undo: reverses everyday taps, rejects crisis/pastor entries, and wipes clean on clearAllReversibleActions()
+  dom34.clearAllReversibleActions();
+  let sampleFlag = false;
+  const undoId = dom34.recordReversibleAction({ label: "Toggled Quiet Week", onUndo: () => { sampleFlag = true; } });
+  assert.ok(undoId, "Everyday preference must record into volatile Tier-B undo stack");
+  assert.equal(dom34.recordReversibleAction({ label: "Crisis Intake", category: "crisis", onUndo: () => {} }), null, "Crisis category must NEVER enter Tier-B undo stack");
+  assert.equal(dom34.recordReversibleAction({ label: "Pastor Talk", sensitive: true, onUndo: () => {} }), null, "Sensitive actions must NEVER enter Tier-B undo stack");
+  assert.equal(dom34.getReversibleActions().length, 1);
+  const undone = dom34.undoReversibleAction(undoId);
+  assert.equal(undone.ok, true);
+  assert.equal(sampleFlag, true, "undoReversibleAction must execute reversal callback");
+  dom34.recordReversibleAction({ label: "Font 120%", onUndo: () => {} });
+  dom34.clearAllReversibleActions();
+  assert.equal(dom34.getReversibleActions().length, 0, "Quick Exit clearAllReversibleActions must leave zero trace");
+}
+
+console.log('ALL SPLICE v22.2.1 (WAVE 1 CHUNK W1-2) BIOLOGICAL TOUCH, CIRCADIAN VIGIL & ZERO-TRACE UNDO TESTS PASSED.');

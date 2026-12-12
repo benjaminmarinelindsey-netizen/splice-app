@@ -3398,3 +3398,125 @@ body.shell-open,
 .wp-mil-branches { margin-top: 10px; padding: 10px; border-radius: 10px; background: rgba(28, 59, 47, 0.04); }
 .wp-mil-caption { display: block; font-size: 0.82rem; margin-bottom: 6px; }
 .wp-compact-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* 16. v22.2.0 Wave 1 (Chunk W1-1): Unified 5-Space Spine & Zero-Pixel Pilot Lens */
+.pilot-lens-ribbon {
+  padding: 5px 12px;
+}
+.pilot-lens-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.pilot-lens-status {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.pilot-pill-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(28, 59, 47, 0.08);
+}
+.pilot-pill {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.2;
+  min-height: 28px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pilot-pill.is-active {
+  background: var(--surface-card, #ffffff);
+  border-color: rgba(28, 59, 47, 0.24);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.pilot-pill-muted {
+  opacity: 0.82;
+}
+.space-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.space-desk-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.space-subbar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#mobileDock[data-space-count="5"] .dock-btn {
+  padding-inline: 3px;
+  font-size: 0.73rem;
+  white-space: nowrap;
+}
+:root[data-font-scale="140"] #mobileDock[data-space-count="5"] .dock-btn {
+  font-size: 0.78rem;
+  padding-inline: 2px;
+}
+@media print {
+  #practiceRibbon,
+  .pilot-lens-ribbon,
+  .space-subbar,
+  .space-desk-bar {
+    display: none !important;
+  }
+}
+
+/* 17. v22.2.1 Wave 1 (Chunk W1-2): Steady-Touch Cushion, Candlelight Vigil & One-Step Focus */
+:root[data-steady-touch="true"] .btn,
+:root[data-steady-touch="true"] .chip-btn,
+:root[data-steady-touch="true"] .menu-item,
+:root[data-steady-touch="true"] .check-tile {
+  min-height: 50px;
+  padding-block: 11px;
+}
+:root[data-steady-touch="true"] .wp-chip-grid,
+:root[data-steady-touch="true"] .stack-row {
+  gap: 11px;
+}
+:root[data-vigil="true"][data-theme="daylight"] body {
+  background-color: #f3ece0;
+}
+:root[data-vigil="true"] .vigil-strip {
+  border-color: rgba(186, 128, 42, 0.42);
+  background: rgba(186, 128, 42, 0.11);
+}
+:root[data-low-overwhelm="true"] .mobile-jump-strip {
+  display: none !important;
+}
+:root[data-low-overwhelm="true"] .card-spaced {
+  margin-bottom: 18px;
+}
+.low-overwhelm-drawer {
+  border-style: dashed;
+}
+.low-overwhelm-summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

@@ -1,18 +1,26 @@
 import {
   initAdaptiveDeviceEngine, initVisualViewportEngine, initGlobalTactileHaptics,
-  pushCloseGuard, getDeviceProfile, subscribeDeviceProfile, triggerTactileHaptic
+  pushCloseGuard, getDeviceProfile, subscribeDeviceProfile, triggerTactileHaptic,
+  initBiologicalTouchPhysics, setSteadyTouchEnabled
 } from './core/device.js';
 import {
   el, clear, showToast, runViewTransition, scrollToWorkspaceTop,
-  setMenuScrollLock, setLeaderAppBadge, clearLeaderAppBadge, initTouchRowSwipeAccelerator
+  setMenuScrollLock, setLeaderAppBadge, clearLeaderAppBadge, initTouchRowSwipeAccelerator,
+  recordReversibleAction, getReversibleActions, undoReversibleAction
 } from './core/dom.js';
 import {
   LAYERS, state, initStateAsync, getTenant, getConfig, getTerm, getResponseWindow,
   getAuthorizedHats, setLayer, setTab, setLanguage, setTheme, setFontScale,
   toggleEasyView, toggleCalmDisplay, toggleLowSignal, toggleQuietWeek,
   updateTenantConfig, saveProfile, addTeamKey, isIosNonStandalone, resolveDeepLinkAlias,
-  setSyncStatus, reopenWelcomeCurtain, subscribe
+  setSyncStatus, reopenWelcomeCurtain, subscribe,
+  UNIFIED_SPACES, LEGACY_ROUTE_MAP, PILOT_SCALE_PRESETS, PILOT_PERSONAS,
+  canAccessHelperTools, canAccessDesk, getVisibleUnifiedSpaces,
+  setSpace, setPilotScale, setPilotPersona, togglePilotLensCollapsed,
+  isPlaceholderPhone, pushCareQueueItem,
+  isVigilPacingActive, setVigilOverride, toggleLowOverwhelm, toggleSteadyTouch
 } from './core/state.js';
+import { renderAlertsAndBoundariesView } from './layers/l1-my-care.js';
 import { onBus } from './core/bus.js';
 import {
   getSearchableManifestEntries, resolveLegacyAlias, getNestedSectionsForLayer
@@ -96,6 +104,12 @@ function prefersReducedMotion() {
 }
 
 function syncDaypartAtmosphere() {
+  if (isVigilPacingActive()) {
+    document.documentElement.dataset.daypart = 'vigil';
+    document.documentElement.dataset.vigil = 'true';
+    return;
+  }
+  document.documentElement.dataset.vigil = 'false';
   const hr = new Date().getHours();
   const part = hr < 11 ? 'morning' : (hr < 17 ? 'midday' : 'evening');
   document.documentElement.dataset.daypart = part;
@@ -268,6 +282,7 @@ function ensureQuickThemeToggleBtn() {
 }
 
 function getTimeOfDayGreeting() {
+  if (isVigilPacingActive()) return 'Peaceful night watch';
   const hr = new Date().getHours();
   if (hr < 12) return 'Good morning';
   if (hr < 17) return 'Good afternoon';
@@ -1083,6 +1098,55 @@ function renderAppearanceMenu() {
     role: 'menuitem',
     onClick: () => { toggleLowSignal(); showToast(state.lowSignal ? 'Low-Signal Mode active (street tiles paused).' : 'Full map mode restored.'); }
   }, [el('span', { text: '1-Bar Rural Signal Mode' }), el('span', { class: 'badge', text: state.lowSignal ? 'ON' : 'OFF' })]));
+
+  menu.appendChild(el('button', {
+    type: 'button',
+    class: 'menu-item',
+    role: 'menuitem',
+    onClick: () => {
+      const next = toggleLowOverwhelm();
+      recordReversibleAction({
+        id: 'pref_low_overwhelm',
+        label: next ? 'Turned on One-Step Focus' : 'Turned off One-Step Focus',
+        onUndo: () => toggleLowOverwhelm()
+      });
+      showToast(next ? 'One-Step Focus active \u2014 secondary cards tucked away.' : 'Full view restored.');
+    }
+  }, [el('span', { text: 'One-Step Focus (Low Overwhelm)' }), el('span', { class: 'badge', text: state.lowOverwhelm ? 'ON' : 'OFF' })]));
+
+  menu.appendChild(el('button', {
+    type: 'button',
+    class: 'menu-item',
+    role: 'menuitem',
+    onClick: () => {
+      const next = toggleSteadyTouch();
+      setSteadyTouchEnabled(Boolean(next || state.easyView));
+      recordReversibleAction({
+        id: 'pref_steady_touch',
+        label: next ? 'Turned on Steady-Touch Assist' : 'Turned off Steady-Touch Assist',
+        onUndo: () => { const r = toggleSteadyTouch(); setSteadyTouchEnabled(Boolean(r || state.easyView)); }
+      });
+      showToast(next ? 'Steady-Touch Assist (+10px target cushion) active.' : 'Standard touch targets restored.');
+    }
+  }, [el('span', { text: 'Steady-Touch Tremor Assist (+10px)' }), el('span', { class: 'badge', text: (state.steadyTouch || state.easyView) ? 'ON' : 'OFF' })]));
+
+  const vigilCycleLabel = state.vigilOverride === 'on' ? 'ON' : (state.vigilOverride === 'off' ? 'OFF' : 'AUTO');
+  menu.appendChild(el('button', {
+    type: 'button',
+    class: 'menu-item',
+    role: 'menuitem',
+    onClick: () => {
+      const prev = state.vigilOverride;
+      const next = prev === 'auto' ? 'on' : (prev === 'on' ? 'off' : 'auto');
+      setVigilOverride(next);
+      recordReversibleAction({
+        id: 'pref_vigil_override',
+        label: 'Candlelight Night Pacing: ' + next.toUpperCase(),
+        onUndo: () => setVigilOverride(prev)
+      });
+      showToast('Late-Night Candlelight Pacing: ' + next.toUpperCase());
+    }
+  }, [el('span', { text: 'Candlelight Night Pacing (10:30p\u20135:30a)' }), el('span', { class: 'badge', text: vigilCycleLabel })]));
 }
 
 function renderRoleMenu() {
@@ -1126,9 +1190,11 @@ function renderAvatarMenu() {
       class: 'btn btn-neutral btn-sm',
       text: state.theme === 'dark' ? '☀️ Warm Daylight' : '🌙 Evening Dark',
       onClick: () => {
-        const next = state.theme === 'dark' ? 'daylight' : 'dark';
+        const prev = state.theme;
+        const next = prev === 'dark' ? 'daylight' : 'dark';
         setTheme(next);
         ensureQuickThemeToggleBtn();
+        recordReversibleAction({ id: 'pref_theme', label: next === 'dark' ? 'Switched to Evening Dark' : 'Switched to Warm Daylight', onUndo: () => { setTheme(prev); ensureQuickThemeToggleBtn(); } });
         renderAvatarMenu();
       }
     }),
@@ -1137,8 +1203,10 @@ function renderAvatarMenu() {
       class: 'btn btn-neutral btn-sm',
       text: `Aa Text: ${state.fontScale}%`,
       onClick: () => {
+        const prevScale = state.fontScale;
         if (state.easyView && nextScale === 100) toggleEasyView();
         setFontScale(nextScale);
+        recordReversibleAction({ id: 'pref_font_scale', label: 'Changed text size to ' + nextScale + '%', onUndo: () => setFontScale(prevScale) });
         renderAvatarMenu();
         showToast(`Text size: ${nextScale}%`);
       }
@@ -1163,6 +1231,7 @@ function renderAvatarMenu() {
           text: state.quietWeek ? 'Quiet Week ✓' : 'Quiet Week',
           onClick: () => {
             toggleQuietWeek();
+            recordReversibleAction({ id: 'pref_quiet_week', label: state.quietWeek ? 'Turned on Quiet Week' : 'Turned off Quiet Week', onUndo: () => toggleQuietWeek() });
             renderAvatarMenu();
             showToast(state.quietWeek ? 'Quiet Week active — rest well.' : 'Quiet Week off.');
           }
@@ -1206,6 +1275,44 @@ function renderAvatarMenu() {
     ]));
   }
 
+  const undoItems = getReversibleActions();
+  menu.appendChild(el('button', {
+    type: 'button',
+    class: 'menu-item',
+    role: 'menuitem',
+    onClick: () => { closeMenus(); openRecentUndoDrawerSheet(); }
+  }, [
+    el('span', { text: '\u21A9\uFE0F Recent Changes & Undo' }),
+    el("span", {
+      class: undoItems.length > 0 ? "badge badge-amber" : "badge",
+      text: undoItems.length > 0 ? (undoItems.length + " Ready") : "0"
+    })
+  ]));
+
+  menu.appendChild(el('button', {
+    type: 'button',
+    class: 'menu-item',
+    role: 'menuitem',
+    onClick: () => { closeMenus(); openCalmEscapeHatchSheet(); }
+  }, [
+    el('span', { text: '\u{1F4DE} Skip Forms \u2014 Quick Voice or Callback' }),
+    el('span', { class: 'dir-arrow', text: '\u2192' })
+  ]));
+
+  menu.appendChild(el('button', {
+    type: 'button',
+    class: 'menu-item',
+    role: 'menuitem',
+    onClick: () => {
+      const next = toggleLowOverwhelm();
+      recordReversibleAction({ id: 'pref_low_overwhelm', label: next ? 'Turned on One-Step Focus' : 'Turned off One-Step Focus', onUndo: () => toggleLowOverwhelm() });
+      renderAvatarMenu();
+      showToast(next ? 'One-Step Focus active.' : 'Full view restored.');
+    }
+  }, [
+    el('span', { text: '\u{1F33F} One-Step Focus (Low Overwhelm)' }),
+    el('span', { class: state.lowOverwhelm ? 'badge badge-emerald' : 'badge', text: state.lowOverwhelm ? 'ON' : 'OFF' })
+  ]));
   menu.appendChild(el('button', {
     type: 'button',
     class: 'menu-item',
@@ -1334,57 +1441,21 @@ export function openConsumerHealthDataNotice() {
   });
 }
 
-function openPrivacySheet() {
+export function openPrivacySheet() {
+  const fullControlsHost = el('div', { class: 'data-list' });
+  renderAlertsAndBoundariesView(fullControlsHost);
   openSheet({
     title: 'Messages, Quiet Hours & Privacy',
-    subtitle: 'Set your serving pace, rest weeks, private safety separations, and data downloads in one place.',
+    subtitle: 'Adjust message categories, quiet hours, rest weeks, health-note clearing, or personal data backup right here.',
+    detent: 'full',
     bodyNodes: [
-      el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar', text: 'Porch Promise: Zero ads, zero data sales, and street addresses automatically erase 7 days after practical help finishes.' }),
-        el('div', { class: 'data-row' }, [
-          el('div', {}, [
-            el('strong', { text: 'Take a Quiet Week' }),
-            el('p', { class: 'muted', text: 'Pauses routine volunteer requests for 7 days so your household can rest.' })
-          ]),
-          el('button', {
-            type: 'button',
-            class: state.quietWeek ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-            text: state.quietWeek ? 'Active ✓' : 'Turn On',
-            onClick: () => {
-              toggleQuietWeek();
-              closeShell(true);
-              showToast(state.quietWeek ? 'Quiet Week active — rest well.' : 'Quiet Week turned off.');
-            }
-          })
-        ]),
-        el('div', { class: 'data-row' }, [
-          el('div', {}, [
-            el('strong', { text: 'Private Safety Separation' }),
-            el('p', { class: 'muted', text: 'Silently keeps separated individuals from seeing each other across favors, seats, Care Pages, and groups.' })
-          ]),
-          el('span', { class: 'badge badge-harbor', text: 'Protected' })
-        ]),
-        el('div', { class: 'data-row' }, [
-          el('div', {}, [
-            el('strong', { text: 'How Often We Message You & Data Export' }),
-            el('p', { class: 'muted', text: 'Adjust message frequency, quiet hours, or download/delete your info in one tap.' })
-          ]),
-          el('button', {
-            type: 'button',
-            class: 'btn btn-amber btn-sm',
-            text: 'Open Controls →',
-            onClick: () => {
-              closeShell(true);
-              activeRailSubByTab.mycare = 'boundaries';
-              setLayer('l1', 'mycare');
-              setLayer1SubView('mycare', 'boundaries');
-            }
-          })
-        ])
-      ])
+      el('div', { class: 'notice-bar notice-emerald block-gap-sm' }, [
+        el('span', { text: 'Porch Promise: Zero ads, zero data sales, and street addresses automatically erase 7 days after practical help finishes.' })
+      ]),
+      fullControlsHost
     ],
     footerNodes: [
-      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Close', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Done \u2713', onClick: () => closeShell(true) })
     ]
   });
 }
@@ -1677,6 +1748,180 @@ function renderForChurchesLanding(container) {
   container.appendChild(cards);
 }
 
+function getSpaceLabel(space) {
+  return t(space.i18nKey, space.label);
+}
+
+function getSpacePurpose(space) {
+  return t(space.purposeKey, space.purpose);
+}
+
+function renderPilotLensRibbon() {
+  const ribbon = document.getElementById('practiceRibbon');
+  if (!ribbon) return;
+  const cfg = getConfig();
+  const embedded = isEmbeddedCareTabMode();
+  const allowed = Boolean(cfg.practiceMode || state.opsEnabled) && !(embedded && !cfg.practiceMode);
+  if (!allowed) {
+    ribbon.hidden = true;
+    return;
+  }
+  ribbon.hidden = false;
+  clear(ribbon);
+
+  if (state.layer === 'guest' && state.entryMode === 'pew') {
+    ribbon.appendChild(el('div', { class: 'pilot-lens-bar' }, [
+      el('span', { class: 'pilot-lens-status', text: '\u{1F4F1} Sunday Pew QR Preview (15-Sec Guest Card \u00B7 30-Day No-Ask Promise)' }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber btn-sm',
+        text: '\u2190 Return to 5-Space Porch',
+        onClick: () => {
+          state.entryMode = 'standard';
+          if (state.pilotPersona === 'pew_guest') state.pilotPersona = 'member';
+          setSpace('porch');
+        }
+      })
+    ]));
+    return;
+  }
+
+  if (state.pilotLensCollapsed) {
+    ribbon.appendChild(el('div', { class: 'pilot-lens-bar' }, [
+      el('span', { class: 'pilot-lens-status', text: cfg.practiceMode ? 'Practice Mode \u00B7 Safe Demo' : 'Leader Preview' }),
+      el('button', {
+        type: 'button',
+        class: 'pilot-pill is-active',
+        text: '\u{1F52C} Pilot Lens \u25BE',
+        onClick: () => togglePilotLensCollapsed()
+      })
+    ]));
+    return;
+  }
+
+  const scaleGroup = el('div', { class: 'pilot-pill-group', role: 'group', 'aria-label': 'Church size preset' },
+    PILOT_SCALE_PRESETS.map(p => el("button", {
+      type: "button",
+      class: "pilot-pill" + (state.pilotScale === p.id ? " is-active" : ""),
+      "aria-pressed": String(state.pilotScale === p.id),
+      text: p.shortLabel,
+      onClick: () => {
+        const applied = setPilotScale(p.id);
+        if (applied) showToast(applied.toast);
+      }
+    }))
+  );
+
+  const activePersonaId = state.layer === "guest" ? "pew_guest" : (
+    state.layer === "l3" ? "pastor" : (
+      state.layer === "l2" ? "care_lead" : (
+        state.layer === "l15" ? "helper" : state.pilotPersona
+      )
+    )
+  );
+
+  const personaGroup = el('div', { class: 'pilot-pill-group', role: 'group', 'aria-label': 'Preview role or Sunday pew scan' },
+    PILOT_PERSONAS.map(role => el("button", {
+      type: "button",
+      class: "pilot-pill" + (activePersonaId === role.id ? " is-active" : ""),
+      "aria-pressed": String(activePersonaId === role.id),
+      text: role.label,
+      onClick: () => {
+        activeForChurchesLanding = false;
+        setPilotPersona(role.id);
+      }
+    }))
+  );
+
+  ribbon.appendChild(el('div', { class: 'pilot-lens-bar' }, [
+    el('span', { class: 'pilot-lens-status', text: '\u{1F52C} Pilot:' }),
+    scaleGroup,
+    personaGroup,
+    el('button', {
+      type: 'button',
+      class: 'pilot-pill pilot-pill-muted',
+      title: 'Collapse Pilot Lens bar',
+      text: 'Hide \u25B4',
+      onClick: () => togglePilotLensCollapsed()
+    })
+  ]));
+}
+
+function buildPitchInWorkspaceBar() {
+  if (state.space !== 'pitchin' || !canAccessHelperTools()) return null;
+  const items = [
+    { id: 'serve', isL1: true, label: '\u{1F91D} Neighbor Favors' },
+    ...LAYERS.l15.tabs.map(tb => ({ id: tb.id, isL1: false, label: tb.icon + ' ' + tb.label }))
+  ];
+  return el('nav', { class: 'space-subbar block-gap-end', 'aria-label': 'Pitch In & Helper Views' },
+    items.map(it => {
+      const active = it.isL1 ? (state.layer === 'l1' && state.tab === 'serve') : (state.layer === 'l15' && state.tab === it.id);
+      return el("button", {
+        type: "button",
+        class: "chip-btn chip-compact" + (active ? " is-active" : ""),
+        "aria-current": active ? "page" : null,
+        text: it.label,
+        onClick: () => {
+          if (it.isL1) {
+            state.pitchInMode = 'serve';
+            setLayer('l1', 'serve');
+          } else {
+            state.pitchInMode = it.id;
+            setLayer('l15', it.id);
+          }
+        }
+      });
+    })
+  );
+}
+
+function buildDeskWorkspaceBar() {
+  if (state.space !== 'desk' || !canAccessDesk()) return null;
+  const hats = getAuthorizedHats();
+  const canL2 = hats.includes('l2') || (getConfig().practiceMode && ['care_lead', 'pastor'].includes(state.pilotPersona));
+  const canL3 = hats.includes('l3') || (getConfig().practiceMode && state.pilotPersona === 'pastor');
+  const activeDeskLayer = (state.layer === 'l2' || state.layer === 'l3') ? state.layer : (canL3 ? 'l3' : 'l2');
+  const scaleObj = PILOT_SCALE_PRESETS.find(p => p.id === state.pilotScale) || PILOT_SCALE_PRESETS[1];
+
+  const rows = [];
+  if (canL2 && canL3) {
+    rows.push(el('div', { class: 'space-subbar-top' }, [
+      el('div', { class: 'wp-chip-grid', role: 'group', 'aria-label': 'Desk role lens' }, [
+        el('button', {
+          type: 'button',
+          class: 'chip-btn chip-compact' + (activeDeskLayer === 'l2' ? ' is-active' : ''),
+          text: '\u{1F6A8} ' + getTerm('careTeam', 'Care Team') + ' Desk',
+          onClick: () => setSpace('desk', { deskLayer: 'l2' })
+        }),
+        el('button', {
+          type: 'button',
+          class: 'chip-btn chip-compact' + (activeDeskLayer === 'l3' ? ' is-active' : ''),
+          text: '\u{1F9ED} ' + getTerm('pastor', 'Pastor') + ' & Elders Desk',
+          onClick: () => setSpace('desk', { deskLayer: 'l3' })
+        })
+      ]),
+      el('span', { class: 'badge badge-harbor', text: scaleObj.badgeLabel })
+    ]));
+  }
+
+  const deskTabs = LAYERS[activeDeskLayer].tabs;
+  rows.push(el('div', { class: 'wp-chip-grid', role: 'tablist', 'aria-label': 'Desk sections' },
+    deskTabs.map(tb => {
+      const active = state.layer === activeDeskLayer && state.tab === tb.id;
+      return el("button", {
+        type: "button",
+        role: "tab",
+        "aria-selected": String(active),
+        class: "chip-btn chip-compact" + (active ? " is-active" : ""),
+        text: tb.icon + " " + tb.label,
+        onClick: () => setLayer(activeDeskLayer, tb.id)
+      });
+    })
+  ));
+
+  return el('section', { class: 'card card-spaced space-desk-bar' }, rows);
+}
+
 function getTabLabel(layerId, tab) {
   return layerId === 'l1' ? t(`tab_${tab.id}`, tab.label) : tab.label;
 }
@@ -1725,21 +1970,21 @@ function buildEmbedHelperInstallBanner() {
   return bar;
 }
 
-function buildEmbedTopPillNav(layerDef, activeTabId) {
-  const nav = el('nav', { class: 'embed-top-nav', 'aria-label': 'Care Tab Sections' });
-  for (const tab of layerDef.tabs) {
-    const current = tab.id === activeTabId ? 'page' : null;
-    const label = getTabLabel(state.layer, tab);
+function buildEmbedTopPillNav() {
+  const nav = el('nav', { class: 'embed-top-nav', 'aria-label': 'Care Tab Spaces' });
+  for (const sp of getVisibleUnifiedSpaces()) {
+    const current = sp.id === state.space ? 'page' : null;
+    const label = getSpaceLabel(sp);
     nav.appendChild(el('button', {
       type: 'button',
       class: 'embed-pill-btn',
       'aria-current': current,
       onClick: () => {
         activeForChurchesLanding = false;
-        setTab(tab.id);
+        setSpace(sp.id);
       }
     }, [
-      el('span', { text: tab.icon, 'aria-hidden': 'true' }),
+      el('span', { text: sp.icon, 'aria-hidden': 'true' }),
       el('span', { text: label })
     ]));
   }
@@ -1810,19 +2055,20 @@ function buildMobileSectionJumpBar(activeTabId) {
 }
 
 function buildDesktopRail(layerDef, activeTabId) {
+  const visibleSpaces = getVisibleUnifiedSpaces();
   const rail = el('nav', { class: 'desktop-rail', 'aria-label': 'Workspace Menu' }, [
     el('div', { class: 'stack-row' }, [
-      el('strong', { text: layerDef.label }),
-      el('span', { class: 'badge badge-harbor', text: `${layerDef.tabs.length} Areas` })
+      el('strong', { text: 'One Porch' }),
+      el('span', { class: 'badge badge-harbor', text: visibleSpaces.length + ' Spaces' })
     ])
   ]);
 
   const nestedSections = getNestedSectionsForLayer(state.layer);
+  const activeSectionMeta = nestedSections.find(s => s.tabId === activeTabId);
 
-  for (const tab of layerDef.tabs) {
-    const sectionMeta = nestedSections.find(s => s.tabId === tab.id);
-    const label = sectionMeta?.label || getTabLabel(state.layer, tab);
-    const isCurrent = tab.id === activeTabId && !activeForChurchesLanding;
+  for (const sp of visibleSpaces) {
+    const isCurrent = sp.id === state.space && !activeForChurchesLanding;
+    const label = getSpaceLabel(sp);
 
     rail.appendChild(el('button', {
       type: 'button',
@@ -1830,21 +2076,20 @@ function buildDesktopRail(layerDef, activeTabId) {
       'aria-current': isCurrent ? 'page' : null,
       onClick: () => {
         activeForChurchesLanding = false;
-        expandedRailSections.add(tab.id);
         activeRailAnchorId = '';
-        setTab(tab.id);
+        setSpace(sp.id);
       }
     }, [
-      el('span', { text: sectionMeta?.icon || tab.icon, 'aria-hidden': 'true' }),
+      el('span', { text: sp.icon, 'aria-hidden': 'true' }),
       el('span', { text: label })
     ]));
 
-    if (sectionMeta && isCurrent && sectionMeta.anchors?.length) {
+    if (isCurrent && activeSectionMeta?.anchors?.length) {
       const subList = el('div', { class: 'rail-sub-list' });
-      for (const anchor of sectionMeta.anchors) {
+      for (const anchor of activeSectionMeta.anchors) {
         const isSubActive = anchor.sub
-          ? activeRailSubByTab[tab.id] === anchor.sub
-          : (activeRailAnchorId && activeRailAnchorId === anchor.id);
+          ? activeRailSubByTab[activeTabId] === anchor.sub
+          : Boolean(activeRailAnchorId && activeRailAnchorId === anchor.id);
 
         subList.appendChild(el('button', {
           type: 'button',
@@ -1854,20 +2099,19 @@ function buildDesktopRail(layerDef, activeTabId) {
           onClick: () => {
             activeForChurchesLanding = false;
             if (anchor.door) {
-              setLayer('l1', 'home');
+              setSpace('porch');
               openCoreDoor(anchor.door);
               return;
             }
             if (anchor.sub && state.layer === 'l1') {
-              activeRailSubByTab[tab.id] = anchor.sub;
+              activeRailSubByTab[activeTabId] = anchor.sub;
               activeRailAnchorId = '';
-              setTab(tab.id);
-              setLayer1SubView(tab.id, anchor.sub);
+              setTab(activeTabId);
+              setLayer1SubView(activeTabId, anchor.sub);
               scrollToWorkspaceTop({ smooth: !prefersReducedMotion() });
               return;
             }
             activeRailAnchorId = anchor.id || '';
-            if (state.tab !== tab.id) setTab(tab.id);
             requestAnimationFrame(() => scrollToSectionAnchor(anchor.id, anchor.matchText || anchor.label));
           }
         }));
@@ -1882,7 +2126,7 @@ function buildDesktopRail(layerDef, activeTabId) {
     class: 'desktop-rail-btn',
     onClick: () => openQuickJumpPalette()
   }, [
-    el('span', { text: '🔍', 'aria-hidden': 'true' }),
+    el('span', { text: '\u{1F50D}', 'aria-hidden': 'true' }),
     el('span', { text: 'Find Anything (Ctrl+K)' })
   ]));
 
@@ -1891,7 +2135,7 @@ function buildDesktopRail(layerDef, activeTabId) {
     class: 'desktop-rail-btn',
     onClick: () => startRoleSpotlightTour(state.layer)
   }, [
-    el('span', { text: '✨', 'aria-hidden': 'true' }),
+    el('span', { text: '\u2728', 'aria-hidden': 'true' }),
     el('span', { text: '60-Second Spotlight Tour' })
   ]));
 
@@ -1900,7 +2144,7 @@ function buildDesktopRail(layerDef, activeTabId) {
     class: 'desktop-rail-btn',
     onClick: () => openFieldManualHub('All')
   }, [
-    el('span', { text: '📘', 'aria-hidden': 'true' }),
+    el('span', { text: '\u{1F4D8}', 'aria-hidden': 'true' }),
     el('span', { text: 'Field Manual (10 Guides)' })
   ]));
 
@@ -1910,8 +2154,10 @@ function buildDesktopRail(layerDef, activeTabId) {
 function paintActiveView({ preserveScroll = false } = {}) {
   syncDaypartAtmosphere();
   syncEmbedAttributes();
+  setSteadyTouchEnabled(Boolean(state.steadyTouch || state.easyView));
   ensureQuickThemeToggleBtn();
   syncHeaderInstallButton();
+  renderPilotLensRibbon();
 
   const embedded = isEmbeddedCareTabMode();
   if (embedded && activeForChurchesLanding) {
@@ -1948,30 +2194,33 @@ function paintActiveView({ preserveScroll = false } = {}) {
     mobileDock.hidden = !showNav || embedded;
   }
 
+  const visibleSpaces = getVisibleUnifiedSpaces();
   if (showNav && !embedded && mobileDock && desktopTabs) {
-    for (const tab of layerDef.tabs) {
-      const current = tab.id === tabDef.id ? 'page' : null;
-      const label = getTabLabel(state.layer, tab);
+    mobileDock.dataset.spaceCount = String(visibleSpaces.length);
+    for (const sp of visibleSpaces) {
+      const current = sp.id === state.space ? 'page' : null;
+      const label = getSpaceLabel(sp);
       desktopTabs.appendChild(el('button', {
         type: 'button',
         class: 'tab-btn',
         'aria-current': current,
-        text: `${tab.icon} ${label}`,
-        onClick: () => setTab(tab.id)
+        text: sp.icon + ' ' + label,
+        onClick: () => { activeForChurchesLanding = false; setSpace(sp.id); }
       }));
       mobileDock.appendChild(el('button', {
         type: 'button',
         class: 'dock-btn',
         'aria-current': current,
         onClick: () => {
-          if (tab.id === tabDef.id && !activeForChurchesLanding) {
+          if (sp.id === state.space && !activeForChurchesLanding) {
             scrollToWorkspaceTop({ smooth: !prefersReducedMotion() });
             triggerTactileHaptic('light');
             return;
           }
-          setTab(tab.id);
+          activeForChurchesLanding = false;
+          setSpace(sp.id);
         }
-      }, [el('span', { text: tab.icon, 'aria-hidden': 'true' }), el('span', { text: label })]));
+      }, [el('span', { text: sp.icon, 'aria-hidden': 'true' }), el('span', { text: label })]));
     }
   }
 
@@ -1982,22 +2231,27 @@ function paintActiveView({ preserveScroll = false } = {}) {
   const layerContent = el('div', { id: 'layerContent' });
   const showGreeting = !activeForChurchesLanding && state.layer === 'l1' && tabDef.id === 'home';
 
+  const activeSpaceObj = UNIFIED_SPACES.find(s => s.id === state.space) || UNIFIED_SPACES[0];
   const headingTitle = activeForChurchesLanding
-    ? 'Splice™ Church Care Tab Overview'
-    : getTabLabel(state.layer, tabDef);
+    ? 'Splice\u2122 Church Care Tab Overview'
+    : (state.layer === 'guest' ? tabDef.label : (state.space === 'desk' ? (getSpaceLabel(activeSpaceObj) + ' \u00B7 ' + tabDef.label) : getSpaceLabel(activeSpaceObj)));
   const headingPurpose = activeForChurchesLanding
     ? 'How Splice coexists inside your existing church app with zero second database and transparent ministry pricing.'
-    : getTabPurpose(state.layer, tabDef);
+    : (state.layer === 'guest' ? tabDef.purpose : getSpacePurpose(activeSpaceObj));
 
   const contentCol = el('div', { class: 'workspace-main-col' }, [
-    embedded && showNav ? buildEmbedTopPillNav(layerDef, tabDef.id) : null,
+    embedded && showNav ? buildEmbedTopPillNav() : null,
     buildEmbedHelperInstallBanner(),
     el('section', { class: 'purpose-header' }, [
-      showGreeting ? el('span', { class: 'greeting-kicker', text: `${getTimeOfDayGreeting()} · ${tenant.name}` }) : null,
+      showGreeting ? el('span', { class: 'greeting-kicker', text: getTimeOfDayGreeting() + ' \u00B7 ' + tenant.name }) : null,
       el('h1', { text: headingTitle }),
       el('p', { text: headingPurpose })
     ]),
-    showNav ? buildMobileSectionJumpBar(tabDef.id) : null,
+    buildCircadianVigilStrip(),
+    buildLowOverwhelmBanner(),
+    showNav ? buildDeskWorkspaceBar() : null,
+    showNav ? buildPitchInWorkspaceBar() : null,
+    (showNav && !state.lowOverwhelm) ? buildMobileSectionJumpBar(tabDef.id) : null,
     layerContent
   ].filter(Boolean));
 
@@ -2016,6 +2270,10 @@ function paintActiveView({ preserveScroll = false } = {}) {
   else if (state.layer === 'l15') renderLayer15(layerContent, tabDef.id);
   else if (state.layer === 'l2') renderLayer2(layerContent, tabDef.id);
   else if (state.layer === 'l3') renderLayer3(layerContent, tabDef.id);
+
+  if (state.lowOverwhelm && !activeForChurchesLanding && state.layer !== 'guest') {
+    applyLowOverwhelmProgressiveFocus(layerContent);
+  }
 
   renderAppearanceMenu();
   renderRoleMenu();
@@ -2210,7 +2468,7 @@ document.addEventListener('click', e => {
 export function openKeyboardShortcutsSheet() {
   const shortcuts = [
     ['Ctrl/Cmd + K  or  /', 'Find Anything / Quick Jump'],
-    ['1 – 4', 'Switch directly to Workspace Tabs 1–4'],
+    ['1 \u2013 5', 'Switch directly to Unified Spaces 1\u20135 (Porch \u00B7 Pitch In \u00B7 Together \u00B7 My Pass \u00B7 Desk)'],
     ['N', 'Open Practical Help (Member) or Active Triage (Leaders)'],
     ['T', 'Toggle Warm Daylight / Evening Dark theme'],
     ['?', 'Open this Keyboard Shortcut Cheat-Sheet'],
@@ -2257,10 +2515,10 @@ document.addEventListener('keydown', e => {
   } else if (e.key === '?') {
     e.preventDefault();
     openKeyboardShortcutsSheet();
-  } else if (/^[1-4]$/.test(e.key) && !isShellOpen() && state.layer !== 'guest') {
-    const tabs = (LAYERS[state.layer] || LAYERS.l1).tabs;
-    const targetTab = tabs[Number(e.key) - 1];
-    if (targetTab) { activeForChurchesLanding = false; setTab(targetTab.id); }
+  } else if (/^[1-5]$/.test(e.key) && !isShellOpen() && state.layer !== 'guest') {
+    const spaces = getVisibleUnifiedSpaces();
+    const targetSpace = spaces[Number(e.key) - 1];
+    if (targetSpace) { activeForChurchesLanding = false; setSpace(targetSpace.id); }
   } else if (e.key.toLowerCase() === 't' && !isShellOpen()) {
     const next = state.theme === 'dark' ? 'daylight' : 'dark';
     setTheme(next);
@@ -2352,6 +2610,7 @@ initAdaptiveDeviceEngine();
 initVisualViewportEngine();
 initGlobalTactileHaptics();
 initTouchRowSwipeAccelerator();
+initBiologicalTouchPhysics();
 initWave0MobileMeAndSafeSwReload();
 subscribeDeviceProfile(() => paintActiveView({ preserveScroll: true }));
 initLongPressCardGuides();
@@ -2442,7 +2701,7 @@ export function openIosPassHandoffSheet() {
           class: 'btn btn-amber btn-sm',
           text: '1. Generate 6-Digit Transfer Code (In Safari)',
           onClick: async () => {
-            const packet = { profile: state.profile, journal: JSON.parse(localStorage.getItem("splice_idb_mirror_splice_v22_porch_journal") || "null") };
+            const packet = { profile: state.profile, journal: idbGet("splice_v22_porch_journal", null) };
             const res = await apiCreatePorchHandoff({ tenantId: getTenant().id, packet }).catch(() => ({ ok: false }));
             if (res.ok && res.data?.code) {
               codeOut.textContent = `Your 10-minute code: ${res.data.code} — open Splice from your Home Screen and enter it below.`;
@@ -2467,6 +2726,7 @@ export function openIosPassHandoffSheet() {
             const res = await apiRedeemPorchHandoff(getTenant().id, c);
             if (!res.ok || !res.data?.packet) { showToast("Code expired or not found."); return; }
             if (res.data.packet.profile) { Object.assign(state.profile, res.data.packet.profile); }
+            if (res.data.packet.journal) { idbSet("splice_v22_porch_journal", res.data.packet.journal); }
             closeShell(true);
             paintActiveView({ preserveScroll: true });
             showToast("Household Pass restored ✓");
@@ -2525,8 +2785,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "22.1.5") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "22.1.5");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "22.2.1") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "22.2.1");
       } catch {}
       window.location.reload();
     });
@@ -2537,11 +2797,205 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!params?.targetURL) return;
       try {
         const u = new URL(params.targetURL);
-        const go = u.searchParams.get("go");
-        if (go === "mycare") { activeForChurchesLanding = false; setTab("mycare"); }
-        else if (go === "serve") { activeForChurchesLanding = false; setTab("serve"); }
+        const go = String(u.searchParams.get("go") || "").trim().toLowerCase();
+        const mappedGo = LEGACY_ROUTE_MAP[go];
+        if (mappedGo) { activeForChurchesLanding = false; setLayer(mappedGo.layer, mappedGo.tab); if (mappedGo.sub && mappedGo.layer === "l1") setLayer1SubView(mappedGo.tab, mappedGo.sub); }
         else if (u.searchParams.get("door") === "help") { openCoreDoor("help"); }
       } catch {}
     });
   }
 }
+
+// ===== v22.2.1 WAVE 1 (CHUNK W1-2): ESCAPE HATCH, TWO-TIER SAFE UNDO, VIGIL STRIP & ONE-STEP FOCUS =====
+function buildCircadianVigilStrip() {
+  if (activeForChurchesLanding || state.layer !== 'l1' || state.space !== 'porch' || !isVigilPacingActive()) return null;
+  return el('section', { class: 'notice-bar vigil-strip block-gap-end', role: 'region', 'aria-label': 'Late-night quiet support' }, [
+    el('div', { class: 'wp-hero-top' }, [
+      el('div', {}, [
+        el('strong', { text: '\u{1F56F}\uFE0F Quiet Night Watch (10:30 PM \u2013 5:30 AM)' }),
+        el('p', { class: 'muted', text: 'Screen glare is softened for late-night reading. If tonight feels heavy, calm help is one tap away.' })
+      ]),
+      el('div', { class: 'stack-row' }, [
+        el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: 'Private Pastor Note', onClick: () => openCoreDoor('pastor') }),
+        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '988 & Urgent Guides', onClick: () => openCoreDoor('crisis') }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: 'Bright Daylight',
+          onClick: () => {
+            const prev = state.vigilOverride;
+            setVigilOverride('off');
+            recordReversibleAction({ id: 'pref_vigil_override', label: 'Switched to Bright Daylight', onUndo: () => setVigilOverride(prev) });
+            showToast('Standard daylight view active.');
+          }
+        })
+      ])
+    ])
+  ]);
+}
+
+function buildLowOverwhelmBanner() {
+  if (!state.lowOverwhelm || activeForChurchesLanding || state.layer === 'guest') return null;
+  return el('div', { class: 'notice-bar notice-emerald block-gap-end' }, [
+    el('div', { class: 'wp-hero-top' }, [
+      el('span', { text: '\u{1F33F} One-Step Focus is active \u2014 extra sections are tucked neatly at the bottom so you can take one thing at a time.' }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: 'Show Full View',
+        onClick: () => {
+          toggleLowOverwhelm();
+          showToast('Full screen view restored.');
+        }
+      })
+    ])
+  ]);
+}
+
+function applyLowOverwhelmProgressiveFocus(layerContent) {
+  if (!layerContent || !layerContent.children) return;
+  const kids = Array.from(layerContent.children).filter(n => !n.hidden);
+  // Keep primary top action zone visible (max 2 top blocks); tuck remaining cards inside an accessible progressive drawer
+  if (kids.length <= 2) return;
+  const extraNodes = kids.slice(2);
+  const drawer = el('details', { class: 'card card-spaced low-overwhelm-drawer' }, [
+    el('summary', { class: 'low-overwhelm-summary', text: 'Show ' + extraNodes.length + ' More Section(s) on This Page \u25BE' }),
+    el('div', { class: 'data-list block-gap-sm' }, extraNodes)
+  ]);
+  layerContent.appendChild(drawer);
+}
+
+export function openRecentUndoDrawerSheet() {
+  const listHost = el('div', { class: 'data-list' });
+  const drawRows = () => {
+    clear(listHost);
+    const items = getReversibleActions();
+    if (!items.length) {
+      listHost.appendChild(el('p', { class: 'muted', text: 'No recent changes waiting to undo in this session.' }));
+      return;
+    }
+    for (const item of items) {
+      const minsAgo = Math.max(0, Math.round((Date.now() - item.createdAt) / 60000));
+      const ageText = minsAgo === 0 ? 'Just now' : (minsAgo + 'm ago');
+      listHost.appendChild(el('div', { class: 'data-row wp-check-row' }, [
+        el('div', {}, [
+          el('strong', { text: item.label }),
+          el('p', { class: 'muted', text: (item.detail ? item.detail + ' \u00B7 ' : '') + ageText })
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber btn-sm',
+          text: 'Undo \u21A9',
+          onClick: () => {
+            const res = undoReversibleAction(item.id);
+            if (res.ok) {
+              showToast('Undid: ' + res.label);
+              drawRows();
+              paintActiveView({ preserveScroll: true });
+            }
+          }
+        })
+      ]));
+    }
+  };
+  drawRows();
+
+  openSheet({
+    title: 'Recent Changes & Safe Undo',
+    subtitle: 'Reverse recent taps from the last 30 minutes. Private pastoral or urgent requests are never logged here and clear automatically on Quick Exit.',
+    detent: 'peek',
+    drawer: false,
+    bodyNodes: [listHost],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Done', onClick: () => closeShell(true) })
+    ]
+  });
+}
+
+export function openCalmEscapeHatchSheet() {
+  const tenant = getTenant();
+  const careLeadTerm = getTerm("careLead", "Care Lead");
+  const hasRealPhone = !isPlaceholderPhone(tenant.carePhone);
+  const cleanDigits = String(tenant.carePhone || "").replace(/[^\d+]/g, "");
+
+  const noteIn = el('textarea', {
+    class: 'textarea',
+    rows: '2',
+    maxlength: '160',
+    placeholder: 'Optional: Say or type 1 short line (e.g., "Please call me today — Sarah 612-...")',
+    'aria-label': 'Short voice or callback note'
+  });
+
+  const startTenSecVoice = () => {
+    const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SR) {
+      showToast('Voice mic unavailable in this browser \u2014 type a short line or tap Request Callback below.');
+      noteIn.focus();
+      return;
+    }
+    try {
+      const rec = new SR();
+      rec.lang = 'en-US';
+      rec.interimResults = false;
+      showToast('Listening for up to 10 seconds\u2026 speak naturally.');
+      const stopTimer = window.setTimeout(() => { try { rec.stop(); } catch {} }, 10000);
+      rec.onresult = ev => {
+        window.clearTimeout(stopTimer);
+        const spoken = ev.results?.[0]?.[0]?.transcript || '';
+        if (spoken) noteIn.value = (noteIn.value ? noteIn.value + " " : "") + spoken.slice(0, 150);
+      };
+      rec.onerror = () => { window.clearTimeout(stopTimer); noteIn.focus(); };
+      rec.start();
+    } catch { noteIn.focus(); }
+  };
+
+  openSheet({
+    title: 'Skip the Screen \u2014 Talk With a Real Person',
+    subtitle: 'No multi-step forms needed. Speak a 10-second note, ask for a personal phone call, or dial directly.',
+    detent: 'full',
+    drawer: false,
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', { class: 'stack-row' }, [
+          el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: '\u{1F399}\uFE0F Speak 10-Second Note', onClick: startTenSecVoice }),
+          hasRealPhone
+            ? el('a', { href: 'tel:' + cleanDigits, class: 'btn btn-amber btn-sm', text: '\u{1F4DE} Call ' + tenant.name + ' Desk' })
+            : null,
+          el('a', { href: 'tel:988', class: 'btn btn-neutral btn-sm', text: '988 Lifeline' }),
+          el('a', { href: 'tel:911', class: 'btn btn-rose btn-sm', text: '911' })
+        ]),
+        noteIn,
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber',
+          text: '\u{1F4DE} Have a ' + careLeadTerm + ' Call Me Today \u2713',
+          onClick: () => {
+            const msg = noteIn.value.trim();
+            pushCareQueueItem({
+              label: 'Direct Callback Request' + (msg ? (' \u2014 ' + msg.slice(0, 120)) : ' (Skip-Forms Lifeline)'),
+              tier: careLeadTerm + ' Personal Callback',
+              category: 'help'
+            });
+            closeShell(true);
+            showToast('Callback requested \u2014 your ' + careLeadTerm + ' has your note.');
+          }
+        })
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Close', onClick: () => closeShell(true) })
+    ]
+  });
+}
+
+document.addEventListener('splice:steady-touch-auto', () => {
+  if (!state.steadyTouch) {
+    state.steadyTouch = true;
+    showToast('Steady-Touch Assist enabled (+10px button cushion).');
+  }
+});
+
+document.addEventListener('splice:rage-tap-detected', () => {
+  if (state.calmMode || isShellOpen()) return;
+  openCalmEscapeHatchSheet();
+});

@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 22.1;
+export const SPLICE_VERSION = 22.2;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -518,12 +518,22 @@ export const state = {
   sessionVersion: 1,
   layer: 'l1',
   tab: 'home',
+  space: 'porch',
+  deskLayer: 'l3',
+  deskTabByLayer: { l2: 'active', l3: 'overview' },
+  pitchInMode: 'serve',
+  pilotScale: 'midsize_180',
+  pilotPersona: 'member',
+  pilotLensCollapsed: false,
   lang: 'en',
   theme: 'daylight',
   fontScale: 100,
   easyView: false,
   calmDisplay: false,
   lowSignal: false,
+  lowOverwhelm: false,
+  steadyTouch: false,
+  vigilOverride: 'auto',
   quietWeek: false,
   responderQr: false,
   horizonDays: 7,
@@ -719,6 +729,9 @@ function persistState() {
       easyView: state.easyView,
       calmDisplay: state.calmDisplay,
       lowSignal: state.lowSignal,
+      lowOverwhelm: state.lowOverwhelm,
+      steadyTouch: state.steadyTouch,
+      vigilOverride: state.vigilOverride,
       quietWeek: state.quietWeek,
       responderQr: state.responderQr,
       horizonDays: state.horizonDays,
@@ -753,6 +766,9 @@ function hydrateSavedSnapshot(saved) {
   if (typeof saved.easyView === 'boolean') state.easyView = saved.easyView;
   if (typeof saved.calmDisplay === 'boolean') state.calmDisplay = saved.calmDisplay;
   if (typeof saved.lowSignal === 'boolean') state.lowSignal = saved.lowSignal;
+  if (typeof saved.lowOverwhelm === 'boolean') state.lowOverwhelm = saved.lowOverwhelm;
+  if (typeof saved.steadyTouch === 'boolean') state.steadyTouch = saved.steadyTouch;
+  if (['auto', 'on', 'off'].includes(saved.vigilOverride)) state.vigilOverride = saved.vigilOverride;
   if (typeof saved.quietWeek === 'boolean') state.quietWeek = saved.quietWeek;
   if (typeof saved.responderQr === 'boolean') state.responderQr = saved.responderQr;
   if (saved.horizonDays === 7 || saved.horizonDays === 14) state.horizonDays = saved.horizonDays;
@@ -856,6 +872,9 @@ function applyDocumentFlags() {
   root.setAttribute('data-easy-view', String(Boolean(state.easyView)));
   root.setAttribute('data-calm', String(Boolean(state.calmDisplay)));
   root.setAttribute('data-low-signal', String(Boolean(state.lowSignal)));
+  root.setAttribute('data-low-overwhelm', String(Boolean(state.lowOverwhelm)));
+  root.setAttribute('data-steady-touch', String(Boolean(state.steadyTouch || state.easyView)));
+  root.setAttribute('data-vigil', String(isVigilPacingActive()));
   root.lang = state.lang || 'en';
   root.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
   if (typeof window !== 'undefined') {
@@ -982,6 +1001,7 @@ export function initState() {
     }
   }
 
+  syncUnifiedSpaceFromLayerTab();
   syncActiveCollections();
   applyDocumentFlags();
   wireCalmWatchdog();
@@ -1117,16 +1137,26 @@ export function setLayer(layerId, tabId) {
   if (!LAYERS[layerId]) return;
   state.layer = layerId;
   state.tab = tabId ? resolveTabId(LAYERS[layerId], tabId) : LAYERS[layerId].tabs[0].id;
+  syncUnifiedSpaceFromLayerTab();
   applyDocumentFlags();
   notify();
 }
 
 export function setTab(tabId) {
+  if (UNIFIED_SPACE_IDS.has(tabId)) {
+    setSpace(tabId);
+    return;
+  }
   const layerDef = LAYERS[state.layer] || LAYERS.l1;
   const mapped = TAB_ALIASES[tabId] || tabId;
   if (layerDef.tabs.some(t => t.id === mapped)) {
     state.tab = mapped;
+    syncUnifiedSpaceFromLayerTab();
     notify();
+    return;
+  }
+  if (LAYERS.l1.tabs.some(t => t.id === mapped)) {
+    setLayer('l1', mapped);
   }
 }
 
@@ -1490,4 +1520,301 @@ export function isIosNonStandalone() {
   const standalone = (typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches) ||
     navigator.standalone === true;
   return isIos && !standalone;
+}
+// ===== v22.2.0 WAVE 1 (CHUNK W1-1): UNIFIED 5-SPACE SPINE, LEGACY_ROUTE_MAP & PILOT LENS =====
+export const UNIFIED_SPACES = Object.freeze([
+  {
+    id: 'porch',
+    icon: '\u{1F3E0}',
+    label: 'Porch',
+    i18nKey: 'space_porch',
+    purposeKey: 'purpose_space_porch',
+    purpose: 'Ask for a practical hand, lift up prayer or good news, talk privately with a pastor, or see what is coming up this week.'
+  },
+  {
+    id: 'pitchin',
+    icon: '\u{1F91D}',
+    label: 'Pitch In',
+    i18nKey: 'space_pitchin',
+    purposeKey: 'purpose_space_pitchin',
+    purpose: 'Step in for a 20-minute neighbor favor, check entrusted household visits, borrow from the tool shed, or share everyday know-how.'
+  },
+  {
+    id: 'together',
+    icon: '\u{1F372}',
+    label: 'Together',
+    i18nKey: 'space_together',
+    purposeKey: 'purpose_space_together',
+    purpose: 'Share an easy meal, walk into Sunday alongside a friend, or rally around a recovering family\u2019s Care Page.'
+  },
+  {
+    id: 'mypass',
+    icon: '\u{1F49B}',
+    label: 'My Pass',
+    i18nKey: 'space_mypass',
+    purposeKey: 'purpose_space_mypass',
+    purpose: 'Set when we can reach out, share whole-life skills across the 7 areas, and keep drop-off notes and offline binders ready.'
+  },
+  {
+    id: 'desk',
+    icon: '\u{1F9ED}',
+    label: 'Desk',
+    i18nKey: 'space_desk',
+    purposeKey: 'purpose_space_desk',
+    leaderOnly: true,
+    purpose: 'Coordinate incoming care requests, protect volunteer pace, review your morning pastor brief, and manage church safeguards.'
+  }
+]);
+
+const UNIFIED_SPACE_IDS = new Set(UNIFIED_SPACES.map(s => s.id));
+
+export const LEGACY_ROUTE_MAP = Object.freeze({
+  porch: { space: 'porch', layer: 'l1', tab: 'home' },
+  home: { space: 'porch', layer: 'l1', tab: 'home' },
+  pitchin: { space: 'pitchin', layer: 'l1', tab: 'serve' },
+  'pitch-in': { space: 'pitchin', layer: 'l1', tab: 'serve' },
+  serve: { space: 'pitchin', layer: 'l1', tab: 'serve' },
+  helper: { space: 'pitchin', layer: 'l15', tab: 'queue' },
+  'my-households': { space: 'pitchin', layer: 'l15', tab: 'queue' },
+  'visit-tools': { space: 'pitchin', layer: 'l15', tab: 'kit' },
+  together: { space: 'together', layer: 'l1', tab: 'gather' },
+  gather: { space: 'together', layer: 'l1', tab: 'gather' },
+  'shared-table': { space: 'together', layer: 'l1', tab: 'gather', sub: 'weekend' },
+  'open-table': { space: 'together', layer: 'l1', tab: 'gather', sub: 'weekend' },
+  'open-tables': { space: 'together', layer: 'l1', tab: 'gather', sub: 'weekend' },
+  mypass: { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'card' },
+  'my-pass': { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'card' },
+  mycare: { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'card' },
+  'strengths-interests': { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'card' },
+  shape: { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'card' },
+  boundaries: { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'boundaries' },
+  privacy: { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'boundaries' },
+  'quiet-hours': { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'boundaries' },
+  desk: { space: 'desk', layer: 'l3', tab: 'overview' },
+  'care-desk': { space: 'desk', layer: 'l2', tab: 'active' },
+  'pastor-desk': { space: 'desk', layer: 'l3', tab: 'overview' },
+  'morning-brief': { space: 'desk', layer: 'l3', tab: 'overview' },
+  overview: { space: 'desk', layer: 'l3', tab: 'overview' },
+  snapshot: { space: 'desk', layer: 'l3', tab: 'overview' },
+  mission: { space: 'desk', layer: 'l3', tab: 'mission' },
+  reach: { space: 'desk', layer: 'l3', tab: 'mission' },
+  map: { space: 'desk', layer: 'l3', tab: 'mission' },
+  outreach: { space: 'desk', layer: 'l3', tab: 'outreach' },
+  setup: { space: 'desk', layer: 'l3', tab: 'setup' },
+  configure: { space: 'desk', layer: 'l3', tab: 'setup' },
+  pew: { space: 'guest', layer: 'guest', tab: 'welcome' },
+  guest: { space: 'guest', layer: 'guest', tab: 'welcome' }
+});
+
+export const PILOT_SCALE_PRESETS = Object.freeze([
+  {
+    id: 'chapel_45',
+    shortLabel: '45 Chapel',
+    badgeLabel: '45-Person Chapel \u00B7 Bivocational',
+    campusId: 'main',
+    configPatch: {
+      bivocationalMode: true,
+      areaLabel: 'Local Area',
+      pastorDelegations: { careQueue: false, careFund: false, driftWatch: false, teamCoverage: false, prayerWall: false, outreach: false }
+    },
+    toast: 'Pilot Lens: 45-Person Chapel \u2014 bivocational pace active ($0 Seed tier).'
+  },
+  {
+    id: 'midsize_180',
+    shortLabel: '180 Mid-Size',
+    badgeLabel: '180-Person Church \u00B7 Care Squads',
+    campusId: 'main',
+    configPatch: {
+      bivocationalMode: false,
+      areaLabel: 'Neighborhood',
+      pastorDelegations: { careQueue: true, careFund: false, driftWatch: true, teamCoverage: true, prayerWall: true, outreach: false }
+    },
+    toast: 'Pilot Lens: 180-Person Church \u2014 12-home Care Squads & Care Lead rotation active.'
+  },
+  {
+    id: 'multicampus_900',
+    shortLabel: '900+ Multi-Site',
+    badgeLabel: '900+ Multi-Campus \u00B7 Delegated Desk',
+    campusId: 'north_campus',
+    configPatch: {
+      bivocationalMode: false,
+      areaLabel: 'Campus',
+      pastorDelegations: { careQueue: true, careFund: true, driftWatch: true, teamCoverage: true, prayerWall: true, outreach: true }
+    },
+    toast: 'Pilot Lens: 900+ Multi-Campus \u2014 delegated Care Desk & multi-site routing active.'
+  }
+]);
+
+export const PILOT_PERSONAS = Object.freeze([
+  { id: 'member', label: 'Member' },
+  { id: 'helper', label: 'Helper' },
+  { id: 'care_lead', label: 'Care Lead' },
+  { id: 'pastor', label: 'Pastor' },
+  { id: 'pew_guest', label: '\u{1F4F1} Pew Scan' }
+]);
+
+export function deriveSpaceFromLayerTab(layerId = state.layer, tabId = state.tab) {
+  if (layerId === 'guest') return 'guest';
+  if (layerId === 'l15') return 'pitchin';
+  if (layerId === 'l2' || layerId === 'l3') return 'desk';
+  if (tabId === 'serve') return 'pitchin';
+  if (tabId === 'gather') return 'together';
+  if (tabId === 'mycare') return 'mypass';
+  return 'porch';
+}
+
+function syncUnifiedSpaceFromLayerTab() {
+  state.space = deriveSpaceFromLayerTab(state.layer, state.tab);
+  if (state.layer === 'l15') {
+    state.pitchInMode = state.tab;
+  } else if (state.layer === 'l1' && state.tab === 'serve') {
+    state.pitchInMode = 'serve';
+  } else if (state.layer === 'l2' || state.layer === 'l3') {
+    state.deskLayer = state.layer;
+    state.deskTabByLayer = { ...(state.deskTabByLayer || {}), [state.layer]: state.tab };
+  }
+}
+
+export function canAccessHelperTools() {
+  const hats = getAuthorizedHats();
+  if (hats.includes('l15') || hats.includes('l2') || hats.includes('l3')) return true;
+  return isPracticeMode() && ['helper', 'care_lead', 'pastor'].includes(state.pilotPersona);
+}
+
+export function canAccessDesk() {
+  const hats = getAuthorizedHats();
+  if (hats.includes('l2') || hats.includes('l3')) return true;
+  return isPracticeMode() && ['care_lead', 'pastor'].includes(state.pilotPersona);
+}
+
+export function getVisibleUnifiedSpaces() {
+  const deskOk = canAccessDesk();
+  return UNIFIED_SPACES.filter(sp => !sp.leaderOnly || deskOk);
+}
+
+export function resolveUnifiedRoute(rawSlug) {
+  const key = String(rawSlug || '').trim().toLowerCase();
+  return LEGACY_ROUTE_MAP[key] || null;
+}
+
+export function setSpace(spaceId, opts = {}) {
+  const clean = String(spaceId || '').trim().toLowerCase();
+  if (clean === 'guest') {
+    state.entryMode = opts.entryMode || 'pew';
+    setLayer('guest', 'welcome');
+    return true;
+  }
+  if (!UNIFIED_SPACE_IDS.has(clean)) return false;
+  if (clean === 'desk' && !canAccessDesk()) return false;
+  state.entryMode = 'standard';
+  if (clean === 'porch') {
+    setLayer('l1', 'home');
+  } else if (clean === 'pitchin') {
+    const mode = opts.helperTab || state.pitchInMode || 'serve';
+    if (mode !== 'serve' && canAccessHelperTools() && LAYERS.l15.tabs.some(t => t.id === mode)) {
+      setLayer('l15', mode);
+    } else {
+      state.pitchInMode = 'serve';
+      setLayer('l1', 'serve');
+    }
+  } else if (clean === 'together') {
+    setLayer('l1', 'gather');
+  } else if (clean === 'mypass') {
+    setLayer('l1', 'mycare');
+  } else if (clean === 'desk') {
+    const hats = getAuthorizedHats();
+    let targetLayer = opts.deskLayer || state.deskLayer || 'l3';
+    if (targetLayer === 'l3' && !hats.includes('l3') && !(isPracticeMode() && state.pilotPersona === 'pastor')) {
+      targetLayer = 'l2';
+    }
+    const targetTab = opts.deskTab || state.deskTabByLayer?.[targetLayer] || LAYERS[targetLayer].tabs[0].id;
+    setLayer(targetLayer, targetTab);
+  }
+  return true;
+}
+
+export function setPilotScale(scaleId) {
+  if (!isPracticeMode() && !state.opsEnabled) return null;
+  const preset = PILOT_SCALE_PRESETS.find(p => p.id === scaleId);
+  if (!preset) return null;
+  state.pilotScale = preset.id;
+  state.campusId = preset.campusId;
+  setStorageScope(getStorageScope());
+  updateTenantConfig(preset.configPatch);
+  return preset;
+}
+
+export function setPilotPersona(personaId) {
+  // Strict security wall: live non-practice tenants cannot elevate roles via Pilot Lens without authenticated opsEnabled
+  if (!isPracticeMode() && !state.opsEnabled) return false;
+  const valid = PILOT_PERSONAS.find(p => p.id === personaId);
+  if (!valid) return false;
+  state.pilotPersona = valid.id;
+  if (valid.id === 'member') {
+    if (isPracticeMode()) state.opsEnabled = false;
+    state.pitchInMode = 'serve';
+    setLayer('l1', state.space === 'desk' || state.layer !== 'l1' ? 'home' : state.tab);
+  } else if (valid.id === 'helper') {
+    if (isPracticeMode()) state.opsEnabled = true;
+    state.pitchInMode = 'queue';
+    setLayer('l15', 'queue');
+  } else if (valid.id === 'care_lead') {
+    if (isPracticeMode()) state.opsEnabled = true;
+    state.deskLayer = 'l2';
+    setLayer('l2', state.deskTabByLayer?.l2 || 'active');
+  } else if (valid.id === 'pastor') {
+    if (isPracticeMode()) state.opsEnabled = true;
+    state.deskLayer = 'l3';
+    setLayer('l3', state.deskTabByLayer?.l3 || 'overview');
+  } else if (valid.id === 'pew_guest') {
+    state.entryMode = 'pew';
+    state.bypassWelcome = true;
+    setLayer('guest', 'welcome');
+  }
+  return true;
+}
+
+export function togglePilotLensCollapsed() {
+  state.pilotLensCollapsed = !state.pilotLensCollapsed;
+  notify();
+  return state.pilotLensCollapsed;
+}
+
+// ===== v22.2.1 WAVE 1 (CHUNK W1-2): CIRCADIAN CANDLELIGHT VIGIL, LOW-OVERWHELM & STEADY-TOUCH STATE =====
+export function isCircadianVigilHour(now = new Date()) {
+  const d = now instanceof Date ? now : new Date(now);
+  const hr = d.getHours();
+  const min = d.getMinutes();
+  // Active from 10:30 PM (22:30) through 5:29 AM (before 5:30 AM)
+  if (hr === 22) return min >= 30;
+  if (hr === 23 || hr < 5) return true;
+  if (hr === 5) return min < 30;
+  return false;
+}
+
+export function isVigilPacingActive(now = new Date()) {
+  if (state.vigilOverride === 'on') return true;
+  if (state.vigilOverride === 'off') return false;
+  return isCircadianVigilHour(now);
+}
+
+export function setVigilOverride(mode = 'auto') {
+  if (!['auto', 'on', 'off'].includes(mode)) return;
+  state.vigilOverride = mode;
+  applyDocumentFlags();
+  notify();
+}
+
+export function toggleLowOverwhelm() {
+  state.lowOverwhelm = !state.lowOverwhelm;
+  applyDocumentFlags();
+  notify();
+  return state.lowOverwhelm;
+}
+
+export function toggleSteadyTouch() {
+  state.steadyTouch = !state.steadyTouch;
+  applyDocumentFlags();
+  notify();
+  return state.steadyTouch;
 }

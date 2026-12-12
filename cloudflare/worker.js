@@ -36,7 +36,7 @@ import {
   runPersonalBaselineDriftCheck
 } from './spatial-drift.js';
 
-const BUILD_VERSION = 'v22.1.5';
+const BUILD_VERSION = 'v22.2.1';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1226,6 +1226,7 @@ export default {
         adaptiveUxV212Ready: true,
         porchPassV22Ready: true,
         plainPorchV221Ready: true,
+        unifiedPorchV222Ready: true,
         latencyMs: Date.now() - t0,
         checkedAt: new Date().toISOString()
       }, 200, origin);

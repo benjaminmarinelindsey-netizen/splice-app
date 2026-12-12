@@ -1,3 +1,4 @@
+import { resolveUnifiedRoute } from './state.js';
 /**
  * Splice™ v20.1 — Single Source of Truth Navigation & 3-Ring Manifest (nav-manifest.js)
  * Drives:
@@ -541,7 +542,7 @@ export function getSearchableManifestEntries() {
   return NAV_MANIFEST.filter(item => item.ring !== 2 && authorized.has(item.layer));
 }
 
-export function resolveLegacyAlias(slug) {
+function _baseResolveLegacyAlias(slug) {
   const key = String(slug || '').trim().toLowerCase();
   return LEGACY_ROUTE_ALIASES[key] || null;
 }
@@ -552,4 +553,9 @@ export function getSubPillsForTab(tabId) {
 
 export function getNestedSectionsForLayer(layerId = state.layer) {
   return NESTED_RAIL_SECTIONS[layerId] || [];
+}
+export function resolveLegacyAlias(slug) {
+  const hit = _baseResolveLegacyAlias(slug);
+  if (hit) return hit;
+  return resolveUnifiedRoute(slug);
 }

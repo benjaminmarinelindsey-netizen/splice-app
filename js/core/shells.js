@@ -4,7 +4,7 @@
  */
 
 import {
-  el, clear, acquireWakeLock, releaseWakeLock, isWakeLockActive, nativeShareOrCopy
+  el, clear, acquireWakeLock, releaseWakeLock, isWakeLockActive, nativeShareOrCopy, clearAllReversibleActions
 } from './dom.js';
 import {
   getDeviceProfile, pushCloseGuard, triggerTactileHaptic
@@ -185,6 +185,7 @@ export function quickExitSafe() {
   try {
     sessionStorage.removeItem('splice_active_crisis_draft');
     sessionStorage.clear();
+    clearAllReversibleActions();
     emitBus('quick_exit', { ts: Date.now() });
     if (window.history && typeof window.history.replaceState === 'function') {
       window.history.replaceState(null, 'Local Weather', window.location.pathname);

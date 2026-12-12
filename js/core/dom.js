@@ -258,9 +258,13 @@ export function scheduleUndoableSend({
   delayMs = 6000,
   onCommit,
   onUndo,
+  onPostCommitUndo = null,
+  sensitive = false,
+  category = 'general',
   beaconUrl = '',
   beaconPayload = null
 } = {}) {
+  const tierBUndoId = 'send_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
   let settled = false;
   let timerId = null;
 
@@ -282,6 +286,11 @@ export function scheduleUndoableSend({
       } catch { /* fall through to onCommit */ }
     }
     if (typeof onCommit === 'function') onCommit();
+    if (!sensitive && typeof onPostCommitUndo === 'function') {
+      recordReversibleAction({ id: tierBUndoId, label, category, sensitive: false, onUndo: onPostCommitUndo });
+    } else {
+      removeReversibleActionById(tierBUndoId);
+    }
   };
 
   const flushNow = () => commit(true);
@@ -300,10 +309,27 @@ export function scheduleUndoableSend({
       if (settled) return;
       settled = true;
       cleanup();
+      removeReversibleActionById(tierBUndoId);
       if (typeof onUndo === 'function') onUndo();
       showToast('Cancelled — nothing was sent.');
     }
   });
+
+  if (!sensitive) {
+    recordReversibleAction({
+      id: tierBUndoId,
+      label,
+      detail: 'Pending send',
+      category,
+      sensitive: false,
+      onUndo: () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (typeof onUndo === 'function') onUndo();
+      }
+    });
+  }
 
   return {
     cancel: () => {
@@ -451,4 +477,99 @@ export function el(tag, attrs = {}, children = []) {
   };
   collect(rawKids);
   return _rawEl(tag, cleanAttrs, flatKids);
+}
+
+// ===== v22.2.1 WAVE 1 (CHUNK W1-2): ZERO-TRACE TWO-TIER SAFE UNDO (VOLATILE MEMORY ONLY) =====
+const SAFE_UNDO_MAX_ITEMS = 10;
+const SAFE_UNDO_DEFAULT_TTL_MS = 30 * 60 * 1000;
+const safeUndoMemoryStack = [];
+
+function emitUndoStackChanged() {
+  if (typeof document !== "undefined" && typeof CustomEvent === "function" && typeof document.dispatchEvent === "function") {
+    try { document.dispatchEvent(new CustomEvent("splice:undo-stack-changed")); } catch {}
+  }
+}
+
+function pruneExpiredUndoEntries(now = Date.now()) {
+  for (let i = safeUndoMemoryStack.length - 1; i >= 0; i--) {
+    if (safeUndoMemoryStack[i].expiresAt <= now) safeUndoMemoryStack.splice(i, 1);
+  }
+}
+
+function removeReversibleActionById(id) {
+  if (!id) return false;
+  const idx = safeUndoMemoryStack.findIndex(e => e.id === id);
+  if (idx === -1) return false;
+  safeUndoMemoryStack.splice(idx, 1);
+  emitUndoStackChanged();
+  return true;
+}
+
+export function recordReversibleAction({
+  id = "",
+  label = "",
+  detail = "",
+  category = "general",
+  sensitive = false,
+  ttlMs = SAFE_UNDO_DEFAULT_TTL_MS,
+  onUndo = null
+} = {}) {
+  const cat = String(category || "general").toLowerCase();
+  const inCalmMode = typeof document !== "undefined" && Boolean(document.body?.classList?.contains("calm-active"));
+  // Strict Zero-Trace Privacy Wall: never store crisis, pastor, or calm-mode actions in Tier-B session history
+  if (sensitive || inCalmMode || cat === "crisis" || cat === "pastor" || cat === "safety") return null;
+  const cleanLabel = String(label || "").trim();
+  if (!cleanLabel || typeof onUndo !== "function") return null;
+
+  const now = Date.now();
+  pruneExpiredUndoEntries(now);
+  const actionId = id ? String(id) : ("undo_" + now + "_" + Math.random().toString(36).slice(2, 6));
+  const existingIdx = safeUndoMemoryStack.findIndex(e => e.id === actionId);
+  if (existingIdx !== -1) safeUndoMemoryStack.splice(existingIdx, 1);
+
+  safeUndoMemoryStack.unshift({
+    id: actionId,
+    label: cleanLabel.slice(0, 120),
+    detail: String(detail || "").trim().slice(0, 120),
+    category: cat,
+    createdAt: now,
+    expiresAt: now + Math.max(5000, Number(ttlMs) || SAFE_UNDO_DEFAULT_TTL_MS),
+    onUndo
+  });
+  if (safeUndoMemoryStack.length > SAFE_UNDO_MAX_ITEMS) {
+    safeUndoMemoryStack.length = SAFE_UNDO_MAX_ITEMS;
+  }
+  emitUndoStackChanged();
+  return actionId;
+}
+
+export function getReversibleActions(now = Date.now()) {
+  pruneExpiredUndoEntries(now);
+  return safeUndoMemoryStack.map(e => ({
+    id: e.id,
+    label: e.label,
+    detail: e.detail,
+    category: e.category,
+    createdAt: e.createdAt,
+    expiresAt: e.expiresAt
+  }));
+}
+
+export function undoReversibleAction(id = "") {
+  pruneExpiredUndoEntries(Date.now());
+  if (!safeUndoMemoryStack.length) return { ok: false };
+  const idx = id ? safeUndoMemoryStack.findIndex(e => e.id === id) : 0;
+  if (idx === -1) return { ok: false };
+  const [entry] = safeUndoMemoryStack.splice(idx, 1);
+  try {
+    entry.onUndo();
+  } finally {
+    emitUndoStackChanged();
+  }
+  return { ok: true, id: entry.id, label: entry.label };
+}
+
+export function clearAllReversibleActions() {
+  safeUndoMemoryStack.length = 0;
+  emitUndoStackChanged();
 }

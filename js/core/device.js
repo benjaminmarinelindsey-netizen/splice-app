@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Splice™ v22.1.0 — Adaptive Form-Factor, VisualViewport, CloseWatcher/History Coordinator & Haptics
  * Pure zero-import Tier-1 Core Module (100% acyclic; safe in Browser, Workers & Node E2E).
  */
@@ -389,6 +389,229 @@ export function initGlobalTactileHaptics() {
     const btn = e.target?.closest?.('.dock-btn, .door-card, .btn-amber, .chip-btn');
     if (btn && currentProfile.pointer === 'coarse') {
       triggerTactileHaptic(btn.classList.contains('btn-amber') ? 'confirm' : 'light');
+    }
+  }, { passive: true });
+}
+
+// ===== v22.2.1 WAVE 1 (CHUNK W1-2): BIOLOGICAL TOUCH PHYSICS (1-EURO FILTER, TREMOR HALO & RAGE-TAP LIFELINE) =====
+function oneEuroAlpha(dtSec, cutoffHz) {
+  const safeDt = Math.max(0.001, Number(dtSec) || 0.016);
+  const safeFc = Math.max(0.01, Number(cutoffHz) || 1.0);
+  const tau = 1.0 / (2 * Math.PI * safeFc);
+  return 1.0 / (1.0 + tau / safeDt);
+}
+
+export function createOneEuroFilter({ minCutoff = 1.15, beta = 0.008, dCutoff = 1.0 } = {}) {
+  let initialized = false;
+  let lastTs = 0;
+  let xHat = 0;
+  let yHat = 0;
+  let dxHat = 0;
+  let dyHat = 0;
+
+  return {
+    reset() {
+      initialized = false;
+      lastTs = 0;
+      xHat = 0;
+      yHat = 0;
+      dxHat = 0;
+      dyHat = 0;
+    },
+    filter2D(x, y, timestampMs = Date.now()) {
+      const px = Number(x) || 0;
+      const py = Number(y) || 0;
+      const ts = Number(timestampMs) || Date.now();
+      if (!initialized) {
+        initialized = true;
+        lastTs = ts;
+        xHat = px;
+        yHat = py;
+        return { x: xHat, y: yHat, speed: 0 };
+      }
+      const dtSec = Math.max(0.001, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const rawDx = (px - xHat) / dtSec;
+      const rawDy = (py - yHat) / dtSec;
+      const aDeriv = oneEuroAlpha(dtSec, dCutoff);
+      dxHat = aDeriv * rawDx + (1 - aDeriv) * dxHat;
+      dyHat = aDeriv * rawDy + (1 - aDeriv) * dyHat;
+      const speed = Math.hypot(dxHat, dyHat);
+      const adaptiveCutoff = minCutoff + beta * speed;
+      const aPos = oneEuroAlpha(dtSec, adaptiveCutoff);
+      xHat = aPos * px + (1 - aPos) * xHat;
+      yHat = aPos * py + (1 - aPos) * yHat;
+      return { x: xHat, y: yHat, speed };
+    }
+  };
+}
+
+export function evaluatePointerTremor(points = []) {
+  if (!Array.isArray(points) || points.length < 4) {
+    return { isTremor: false, reversals: 0, pathLength: 0, netDisplacement: 0 };
+  }
+  let pathLength = 0;
+  let reversals = 0;
+  let prevDx = 0;
+  let prevDy = 0;
+  for (let i = 1; i < points.length; i++) {
+    const dx = (Number(points[i].x) || 0) - (Number(points[i - 1].x) || 0);
+    const dy = (Number(points[i].y) || 0) - (Number(points[i - 1].y) || 0);
+    const seg = Math.hypot(dx, dy);
+    pathLength += seg;
+    if (seg >= 1.2) {
+      if ((prevDx !== 0 && dx * prevDx < -0.5) || (prevDy !== 0 && dy * prevDy < -0.5)) {
+        reversals += 1;
+      }
+      if (Math.abs(dx) >= 0.8) prevDx = dx;
+      if (Math.abs(dy) >= 0.8) prevDy = dy;
+    }
+  }
+  const first = points[0];
+  const last = points[points.length - 1];
+  const netDisplacement = Math.hypot((Number(last.x) || 0) - (Number(first.x) || 0), (Number(last.y) || 0) - (Number(first.y) || 0));
+  const durationMs = Math.max(1, (Number(last.t) || 0) - (Number(first.t) || 0));
+  const isTremor = durationMs <= 450 && netDisplacement <= 26 && pathLength >= 9 && reversals >= 2;
+  return { isTremor, reversals, pathLength, netDisplacement };
+}
+
+export function findMagneticNearMissTarget(rootEl, clientX, clientY, maxHaloPx = 10) {
+  if (!rootEl || typeof rootEl.querySelectorAll !== "function") return null;
+  const x = Number(clientX);
+  const y = Number(clientY);
+  const halo = Math.max(1, Number(maxHaloPx) || 10);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+
+  const candidates = rootEl.querySelectorAll("button:not([disabled]), a[href], .chip-btn, .dock-btn, .door-card, label.check-tile");
+  const scored = [];
+  for (const node of candidates) {
+    if (node.hidden) continue;
+    if (node.classList?.contains("btn-rose") || node.dataset?.action === "quick-exit") continue;
+    if (typeof node.getBoundingClientRect !== "function") continue;
+    const rect = node.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || rect.height <= 0) continue;
+    const dx = Math.max(rect.left - x, 0, x - rect.right);
+    const dy = Math.max(rect.top - y, 0, y - rect.bottom);
+    const dist = Math.hypot(dx, dy);
+    if (dist === 0) return null;
+    if (dist <= halo) scored.push({ node, dist });
+  }
+  if (!scored.length) return null;
+  scored.sort((a, b) => a.dist - b.dist);
+  if (scored.length > 1 && (scored[1].dist - scored[0].dist) < 2.5) return null;
+  return scored[0].node;
+}
+
+export function createRageTapDetector({ threshold = 4, windowMs = 1600, radiusPx = 64, cooldownMs = 15000 } = {}) {
+  let taps = [];
+  let lastTriggeredAt = -Infinity;
+  return {
+    reset() { taps = []; },
+    recordTap(x, y, now = Date.now()) {
+      const px = Number(x) || 0;
+      const py = Number(y) || 0;
+      taps = taps.filter(t => (now - t.ts) <= windowMs && Math.hypot(px - t.x, py - t.y) <= radiusPx);
+      taps.push({ x: px, y: py, ts: now });
+      if (taps.length >= threshold && (now - lastTriggeredAt) >= cooldownMs) {
+        const tapCount = taps.length;
+        lastTriggeredAt = now;
+        taps = [];
+        return { triggered: true, tapCount, x: px, y: py };
+      }
+      return { triggered: false, tapCount: taps.length };
+    }
+  };
+}
+
+let steadyTouchActive = false;
+let bioTouchWired = false;
+
+export function setSteadyTouchEnabled(flag) {
+  steadyTouchActive = Boolean(flag);
+  if (typeof document !== "undefined" && document.documentElement) {
+    document.documentElement.dataset.steadyTouch = String(steadyTouchActive);
+  }
+  return steadyTouchActive;
+}
+
+export function isSteadyTouchEnabled() {
+  return steadyTouchActive;
+}
+
+export function initBiologicalTouchPhysics() {
+  if (bioTouchWired || typeof window === "undefined" || typeof document === "undefined") return;
+  bioTouchWired = true;
+
+  const euro = createOneEuroFilter();
+  const rage = createRageTapDetector();
+  let activePtrId = null;
+  let gesturePoints = [];
+  let startScrollY = 0;
+  let tremorBursts = 0;
+
+  document.addEventListener("pointerdown", e => {
+    if (e.button && e.button !== 0) return;
+    activePtrId = e.pointerId;
+    startScrollY = window.scrollY || 0;
+    euro.reset();
+    const now = Date.now();
+    euro.filter2D(e.clientX, e.clientY, now);
+    gesturePoints = [{ x: e.clientX, y: e.clientY, t: now }];
+  }, { passive: true });
+
+  document.addEventListener("pointermove", e => {
+    if (activePtrId === null || e.pointerId !== activePtrId) return;
+    if (gesturePoints.length < 28) {
+      gesturePoints.push({ x: e.clientX, y: e.clientY, t: Date.now() });
+    }
+  }, { passive: true });
+
+  document.addEventListener("pointerup", e => {
+    if (activePtrId === null || e.pointerId !== activePtrId) return;
+    activePtrId = null;
+    const now = Date.now();
+    gesturePoints.push({ x: e.clientX, y: e.clientY, t: now });
+    const smoothed = euro.filter2D(e.clientX, e.clientY, now);
+    const scrollDelta = Math.abs((window.scrollY || 0) - startScrollY);
+
+    const tremor = evaluatePointerTremor(gesturePoints);
+    if (tremor.isTremor && !steadyTouchActive) {
+      tremorBursts += 1;
+      if (tremorBursts >= 2) {
+        setSteadyTouchEnabled(true);
+        document.dispatchEvent(new CustomEvent("splice:steady-touch-auto"));
+      }
+    }
+
+    const firstPt = gesturePoints[0];
+    const elapsed = now - (firstPt?.t || now);
+    const netMove = Math.hypot(e.clientX - (firstPt?.x ?? e.clientX), e.clientY - (firstPt?.y ?? e.clientY));
+    const inTextControl = Boolean(e.target?.closest?.("input, textarea, select, [contenteditable='true']"));
+
+    // 1. Rage-tap frustration lifeline check (outside text fields)
+    if (!inTextControl && scrollDelta < 10 && netMove < 24) {
+      const directControl = Boolean(e.target?.closest?.("button, a[href], summary, label.check-tile, .pilot-pill"));
+      if (!directControl) {
+        const rageCheck = rage.recordTap(e.clientX, e.clientY, now);
+        if (rageCheck.triggered) {
+          triggerTactileHaptic("warn");
+          document.dispatchEvent(new CustomEvent("splice:rage-tap-detected", { detail: rageCheck }));
+          return;
+        }
+      }
+    }
+
+    // 2. 10px Safe Magnetic Near-Miss Recovery when Steady-Touch is enabled
+    if (steadyTouchActive && !inTextControl && scrollDelta < 8 && elapsed <= 430 && netMove <= 24) {
+      const hitInteractive = Boolean(e.target?.closest?.("button, a[href], input, select, textarea, summary, label.check-tile"));
+      if (!hitInteractive) {
+        const scopeRoot = (!document.getElementById("shellRoot")?.hidden && document.getElementById("shellRoot")) || document.body;
+        const nearTarget = findMagneticNearMissTarget(scopeRoot, smoothed.x, smoothed.y, 10);
+        if (nearTarget && typeof nearTarget.click === "function") {
+          triggerTactileHaptic("light");
+          nearTarget.click();
+        }
+      }
     }
   }, { passive: true });
 }
