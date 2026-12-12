@@ -2419,7 +2419,7 @@ export function openMobileMeBottomSheet() {
   openSheet({
     title: 'Me, Comfort & Privacy',
     subtitle: 'Adjust text size, daylight/evening theme, quiet week, or account settings.',
-    detent: 'peek',
+    detent: 'full',
     drawer: false,
     bodyNodes: [menu],
     footerNodes: [
@@ -2525,8 +2525,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "22.1.0") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "22.1.0");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "22.1.1") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "22.1.1");
       } catch {}
       window.location.reload();
     });

@@ -518,6 +518,13 @@ function mountShell({
   root.hidden = false;
   document.body.classList.add('shell-open');
   setBackgroundInert(true);
+  // v22.1.1: Prevent panel swipe-to-dismiss pointer capture from blocking inner .shell-body scrolling
+  for (const sb of document.querySelectorAll('.shell-body')) {
+    if (!sb.dataset.wpBodyScrollGuard) {
+      sb.dataset.wpBodyScrollGuard = "1";
+      sb.addEventListener('pointerdown', ev => ev.stopPropagation(), { passive: true });
+    }
+  }
   if (calm) setCalmMode(true);
 
   if (shouldWakeLock && wakeBtn) {

@@ -435,3 +435,388 @@ export function countTotalProfileDataPoints(profile, deckState) {
 
   return count;
 }
+// v22.1.1: Whole-Life Multi-Career, Military & Side-Certification Unpacker
+export const WHOLE_LIFE_CHAPTERS = [
+  {
+    "id": "chap_military_comms",
+    "icon": "🎖️",
+    "label": "Military, Veteran & Radio Comms",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "marine",
+      "usmc",
+      "army",
+      "navy",
+      "air force",
+      "coast guard",
+      "national guard",
+      "veteran",
+      "military",
+      "radio",
+      "comms",
+      "ham radio",
+      "gmrs",
+      "signal"
+    ],
+    "signalIds": [
+      "work_veteran_vso_bridge",
+      "shed_radio_comms_chief",
+      "shed_generator"
+    ]
+  },
+  {
+    "id": "chap_recruiting_hr",
+    "icon": "🤝",
+    "label": "Recruiting, Hiring & Career Coaching",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "recruiter",
+      "recruiting",
+      "talent",
+      "hiring",
+      "hr",
+      "human resources",
+      "resume",
+      "headhunter",
+      "interview"
+    ],
+    "signalIds": [
+      "work_recruiter_resume_coach",
+      "work_layoff_referral",
+      "work_fair_chance_shadow"
+    ]
+  },
+  {
+    "id": "chap_finance_claims",
+    "icon": "📊",
+    "label": "Finance, Accounting & Claims / Benefits",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "finance",
+      "accounting",
+      "accountant",
+      "cpa",
+      "bookkeeper",
+      "claims",
+      "rvsr",
+      "rater",
+      "benefits",
+      "va claims",
+      "budget",
+      "tax",
+      "audit",
+      "escrow"
+    ],
+    "signalIds": [
+      "work_claims_benefits_nav",
+      "work_vita_escrow_budget",
+      "work_501r_charity_care"
+    ]
+  },
+  {
+    "id": "chap_fitness_wellness",
+    "icon": "💪",
+    "label": "Fitness, Strength & Wellness Coaching",
+    "defaultMastery": "certified",
+    "keywords": [
+      "fitness",
+      "personal trainer",
+      "strength",
+      "coach",
+      "gym",
+      "lifting",
+      "workout",
+      "wellness",
+      "nutrition",
+      "athletic",
+      "conditioning"
+    ],
+    "signalIds": [
+      "coach_fitness_strength",
+      "coach_workout_walk_buddy",
+      "coach_meal_prep_habits"
+    ]
+  },
+  {
+    "id": "chap_asl_interpreting",
+    "icon": "🤟",
+    "label": "ASL & Language Interpreting",
+    "defaultMastery": "certified",
+    "keywords": [
+      "asl",
+      "sign language",
+      "deaf",
+      "interpreter",
+      "interpreting",
+      "bilingual",
+      "translator"
+    ],
+    "signalIds": [
+      "lang_asl_interpreter",
+      "face_to_face_visits"
+    ]
+  },
+  {
+    "id": "chap_video_media",
+    "icon": "🎬",
+    "label": "Video Editing, Audio & Media",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "video",
+      "editor",
+      "editing",
+      "filmmaker",
+      "camera",
+      "audio",
+      "sound desk",
+      "media",
+      "podcast",
+      "production",
+      "photography"
+    ],
+    "signalIds": [
+      "skill_video_audio_media",
+      "work_scam_portal_tech"
+    ]
+  },
+  {
+    "id": "chap_construction_trades",
+    "icon": "🔨",
+    "label": "Construction, Carpentry & Skilled Trades",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "construction",
+      "carpenter",
+      "carpentry",
+      "framing",
+      "remodel",
+      "roofer",
+      "plumber",
+      "plumbing",
+      "electrician",
+      "electrical",
+      "hvac",
+      "contractor",
+      "handyman",
+      "welder"
+    ],
+    "signalIds": [
+      "skill_construction_framing",
+      "skill_carpentry_grabbars",
+      "place_garage_workshop"
+    ]
+  },
+  {
+    "id": "chap_landscaping_outdoor",
+    "icon": "🌲",
+    "label": "Landscaping, Grounds & Snow / Storm Gear",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "landscaping",
+      "landscaper",
+      "grounds",
+      "lawn",
+      "tree",
+      "chainsaw",
+      "grading",
+      "snowblower",
+      "plow",
+      "yard",
+      "forestry",
+      "farm"
+    ],
+    "signalIds": [
+      "skill_landscaping_grading",
+      "heavy_outdoor_lifting",
+      "shed_generator"
+    ]
+  },
+  {
+    "id": "chap_cdl_driving",
+    "icon": "🚛",
+    "label": "CDL, Truck Driving & Heavy Hauling",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "truck driver",
+      "trucking",
+      "cdl",
+      "freight",
+      "trailer",
+      "hauling",
+      "delivery driver",
+      "bus driver",
+      "pickup truck",
+      "logistics"
+    ],
+    "signalIds": [
+      "veh_cdl_heavy_driver",
+      "veh_pickup_truck",
+      "escort_sedation_ride"
+    ]
+  },
+  {
+    "id": "chap_healthcare_ems",
+    "icon": "🩺",
+    "label": "Nursing, Medical, EMS & Caregiving",
+    "defaultMastery": "certified",
+    "keywords": [
+      "nurse",
+      "rn",
+      "lpn",
+      "cna",
+      "doctor",
+      "emt",
+      "paramedic",
+      "medic",
+      "clinic",
+      "hospital",
+      "physical therapy",
+      "healthcare",
+      "pharmacist"
+    ],
+    "signalIds": [
+      "work_rn_72h_discharge",
+      "work_501r_charity_care",
+      "escort_sedation_ride"
+    ]
+  },
+  {
+    "id": "chap_auto_mechanical",
+    "icon": "🔧",
+    "label": "Auto Repair, Engines & Diagnostics",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "mechanic",
+      "automotive",
+      "brakes",
+      "alternator",
+      "small engine",
+      "diesel",
+      "car repair",
+      "shop"
+    ],
+    "signalIds": [
+      "skill_auto_brakes_battery",
+      "veh_pickup_truck"
+    ]
+  },
+  {
+    "id": "chap_teaching_youth",
+    "icon": "📚",
+    "label": "Teaching, Tutoring & Youth Coaching",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "teacher",
+      "teaching",
+      "tutor",
+      "professor",
+      "coach",
+      "youth",
+      "baseball",
+      "lacrosse",
+      "special ed",
+      "iep",
+      "mentor",
+      "instructor"
+    ],
+    "signalIds": [
+      "work_tutor_iep_sped",
+      "kid_friendly_serve",
+      "table_wait_together_pact"
+    ]
+  },
+  {
+    "id": "chap_tech_cyber",
+    "icon": "💻",
+    "label": "IT, Software & Senior Scam Protection",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "software",
+      "developer",
+      "engineer",
+      "it support",
+      "cyber",
+      "tech",
+      "computer",
+      "network",
+      "wi-fi"
+    ],
+    "signalIds": [
+      "work_scam_portal_tech",
+      "skill_video_audio_media"
+    ]
+  },
+  {
+    "id": "chap_legal_notary",
+    "icon": "⚖️",
+    "label": "Legal, Notary, Real Estate & Housing",
+    "defaultMastery": "certified",
+    "keywords": [
+      "notary",
+      "attorney",
+      "lawyer",
+      "paralegal",
+      "real estate",
+      "realtor",
+      "title",
+      "mortgage",
+      "housing"
+    ],
+    "signalIds": [
+      "work_notary_legal_aid",
+      "work_vita_escrow_budget"
+    ]
+  },
+  {
+    "id": "chap_cooking_hospitality",
+    "icon": "🍲",
+    "label": "Cooking, Baking & Table Hospitality",
+    "defaultMastery": "personal",
+    "keywords": [
+      "cook",
+      "chef",
+      "baker",
+      "baking",
+      "kitchen",
+      "catering",
+      "restaurant",
+      "hosting",
+      "meals",
+      "hospitality",
+      "food"
+    ],
+    "signalIds": [
+      "kitchen_batch_meals",
+      "kitchen_allergy_safe",
+      "table_shared_host",
+      "coach_meal_prep_habits"
+    ]
+  }
+];
+
+export function unfoldWholeLifeStory(rawText = "", taxonomy = null) {
+  const text = String(rawText || "").toLowerCase();
+  if (!text.trim()) return { matchedChapters: [], unpackedSignals: [] };
+  const hasCertWord = /\b(certified|licensed|credential|accredited|interpreter|rn|cpa|cdl|notary|trainer)\b/i.test(text);
+  const sigMap = new Map((taxonomy?.signals || []).map(s => [s.id, s]));
+  const matchedChapters = [];
+  const unpackedById = new Map();
+  for (const ch of WHOLE_LIFE_CHAPTERS) {
+    const hit = ch.keywords.some(kw => text.includes(kw));
+    if (!hit) continue;
+    matchedChapters.push(ch);
+    for (const sid of ch.signalIds) {
+      if (unpackedById.has(sid)) continue;
+      const s = sigMap.get(sid);
+      const mastery = (ch.defaultMastery === "certified" && hasCertWord) ? "certified" : ch.defaultMastery;
+      unpackedById.set(sid, {
+        signalId: sid,
+        title: s?.title || s?.label || sid,
+        chapterLabel: ch.label,
+        mastery,
+        energy: "love"
+      });
+    }
+  }
+  return { matchedChapters, unpackedSignals: [...unpackedById.values()] };
+}

@@ -1334,15 +1334,7 @@ function executeSignOutAllDevices() {
 
 // ===== SUB-VIEW 1: HORIZONTAL 7-PILL & STEADY-STAGE MY CARE & SERVE CARD =====
 export function renderMyCareCardView(container) {
-  renderLivingPorchPassView(container, {
-    corridors: COMMUTE_CORRIDORS,
-    getDeckState,
-    saveDeckState,
-    ensureCustomByDeckShape,
-    openDeckDeepDetailsSheet,
-    openVouchAFriendSheet,
-    downloadMyInfoJson
-  });
+  renderLivingPorchPassView(container, { onOpenPrivacySheet: () => { const box = document.createElement('div'); renderAlertsAndBoundariesView(box); openSheet({ title: 'Texting, Quiet Hours & Privacy', subtitle: 'Control message frequency, quiet hours, and personal data.', detent: 'full', bodyNodes: [box], footerNodes: [el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Done ✓', onClick: () => closeShell(true) })] }); } });
 }
 
 // ===== SUB-VIEW 2: MESSAGES, QUIET HOURS & PRIVACY (PRESERVES renderAlertsAndBoundariesView EXPORT) =====

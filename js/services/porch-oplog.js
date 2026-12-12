@@ -294,7 +294,9 @@ export function projectJournalToLegacyProfile(journal, taxonomy, baseProfile = {
       storesPassed: [],
       knowTeachLearn: {},
       equippedSignalIds: [],
-      equippedTaxonomyCodes: []
+      equippedTaxonomyCodes: [],
+      equippedDetails: {},
+      wholePersonSeeds: null
     }
   };
   if (activeScene.pauseShortNotice) {
@@ -322,6 +324,7 @@ export function projectJournalToLegacyProfile(journal, taxonomy, baseProfile = {
     if (!entry || entry.status !== 'active') continue;
 
     if (!nextProfile.mosaicSignals.equippedSignalIds.includes(sig.id)) nextProfile.mosaicSignals.equippedSignalIds.push(sig.id);
+    nextProfile.mosaicSignals.equippedDetails[sig.id] = { title: sig.title || sig.label || sig.id, mastery: entry.mastery || "personal", energy: entry.energy || "love", readiness: entry.readiness || "ready" };
     if (sig.taxonomyCode && !nextProfile.mosaicSignals.equippedTaxonomyCodes.includes(sig.taxonomyCode)) nextProfile.mosaicSignals.equippedTaxonomyCodes.push(sig.taxonomyCode);
     if (entry.isHealthSignal || sig.isHealthSignal) {
       nextProfile.consentHealthSave = true;

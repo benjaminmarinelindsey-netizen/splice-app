@@ -273,7 +273,7 @@ async function openActionRecipeDryRunSheet() {
 }
 
 // ===== 1. PASTOR EXCEPTION SITUATION ROOM & 30-DAY FORECASTER (L3 OVERVIEW) =====
-export function renderPastorSituationRoom(container) {
+function _base_renderPastorSituationRoom(container) {
   const host = el('div', { class: 'card card-amber card-spaced', id: 'l3-situation-room' });
   container.appendChild(host);
 
@@ -424,4 +424,122 @@ export function renderAcuityCapacityBalancerCard(container) {
   };
 
   draw();
+}
+
+function renderPastorWholeFlockFinder(host) {
+  const SAMPLE_FLOCK = [
+    { name: "Marcus T.", currentRole: "IT Systems Lead", pace: "Open", chapters: ["IT & Scam Protection", "Fitness & Strength Coaching"], certs: ["🎓 Certified Personal Trainer & Strength Coach"], skills: ["Fitness, Strength & Healthy-Habit Coaching", "Walking & Workout Buddy", "Senior Phone/Scam Help"], pinchOnly: ["IT Network Troubleshooting"], learning: ["Porch Step Carpentry"], languages: ["English"], friendsKnown: 4 },
+    { name: "Elena R.", currentRole: "Retired ICU Nurse", pace: "Open", chapters: ["Nursing & EMS", "Cooking & Hospitality"], certs: ["🎓 Registered Nurse (RN)"], skills: ["72-Hour Hospital-to-Home Check", "Hospital Bill-Relief Forms", "Allergy-Safe Meals"], pinchOnly: [], learning: [], languages: ["English", "Spanish"], friendsKnown: 6 },
+    { name: "David K.", currentRole: "Veterans Claims Representative", pace: "Open", chapters: ["Military & Radio Comms", "ASL Interpreting", "Recruiting & Hiring", "Video Editing", "Construction & Landscaping", "CDL Driving"], certs: ["🎓 ASL Sign-Language Interpreting", "🎓 Commercial Truck / Heavy Driving"], skills: ["ASL (American Sign Language) Interpreting", "Recruiting, Resume & Interview Coaching", "Video Editing & Memorial Tributes", "Off-Grid Radio Comms (GMRS / HAM)", "Construction, Framing & Porch Steps", "Landscaping & Yard Projects"], pinchOnly: ["VA & Benefits Paperwork Guide"], learning: [], languages: ["English", "ASL (Sign Language)"], friendsKnown: 5 },
+    { name: "Hannah & Cole W.", currentRole: "New Household (Visited 3 Sundays)", pace: "Newcomer", chapters: ["Teaching & Youth"], certs: [], skills: ["Reading & Homework Tutoring"], pinchOnly: [], learning: ["Hosting Shared Dinners"], languages: ["English"], friendsKnown: 0 }
+  ];
+
+  const liveMs = state?.profile?.mosaicSignals || {};
+  const liveSeeds = liveMs.wholePersonSeeds || null;
+  const liveDetails = Object.values(liveMs.equippedDetails || {});
+  if (liveDetails.length || (liveSeeds && liveSeeds.lifeChapters?.length)) {
+    SAMPLE_FLOCK.unshift({
+      name: (state?.profile?.displayName || "Your Household") + " (Live Card)",
+      currentRole: liveSeeds?.storySummary ? liveSeeds.storySummary.slice(0, 64) : "Active Member Card",
+      pace: state?.profile?.monthlyCap === 0 ? "Paused" : "Open",
+      chapters: liveSeeds?.lifeChapters || [],
+      certs: liveDetails.filter(d => d.mastery === "certified").map(d => "🎓 " + d.title),
+      skills: liveDetails.filter(d => d.energy !== "pinch_only" && d.energy !== "learning").map(d => d.title),
+      pinchOnly: liveDetails.filter(d => d.energy === "pinch_only").map(d => d.title),
+      learning: liveDetails.filter(d => d.energy === "learning").map(d => d.title),
+      languages: liveSeeds?.languages || ["English"],
+      friendsKnown: liveSeeds?.knownFriends ? 2 : 1
+    });
+  }
+
+  let q = "";
+  let filter = "all";
+  const searchIn = el("input", { class: "input", type: "search", placeholder: "Search past careers, certifications, languages, or needs (e.g., fitness, ASL, recruiter, video, radio, construction)…", "aria-label": "Search congregation whole-life skills" });
+  const filterBar = el("div", { class: "wp-chip-grid block-gap-sm" });
+  const resultsBox = el("div", { class: "data-list block-gap-sm" });
+
+  const FILTERS = [
+    { id: "all", label: "All Capabilities" },
+    { id: "cert", label: "🎓 Certified Pros" },
+    { id: "past", label: "🛠️ Past-Career & Military" },
+    { id: "lang", label: "🗣️ Languages & ASL" },
+    { id: "learn", label: "🌱 Wants to Learn" },
+    { id: "unconnected", label: "🌉 Unconnected Households" }
+  ];
+
+  const drawFinder = () => {
+    clear(filterBar);
+    for (const f of FILTERS) {
+      filterBar.appendChild(el("button", {
+        type: "button",
+        class: `chip-btn ${filter === f.id ? "is-active" : ""}`,
+        text: f.label,
+        onClick: () => { filter = f.id; drawFinder(); }
+      }));
+    }
+    clear(resultsBox);
+    const term = q.trim().toLowerCase();
+    const matches = SAMPLE_FLOCK.filter(m => {
+      if (filter === "cert" && !m.certs.length) return false;
+      if (filter === "past" && m.chapters.length < 2) return false;
+      if (filter === "lang" && !m.languages.some(l => l !== "English")) return false;
+      if (filter === "learn" && !m.learning.length) return false;
+      if (filter === "unconnected" && m.friendsKnown > 0) return false;
+      if (!term) return true;
+      const blob = [m.name, m.currentRole, ...m.chapters, ...m.certs, ...m.skills, ...m.pinchOnly, ...m.learning, ...m.languages].join(" ").toLowerCase();
+      return blob.includes(term);
+    });
+    if (!matches.length) {
+      resultsBox.appendChild(el("p", { class: "muted", text: "No matches yet — invite members to complete their 60-second Whole-Life Intro on My Care." }));
+      return;
+    }
+    for (const m of matches) {
+      resultsBox.appendChild(el("div", { class: "data-row wp-check-row" }, [
+        el("div", {}, [
+          el("strong", { text: `${m.name} · ${m.pace === "Paused" ? "⏸️ Paused" : "✓ " + m.pace}` }),
+          el("p", { class: "muted", text: `Day job: ${m.currentRole} · Languages: ${m.languages.join(", ")}` }),
+          m.certs.length ? el("p", { text: m.certs.join(" · ") }) : null,
+          m.skills.length ? el("p", { class: "muted", text: `💚 Happy to help: ${m.skills.join(", ")}` }) : null,
+          m.pinchOnly.length ? el("p", { class: "muted", text: `🛟 Pinch only (protect day job): ${m.pinchOnly.join(", ")}` }) : null,
+          m.learning.length ? el("p", { class: "muted", text: `🌱 Wants to learn: ${m.learning.join(", ")}` }) : null,
+          m.friendsKnown === 0 ? el("span", { class: "pill pill-amber", text: "0 church friend ties yet — great Shared Dinner invite!" }) : null
+        ]),
+        el("button", {
+          type: "button",
+          class: "btn btn-amber btn-sm",
+          text: m.friendsKnown === 0 ? "Invite to Shared Dinner" : "Send 'Ask First' Check",
+          onClick: () => showToast(m.friendsKnown === 0 ? `Queued warm dinner table invite for ${m.name} ✓` : `Sent private, zero-pressure check to ${m.name} before sharing their contact info ✓`)
+        })
+      ]));
+    }
+  };
+  searchIn.addEventListener("input", () => { q = searchIn.value; drawFinder(); });
+  drawFinder();
+
+  host.appendChild(el("section", { class: "card card-emerald card-spaced" }, [
+    el("h3", { text: "🔎 Who Do We Have? — Whole-Life Skills, Certifications & Connections" }),
+    el("p", { class: "muted", text: "Surfaces past careers, military roles, certified side skills (like fitness coaching or ASL), and unconnected newcomers—while protecting day-job boundaries." }),
+    el("div", { class: "block-gap-sm" }, [searchIn]),
+    filterBar,
+    resultsBox
+  ]));
+}
+
+export function renderPastorSituationRoom(firstArg, ...rest) {
+  const isDomHost = Boolean(firstArg && typeof firstArg.appendChild === "function");
+  const out = _base_renderPastorSituationRoom(firstArg, ...rest);
+  if (typeof document === "undefined") return out;
+  const holder = document.createElement("div");
+  renderPastorWholeFlockFinder(holder);
+  const finderCard = holder.firstElementChild;
+  if (!finderCard) return out;
+  if (isDomHost) {
+    if (firstArg.firstChild) firstArg.insertBefore(finderCard, firstArg.firstChild);
+    else firstArg.appendChild(finderCard);
+    return out;
+  }
+  if (out && typeof out.appendChild === "function") {
+    return el("div", { class: "data-list" }, [finderCard, out]);
+  }
+  return out;
 }

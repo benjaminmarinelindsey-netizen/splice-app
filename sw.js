@@ -1,4 +1,4 @@
-const CACHE_NAME = 'splice-v22.1.0';
+const CACHE_NAME = 'splice-v22.1.1';
 const HTML_NAV_TIMEOUT_MS = 1500;
 
 const PRECACHE_URLS = [
@@ -44,6 +44,7 @@ const PRECACHE_URLS = [
   '/js/layers/l1-my-care.js',
   '/js/layers/l1-mosaic-pass.js',
   '/js/layers/l1-porch-pass.js',
+  '/js/layers/l1-whole-person-care.js',
   '/js/layers/l1-post-help.js',
   '/js/layers/l1-service-sync.js',
   '/js/layers/l1-resiliency.js',

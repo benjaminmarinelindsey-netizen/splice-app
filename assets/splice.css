@@ -3270,3 +3270,89 @@
     }
   }
 }
+/* 13. v22.1.1 Bottom-Sheet Scroll Lock & Whole-Person My Care Layout */
+.shell-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  max-height: min(90dvh, calc(100dvh - 16px)) !important;
+  overflow: hidden !important;
+  touch-action: pan-y !important;
+}
+.shell-panel[data-detent="peek"] {
+  max-height: min(74dvh, calc(100dvh - 20px)) !important;
+}
+.shell-panel[data-detent="full"] {
+  max-height: min(92dvh, calc(100dvh - 12px)) !important;
+}
+.shell-drag-handle {
+  flex: 0 0 auto;
+  touch-action: none;
+}
+.shell-header,
+.shell-footer {
+  flex: 0 0 auto;
+}
+.shell-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y !important;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+.wp-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wp-pace-row,
+.wp-three-doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+.wp-chip-grid,
+.wp-step-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wp-chip-grid .chip-btn,
+.wp-step-pills .chip-btn {
+  min-height: 44px;
+  text-align: left;
+}
+.wp-yesno-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wp-step-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle, rgba(0,0,0,0.08));
+}
+.wp-bucket-label {
+  display: block;
+  margin-bottom: 6px;
+}
+.wp-group-heading {
+  margin-top: 10px;
+  font-size: 1rem;
+}
+.wp-check-row,
+.wp-unpack-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}

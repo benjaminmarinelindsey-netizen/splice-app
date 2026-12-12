@@ -1,3 +1,4 @@
+import { renderWholePersonCareSurface } from './l1-whole-person-care.js';
 ﻿/**
  * Splice™ v22.0.0 — The Living Porch Pass (Ground-Up Mobile-First My Care Experience)
  * Combines 4 Forgiving Life Scenes + Two-Sided Flip Pass (2x2 Control Center <-> Equipped-Only Pills)
@@ -465,6 +466,7 @@ export function renderLivingPorchPassView(container, {
     }
 
     function drawPass() {
+      return renderWholePersonCareSurface({ host, taxonomy, readJournal: () => idbGet(PORCH_JOURNAL_KEY, null) || createInitialPorchJournal(), commitJournal: nextJ => { syncLegacyAndSave(nextJ); drawPass(); }, onOpenPrivacySheet: opts?.onOpenPrivacySheet });
       if (!host.isConnected) return;
       clear(host);
       const journal = getJournal();

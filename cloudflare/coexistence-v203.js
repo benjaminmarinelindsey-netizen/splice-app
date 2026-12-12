@@ -1106,6 +1106,8 @@ export async function handleCoexistenceV203Routes({
             lock: clean(v.lock || "care_match", 24),
             triad: clean(v.triad || "know", 16),
             readiness: clean(v.readiness || "healing", 16),
+            mastery: clean(v.mastery || "personal", 20),
+            energy: clean(v.energy || "love", 20),
             isHealthSignal: Boolean(v.isHealthSignal),
             updatedAt: clean(v.updatedAt || "", 40)
           };

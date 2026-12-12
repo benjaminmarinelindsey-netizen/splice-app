@@ -1054,5 +1054,26 @@ assert.equal(privRes29?.status, 200);
 const privHtml29 = await privRes29.text();
 assert.ok(privHtml29.includes("No mobile information will be shared with third parties or affiliates"), "/privacy must include verbatim CTIA 10DLC clause");
 
-console.log('ALL SPLICE v22.1.0 (WAVE 0) CACHE-BUST, MOBILE ME SHEET, ID DECOUPLING & 18-GATE FIREWALL TESTS PASSED.');
+
+// 30. v22.1.1 Whole-Person "Seed & Unfold", Multi-Career Story Unpacker, Energy Filter & Sheet Scroll Lock Tests (v2211WholePersonAndScrollLockVerified)
+const unfolderMod30 = await import('../js/services/mosaic-unfolder.js');
+const tax30 = JSON.parse(fs.readFileSync(path.join(root, "data/signal_taxonomy_v22.json"), "utf8"));
+const benStory = unfolderMod30.unfoldWholeLifeStory(
+  "VA claims rater now; past ASL interpreter, video editor, construction and landscaping, Marine Corps and finance recruiter, radio chief, truck driver, and certified fitness trainer",
+  tax30
+);
+const unpackedIds30 = benStory.unpackedSignals.map(s => s.signalId);
+for (const expectedId of ["lang_asl_interpreter", "skill_video_audio_media", "skill_construction_framing", "skill_landscaping_grading", "work_recruiter_resume_coach", "work_claims_benefits_nav", "shed_radio_comms_chief", "veh_cdl_heavy_driver", "coach_fitness_strength"]) {
+  assert.ok(unpackedIds30.includes(expectedId), `Whole-life story unpacker must detect ${expectedId}`);
+}
+const fitnessEntry30 = benStory.unpackedSignals.find(s => s.signalId === "coach_fitness_strength");
+assert.equal(fitnessEntry30?.mastery, "certified", "Certified keyword must tag fitness coach as certified");
+
+// 30b. CSS Flex Scroll Lock & Full-Detent Mobile Me Sheet Verification
+const css30 = fs.readFileSync(path.join(root, "assets/splice.css"), "utf8");
+assert.ok(css30.includes("min-height: 0 !important;") && css30.includes("overflow-y: auto !important;"), "Bottom-sheet .shell-body must enforce min-height:0 flex scroll lock");
+const app30 = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
+assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("detent: 'full'"), "Mobile Me bottom sheet must open at full scrollable detent");
+
+console.log('ALL SPLICE v22.1.1 WHOLE-PERSON SEED & UNFOLD, MULTI-CAREER UNPACKER & SHEET SCROLL TESTS PASSED.');
 process.exit(0);
