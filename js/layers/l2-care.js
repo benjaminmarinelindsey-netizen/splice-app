@@ -36,6 +36,7 @@ import {
   renderBenevolenceVault, renderScreeningExpiryRadar, renderSafetyAndContinuity
 } from './l2-benevolence-ops.js';
 import { renderShiftShuffler } from './l2-shift-shuffler.js';
+import { renderAcuityCapacityBalancerCard } from './l3-situation-room.js';
 import {
   renderVisitLoopsCard, openHouseholdCareStorySheet, renderDailyPrayerPromptCard
 } from './l2-visit-loops.js';
@@ -141,7 +142,7 @@ function openVerbalTcpaOptOutSheet() {
 
   openSheet({
     title: 'Log Verbal or Email Text Opt-Out (Immediate)',
-    subtitle: 'Honors FCC Nov 25, 2026 TCPA rules for opt-outs shared in person, by phone, or by email',
+    subtitle: 'Honors federal text-messaging opt-out rules whenever someone asks to pause messages in person, by phone, or by email',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
@@ -720,7 +721,7 @@ function openCareArcAdvanceSheet(item) {
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: 'Dignity Rule: Never rush a hurting household into volunteering. Stage 4 ("Equipped to Bless") is offered gently only after their own season feels steady.'
+          text: 'Dignity Rule: Never rush a hurting household into volunteering. Stage 4 ("Ready to Pitch In Again") is offered gently only after their own season feels steady.'
         }),
         stageHost
       ])
@@ -892,11 +893,11 @@ function renderActiveQueue(container) {
         class: 'weekend-btn',
         onClick: () => openUrgentConfirmSheet({
           title: 'Ping On-Call Pastor Backup Now?',
-          summary: 'Sends an immediate escalation notice to the active On-Call Pastor for confidential, hospital, or sudden-loss support.',
+          summary: 'Alerts the On-Call Pastor right away for confidential, hospital, or sudden-loss support.',
           warning: 'For life-threatening emergencies, call 911 first. This alert sends immediately with zero delay timer.',
           confirmLabel: 'Ping On-Call Pastor Now',
           onConfirm: () => {
-            pushCareQueueItem({ label: 'Late-Night On-Call Pastor Escalation Requested', tier: 'Ordained Pastor On-Call', category: 'crisis' });
+            pushCareQueueItem({ label: 'Late-Night On-Call Pastor Alert Sent', tier: 'Ordained Pastor On-Call', category: 'crisis' });
             showToast('On-Call Pastor backup pinged immediately.');
           }
         })
@@ -915,18 +916,18 @@ function renderActiveQueue(container) {
     ])
   ]);
 
-  // Triage Hold (>2/30d Soft Cooldown + 8h Unclaimed Safety Net) Banner
+  // Pending Review (>2/30d Soft Cooldown + 8h Unclaimed Safety Net) Banner
   const triageCard = triageAndEscalated.length
     ? el('div', { id: 'l2-triage-safety-net', class: 'card card-rose card-spaced' }, [
         el('div', { class: 'card-head' }, [
           el('div', {}, [
-            el('h2', { text: `${careLeadTerm} Triage & ${cfg.unclaimedEscalationHours || 8}-Hour Unclaimed Safety Net` }),
+            el('h2', { text: `${careLeadTerm} Review & ${cfg.unclaimedEscalationHours || 8}-Hour Unclaimed Backup Check` }),
             el('p', {
               class: 'muted',
               text: 'Holds 3rd+ monthly asks for a personal check-in (so neighbors walk alongside deeper strain) and catches any request unclaimed after 8 hours.'
             })
           ]),
-          el('span', { class: 'badge badge-rose', text: `${triageAndEscalated.length} Priority Triage` })
+          el('span', { class: 'badge badge-rose', text: `${triageAndEscalated.length} Needs Review` })
         ]),
         el('div', { class: 'data-list block-gap-sm' }, triageAndEscalated.map(item => {
           const isCooldown = item.triageReason === 'repeat_30d_checkin';
@@ -981,7 +982,7 @@ function renderActiveQueue(container) {
                 el('span', { class: 'badge', text: item.tier }),
                 el('span', { class: arcMeta.badgeCls, text: `Arc: ${arcMeta.shortLabel}` }),
                 el('span', { class: 'badge badge-harbor', text: `Backup: ${item.backupOwner || `${careLeadTerm} On-Call`}` }),
-                item.status === 'triage_hold' ? el('span', { class: 'badge badge-rose', text: 'Triage Hold' }) : null,
+                item.status === 'triage_hold' ? el('span', { class: 'badge badge-rose', text: 'Pending Review' }) : null,
                 item.isProxy && !item.proxyConsented ? el('span', { class: 'badge badge-amber', text: 'Quiet Check-In Only' }) : null
               ].filter(Boolean))
             ]),
@@ -1276,6 +1277,7 @@ function renderFieldOpsWorkspace(container) {
   if (!renderDelegationGate(container, 'teamCoverage', 'Squads & Weekend Coverage')) return;
 
   const tenant = getTenant();
+  renderAcuityCapacityBalancerCard(container);
   renderShiftShuffler(container);
 
   container.appendChild(el('div', { id: 'l2-huddle', class: 'card card-amber card-spaced' }, [

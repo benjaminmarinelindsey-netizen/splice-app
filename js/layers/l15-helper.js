@@ -70,7 +70,7 @@ const DEFAULT_TENDER_DATES = [
 
 const OBSERVED_VISIT_CHECKLIST = [
   { id: 'ov1', text: 'Pre-Visit Brief: Confirmed allergies, porch/knock preferences, and Private Safety Separation clearance with coach.' },
-  { id: 'ov2', text: 'Listening Posture: Held unhurried space without rushing to fix or offering clinical advice.' },
+  { id: 'ov2', text: 'Good Listening: Gave them time to talk without rushing to fix things or giving medical advice.' },
   { id: 'ov3', text: 'Clear Boundaries: Routed deep pastoral confessions to Private Pastor Talk and promised zero unauthorized funds.' },
   { id: 'ov4', text: 'Clean Close: Logged a 20-second practical helper cue (zero private diagnoses) and honored weekly rest afterward.' }
 ];
@@ -113,7 +113,7 @@ const RESIDENCY_STAGES = [
 const ACADEMY_MODULES = [
   {
     id: 'm1',
-    title: '1. Unhurried Presence Over Fixing',
+    title: '1. Kind Presence Over Fixing',
     duration: '5 min',
     summary: 'How to sit calmly with grieving or exhausted neighbors without offering clichés or unsolicited advice.',
     drill: 'Practice a 2-sentence check-in that offers one concrete favor (porch soup or pharmacy pickup) with zero obligation to reply.'
@@ -148,7 +148,7 @@ const ACADEMY_MODULES = [
   },
   {
     id: 'm6',
-    title: '6. Calm Crisis De-Escalation & 911 / 988 Handoff',
+    title: '6. Staying Calm in Urgent Moments & Calling 911 / 988',
     duration: '6 min',
     summary: 'Staying calm under pressure, keeping crisis lines accessible offline, and handing off smoothly to emergency responders.',
     drill: 'Confirm your printable Pocket Visit Card shows 911, 988, and your church Care Desk phone before heading out.'
@@ -406,7 +406,7 @@ export function openWarmTouchNoteSheet(householdId, householdLabel, onLogged) {
           text: 'Logistical Continuity Only: Share practical porch cues (cooler spot, meal fit, best day to visit). Never record medical diagnoses or private confessions.'
         }),
         el('div', { class: 'field' }, [
-          el('label', { text: '1-Tap Practical Starters' }),
+          el('label', { text: 'Quick Conversation Starters' }),
           starterChips
         ]),
         micBtn ? el('div', { class: 'stack-row' }, [micBtn]) : null,
@@ -444,7 +444,7 @@ function openAskMyCoachSheet(householdContext = '') {
   const micBtn = buildTapAndTalkMicButton(msgIn);
 
   openSheet({
-    title: 'Ask My Coach (Private Helper Whisper)',
+    title: 'Ask My Coach (Private Note)',
     subtitle: householdContext ? `Context: ${householdContext}` : 'Quick guidance from your 1-to-1 Care Helper Coach',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
@@ -464,7 +464,7 @@ function openAskMyCoachSheet(householdContext = '') {
       el('button', {
         type: 'button',
         class: 'btn btn-amber',
-        text: 'Send Whisper to My Coach ✓',
+        text: 'Send Note to My Coach ✓',
         onClick: () => {
           const text = msgIn.value.trim() || topicSel.value;
           data.coachWhispers.unshift({
@@ -478,7 +478,7 @@ function openAskMyCoachSheet(householdContext = '') {
           saveL15State(data);
 
           pushCareQueueItem({
-            label: `Helper Whisper (${topicSel.value})${householdContext ? ` · ${householdContext}` : ''}: ${text.slice(0, 90)}`,
+            label: `Private Note to Coach (${topicSel.value})${householdContext ? ` · ${householdContext}` : ''}: ${text.slice(0, 90)}`,
             tier: 'Care Helper Coach',
             category: 'mentor'
           });
@@ -665,7 +665,7 @@ function openHandToCareTeamSheet(item, data) {
 
 function openSoulCareNoteSheet(data) {
   const kindSel = el('select', { class: 'select', 'aria-label': 'How can your Soul-Care Partner encourage you?' }, [
-    el('option', { value: 'Coffee / Prayer Walk', text: 'Unhurried Coffee or Prayer Walk' }),
+    el('option', { value: 'Coffee / Prayer Walk', text: 'Relaxed Coffee or Prayer Walk' }),
     el('option', { value: 'Quick Prayer Text', text: 'Quiet Prayer Request for My Own Heart' }),
     el('option', { value: 'Heavy Visit Debrief', text: 'Debrief After a Heavy Grief or Hospital Visit' }),
     el('option', { value: 'Need a Rest Week', text: 'Checking In Before Taking a Rest Season' })
@@ -820,7 +820,7 @@ function openSupervisionSheet() {
 
   openSheet({
     title: '3-Minute Helper Check-In (Tap & Talk Ready)',
-    subtitle: 'Protects your own margin & boundaries · Zero member names stored.',
+    subtitle: 'Protects your own rest and schedule · No member names saved.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'field' }, [el('label', { text: 'How Heavy Did This Visit Feel?' }), weightSel]),
@@ -1289,7 +1289,7 @@ function renderResidency(container) {
       el('h2', { text: 'First 90 Days — Step-by-Step Mentored Helper Path' }),
       el('span', { class: 'badge badge-emerald', text: `${done} / ${total} Complete` })
     ]),
-    el('p', { class: 'muted', text: 'Unhurried onboarding from your first +1 Buddy porch drop to steady ongoing care—nobody serves unsupported.' })
+    el('p', { class: 'muted', text: 'Step-by-step mentoring from your first teamed-up porch drop to steady neighbor care—nobody helps alone.' })
   ]));
   container.appendChild(observedCard);
   container.appendChild(el('div', { class: 'card-grid cols-2' }, stageCards));

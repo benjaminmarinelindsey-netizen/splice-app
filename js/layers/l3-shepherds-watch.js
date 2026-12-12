@@ -63,7 +63,7 @@ function openGentleCheckInGuideSheet(scripts = []) {
   const groupTerm = getTerm('smallGroup', 'Small Group');
   openSheet({
     title: 'How to Check In Warmly (Shepherd’s Watch Guide)',
-    subtitle: 'Unhurried friendship and hospitality — an open chair, never an attendance audit',
+    subtitle: 'Genuine friendship and an open chair — never taking attendance',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
@@ -119,7 +119,7 @@ function openScriptVaultSheet(household, scripts) {
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: 'Hospitality Tip: Keep it personal, unhurried, and centered on care or an open dinner chair.'
+          text: 'Hospitality Tip: Keep it personal, relaxed, and centered on friendship or an open dinner chair.'
         }),
         ...(scripts || []).map(sc => el('div', { class: 'card' }, [
           el('strong', { text: sc.label }),
@@ -198,7 +198,7 @@ function openOutcomeSheet(household, onSaved) {
                 });
               } else if (opt.label === 'Hurting / Wants Pastor') {
                 pushCareQueueItem({
-                  label: `Ordained Pastor Coffee Requested: ${household.household} (Unhurried Conversation)`,
+                  label: `Ordained Pastor Coffee Requested: ${household.household} (Friendly Catch-Up)`,
                   tier: 'Ordained Pastor Only',
                   category: 'pastor'
                 });

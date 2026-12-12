@@ -109,7 +109,7 @@ export const CARD_GUIDE_REGISTRY = [
   },
   {
     match: 'Weekend & Late-Night|Needs Attention Now|Visitor Welcome|1-Hr Parking Lot|Walked-This-Road|Post-Help Check-Outs',
-    title: 'Care Team Triage & Newcomer Welcome',
+    title: 'Care Requests & Newcomer Welcome',
     what: 'Gives Deacons and Care Leads one calm workspace for incoming requests, 8-hour unclaimed backup alerts, 48-hour newcomer welcomes, and peer introductions.',
     when: 'Check during weekly huddles, when an urgent evening need arrives, or right after Sunday worship to welcome first-time guests.',
     how: 'Assign a primary and backup owner, toggle Weather Phone-Visit Mode during storms, and approve third-party Good News holds.',
@@ -277,7 +277,7 @@ export const ROLE_TOUR_BRANCHES = {
           tab: 'active',
           anchor: 'l2-queue',
           selector: '#l2-queue',
-          title: 'Active Care Triage & Two-Deep Ownership',
+          title: 'Open Care Requests & Shared Follow-Up',
           what: 'Pairs every open request with a primary owner and 8-hour backup lead so no neighbor request sits unseen.',
           when: 'Check daily and during quick Sunday huddles.',
           how: 'Assign an owner, review any 3rd-in-30-days soft cooldown holds, and mark completed loops covered.',
@@ -287,7 +287,7 @@ export const ROLE_TOUR_BRANCHES = {
           tab: 'carefund',
           anchor: 'l2-vault',
           selector: '#l2-vault',
-          title: 'Care Fund Vouchers & <=$50 Micro-Blessings',
+          title: 'Direct Store Vouchers & Small Neighbor Receipts (Up to $50)',
           what: 'Issues two-leader direct-to-vendor vouchers and logs itemized <=$50 volunteer grocery/supply receipts.',
           when: 'Use whenever bridging a utility/rent bill or reimbursing a pre-approved porch meal drop.',
           how: 'Enforces 2026 IRS $2,000 W-9 tracking (and $600 attorney / early medical W-9 checks) with 1-click CPA CSV export.',
@@ -646,7 +646,7 @@ export function openWelcomeCurtain() {
   const tenant = getTenant();
   const pillars = [
     {
-      title: '1. Ask for a Hand Comfortably',
+      title: '1. Easily Get the Right Help',
       desc: 'Meals, rides, prayer, a confidential pastor call, or calm step-by-step guidance in a hard week — private until a neighbor steps in.'
     },
     {
@@ -661,6 +661,7 @@ export function openWelcomeCurtain() {
 
   openSheet({
     title: `Welcome to ${tenant.name}`,
+    bottomSheet: false,
     subtitle: 'A calm, private front porch for everyday neighbor care, prayer, and real community.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [

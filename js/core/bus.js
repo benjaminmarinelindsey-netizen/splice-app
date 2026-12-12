@@ -45,7 +45,7 @@ export const CAMPUS_MODELS = [
 
 export const COMMUNITY_SETTINGS = [
   { id: 'urban', label: 'Urban Core', ringDesc: 'Rings: 2m / 5m / 10m', rings: [2, 5, 10], tip: 'High density, transit focus, and multi-unit address awareness.' },
-  { id: 'suburban', label: 'Suburban / Growing Corridor', ringDesc: 'Rings: 5m / 10m / 15m', rings: [5, 10, 15], tip: 'School-corridor hubs, commuter schedules, and young-family backup.' },
+  { id: 'suburban', label: 'Suburban / Growing Area', ringDesc: 'Rings: 5m / 10m / 15m', rings: [5, 10, 15], tip: 'School-corridor hubs, commuter schedules, and young-family backup.' },
   { id: 'small_town', label: 'Small Town / Exurban', ringDesc: 'Rings: 8m / 15m / 25m', rings: [8, 15, 25], tip: 'Cross-town civic hubs, senior support, and storm/snow mutual aid.' },
   { id: 'rural', label: 'Rural / Agricultural', ringDesc: 'Rings: 15m / 25m / 40m', rings: [15, 25, 40], tip: 'Wide-radius corridors, county-seat hubs, and weather phone-visit mode.' }
 ];
@@ -914,7 +914,7 @@ const WAVE_TEMPLATES = [
   {
     wave: 2,
     window: 'Days 4–21 · Sustainment',
-    title: 'Steady Rhythm & Burden Sharing',
+    title: 'Steady Care & Neighbor Support',
     defaultTasks: [
       'Rotate spaced check-ins, grocery/pharmacy runs, and snow/yard support',
       'Pair newer/ride-along helper with seasoned lead for warm, low-friction handoffs'

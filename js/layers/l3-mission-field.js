@@ -193,7 +193,7 @@ function buildDecisionCards(corridors, hubs, templates, assets, handlers) {
       tone: 'dc-watch',
       badge: 'Connection Opportunity',
       badgeCls: 'badge badge-amber',
-      title: `Open Dinner Table Gap · ${eastHex?.name || 'East Corridor'}`,
+      title: `Open Dinner Table Gap · ${eastHex?.name || 'East Area'}`,
       body: 'No Shared Tables hosted in this area this month. Invite one seasoned household to host an easy soup-and-bread evening.',
       corridorId: eastHex?.id,
       actLabel: 'Plan a Neighborhood Table',

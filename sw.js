@@ -1,4 +1,4 @@
-const CACHE_NAME = 'splice-v20.5.0';
+const CACHE_NAME = 'splice-v22.1.0';
 const HTML_NAV_TIMEOUT_MS = 1500;
 
 const PRECACHE_URLS = [
@@ -18,6 +18,7 @@ const PRECACHE_URLS = [
   '/js/core/theme-boot.js',
   '/js/core/art.js',
   '/js/core/dom.js',
+  '/js/core/device.js',
   '/js/core/storage-idb.js',
   '/js/core/state.js',
   '/js/core/data.js',
@@ -32,6 +33,8 @@ const PRECACHE_URLS = [
   '/js/core/palette.js',
   '/js/services/safety.js',
   '/js/services/mosaic-unfolder.js',
+  '/js/services/body-graph.js',
+  '/js/services/porch-oplog.js',
   '/js/services/notify-governor.js',
   '/js/services/connectors.js',
   '/js/ops/founder.js',
@@ -40,6 +43,7 @@ const PRECACHE_URLS = [
   '/js/layers/l1-porch-plus.js',
   '/js/layers/l1-my-care.js',
   '/js/layers/l1-mosaic-pass.js',
+  '/js/layers/l1-porch-pass.js',
   '/js/layers/l1-post-help.js',
   '/js/layers/l1-service-sync.js',
   '/js/layers/l1-resiliency.js',
@@ -51,6 +55,7 @@ const PRECACHE_URLS = [
   '/js/layers/l2-benevolence-ops.js',
   '/js/layers/l2-shift-shuffler.js',
   '/js/layers/l3-leader.js',
+  '/js/layers/l3-situation-room.js',
   '/js/layers/l3-launch-studio.js',
   '/js/layers/l3-reach-engine.js',
   '/js/layers/l3-mission-field.js',
@@ -71,6 +76,8 @@ const PRECACHE_URLS = [
   '/data/reach_playbooks.json',
   '/data/field_manual.json',
   '/data/state_compliance_packs.json',
+  '/data/action_recipes_v21.json',
+  '/data/signal_taxonomy_v22.json',
   '/data/locales/en.json',
   '/data/locales/es.json',
   '/data/locales/so.json',
@@ -230,4 +237,17 @@ self.addEventListener('notificationclick', event => {
       return null;
     })
   );
+});
+// v22.1.0: Guarded skipWaiting listener + C++ Static Routing network bypass for /api/*
+self.addEventListener('message', event => {
+  if (event.data && (event.data.type === 'SKIP_WAITING' || event.data.type === 'SPLICE_SKIP_WAITING')) {
+    self.skipWaiting();
+  }
+});
+self.addEventListener('install', event => {
+  if (typeof event.addRoutes === 'function') {
+    try {
+      event.addRoutes([{ condition: { urlPattern: { pathname: '/api/*' } }, source: 'network' }]);
+    } catch { /* progressive enhancement */ }
+  }
 });

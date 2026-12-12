@@ -1,11 +1,14 @@
-/**
- * Splice™ v20.1 — Zero-Jump Modal/Sheet Shells, Predictability Receipts,
- * Hesitation Lifeline, Non-Sensitive Draft Persistence & Safe Quick-Exit Cover
+﻿/**
+ * Splice™ v21.2.0 — Adaptive Multi-Detent Bottom Sheets, Master-Detail Drawers,
+ * CloseWatcher Hardware-Back Guard, Predictability Receipts & Safe Quick-Exit Cover
  */
 
 import {
   el, clear, acquireWakeLock, releaseWakeLock, isWakeLockActive, nativeShareOrCopy
 } from './dom.js';
+import {
+  getDeviceProfile, pushCloseGuard, triggerTactileHaptic
+} from './device.js';
 import { setCalmMode } from './state.js';
 import { emitBus } from './bus.js';
 
@@ -21,12 +24,92 @@ let activeState = {
   promptDiscard: null,
   openerEl: null,
   keyHandler: null,
+  closeGuard: null,
   savedScrollY: 0,
   cleanupTimers: []
 };
 
+export function setBackgroundInert(locked) {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  const flag = Boolean(locked);
+  for (const node of document.querySelectorAll('.status-ribbon, .app-header, #mainView, #mobileDock, .app-footer')) {
+    try {
+      node.inert = flag;
+      if (flag) node.setAttribute("aria-hidden", "true");
+      else node.removeAttribute("aria-hidden");
+    } catch { /* ignore older JSDOM stubs */ }
+  }
+}
 export function isShellOpen() {
   return activeState.open;
+}
+
+/**
+ * Pure deterministic layout resolver for Phone Bottom-Sheet vs. Tablet/Desktop Drawer vs. Centered Modal.
+ */
+export function resolveAdaptiveShellLayout({
+  deviceProfile = getDeviceProfile(),
+  sheet = true,
+  drawer = true,
+  isWizard = false,
+  calm = false,
+  requestedDetent = 'auto',
+  hasFormControls = false
+} = {}) {
+  if (isWizard || calm || !sheet) {
+    return {
+      mode: deviceProfile.isPhone ? 'phone-sheet' : 'center-modal',
+      initialDetent: 'full',
+      showDragHandle: Boolean(deviceProfile.isPhone)
+    };
+  }
+  if (deviceProfile.isPhone) {
+    const detent = requestedDetent === 'peek' || requestedDetent === 'full'
+      ? requestedDetent
+      : (hasFormControls ? 'full' : 'peek');
+    return {
+      mode: 'phone-sheet',
+      initialDetent: detent,
+      showDragHandle: true
+    };
+  }
+  return {
+    mode: drawer !== false ? 'side-drawer' : 'center-modal',
+    initialDetent: 'full',
+    showDragHandle: false
+  };
+}
+
+/**
+ * Pure deterministic velocity-snap evaluator for multi-detent touch drag gestures.
+ */
+export function evaluateSheetSwipeRelease({
+  startDetent = 'peek',
+  deltaY = 0,
+  elapsedMs = 200
+} = {}) {
+  const dy = Number(deltaY) || 0;
+  const dt = Math.max(16, Number(elapsedMs) || 200);
+  const velocityY = dy / dt; // px per ms (positive = downward, negative = upward)
+
+  if (startDetent === 'peek') {
+    if (dy <= -38 || velocityY <= -0.45) {
+      return { action: 'snap', nextDetent: 'full' };
+    }
+    if (dy >= 115 || (dy >= 45 && velocityY >= 0.55)) {
+      return { action: 'dismiss', nextDetent: 'peek' };
+    }
+    return { action: 'stay', nextDetent: 'peek' };
+  }
+
+  // Starting from 'full' (92dvh)
+  if (dy >= 210 || (dy >= 70 && velocityY >= 0.72)) {
+    return { action: 'dismiss', nextDetent: 'full' };
+  }
+  if (dy >= 68) {
+    return { action: 'snap', nextDetent: 'peek' };
+  }
+  return { action: 'stay', nextDetent: 'full' };
 }
 
 export function createDignityPledgeBanner(customText = DIGNITY_PLEDGE_TEXT) {
@@ -36,10 +119,6 @@ export function createDignityPledgeBanner(customText = DIGNITY_PLEDGE_TEXT) {
   ]);
 }
 
-/**
- * 3-Line Trauma-Informed "What Happens Next" Predictability Receipt (Idea #22)
- * Rendered directly above submit actions so members never wonder who sees their request.
- */
 export function createPredictabilityReceipt({
   seenBy = 'Your church Care Team Lead',
   replyChannel = 'Text or call from your church Care Desk',
@@ -63,10 +142,6 @@ export function createPredictabilityReceipt({
   ]);
 }
 
-/**
- * Calm 45-Second Hesitation Lifeline (Idea #8)
- * If someone struggles to fill out a multi-step Help or Crisis form, offers a gentle 1-tap call option.
- */
 export function attachHesitationLifeline(hostEl, {
   afterMs = 45000,
   carePhone = '',
@@ -102,13 +177,11 @@ export function attachHesitationLifeline(hostEl, {
 }
 
 export function quickExitSafe() {
-  // 1. Immediately engage local neutral cover first (protects embedded church-app WebViews that block external redirects)
   const cover = document.getElementById('offlineCover');
   const mask = document.getElementById('inactivityMask');
   if (mask) mask.hidden = true;
   if (cover) cover.hidden = false;
 
-  // 2. Flush any temporary session state, notify sibling tabs, and scrub URL history
   try {
     sessionStorage.removeItem('splice_active_crisis_draft');
     sessionStorage.clear();
@@ -126,10 +199,31 @@ export function quickExitSafe() {
   }
 }
 
+function armShellCloseGuard() {
+  if (activeState.closeGuard) {
+    activeState.closeGuard.dismissSilently();
+  }
+  activeState.closeGuard = pushCloseGuard(() => {
+    activeState.closeGuard = null;
+    if (!activeState.open) return;
+    if (activeState.isWizard && activeState.dirty && typeof activeState.promptDiscard === 'function') {
+      activeState.promptDiscard();
+      armShellCloseGuard();
+      return;
+    }
+    closeShell(true);
+  });
+}
+
 export function closeShell(force = false) {
   if (!force && activeState.isWizard && activeState.dirty && typeof activeState.promptDiscard === 'function') {
     activeState.promptDiscard();
     return;
+  }
+  if (activeState.closeGuard) {
+    const g = activeState.closeGuard;
+    activeState.closeGuard = null;
+    g.dismissSilently();
   }
   if (activeState.keyHandler) {
     document.removeEventListener('keydown', activeState.keyHandler, true);
@@ -148,10 +242,11 @@ export function closeShell(force = false) {
 
   const root = document.getElementById('shellRoot');
   if (root) {
+    root.classList.remove('shell-mode-drawer');
     clear(root);
     root.hidden = true;
   }
-  document.body.classList.remove('shell-open');
+  try { document.body.classList.remove('shell-open'); } finally { setBackgroundInert(false); }
   if (activeState.calm) setCalmMode(false);
 
   activeState = {
@@ -163,6 +258,7 @@ export function closeShell(force = false) {
     promptDiscard: null,
     openerEl: null,
     keyHandler: null,
+    closeGuard: null,
     savedScrollY: 0,
     cleanupTimers: []
   };
@@ -202,6 +298,73 @@ function wireFocusTrap(panel) {
   return handler;
 }
 
+function wireSheetDragPhysics(panel, dragSurfaces) {
+  let pointerId = null;
+  let startY = 0;
+  let startTime = 0;
+  let currentDy = 0;
+  let moved = false;
+
+  const onDown = e => {
+    if (e.target.closest('button, a, input, select, textarea')) return;
+    pointerId = e.pointerId;
+    startY = e.clientY;
+    startTime = Date.now();
+    currentDy = 0;
+    moved = false;
+    try { e.currentTarget.setPointerCapture(pointerId); } catch { /* ignore */ }
+  };
+
+  const onMove = e => {
+    if (pointerId === null || e.pointerId !== pointerId) return;
+    currentDy = e.clientY - startY;
+    if (Math.abs(currentDy) > 6) moved = true;
+    if (!moved) return;
+
+    panel.classList.add('is-dragging');
+    const visualY = currentDy >= 0 ? currentDy : Math.max(-36, Math.round(currentDy * 0.28));
+    panel.style.setProperty('--sheet-drag-y', `${visualY}px`);
+  };
+
+  const finishGesture = e => {
+    if (pointerId === null || (e.pointerId !== undefined && e.pointerId !== pointerId)) return;
+    const elapsedMs = Date.now() - startTime;
+    pointerId = null;
+    panel.classList.remove('is-dragging');
+    panel.style.removeProperty('--sheet-drag-y');
+
+    if (!moved) {
+      // Simple tap on drag handle toggles peek <-> full
+      const next = panel.dataset.detent === 'peek' ? 'full' : 'peek';
+      panel.dataset.detent = next;
+      triggerTactileHaptic('light');
+      return;
+    }
+
+    const decision = evaluateSheetSwipeRelease({
+      startDetent: panel.dataset.detent || 'full',
+      deltaY: currentDy,
+      elapsedMs
+    });
+
+    if (decision.action === 'dismiss') {
+      triggerTactileHaptic('light');
+      closeShell(false);
+    } else if (decision.action === 'snap') {
+      panel.dataset.detent = decision.nextDetent;
+      triggerTactileHaptic('light');
+    }
+  };
+
+  for (const surf of dragSurfaces) {
+    if (!surf) continue;
+    surf.addEventListener('pointerdown', onDown);
+    surf.addEventListener('pointermove', onMove);
+    surf.addEventListener('pointerup', finishGesture);
+    surf.addEventListener('pointercancel', finishGesture);
+  }
+}
+
 function mountShell({
   title,
   subtitle = '',
@@ -212,7 +375,9 @@ function mountShell({
   showDignityPledge = false,
   isWizard = false,
   allowBackdropClose = true,
-  sheet = false
+  sheet = false,
+  drawer = true,
+  detent = 'auto'
 }) {
   const root = document.getElementById('shellRoot');
   if (!root) return null;
@@ -222,6 +387,10 @@ function mountShell({
     ? activeState.openerEl
     : (document.activeElement instanceof HTMLElement ? document.activeElement : null);
 
+  if (activeState.closeGuard) {
+    activeState.closeGuard.dismissSilently();
+    activeState.closeGuard = null;
+  }
   if (activeState.keyHandler) {
     document.removeEventListener('keydown', activeState.keyHandler, true);
   }
@@ -234,6 +403,28 @@ function mountShell({
     releaseWakeLock().catch(() => {});
   }
   clear(root);
+
+  const finalBody = showDignityPledge
+    ? [...bodyNodes, createDignityPledgeBanner()]
+    : bodyNodes;
+
+  const bodyEl = el('div', { class: 'shell-body' }, finalBody);
+  const hasFormControls = Boolean(
+    isWizard ||
+    bodyEl.querySelector('input, textarea, select') ||
+    bodyEl.querySelectorAll('.data-row, .brief-box, .tour-branch-card').length > 4
+  );
+
+  const layout = resolveAdaptiveShellLayout({
+    sheet,
+    drawer,
+    isWizard,
+    calm,
+    requestedDetent: detent,
+    hasFormControls
+  });
+
+  root.classList.toggle('shell-mode-drawer', layout.mode === 'side-drawer');
 
   const shouldWakeLock = Boolean(calm || wakeLock);
   const wakeBtn = shouldWakeLock
@@ -268,16 +459,38 @@ function mountShell({
     onClick: () => closeShell(false)
   });
 
-  const finalBody = showDignityPledge
-    ? [...bodyNodes, createDignityPledgeBanner()]
-    : bodyNodes;
+  const dragHandleEl = layout.showDragHandle
+    ? el('div', {
+        class: 'shell-drag-handle',
+        role: 'button',
+        tabindex: '0',
+        'aria-label': 'Expand or collapse sheet (swipe down to close)',
+        onKeydown: e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            panel.dataset.detent = panel.dataset.detent === 'peek' ? 'full' : 'peek';
+          }
+        }
+      }, [el('span', { class: 'shell-drag-pill', 'aria-hidden': 'true' })])
+    : null;
+
+  const headerEl = el('div', { class: 'shell-header' }, [
+    el('div', {}, [
+      el('h2', { class: 'shell-title', text: title }),
+      subtitle ? el('p', { class: 'shell-subtitle', text: subtitle }) : null,
+      wakeBtn ? el('div', { class: 'block-gap-sm' }, [wakeBtn]) : null
+    ]),
+    closeBtn
+  ]);
 
   const panel = el('div', {
     class: sheet ? 'shell-panel shell-bottom-sheet' : 'shell-panel',
+    dataset: { detent: layout.initialDetent, shellMode: layout.mode },
     role: 'dialog',
     'aria-modal': 'true',
     'aria-label': title
   }, [
+    dragHandleEl,
     calm
       ? el('div', { class: 'calm-bar' }, [
           el('div', { class: 'stack-row' }, [
@@ -288,17 +501,14 @@ function mountShell({
         ])
       : null,
     discardSlot,
-    el('div', { class: 'shell-header' }, [
-      el('div', {}, [
-        el('h2', { class: 'shell-title', text: title }),
-        subtitle ? el('p', { class: 'shell-subtitle', text: subtitle }) : null,
-        wakeBtn ? el('div', { class: 'block-gap-sm' }, [wakeBtn]) : null
-      ]),
-      closeBtn
-    ]),
-    el('div', { class: 'shell-body' }, finalBody),
+    headerEl,
+    bodyEl,
     footerNodes.length ? el('div', { class: 'shell-footer' }, footerNodes) : null
   ]);
+
+  if (layout.showDragHandle) {
+    wireSheetDragPhysics(panel, [dragHandleEl, headerEl]);
+  }
 
   root.onclick = e => {
     if (allowBackdropClose && e.target === root) closeShell(false);
@@ -307,6 +517,7 @@ function mountShell({
   root.appendChild(panel);
   root.hidden = false;
   document.body.classList.add('shell-open');
+  setBackgroundInert(true);
   if (calm) setCalmMode(true);
 
   if (shouldWakeLock && wakeBtn) {
@@ -328,6 +539,7 @@ function mountShell({
     wakeLocked: shouldWakeLock,
     openerEl: preservedOpener,
     keyHandler,
+    closeGuard: null,
     savedScrollY: preservedScrollY,
     cleanupTimers: [],
     promptDiscard: () => {
@@ -343,6 +555,7 @@ function mountShell({
     }
   };
 
+  armShellCloseGuard();
   requestAnimationFrame(() => closeBtn.focus({ preventScroll: true }));
   return panel;
 }
@@ -355,7 +568,9 @@ export function openSheet({
   calm = false,
   wakeLock = false,
   showDignityPledge = false,
-  bottomSheet = true
+  bottomSheet = true,
+  drawer = undefined,
+  detent = 'auto'
 }) {
   return mountShell({
     title,
@@ -367,7 +582,9 @@ export function openSheet({
     showDignityPledge,
     isWizard: false,
     allowBackdropClose: !calm,
-    sheet: bottomSheet
+    sheet: bottomSheet,
+    drawer: drawer === undefined ? Boolean(bottomSheet) : Boolean(drawer),
+    detent
   });
 }
 
@@ -383,7 +600,6 @@ export function openIntakeWizard({
   hesitationPhone = '',
   onComplete
 }) {
-  // Security Law: Never persist drafts on calm/crisis/pastor/sensitive wizards
   const safeDraftStorageKey = (!calm && !sensitive && draftKey)
     ? `splice_draft_${draftKey}`
     : '';
@@ -431,6 +647,9 @@ export function openIntakeWizard({
     showDignityPledge,
     isWizard: true,
     allowBackdropClose: false,
+    sheet: true,
+    drawer: false,
+    detent: 'full',
     bodyNodes: [progressEl, draftBanner, stepHost, lifelineHost],
     footerNodes: [backBtn, nextBtn]
   });
@@ -503,6 +722,8 @@ export function openSafetyGate({ title, warning, confirmLabel = 'Confirm', onCon
   openSheet({
     title,
     subtitle: 'Please confirm before continuing',
+    drawer: false,
+    detent: 'peek',
     bodyNodes: [el('div', { class: 'notice-bar notice-rose', text: warning })],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
@@ -516,10 +737,6 @@ export function openSafetyGate({ title, warning, confirmLabel = 'Confirm', onCon
   });
 }
 
-/**
- * Immediate 1-tap confirmation sheet for urgent alerts (Crisis, On-Call Pastor).
- * Never delays urgent alerts in a client-side setTimeout that mobile OSes freeze on screen lock.
- */
 export function openUrgentConfirmSheet({
   title = 'Send Urgent Care Alert Now?',
   summary = '',
@@ -530,6 +747,8 @@ export function openUrgentConfirmSheet({
   openSheet({
     title,
     subtitle: 'Sent immediately when you confirm',
+    drawer: false,
+    detent: 'peek',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         summary ? el('div', { class: 'data-row' }, [el('span', { text: summary })]) : null,
@@ -581,6 +800,7 @@ export function openQuickCard({
   openSheet({
     title,
     subtitle,
+    detent: 'peek',
     bodyNodes: [rows],
     footerNodes: footer,
     wakeLock: Boolean(wakeLock || printable)
@@ -608,6 +828,7 @@ export function openConflictRedirect({ claimedBy, alternates = [], onPickAlterna
   openSheet({
     title: 'Good News — Just Covered!',
     subtitle: `${claimedBy} stepped in a moment ago so nobody makes a duplicate trip.`,
+    detent: 'peek',
     bodyNodes: [
       el('p', { class: 'muted', text: 'Here are other neighbors who could still use a hand:' }),
       altRows

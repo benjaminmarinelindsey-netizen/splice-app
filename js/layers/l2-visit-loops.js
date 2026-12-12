@@ -22,7 +22,7 @@ const CARE_STAGES = [
   { id: 'stabilize', label: 'Stage 1 · Stabilize (Meals, Rides, Immediate Relief)' },
   { id: 'steady_circle', label: 'Stage 2 · Steady Circle (Weeks 2–6 Helper Rhythm)' },
   { id: 'shared_table', label: 'Stage 3 · Shared Table & Community Belonging' },
-  { id: 'equipped', label: 'Stage 4 · Equipped to Bless / Care Season Completed ✓' }
+  { id: 'equipped', label: 'Stage 4 · Doing Well & Care Season Completed ✓' }
 ];
 
 const DEFAULT_LOOPS = [

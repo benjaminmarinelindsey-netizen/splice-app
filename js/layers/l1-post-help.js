@@ -75,7 +75,7 @@ function openBeBlessedCoverCostsSheet(itemTitle, helperName) {
     if (v === 'blessed') {
       detailBox.appendChild(el('div', {
         class: 'notice-bar',
-        text: 'No payment or gift is expected. Neighbors serve freely because Christ first loved us. You can send a 1-tap note of thanks anytime on your own timeline.'
+        text: 'No payment or gift is expected. Neighbors serve freely because Christ first loved us. You can send a quick thank-you note anytime—no rush.'
       }));
     } else if (v === 'materials') {
       detailBox.appendChild(el('div', {
@@ -163,7 +163,7 @@ async function openProtectiveReportFlow({ reporterRole = 'recipient', itemTitle 
     } else if (lvl === '3') {
       cascadePreview.appendChild(el('div', {
         class: 'notice-bar notice-amber',
-        text: 'Care & Safety Triage: Routes privately to L2/L3 Care Leads, locks future visits to Two-Adult / Vetted Lead Only, triggers Shepherd’s Watch, and offers a Soul-Care debrief.'
+        text: 'Private Safety Review: Goes straight to your Pastors and Care Leads, requires two screened adults on future visits, and checks in on you personally.'
       }));
     } else {
       cascadePreview.appendChild(el('div', {
@@ -329,7 +329,7 @@ export function openUnifiedPostHelpSheet({
         drawChips();
 
         dynamicHost.appendChild(el('div', { class: 'field' }, [
-          el('label', { text: 'Optional 1-Tap Quiet Skill Endorsement (Preset Chips Only — Zero Public Wall)' }),
+          el('label', { text: 'Quietly Thank Them for a Specific Strength (Private — Never Posted Publicly)' }),
           chipRow
         ]));
         dynamicHost.appendChild(el('div', { class: 'stack-row' }, [
@@ -347,7 +347,7 @@ export function openUnifiedPostHelpSheet({
 
       dynamicHost.appendChild(el('label', { class: 'check-tile' }, [
         freezerCb,
-        el('span', { text: 'Freezer Is Full: Switch remaining meal slots to grocery cards or local e-vouchers.' })
+        el('span', { text: 'Freezer Is Full: Switch remaining meal days to simple groceries or store pickup.' })
       ]));
       dynamicHost.appendChild(el('label', { class: 'check-tile' }, [
         lowEnergyCb,

@@ -132,7 +132,7 @@ const DEFAULT_CARE_PAGES = [
     shareToken: 'miller-newborn',
     title: 'Welcome Baby — Miller Household',
     seasonType: 'Newborn',
-    neighborhoodLabel: 'West Corridor',
+    neighborhoodLabel: 'West Area',
     allergies: 'Dairy-light preferred',
     porchNotes: 'Front porch bench drop—text when leaving so we can bring it inside.',
     freezerFull: false,
@@ -146,7 +146,7 @@ const DEFAULT_CARE_PAGES = [
 
 const DEFAULT_TABLES = [
   { id: 't1', title: 'Friday Porch Chili & Firepit (Phone-Free)', vibe: 'Phone-Free Family Night', when: 'Fri · 6:00 PM', area: 'Northside', seatsTotal: 6, seatsTaken: 3, approvalMode: 'instant', tableAngel: false, coPilot: false, joined: false },
-  { id: 't2', title: 'Sunday Post-Service Soup Table', vibe: 'Sunday Lunch', when: 'Sun · 12:15 PM', area: 'West Corridor', seatsTotal: 8, seatsTaken: 3, approvalMode: 'instant', tableAngel: false, coPilot: false, joined: false }
+  { id: 't2', title: 'Sunday Post-Service Soup Table', vibe: 'Sunday Lunch', when: 'Sun · 12:15 PM', area: 'West Area', seatsTotal: 8, seatsTaken: 3, approvalMode: 'instant', tableAngel: false, coPilot: false, joined: false }
 ];
 
 function syncProfileToBus(p) {
@@ -235,7 +235,7 @@ const l1Local = {
   sandwichGenOnly: false,
   openNeeds: [
     { id: 'n1', title: 'A household in Northside needs a warm dinner drop', revealTitle: 'Porch Meal Drop — Peterson Family (Blue cooler by side garage)', anonymousUntilClaimed: true, squadPriority: true, window_label: 'Thu 5:00–6:00 PM', dayTag: 'thu', quick15: true, fromHome: false, kidFriendly: true, sandwichGen: false, tier: 'Porch Drop (No Entry Needed)', category: 'meals', outdoor: false, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: false },
-    { id: 'n2', title: 'A senior household in West Corridor needs snow clearing', revealTitle: 'Driveway & Front Walk Shovel — Mrs. Lindqvist', anonymousUntilClaimed: true, squadPriority: true, window_label: 'Tomorrow Morning', dayTag: 'tomorrow', quick15: false, fromHome: false, kidFriendly: false, sandwichGen: true, tier: 'Outdoor Helper', category: 'yard', outdoor: true, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: true },
+    { id: 'n2', title: 'A senior household in West Area needs snow clearing', revealTitle: 'Driveway & Front Walk Shovel — Mrs. Lindqvist', anonymousUntilClaimed: true, squadPriority: true, window_label: 'Tomorrow Morning', dayTag: 'tomorrow', quick15: false, fromHome: false, kidFriendly: false, sandwichGen: true, tier: 'Outdoor Helper', category: 'yard', outdoor: true, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: true },
     { id: 'n3', title: 'A household near St. Michael needs prepaid grocery pickup', revealTitle: 'Prepaid Curbside Pickup & Porch Drop — Davis Household', anonymousUntilClaimed: true, squadPriority: false, requiresDriving: true, window_label: 'Sat 10:00 AM–12:00 PM', dayTag: 'sat', quick15: true, fromHome: false, kidFriendly: true, sandwichGen: false, tier: 'Porch Drop (No Entry Needed)', category: 'meals', outdoor: false, hazardous: false, shadowSpot: false, shadowTaken: false, status: 'open', simulateConflict: false },
     { id: 'n4', title: 'A neighbor in Rogers needs a clinic ride', revealTitle: 'Outpatient Follow-Up Ride — Mr. Alvarez', anonymousUntilClaimed: true, squadPriority: false, requiresDriving: true, window_label: 'Fri 9:30 AM', dayTag: 'fri', quick15: false, fromHome: false, kidFriendly: false, sandwichGen: false, tier: 'Vetted Church Driver', category: 'rides', outdoor: false, hazardous: true, requiresHnoa: true, shadowSpot: false, shadowTaken: false, status: 'open', simulateConflict: false },
     { id: 'n5', title: 'Handwritten Encouragement Card & Phone Check-In (Homebound)', revealTitle: 'Encouragement Card & Phone Hello — Homebound Care List', anonymousUntilClaimed: false, squadPriority: false, window_label: 'Today · From Home', dayTag: 'today', quick15: true, fromHome: true, kidFriendly: true, sandwichGen: false, tier: 'From Home / Card or Call', category: 'pets', outdoor: false, hazardous: false, shadowSpot: false, shadowTaken: false, status: 'open', simulateConflict: false },
@@ -1069,7 +1069,7 @@ function openCreateCarePageSheet() {
                 ]
               : st === '6-Month Wrap-Around Team'
                 ? [
-                    { id: `s_${Date.now()}_1`, category: 'Meal Lead', title: 'Bi-Weekly Freezer Meal & Pantry Rhythm', windowLabel: 'Every Other Week', status: 'open', claimedBy: null },
+                    { id: `s_${Date.now()}_1`, category: 'Meal Lead', title: 'Every-Other-Week Freezer Meals & Groceries', windowLabel: 'Every Other Week', status: 'open', claimedBy: null },
                     { id: `s_${Date.now()}_2`, category: 'Home & Yard', title: 'Monthly Yard, Snow & Basic Home Check', windowLabel: 'Monthly', status: 'open', claimedBy: null },
                     { id: `s_${Date.now()}_3`, category: 'Caregiver Breather', title: 'Scheduled 2-Hour Parent / Caregiver Respite', windowLabel: 'Twice Monthly', status: 'open', claimedBy: null },
                     { id: `s_${Date.now()}_4`, category: 'Prayer Lead', title: 'Weekly Prayer & Encouragement Check-In', windowLabel: 'Weekly', status: 'open', claimedBy: null }
@@ -1079,7 +1079,7 @@ function openCreateCarePageSheet() {
                       { id: `s_${Date.now()}_1`, category: 'Caller', title: 'Weekly Friendly Phone Check-In', windowLabel: 'Weekly', status: 'open', claimedBy: null },
                       { id: `s_${Date.now()}_2`, category: 'Single-Serve Meals', title: 'Twice-Weekly Single-Serve Dinner Portions', windowLabel: '2x / Week', status: 'open', claimedBy: null },
                       { id: `s_${Date.now()}_3`, category: 'Rides & Pharmacy', title: 'Pharmacy, Groceries & Clinic Rides', windowLabel: 'As Needed', status: 'open', claimedBy: null },
-                      { id: `s_${Date.now()}_4`, category: 'Visit & Prayer', title: 'Unhurried Living-Room Visit & Prayer', windowLabel: 'Every Other Week', status: 'open', claimedBy: null }
+                      { id: `s_${Date.now()}_4`, category: 'Visit & Prayer', title: 'Relaxed Home Visit & Prayer', windowLabel: 'Every Other Week', status: 'open', claimedBy: null }
                     ]
                   : [
                       { id: `s_${Date.now()}_1`, category: 'Week 1', title: 'Warm Dinner or Practical Porch Drop', windowLabel: 'This Week', status: 'open', claimedBy: null },
@@ -1214,7 +1214,7 @@ function openSayThanksSheet() {
     subtitle: 'Strictly on your own timeline — Splice never sends automated thank-you reminders.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'notice-bar', text: 'Every meal and favor is given freely. Send a note whenever you have margin, or simply check the quiet prayer option below.' }),
+        el('div', { class: 'notice-bar', text: 'Every meal and favor is given freely. Send a thank-you note whenever you feel up to it, or simply tap the quiet prayer option below.' }),
         el('div', { class: 'field' }, [el('label', { text: 'Who Would You Like to Thank?' }), recipientIn]),
         el('div', { class: 'field' }, [el('label', { text: 'One-Tap Starters' }), presetBtns]),
         el('div', { class: 'field' }, [el('label', { text: 'Your Note' }), noteIn]),
@@ -1286,7 +1286,7 @@ export async function openCoreDoor(doorType) {
 
     openIntakeWizard({
       title: t('door_crisis_title', 'Urgent Crisis & Care Guides'),
-      subtitle: `Calm Mode · On-Call ${careTeamTerm} (${crisisSla}) · Prayer begins immediately.`,
+      subtitle: `Private Urgent Care · On-Call ${careTeamTerm} (${crisisSla}) · Prayer begins right away.`,
       calm: true,
       sensitive: true,
       hesitationPhone: tenant.carePhone,
@@ -1474,7 +1474,7 @@ export async function openCoreDoor(doorType) {
 
     openIntakeWizard({
       title: t('door_pastor_title', 'Private Pastor Talk'),
-      subtitle: `Confidential Request for an Ordained Minister · ${pastorSla} · Zero Lay Access`,
+      subtitle: `Private Message for a Pastor Only · ${pastorSla} · Never Shared With Volunteers`,
       calm: true,
       sensitive: true,
       hesitationPhone: tenant.carePhone,
@@ -2025,7 +2025,7 @@ function renderHome(container, tenant) {
       el('div', { class: 'card-head' }, [
         el('div', {}, [
           el('strong', { text: '💛 Set Up Your Household Care & Serve Card (60 Seconds)' }),
-          el('p', { class: 'muted', text: 'Choose your neighborhood area and weekly pace so requests always fit your margin.' })
+          el('p', { class: 'muted', text: 'Choose your neighborhood and how often we can ask so favors always fit your schedule.' })
         ]),
         el('div', { class: 'stack-row' }, [
           el('button', {
@@ -2105,7 +2105,7 @@ function renderHome(container, tenant) {
             el('strong', { text: `Your Next ${state.horizonDays} Days Are Wide Open` }),
             el('p', {
               class: 'muted',
-              text: `${l1Local.openNeeds.filter(n => n.status === 'open').length} neighbor favors are open in Serve & Share whenever you have margin.`
+              text: `${l1Local.openNeeds.filter(n => n.status === 'open').length} neighbor favors are open in Serve & Share whenever you have time to pitch in.`
             })
           ])
         ]
@@ -2834,7 +2834,7 @@ function renderGather(container) {
               el('h2', { text: t('open_tables_title', 'Shared Tables') }),
               el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: t('host_table_btn', '+ Host a Shared Table'), onClick: openHostTableSheet })
             ]),
-            el('p', { class: 'muted', text: 'Unhurried kitchen-table meals and phone-free evenings open to newcomers, singles, couples, and families.' }),
+            el('p', { class: 'muted', text: 'Relaxed home-cooked meals and friendly evenings open to newcomers, singles, couples, and families.' }),
             tableList
           ])
         : null

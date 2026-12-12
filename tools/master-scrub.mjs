@@ -1,3 +1,4 @@
+import { runExtendedWave0Gates } from './wave0-gates-11-18.mjs';
 ﻿/**
  * Splice™ Continuous 10-Gate Master Scrub & QC Harness (tools/master-scrub.mjs)
  * Run anytime via: node tools/master-scrub.mjs
@@ -26,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 10-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 18-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -161,7 +162,7 @@ const queryParsers =
   (fs.existsSync('js/app.js') ? fs.readFileSync('js/app.js', 'utf8') : '') + '\n' +
   (fs.existsSync('js/core/api.js') ? fs.readFileSync('js/core/api.js', 'utf8') : '');
 
-const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld']);
+const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code']);
 for (const file of ['index.html', ...walk('js', ['.js'])].filter(f => fs.existsSync(f))) {
   const src = fs.readFileSync(file, 'utf8');
   for (const m of src.matchAll(/[?&]([a-zA-Z_][a-zA-Z0-9_]*)=/g)) {
@@ -206,5 +207,12 @@ if (warnings.length) {
   warnings.forEach(w => console.log('  ' + w));
 }
 if (!errors.length && !warnings.length) {
-  console.log('\n✅ ALL 10 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+  // --- Wave 0 Extended Gates 11 through 18 ---
+const wave0GateRes = runExtendedWave0Gates(process.cwd());
+if (!wave0GateRes.ok) {
+  for (const err of wave0GateRes.errors) console.error(err);
+  process.exit(1);
 }
+console.log('\n✅ ALL 18 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+}
+

@@ -188,7 +188,7 @@ function getCarePageMetaMap() {
           id: 'upd_seed_1',
           author: 'Care Captain (Sarah M.)',
           when: 'Yesterday · 4:15 PM',
-          text: 'Home safely and resting comfortably! Thank you for keeping meals mild and nut-free this week.'
+          text: 'Home safely and resting well! Thank you for keeping meals mild and nut-free this week.'
         }
       ],
       shadowHolds: []
@@ -326,13 +326,13 @@ export function openZeroLoginNeighborPreviewSheet(pageId = '') {
 
   openSheet({
     title: `Neighbor Share Link Preview — ${page.title}`,
-    subtitle: 'Zero account login required · Silent Shadow-Hold protects the family’s street address',
+    subtitle: 'No account needed · Keeps the family’s street address private until confirmed',
     showDignityPledge: true,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: 'How Zero-Login Safety Works: Street neighbors, coworkers, or extended relatives can sign up for a meal or errand without creating an account. Their spot reserves immediately ("Shadow-Hold") so nobody duplicates the meal, while the street address is shared privately only after the Care Captain confirms.'
+          text: 'How Zero-Login Safety Works: Street neighbors, coworkers, or extended relatives can sign up for a meal or errand without creating an account. Their spot reserves immediately ("Reserved Spot") so nobody duplicates the meal, while the street address is shared privately only after the Care Captain confirms.'
         }),
         el('div', {
           class: 'notice-bar',
@@ -367,7 +367,7 @@ export function openZeroLoginNeighborPreviewSheet(pageId = '') {
         type: 'button',
         class: 'btn btn-amber',
         disabled: !openSlots.length,
-        text: 'Reserve Spot (Shadow-Hold) ✓',
+        text: 'Sign Up for This Spot ✓',
         onClick: () => {
           const who = guestNameIn.value.trim();
           const contact = guestContactIn.value.trim();
@@ -397,12 +397,12 @@ export function openZeroLoginNeighborPreviewSheet(pageId = '') {
           curMap[page.id] = curMeta;
           saveCarePageMetaMap(curMap);
           pushCareQueueItem({
-            label: `Neighbor Link Shadow-Hold: ${who} offered "${targetSlot?.title || 'Meal Spot'}" on ${page.title}`,
+            label: `Neighbor Signup Pending Confirmation: ${who} offered "${targetSlot?.title || 'Meal Spot'}" on ${page.title}`,
             tier: `${careLeadTerm} / Care Captain Confirm`,
             category: 'meals'
           });
           closeShell(true);
-          showToast('Spot reserved on Shadow-Hold! Care Captain notified to confirm drop-off details.');
+          showToast('Spot reserved! The page organizer will confirm drop-off details shortly.');
           notify();
         }
       })
@@ -626,7 +626,7 @@ export function openCarePage20HubSheet(initialPageId = '') {
                     metaMap[page.id] = meta;
                     saveCarePageMetaMap(metaMap);
                     draw();
-                    showToast('Shadow-hold released and spot reopened.');
+                    showToast('Reservation cleared and spot reopened.');
                     notify();
                   }
                 })
@@ -719,7 +719,7 @@ export function renderWeekendConnectionCard(container) {
   container.appendChild(el('div', { class: 'card card-amber card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Care Pages 2.0 — Family Updates, Vigil Mode & Neighbor Links' }),
+        el('h2', { text: 'Family Care Pages — Meal Signups, Updates & Quiet Prayer' }),
         el('p', {
           class: 'muted',
           text: `Post one update for everyone, turn on Hospital Waiting-Room Vigil shifts, or share a zero-login link with next-door neighbors (${sharedPages.length} active).`
@@ -808,7 +808,7 @@ export function renderWeekendConnectionCard(container) {
       const routeIn = el('input', {
         class: 'input',
         value: state.profile?.workCorridor ? state.profile.workCorridor.split(' (')[0] : '',
-        placeholder: 'General pickup corridor (e.g., St. Michael / Albertville — no street address)'
+        placeholder: 'General pickup area (e.g., St. Michael / Albertville — no street address)'
       });
       const seatsSel = el('select', { class: 'select', 'aria-label': 'Seats available' }, [
         el('option', { value: '1', text: '1 passenger seat' }),
@@ -822,7 +822,7 @@ export function renderWeekendConnectionCard(container) {
         bodyNodes: [
           el('div', { class: 'data-list' }, [
             el('div', { class: 'field' }, [el('label', { text: 'Service Time' }), svcSel]),
-            el('div', { class: 'field' }, [el('label', { text: 'General Route / Corridor' }), routeIn]),
+            el('div', { class: 'field' }, [el('label', { text: 'General Area / Route' }), routeIn]),
             el('div', { class: 'field' }, [el('label', { text: 'Open Passenger Seats' }), seatsSel])
           ])
         ],
@@ -1394,7 +1394,7 @@ export function renderErrandRadarAndFreeGear(container) {
     ]),
     el('div', { class: 'card card-emerald' }, [
       el('div', { class: 'card-head' }, [
-        el('h2', { text: 'Co-Op Bulk Staple Splits (At Cost)' }),
+        el('h2', { text: 'Group Grocery Bulk Splits (At Cost)' }),
         el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: '+ Start Bulk Split', onClick: openBulkCoopSheet })
       ]),
       el('p', { class: 'muted', text: 'Team up with 2–4 families to split orchard crates, 50-lb pantry staples, or sidewalk salt strictly at receipt cost.' }),

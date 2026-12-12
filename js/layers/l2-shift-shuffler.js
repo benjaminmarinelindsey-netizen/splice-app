@@ -408,7 +408,7 @@ function openSwapOrNoteSheet(shift, allShifts, onUpdated) {
             text: badge.active ? `${sub.name} (${badge.label} ✓)` : `${sub.name} (General Hospitality)`
           });
         })
-      : [el('option', { value: '', text: 'No eligible local substitute — route to Ministry Lead cascade' })]
+      : [el('option', { value: '', text: 'No eligible local substitute — hand off to the Team Lead' })]
   );
 
   const noteIn = el('textarea', {
@@ -474,7 +474,7 @@ function openSwapOrNoteSheet(shift, allShifts, onUpdated) {
             });
             saveShifts(allShifts);
             closeShell(true);
-            showToast('No cleared sub open — escalated cleanly to Ministry Lead cascade.');
+            showToast('No cleared sub open — handed off cleanly to the Team Lead.');
             if (onUpdated) onUpdated();
             return;
           }

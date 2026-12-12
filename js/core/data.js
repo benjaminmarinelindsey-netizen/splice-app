@@ -274,7 +274,7 @@ export function getValleysCatalog() {
 export function getLearningTracks() {
   return [
     { id: 'lt_hospital', group: 'Ministry Formation Tracks', label: 'Hospital, Hospice & Shut-In Visitation' },
-    { id: 'lt_crisis_listen', group: 'Ministry Formation Tracks', label: 'Crisis Listening & Calm De-Escalation' },
+    { id: 'lt_crisis_listen', group: 'Ministry Formation Tracks', label: 'Calm Support in Urgent Moments' },
     { id: 'lt_open_table', group: 'Ministry Formation Tracks', label: 'Hosting an Shared Table or Small Group' },
     { id: 'lt_gospel_share', group: 'Ministry Formation Tracks', label: 'Sharing the Gospel Naturally in Everyday Life' },
     { id: 'lt_disability_buddy', group: 'Ministry Formation Tracks', label: '1:1 Disability & Sensory-Friendly Buddy Care' },
@@ -286,7 +286,7 @@ export function getLearningTracks() {
     { id: 'lt_auto_diag', group: 'Instructor-Taught & Mentored Disciplines', label: 'Automotive Diagnostics & Brake/Maintenance Mentorship' },
     { id: 'lt_home_trades', group: 'Instructor-Taught & Mentored Disciplines', label: 'Home Carpentry, Plumbing & Electrical Safety Basics' },
     { id: 'lt_av_booth', group: 'Instructor-Taught & Mentored Disciplines', label: 'Worship Audio, Video & Live-Caption Booth' },
-    { id: 'lt_budget_coach', group: 'Instructor-Taught & Mentored Disciplines', label: 'Family Budget & Debt-Triage Coaching' },
+    { id: 'lt_budget_coach', group: 'Instructor-Taught & Mentored Disciplines', label: 'Family Budget & Bill-Planning Help' },
     { id: 'lt_disaster_cert', group: 'Instructor-Taught & Mentored Disciplines', label: 'Certified Disaster & Chainsaw Response Team' }
   ];
 }
@@ -296,10 +296,85 @@ export function getAskAProBenches() {
     { id: 'ap_scam', label: '🛡️ "Before You Sign" Senior Scam-Shield', detail: 'Free 15-min second pair of eyes on suspicious calls, contractor bids, roof/solar pitches, or urgent money requests.' },
     { id: 'ap_auto', label: '🚗 Auto Repair & Estimate Sanity Check', detail: 'Mechanic neighbor reviews repair quotes, warning lights, or used-car inspections.' },
     { id: 'ap_home', label: '🏠 Home Systems & Contractor Quote Check', detail: 'HVAC, roof, plumbing, and electrical bid second opinions before committing funds.' },
-    { id: 'ap_budget', label: '📊 Household Budget & Debt Triage', detail: '30-minute coffee walkthrough to stabilize Four Walls and organize utility/bill priorities.' },
+    { id: 'ap_budget', label: '📊 Household Budget & Bill Planning', detail: '30-minute coffee walkthrough to stabilize Four Walls and organize utility/bill priorities.' },
     { id: 'ap_career', label: '💼 Resume, Interview & Career Pivot', detail: 'Mock interviews, resume cleanup, and trade/hiring guidance during job transitions.' },
-    { id: 'ap_medbill', label: '🧾 Medical Bill & 501(r) Paperwork Navigation', detail: 'Help organizing itemized CPT bills, insurance appeals, and nonprofit charity-care forms (non-clinical).' },
+    { id: 'ap_medbill', label: '🧾 Hospital Bill-Relief Paperwork Help', detail: 'Help organizing itemized CPT bills, insurance appeals, and nonprofit charity-care forms (non-clinical).' },
     { id: 'ap_tech', label: '💻 Tech, Wi-Fi & Account Security Setup', detail: 'Password managers, scam-blocking phone settings, and printer/video-call setup.' },
     { id: 'ap_legal_nav', label: '⚖️ Plain-English Legal Resource Navigation', detail: 'Pointing families to vetted legal-aid hotlines (HOME Line, county VSO, free clinics) — never legal representation.' }
   ];
+}
+// ===== v21.0 DECLARATIVE ACTION-RECIPE CATALOG LOADER (WATCHTOWER PACK READY) =====
+let cachedActionRecipesV21 = [];
+
+export async function loadActionRecipesV21() {
+  if (cachedActionRecipesV21.length) return cachedActionRecipesV21;
+  try {
+    const resp = await fetch('/data/action_recipes_v21.json');
+    if (resp.ok) {
+      const parsed = await resp.json();
+      if (Array.isArray(parsed?.recipes)) cachedActionRecipesV21 = parsed.recipes;
+    }
+  } catch { /* offline precache or fallback */ }
+  return cachedActionRecipesV21;
+}
+
+export function setSignedActionRecipesOverride(recipes = []) {
+  if (Array.isArray(recipes) && recipes.length) cachedActionRecipesV21 = recipes;
+}
+
+export function getActionRecipesCatalog() {
+  return cachedActionRecipesV21;
+}
+
+export function getActionRecipeById(recipeId) {
+  return cachedActionRecipesV21.find(r => r.recipe_id === recipeId) || null;
+}
+
+const signedPackRegistry = { recipes: null, compliance: null, onet: null, taxonomy: null };
+
+export function applySignedWatchtowerEnvelope(envelope) {
+  if (!envelope || typeof envelope !== 'object' || envelope.releaseMode !== 'LIVE' || !envelope.signature) return false;
+  const pType = envelope.packType;
+  if (!Object.prototype.hasOwnProperty.call(signedPackRegistry, pType)) return false;
+  signedPackRegistry[pType] = {
+    version: String(envelope.version || '21.1.0'),
+    issuedAt: String(envelope.issuedAt || ''),
+    signaturePrefix: String(envelope.signature).slice(0, 12)
+  };
+  if (pType === 'recipes' && Array.isArray(envelope.payload?.recipes) && envelope.payload.recipes.length) {
+    setSignedActionRecipesOverride(envelope.payload.recipes);
+  }
+  if (pType === 'taxonomy' && Array.isArray(envelope.payload?.signals) && envelope.payload.signals.length) {
+    setSignedSignalTaxonomyOverride(envelope.payload);
+  }
+  return true;
+}
+
+export function getSignedPackStatus() {
+  return { ...signedPackRegistry };
+}
+
+// ===== v22.0 DATA-DRIVEN PORCH SIGNAL TAXONOMY LOADER =====
+let cachedSignalTaxonomyV22 = null;
+
+export async function loadSignalTaxonomyV22() {
+  if (cachedSignalTaxonomyV22) return cachedSignalTaxonomyV22;
+  try {
+    const resp = await fetch('/data/signal_taxonomy_v22.json');
+    if (resp.ok) {
+      const parsed = await resp.json();
+      if (Array.isArray(parsed?.signals)) cachedSignalTaxonomyV22 = parsed;
+    }
+  } catch { /* offline fallback */ }
+  return cachedSignalTaxonomyV22;
+}
+
+export function setSignedSignalTaxonomyOverride(taxPack) {
+  if (taxPack && Array.isArray(taxPack.signals) && taxPack.signals.length) {
+    cachedSignalTaxonomyV22 = taxPack;
+  }
+}
+
+export function getSignalTaxonomyV22() {
+  return cachedSignalTaxonomyV22;
 }

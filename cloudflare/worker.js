@@ -19,14 +19,12 @@
  */
 
 import { WorkflowEntrypoint } from 'cloudflare:workers';
-import {
-  handleCoexistenceV203Routes,
+import { handleCoexistenceV203Routes,
   evaluateServerPeerCooldown,
   checkUnclaimedSafetyNetEvents,
   containsUnder13PayloadOrText,
   MULTILINGUAL_TCPA_OPT_OUT_KEYWORDS
-  , verifySignedMemberToken
-} from './coexistence-v203.js';
+  , verifySignedMemberToken, renderPublicLegalPage } from './coexistence-v203.js';
 
 const verifiedMemberByReq = new WeakMap();
 import {
@@ -38,7 +36,7 @@ import {
   runPersonalBaselineDriftCheck
 } from './spatial-drift.js';
 
-const BUILD_VERSION = 'v20.5.0';
+const BUILD_VERSION = 'v22.1.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1174,6 +1172,8 @@ export default {
     const _verifiedMbr = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
     if (_verifiedMbr) verifiedMemberByReq.set(request, _verifiedMbr.memberId);
     const url = new URL(request.url);
+    const legalPageResp = renderPublicLegalPage(url, request);
+    if (legalPageResp) return legalPageResp;
     const origin = request.headers.get('Origin') || '';
 
     if (request.method === 'OPTIONS') {
@@ -1221,6 +1221,11 @@ export default {
         edgeTranslationReady: Boolean(env.AI),
         sanctuaryCaptionsReady: true,
         coexistenceV203Ready: true,
+        livingBodyGraphV21Ready: true,
+        watchtowerV211Ready: true,
+        adaptiveUxV212Ready: true,
+        porchPassV22Ready: true,
+        plainPorchV221Ready: true,
         latencyMs: Date.now() - t0,
         checkedAt: new Date().toISOString()
       }, 200, origin);

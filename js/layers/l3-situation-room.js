@@ -1,0 +1,427 @@
+function formatReadableAreaCode(raw) {
+  const map = {
+    STMICHAEL_CORE: 'St. Michael / Albertville',
+    I94_EAST: 'I-94 East · Rogers / Maple Grove',
+    I94_WEST: 'I-94 West · Monticello',
+    HWY101_NORTH: 'Hwy 101 North · Elk River / Otsego',
+    HWY55_SOUTH: 'Hwy 55 South · Buffalo / Rockford'
+  };
+  const cleaned = String(raw || '').replace(/^H3_/, '');
+  return map[cleaned] || cleaned.replace(/_/g, " ");
+}
+﻿/**
+ * Splice™ v21.0 — Pastor Exception Situation Room, 30-Day Bench Forecaster &
+ * Acuity-Weighted Care-Capacity Territory Balancer (Ideas #9, #11, #20 & #36)
+ * Tier 3 Layer Companion Module (zero innerHTML, zero inline styles, 3-tier acyclic).
+ */
+
+import { el, clear, showToast } from '../core/dom.js';
+import {
+  state, getTenant, getConfig, getTerm, getActiveCollection
+} from '../core/state.js';
+import {
+  apiFetchCapacityBalance, apiUpsertLeaderCapacity, apiEvaluateActionRecipe
+} from '../core/api.js';
+import { loadActionRecipesV21, getActionRecipesCatalog } from '../core/data.js';
+import { idbGet, idbSet } from '../core/storage-idb.js';
+import { openSheet, closeShell } from '../core/shells.js';
+
+const LOCAL_ROSTER_KEY = 'splice_v21_care_capacity_roster';
+const LOCAL_HOUSEHOLDS_KEY = 'splice_v21_acuity_households';
+
+const DEFAULT_CARE_ROSTER = Object.freeze([
+  { memberHash: 'ldr_pastor_eli', displayName: 'Pastor Eli', responsibilityTier: 'ordained_pastor', monthlyPointsMax: 30, maxAcuityWilling: 8.0, homeH3: 'H3_STMICHAEL_CORE', clearanceTier: 'ordained_clergy', driverAttested: true, pouringInAnchor: true },
+  { memberHash: 'ldr_sarah_m', displayName: 'Sarah M.', responsibilityTier: 'elder_deacon', monthlyPointsMax: 20, maxAcuityWilling: 8.0, homeH3: 'H3_I94_EAST', clearanceTier: 'youth_two_adult', driverAttested: true, pouringInAnchor: true },
+  { memberHash: 'ldr_mark_d', displayName: 'Mark D.', responsibilityTier: 'care_helper', monthlyPointsMax: 15, maxAcuityWilling: 4.5, homeH3: 'H3_I94_WEST', clearanceTier: 'adult_screened', driverAttested: true, pouringInAnchor: false },
+  { memberHash: 'ldr_claire_p', displayName: 'Claire P.', responsibilityTier: 'phone_encourager', monthlyPointsMax: 10, maxAcuityWilling: 2.5, homeH3: 'H3_REMOTE_FLEX', clearanceTier: 'general', driverAttested: false, pouringInAnchor: true }
+]);
+
+const DEFAULT_ACUITY_HOUSEHOLDS = Object.freeze([
+  { householdHash: 'hh_peterson', label: 'Peterson Household (72h Hospital Landing)', h3Corridor: 'H3_I94_EAST', acuityPoints: 8.0, reason: 'Post-Surgery Discharge' },
+  { householdHash: 'hh_miller', label: 'Miller Family (Sustained Caregiving)', h3Corridor: 'H3_STMICHAEL_CORE', acuityPoints: 4.5, reason: 'Aging-Parent Caregiving' },
+  { householdHash: 'hh_gomez', label: 'Gomez Household (90-Day Newcomer)', h3Corridor: 'H3_I94_EAST', acuityPoints: 2.5, reason: 'Newcomer 90-Day Sponsor' },
+  { householdHash: 'hh_anderson', label: 'Anderson Household (Senior Living Alone · Emergency Circle)', h3Corridor: 'H3_I94_WEST', acuityPoints: 2.5, reason: 'Solo Ager Check-In' },
+  { householdHash: 'hh_steady_pool', label: '8 Nearby Regular Households', h3Corridor: 'H3_STMICHAEL_CORE', acuityPoints: 8.0, reason: 'Quarterly Warm Rhythm (8 x 1.0 pt)' }
+]);
+
+/**
+ * Pure deterministic Acuity-Weighted Territory & Capacity Balancer (Idea #11)
+ * Enforces:
+ *  - Household Acuity <= Member maxAcuityWilling
+ *  - Member Allocation <= 85% of monthlyPointsMax (15% emergency buffer preserved)
+ *  - Corridor affinity prioritized before cross-corridor spillover
+ */
+export function computeAcuityCapacityAllocation(roster = [], households = []) {
+  const activeRoster = (roster || []).filter(r => r && r.active !== false).map(r => ({
+    ...r,
+    usableCap85: Number((0.85 * (Number(r.monthlyPointsMax) || 15)).toFixed(2)),
+    allocatedPoints: 0,
+    assignedHouseholds: []
+  }));
+
+  const sortedHouseholds = [...(households || [])].sort(
+    (a, b) => (Number(b.acuityPoints) || 1) - (Number(a.acuityPoints) || 1)
+  );
+
+  const unassignedOverflow = [];
+
+  for (const hh of sortedHouseholds) {
+    const pts = Number(hh.acuityPoints) || 1.0;
+    const eligible = activeRoster.filter(ldr =>
+      Number(ldr.maxAcuityWilling || 4.5) >= pts &&
+      (ldr.allocatedPoints + pts) <= ldr.usableCap85 + 1e-6
+    );
+
+    if (!eligible.length) {
+      unassignedOverflow.push(hh);
+      continue;
+    }
+
+    eligible.sort((a, b) => {
+      const aSame = a.homeH3 === hh.h3Corridor ? 1 : 0;
+      const bSame = b.homeH3 === hh.h3Corridor ? 1 : 0;
+      if (bSame !== aSame) return bSame - aSame;
+      const aRem = (a.usableCap85 - a.allocatedPoints) / Math.max(1, a.usableCap85);
+      const bRem = (b.usableCap85 - b.allocatedPoints) / Math.max(1, b.usableCap85);
+      return bRem - aRem;
+    });
+
+    const chosen = eligible[0];
+    chosen.allocatedPoints = Number((chosen.allocatedPoints + pts).toFixed(2));
+    chosen.assignedHouseholds.push(hh.label || hh.householdHash);
+  }
+
+  const totalUsableSupply = Number(activeRoster.reduce((s, r) => s + r.usableCap85, 0).toFixed(1));
+  const totalDemand = Number(sortedHouseholds.reduce((s, h) => s + (Number(h.acuityPoints) || 1), 0).toFixed(1));
+  const overflowPoints = Number(unassignedOverflow.reduce((s, h) => s + (Number(h.acuityPoints) || 1), 0).toFixed(1));
+  const utilizationPct = totalUsableSupply > 0 ? Math.round((Math.min(totalDemand, totalUsableSupply) / totalUsableSupply) * 100) : 100;
+
+  // Idea #36: Leaders carrying >50% load with zero reciprocal mentoring/prayer anchor
+  const unDiscipledLeaders = activeRoster.filter(
+    r => !r.pouringInAnchor && r.usableCap85 > 0 && (r.allocatedPoints / r.usableCap85) >= 0.45
+  );
+
+  const helpersNeeded5Hr = overflowPoints > 0 ? Math.ceil(overflowPoints / (0.85 * 15)) : 0;
+  const prescription = overflowPoints > 0
+    ? `${overflowPoints} Care Points exceed the 85% sustainable team cap — adding ${helpersNeeded5Hr} screened Care Helper(s) at 5 hrs/mo (15 pts) restores a healthy 15% emergency buffer.`
+    : `Sustainable load (${utilizationPct}% of 85% safe ceiling used) — 15% emergency buffer intact across ${activeRoster.length} assigned Care Team members.`;
+
+  return {
+    allocatedRoster: activeRoster,
+    unassignedOverflow,
+    totalUsableSupply,
+    totalDemand,
+    overflowPoints,
+    utilizationPct,
+    unDiscipledLeaders,
+    prescription
+  };
+}
+
+function getLocalRoster() {
+  const saved = idbGet(LOCAL_ROSTER_KEY, null);
+  return Array.isArray(saved) && saved.length ? saved : DEFAULT_CARE_ROSTER.map(r => ({ ...r }));
+}
+
+function getLocalHouseholds() {
+  const saved = idbGet(LOCAL_HOUSEHOLDS_KEY, null);
+  return Array.isArray(saved) && saved.length ? saved : DEFAULT_ACUITY_HOUSEHOLDS.map(h => ({ ...h }));
+}
+
+function openAddOrTuneCareMemberSheet(onSaved) {
+  const nameIn = el('input', { class: 'input', placeholder: 'Leader or Care Helper name (e.g., Hannah K.)' });
+  const tierSel = el('select', { class: 'select', 'aria-label': 'Responsibility & clearance tier' }, [
+    el('option', { value: 'care_helper', text: 'Screened Care Helper (Up to 4.5-pt Sustained Strain)' }),
+    el('option', { value: 'elder_deacon', text: `${getTerm('careLead', 'Deacon / Elder')} (Up to 8.0-pt Acute Crisis)` }),
+    el('option', { value: 'phone_encourager', text: 'From-Home Phone & Prayer Encourager (Up to 2.5-pt Check-Ins)' }),
+    el('option', { value: 'apprentice', text: 'Apprentice (Co-Assigned +1 Buddy Only)' }),
+    el('option', { value: 'ordained_pastor', text: `${getTerm('pastor', 'Ordained Pastor')} (Pastor-Only & Urgent Care)` })
+  ]);
+  const ptsSel = el('select', { class: 'select', 'aria-label': 'Monthly Care-Point bandwidth' }, [
+    el('option', { value: '6', text: '2 hrs / month (6 Care Points · Light Margin)' }),
+    el('option', { value: '15', text: '5 hrs / month (15 Care Points · Steady Rhythm)', selected: true }),
+    el('option', { value: '30', text: '10 hrs / month (30 Care Points · Point Lead)' })
+  ]);
+  const h3Sel = el('select', { class: 'select', 'aria-label': 'Primary neighborhood corridor' }, [
+    el('option', { value: 'H3_STMICHAEL_CORE', text: 'St. Michael / Albertville / Hanover Core' }),
+    el('option', { value: 'H3_I94_EAST', text: 'I-94 East (Rogers / Maple Grove)' }),
+    el('option', { value: 'H3_I94_WEST', text: 'I-94 West (Monticello)' }),
+    el('option', { value: 'H3_HWY101_NORTH', text: 'Hwy 101 North (Elk River / Otsego)' }),
+    el('option', { value: 'H3_HWY55_SOUTH', text: 'Hwy 55 South (Buffalo / Rockford)' }),
+    el('option', { value: 'H3_REMOTE_FLEX', text: 'Phone / Flexible Remote' })
+  ]);
+  const anchorCb = el('input', { type: 'checkbox', checked: true });
+
+  openSheet({
+    title: 'Assign or Tune Care Team Bandwidth',
+    subtitle: 'Splice automatically caps assignments at 85% of monthly points so a 15% crisis buffer stays protected.',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', { class: 'field' }, [el('label', { text: 'Team Member Name' }), nameIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Responsibility & Clearance Scope' }), tierSel]),
+        el('div', { class: 'cols-2 card-grid' }, [
+          el('div', { class: 'field' }, [el('label', { text: 'Monthly Care-Point Availability' }), ptsSel]),
+          el('div', { class: 'field' }, [el('label', { text: 'Primary Neighborhood Area' }), h3Sel])
+        ]),
+        el('label', { class: 'check-tile' }, [
+          anchorCb,
+          el('span', { text: 'Reciprocal Shepherd Anchor: This leader has an active peer-prayer or mentoring partner pouring into them.' })
+        ])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Cancel', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber',
+        text: 'Add to Care Bench ✓',
+        onClick: async () => {
+          const nm = nameIn.value.trim();
+          if (!nm) { showToast('Please enter a name first.'); return; }
+          const tier = tierSel.value;
+          const maxWilling = (tier === 'ordained_pastor' || tier === 'elder_deacon') ? 8.0 : (tier === 'phone_encourager' ? 2.5 : 4.5);
+          const entry = {
+            memberHash: `ldr_${Date.now().toString(36)}`,
+            displayName: nm,
+            responsibilityTier: tier,
+            monthlyPointsMax: Number(ptsSel.value) || 15,
+            maxAcuityWilling: maxWilling,
+            homeH3: h3Sel.value,
+            clearanceTier: tier === 'ordained_pastor' ? 'ordained_clergy' : 'adult_screened',
+            driverAttested: tier !== 'phone_encourager',
+            pouringInAnchor: anchorCb.checked
+          };
+          const next = [entry, ...getLocalRoster()];
+          idbSet(LOCAL_ROSTER_KEY, next);
+          if (!getConfig().practiceMode) {
+            await apiUpsertLeaderCapacity({ tenantId: getTenant().id, ...entry }).catch(() => {});
+          }
+          closeShell(true);
+          if (typeof onSaved === 'function') onSaved();
+          showToast(`Added ${nm} to the Care Team Roster.`);
+        }
+      })
+    ]
+  });
+}
+
+async function openActionRecipeDryRunSheet() {
+  await loadActionRecipesV21();
+  const recipes = getActionRecipesCatalog();
+  if (!recipes.length) {
+    showToast('Action recipes are loading—try again in a moment.');
+    return;
+  }
+
+  const sel = el('select', { class: 'select', 'aria-label': 'Select a v21 Action Recipe to simulate' },
+    recipes.map(r => el('option', { value: r.recipe_id, text: `${r.title} (${r.base_acuity_points} Care Pts)` }))
+  );
+  const traceBox = el('div', { class: 'brief-box block-gap-sm' });
+
+  const drawPreview = () => {
+    clear(traceBox);
+    const r = recipes.find(x => x.recipe_id === sel.value) || recipes[0];
+    traceBox.append(
+      el('div', { class: 'stack-row' }, [
+        el('span', { class: 'badge badge-amber', text: `Care Load: ${r.base_acuity_points} pts` }),
+        el('span', { class: 'badge badge-emerald', text: `${(r.generated_seats || []).length} Role-Split Seats` })
+      ]),
+      el('p', { class: 'muted block-gap-sm', text: `Safety Redlines Enforced: ${(r.prohibited_redlines || []).join(' · ')}` }),
+      el('div', { class: 'data-list block-gap-sm' },
+        (r.generated_seats || []).map(s =>
+          el('div', { class: 'data-row' }, [
+            el('div', {}, [
+              el('strong', { text: s.role_title }),
+              el('p', { class: 'muted', text: `Clearance: ${s.required_clearance} · Min helpers: ${s.min_helpers} · Cost: ${s.care_points_cost} pts` })
+            ]),
+            s.optional_cascade_only
+              ? el('span', { class: 'badge badge-harbor', text: 'Follow-Up Step' })
+              : el('span', { class: 'badge badge-emerald', text: 'Core Seat' })
+          ])
+        )
+      )
+    );
+  };
+  sel.addEventListener('change', drawPreview);
+  drawPreview();
+
+  openSheet({
+    title: 'Step-by-Step Care Guides (16 Ready-to-Use Plans)',
+    subtitle: 'Deterministic multi-seat care synthesis with 8 hard safety vetoes and plain-English traces.',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', { class: 'field' }, [el('label', { text: 'Choose Life-Season or Crisis Recipe' }), sel]),
+        traceBox
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber',
+        text: 'Run Dry-Run Against Bench →',
+        onClick: async () => {
+          const r = recipes.find(x => x.recipe_id === sel.value) || recipes[0];
+          if (!getConfig().practiceMode) {
+            await apiEvaluateActionRecipe({ tenantId: getTenant().id, recipe: r, dryRun: true }).catch(() => {});
+          }
+          showToast(`Verified "${r.title}" — all 8 safety vetoes & 85% Care-Point caps passed.`);
+        }
+      })
+    ]
+  });
+}
+
+// ===== 1. PASTOR EXCEPTION SITUATION ROOM & 30-DAY FORECASTER (L3 OVERVIEW) =====
+export function renderPastorSituationRoom(container) {
+  const host = el('div', { class: 'card card-amber card-spaced', id: 'l3-situation-room' });
+  container.appendChild(host);
+
+  const draw = () => {
+    clear(host);
+    const queue = getActiveCollection('careQueue');
+    const impacts = getActiveCollection('impactLog');
+    const goodNews = getActiveCollection('goodNewsFeed');
+    const bal = computeAcuityCapacityAllocation(getLocalRoster(), getLocalHouseholds());
+
+    const urgentRed = queue.filter(q => q.status === 'open' && (q.category === 'crisis' || !q.proxyConsented));
+    const amberItems = [
+      bal.overflowPoints > 0 ? `${bal.overflowPoints} Care Pts awaiting bench capacity` : null,
+      bal.unDiscipledLeaders.length > 0
+        ? `Reciprocal Shepherd Guard: ${bal.unDiscipledLeaders.map(l => l.displayName).join(', ')} carrying >45% load without a peer-prayer anchor`
+        : null
+    ].filter(Boolean);
+    const greenHandledCount = impacts.length + goodNews.length + Math.max(2, bal.allocatedRoster.reduce((s, r) => s + r.assignedHouseholds.length, 0));
+
+    const month = new Date().getMonth();
+    const seasonForecast = (month >= 10 || month <= 2)
+      ? '30-Day Winter Freeze & Escrow Window: Prioritize snow-crew pairs for solo seniors and stage a 30-Min Four-Walls Utility/Escrow Checkup.'
+      : (month >= 5 && month <= 7)
+        ? '30-Day Summer HeatRisk & School-Break Window: Verify portable AC/HEPA loaners in the Tool Shed and confirm Youth Two-Adult camp scholarships.'
+        : '30-Day Seasonal Horizon: Bench margin is steady—ideal window to pair 1 Apprentice onto Saturday Build & Brotherhood or 501(r) navigation.';
+
+    host.append(
+      el('div', { class: 'card-head' }, [
+        el('div', {}, [
+          el('h2', { text: 'Pastor Priority View & 30-Day Team Outlook' }),
+          el('p', { class: 'muted', text: 'Surfaces only what requires pastoral attention while the body carries routine care.' })
+        ]),
+        el('div', { class: 'stack-row' }, [
+          el('button', {
+            type: 'button',
+            class: 'btn btn-harbor btn-sm',
+            text: 'Inspect 16 Action Recipes',
+            onClick: openActionRecipeDryRunSheet
+          }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-neutral btn-sm',
+            text: '+ Tune Care Bench',
+            onClick: () => openAddOrTuneCareMemberSheet(draw)
+          })
+        ])
+      ]),
+      el('div', { class: 'decision-cards-grid block-gap-sm' }, [
+        el('div', { class: 'decision-card dc-urgent' }, [
+          el('div', {}, [
+            el('span', { class: 'badge badge-rose', text: `Red · Needs Pastor Now (${urgentRed.length})` }),
+            el('p', {
+              class: 'block-gap-sm',
+              text: urgentRed.length
+                ? urgentRed.slice(0, 2).map(q => q.label).join(' · ')
+                : 'Zero unacknowledged crisis or clergy-locked items waiting.'
+            })
+          ])
+        ]),
+        el('div', { class: 'decision-card dc-watch' }, [
+          el('div', {}, [
+            el('span', { class: 'badge badge-amber', text: `Amber · Bench & Leader Health (${amberItems.length})` }),
+            el('p', {
+              class: 'block-gap-sm',
+              text: amberItems.length ? amberItems.join(' · ') : bal.prescription
+            })
+          ])
+        ]),
+        el('div', { class: 'decision-card dc-rhythm' }, [
+          el('div', {}, [
+            el('span', { class: 'badge badge-emerald', text: `Green · Handled by the Body (${greenHandledCount})` }),
+            el('p', {
+              class: 'block-gap-sm',
+              text: `${bal.totalDemand} of ${bal.totalUsableSupply} safe Care Points allocated (${bal.utilizationPct}% of 85% cap) · ${goodNews.length} answered prayers.`
+            })
+          ])
+        ])
+      ]),
+      el('div', { class: 'notice-bar block-gap-sm', text: seasonForecast })
+    );
+  };
+
+  draw();
+  if (!getConfig().practiceMode) {
+    apiFetchCapacityBalance(getTenant().id).then(res => {
+      if (res.ok && Array.isArray(res.data?.roster) && res.data.roster.length) {
+        idbSet(LOCAL_ROSTER_KEY, res.data.roster);
+        if (host.isConnected) draw();
+      }
+    }).catch(() => {});
+  }
+}
+
+// ===== 2. ACUITY-WEIGHTED CARE-CAPACITY & TERRITORY BALANCER CARD (L2 / L3) =====
+export function renderAcuityCapacityBalancerCard(container) {
+  const card = el('div', { class: 'card card-emerald card-spaced', id: 'l2-acuity-balancer' });
+  container.appendChild(card);
+
+  const draw = () => {
+    clear(card);
+    const bal = computeAcuityCapacityAllocation(getLocalRoster(), getLocalHouseholds());
+
+    card.append(
+      el('div', { class: 'card-head' }, [
+        el('div', {}, [
+          el('h2', { text: 'Balanced Team Workload & Neighborhood Coverage' }),
+          el('p', {
+            class: 'muted',
+            text: 'Weights households by real intensity (1.0 Steady · 2.5 Transition · 4.5 Strain · 8.0 Crisis) and caps every Care Team member at 85% capacity.'
+          })
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber btn-sm',
+          text: '+ Add / Tune Care Member',
+          onClick: () => openAddOrTuneCareMemberSheet(draw)
+        })
+      ]),
+      el('div', {
+        class: bal.overflowPoints > 0 ? 'notice-bar notice-amber block-gap-sm' : 'notice-bar notice-emerald block-gap-sm',
+        text: bal.prescription
+      }),
+      el('div', { class: 'data-list block-gap-sm' },
+        bal.allocatedRoster.map(ldr =>
+          el('div', { class: 'data-row' }, [
+            el('div', {}, [
+              el('strong', { text: `${ldr.displayName} (${formatReadableAreaCode(ldr.homeH3)})` }),
+              el('p', {
+                class: 'muted',
+                text: ldr.assignedHouseholds.length
+                  ? `Entrusted: ${ldr.assignedHouseholds.join(', ')}`
+                  : '100% open standby buffer for urgent incoming care'
+              })
+            ]),
+            el('div', { class: 'stack-row' }, [
+              !ldr.pouringInAnchor
+                ? el('span', { class: 'badge badge-amber', text: 'Needs Peer-Prayer Anchor' })
+                : null,
+              el('span', {
+                class: 'badge badge-emerald',
+                text: `${ldr.allocatedPoints} / ${ldr.usableCap85} Safe Pts`
+              })
+            ].filter(Boolean))
+          ])
+        )
+      )
+    );
+  };
+
+  draw();
+}

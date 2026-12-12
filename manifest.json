@@ -1,7 +1,7 @@
 {
   "name": "Splice™ — Church Care & Community",
   "short_name": "Splice",
-  "description": "Calm, private neighborly care, prayer, pastoral connection, and local outreach for your church family.",
+  "description": "Everyday neighbor care, meals, rides, prayer, and private pastoral support—built for dignity and offline readiness.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
@@ -36,24 +36,43 @@
   ],
   "shortcuts": [
     {
-      "name": "Ask for Practical Help",
-      "short_name": "Help",
-      "url": "/?door=help"
+      "name": "Need a Hand",
+      "short_name": "Get Help",
+      "url": "/?door=help",
+      "icons": [
+        {
+          "src": "/assets/splice-arch.svg",
+          "sizes": "any",
+          "type": "image/svg+xml",
+          "purpose": "any"
+        }
+      ]
     },
     {
-      "name": "Prayer & Good News",
-      "short_name": "Prayer",
-      "url": "/?door=prayer"
+      "name": "Ways to Pitch In",
+      "short_name": "Pitch In",
+      "url": "/?go=serve",
+      "icons": [
+        {
+          "src": "/assets/splice-arch.svg",
+          "sizes": "any",
+          "type": "image/svg+xml",
+          "purpose": "any"
+        }
+      ]
     },
     {
-      "name": "Private Pastor Talk",
-      "short_name": "Pastor",
-      "url": "/?door=pastor"
-    },
-    {
-      "name": "Urgent Crisis & Care",
-      "short_name": "Crisis",
-      "url": "/?door=crisis"
+      "name": "My Household Pass",
+      "short_name": "My Pass",
+      "url": "/?go=mycare",
+      "icons": [
+        {
+          "src": "/assets/splice-arch.svg",
+          "sizes": "any",
+          "type": "image/svg+xml",
+          "purpose": "any"
+        }
+      ]
     }
   ],
   "id": "/",
@@ -61,5 +80,15 @@
     "lifestyle",
     "social",
     "productivity"
-  ]
+  ],
+  "display_override": [
+    "window-controls-overlay",
+    "standalone"
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  }
 }

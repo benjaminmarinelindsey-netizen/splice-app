@@ -48,7 +48,7 @@ const CURATED_SHELF_ADDITIONS = [
     category: 'Exploring Jesus & Faith Foundations',
     title: 'Who Is Jesus & Why Grace Changes Everything',
     scriptureRef: 'John 3:16–17 · Romans 5:8 · Ephesians 2:8–9',
-    summary: 'A clear, unhurried overview of the Gospel for anyone asking honest questions about Jesus, forgiveness, and starting fresh.',
+    summary: 'A clear, pressure-free overview of the Christian faith for anyone asking honest questions about Jesus, forgiveness, and starting fresh.',
     counselorNote: 'Want to talk through questions over coffee? Request an unhurried conversation with a pastor anytime.'
   },
   {
@@ -64,7 +64,7 @@ const CURATED_SHELF_ADDITIONS = [
     category: 'Caregiving & Aging',
     title: 'Sustaining Strength When Caring for Aging Parents or Chronic Illness',
     scriptureRef: 'Isaiah 40:29–31 · 2 Corinthians 12:9',
-    summary: 'Practical rhythms for respite, sibling communication, and finding a sustainable pace when one household cannot carry everything alone.',
+    summary: 'Practical tips for caregiver breaks, family teamwork, and avoiding burnout when one household cannot carry everything alone.',
     counselorNote: 'Independent Regional Resource: County Area Agency on Aging & Eldercare Locator (1-800-677-1116).'
   }
 ];
@@ -182,7 +182,7 @@ export function openHouseholdPeaceOfMindBinder(initialSection = 'fridge') {
     host.appendChild(el('div', { class: 'notice-bar notice-emerald' }, [
       el('strong', { text: '100% On-Device Privacy Lock: ' }),
       el('span', {
-        text: 'Nothing typed in this binder is ever sent to church servers. Print a paper copy for your home folder or save a 1-tap backup file to your phone/computer.'
+        text: 'Nothing typed in this binder is ever sent to church servers. Print a paper copy for your home folder or save a backup copy right to your phone or computer.'
       })
     ]));
 
@@ -305,7 +305,7 @@ export function openHouseholdPeaceOfMindBinder(initialSection = 'fridge') {
       el('button', {
         type: 'button',
         class: 'btn btn-harbor btn-sm',
-        text: 'Save Backup File (.json)',
+        text: 'Save Backup Copy',
         onClick: exportBinderBackupJson
       }),
       el('button', {
@@ -436,7 +436,7 @@ export function openHoldOntoHopeDrawer() {
 function openLifeFaithMentoringSheet() {
   const trackSel = el('select', { class: 'select', 'aria-label': 'Mentoring track' }, [
     el('option', { value: 'New in Faith & Foundations', text: '1. New in Faith & Foundations (6-Month Track)' }),
-    el('option', { value: 'Marriage & Family Rhythm', text: '2. Marriage & Family Rhythm (Couples-to-Couples)' }),
+    el('option', { value: 'Marriage & Family Rhythm', text: '2. Marriage & Family Encouragement (Couple-to-Couple)' }),
     el('option', { value: 'Life, Work & Parenting Transition', text: '3. Life, Work & Parenting Transition' }),
     el('option', { value: 'Walking Through Hardship Steadily', text: '4. Walking Through Hardship Steadily' })
   ]);
@@ -508,7 +508,7 @@ function openChronicFlareSheet() {
 
   openSheet({
     title: 'Chronic-Care Flare & Resting-Day Support',
-    subtitle: '1-tap practical help without re-explaining your whole story (split opt-in privacy protected)',
+    subtitle: 'Get practical help without re-explaining your whole story (you choose what is shared)',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
@@ -633,7 +633,7 @@ export function renderResiliencyAndGrowthSuite(container) {
     (isIosNonStandalone() && !embedded)
       ? el('div', {
           class: 'notice-bar notice-amber block-gap-sm',
-          text: 'Browser Backup Tip: Print a copy or tap "Save Backup File (.json)" inside the binder so mobile browser cache clears never erase your notes.'
+          text: 'Browser Backup Tip: Print a copy or tap "Save Backup Copy" inside the binder so mobile browser cache clears never erase your notes.'
         })
       : null,
     el('div', { class: 'stack-row block-gap-sm' }, [
@@ -749,7 +749,7 @@ export function renderResiliencyAndGrowthSuite(container) {
                 class: 'btn btn-neutral btn-sm',
                 text: 'Bring in a Pastor',
                 onClick: () => {
-                  pushCareQueueItem({ label: `Mentoring Escalation: Bring in a Pastor (${m.track})`, tier: 'Ordained Pastor', category: 'pastor' });
+                  pushCareQueueItem({ label: `Ask a Pastor to Step In (${m.track})`, tier: 'Ordained Pastor', category: 'pastor' });
                   showToast('Private note sent to an Ordained Pastor to walk alongside you.');
                 }
               })

@@ -1,6 +1,10 @@
 import {
+  initAdaptiveDeviceEngine, initVisualViewportEngine, initGlobalTactileHaptics,
+  pushCloseGuard, getDeviceProfile, subscribeDeviceProfile, triggerTactileHaptic
+} from './core/device.js';
+import {
   el, clear, showToast, runViewTransition, scrollToWorkspaceTop,
-  setMenuScrollLock, setLeaderAppBadge, clearLeaderAppBadge
+  setMenuScrollLock, setLeaderAppBadge, clearLeaderAppBadge, initTouchRowSwipeAccelerator
 } from './core/dom.js';
 import {
   LAYERS, state, initStateAsync, getTenant, getConfig, getTerm, getResponseWindow,
@@ -14,8 +18,12 @@ import {
   getSearchableManifestEntries, resolveLegacyAlias, getNestedSectionsForLayer
 } from './core/nav-manifest.js';
 import {
-  apiSubmitGuestRelayWithTurnstile, apiGetConfig, apiRequestInviteCode, apiVerifyInviteCode
+  apiSubmitGuestRelayWithTurnstile, apiGetConfig, apiRequestInviteCode, apiVerifyInviteCode, apiFetchLatestSignedPack,
+  apiCreatePorchHandoff,
+  apiRedeemPorchHandoff
 } from './core/api.js';
+import { loadActionRecipesV21, loadSignalTaxonomyV22, applySignedWatchtowerEnvelope } from './core/data.js';
+import { idbGet, idbSet } from './core/storage-idb.js';
 import { SUPPORTED_LANGUAGES, initI18n, loadLocaleDictionary, t } from './core/i18n.js';
 import {
   isShellOpen, closeShell, openSheet, openQuickCard, quickExitSafe, createPredictabilityReceipt
@@ -42,6 +50,7 @@ let lastRenderedLayer = '';
 let lastRenderedTab = '';
 let activeForChurchesLanding = false;
 let iosPointerEl = null;
+let activeMenuCloseGuard = null;
 
 // Preserved initial query string before state.js scrubs sensitive tokens (?ops=1, ?invite_role=)
 const INITIAL_BOOT_SEARCH = typeof window !== 'undefined' ? (window.location.search || '') : '';
@@ -640,7 +649,7 @@ async function openInstallGuideSheet() {
   if (env.mode === 'in_app_webview') {
     openSheet({
       title: `Open in ${env.targetBrowser} to Install`,
-      subtitle: `In-app link previews hide the Home Screen install button—opening in ${env.targetBrowser} unlocks 1-tap full-screen installation.`,
+      subtitle: `In-app browsers hide the Home Screen button—open in ${env.targetBrowser} to save Splice to your phone.`,
       bodyNodes: [
         el('div', { class: 'data-list' }, [
           el('div', {
@@ -718,7 +727,7 @@ async function openInstallGuideSheet() {
   // Fallback: Desktop Safari / Firefox / Android Browser Menu (or already installed in Chrome)
   openSheet({
     title: t('install_app_btn', 'Save Splice to Your Device'),
-    subtitle: 'Pin Splice for 1-tap full-screen launch and offline readiness.',
+    subtitle: 'Save Splice to your Home Screen for quick access, even offline.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
@@ -797,7 +806,7 @@ export function openSelfAcceptRoleInviteSheet(rawRole = 'care_helper', expLabel 
   );
   const capSel = el('select', { class: 'select', 'aria-label': 'Comfortable monthly serving cap' }, [
     el('option', { value: '2', text: 'Up to 2 touches / month (Light & Steady)' }),
-    el('option', { value: '4', text: 'Up to 4 touches / month (Weekly Rhythm)', selected: true }),
+    el('option', { value: '4', text: 'Up to 4 favors / month (Once a Week)', selected: true }),
     el('option', { value: '6', text: 'Up to 6 touches / month (Point Lead)' })
   ]);
   const pledgeCb = el('input', { type: 'checkbox' });
@@ -810,7 +819,7 @@ export function openSelfAcceptRoleInviteSheet(rawRole = 'care_helper', expLabel 
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: 'Healthy Ministry Promise: You control your weekly rest day, quiet hours (8 PM–9 AM), and monthly cap—and you can take a 1-tap Quiet Week anytime.'
+          text: 'Healthy Ministry Promise: You control your weekly rest day, quiet hours (8 PM–9 AM), and monthly cap—and you can turn on a Quiet Week anytime.'
         }),
         el('div', { class: 'field' }, [el('label', { text: 'Your Name' }), nameIn]),
         el('div', { class: 'cols-2 card-grid' }, [
@@ -981,6 +990,7 @@ export function openJoinChurchSheet(prefillCode = '') {
 }
 
 function closeMenus() {
+  if (activeMenuCloseGuard) { const g = activeMenuCloseGuard; activeMenuCloseGuard = null; g.dismissSilently(); }
   ['appearanceMenu', 'roleHatMenu', 'avatarMenu'].forEach(id => {
     const m = document.getElementById(id);
     if (m) m.hidden = true;
@@ -1101,11 +1111,84 @@ function renderRoleMenu() {
 }
 
 function renderAvatarMenu() {
+  document.documentElement.dataset.meUnified = 'true';
   const menu = document.getElementById('avatarMenu');
   if (!menu) return;
   clear(menu);
   const embedded = isEmbeddedCareTabMode();
   const installEnv = detectInstallEnvironment();
+  const hats = getAuthorizedHats();
+  const nextScale = state.fontScale === 100 ? 120 : (state.fontScale === 120 ? 140 : 100);
+
+  menu.appendChild(el('div', { class: 'me-quick-grid', role: 'group', 'aria-label': 'Quick display and role controls' }, [
+    el('button', {
+      type: 'button',
+      class: 'btn btn-neutral btn-sm',
+      text: state.theme === 'dark' ? '☀️ Warm Daylight' : '🌙 Evening Dark',
+      onClick: () => {
+        const next = state.theme === 'dark' ? 'daylight' : 'dark';
+        setTheme(next);
+        ensureQuickThemeToggleBtn();
+        renderAvatarMenu();
+      }
+    }),
+    el('button', {
+      type: 'button',
+      class: 'btn btn-neutral btn-sm',
+      text: `Aa Text: ${state.fontScale}%`,
+      onClick: () => {
+        if (state.easyView && nextScale === 100) toggleEasyView();
+        setFontScale(nextScale);
+        renderAvatarMenu();
+        showToast(`Text size: ${nextScale}%`);
+      }
+    }),
+    hats.length > 1
+      ? el('button', {
+          type: 'button',
+          class: 'btn btn-harbor btn-sm',
+          text: `Role: ${LAYERS[state.layer]?.label || "Member"} ↻`,
+          onClick: () => {
+            const nextHat = hats[(hats.indexOf(state.layer) + 1) % hats.length];
+            closeMenus();
+            stopRoleSpotlightTour();
+            activeForChurchesLanding = false;
+            setLayer(nextHat);
+            showToast(`Switched role to ${LAYERS[nextHat]?.label || nextHat}`);
+          }
+        })
+      : el('button', {
+          type: 'button',
+          class: state.quietWeek ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
+          text: state.quietWeek ? 'Quiet Week ✓' : 'Quiet Week',
+          onClick: () => {
+            toggleQuietWeek();
+            renderAvatarMenu();
+            showToast(state.quietWeek ? 'Quiet Week active — rest well.' : 'Quiet Week off.');
+          }
+        }),
+    !embedded
+      ? el('button', {
+          type: 'button',
+          class: installEnv.mode === 'installed' ? 'btn btn-emerald btn-sm' : 'btn btn-amber btn-sm',
+          text: installEnv.mode === 'installed' ? '📲 Installed ✓' : '📲 Save App',
+          onClick: () => { closeMenus(); openInstallGuideSheet(); }
+        })
+      : el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: 'Offline Ready ✓',
+          onClick: () => { closeMenus(); openSyncStatusSheet(); }
+        })
+  ]));
+  if (/iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+    menu.appendChild(el('button', {
+      type: 'button',
+      class: 'btn btn-neutral btn-sm',
+      text: '📲 Carry My Pass to Home-Screen Icon (6-Digit Code)',
+      onClick: () => { closeMenus(); openIosPassHandoffSheet(); }
+    }));
+  }
 
   if (!embedded) {
     const installed = installEnv.mode === 'installed';
@@ -1242,7 +1325,7 @@ export function openConsumerHealthDataNotice() {
         el('div', { class: 'data-row' }, [el('span', { text: '1. Only What Helps Neighbors Serve Safely: Food allergies, step-free porch notes, and recovery preferences you explicitly confirm.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: '2. Unbundled Opt-In Consent: Saving notes on your Care Pass and sharing them with an assigned Care Helper are separate switches you control.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: '3. Never Sold, Never Profiled for Ads: Zero advertising pixels, zero data brokers, and zero home GPS pins.' })]),
-        el('div', { class: 'data-row' }, [el('span', { text: '4. 1-Tap Withdrawal & Erasure: Withdraw consent and erase health signals anytime in My Care → Messages, Quiet Hours & Privacy.' })])
+        el('div', { class: 'data-row' }, [el('span', { text: '4. Clear Anytime: Remove your health or allergy notes anytime in My Care → Messages, Quiet Hours & Privacy.' })])
       ])
     ],
     footerNodes: [
@@ -1321,7 +1404,7 @@ function renderGuestPorch(container) {
     { id: 'Save a Seat', title: 'I’m New — Just Saying Hello', sub: 'Meet a friendly face with our 30-Day No-Ask Promise.' },
     { id: 'Request Prayer', title: 'Pray for Me This Week', sub: 'Shared directly with our pastors and prayer team.' },
     { id: 'Follow Jesus / Baptism', title: 'Following Jesus or Baptism', sub: 'Grab an unhurried coffee with a pastor this week.' },
-    { id: 'Ask for Help', title: 'Walking Through a Heavy Week', sub: 'Let our church family help with meals, rides, or care.' },
+    { id: 'Ask for Help', title: 'Need a Hand This Week', sub: 'Easily get the right help with meals, rides, or everyday support.' },
     { id: 'Coming Back After Time Away', title: 'Coming Back After Time Away', sub: 'Move at your own pace—zero spotlight or pressure.' }
   ];
 
@@ -1555,7 +1638,7 @@ function renderForChurchesLanding(container) {
         el('div', { class: 'data-list block-gap-sm' }, [
           el('div', { class: 'data-row' }, [el('span', { text: '• No Unclaimed-Need Sting: Anonymous-until-claimed option + silent 8-hour Care Lead backup alert.' })]),
           el('div', { class: 'data-row' }, [el('span', { text: '• Relationships Over Transactions: Routes to Small Groups & 12-Home Squads first before church-wide posts.' })]),
-          el('div', { class: 'data-row' }, [el('span', { text: '• Chronic-Ask Protection: Repeat non-crisis asks (>2 in 30 days) route quietly to Deacon triage.' })]),
+          el('div', { class: 'data-row' }, [el('span', { text: '• Repeat-Request Care: Frequent requests (>2 in 30 days) go quietly to a Care Lead for a personal check-in.' })]),
           el('div', { class: 'data-row' }, [el('span', { text: '• Zero Staff Double Entry: 1-click anonymized Monthly Board Digest (PDF/CSV) + automatic rest caps.' })]),
           el('div', { class: 'data-row' }, [el('span', { text: '• Privacy Shield: Zero home pins, 7-day street-address auto-purge, and 120-char structured templates.' })])
         ])
@@ -1880,7 +1963,14 @@ function paintActiveView({ preserveScroll = false } = {}) {
         type: 'button',
         class: 'dock-btn',
         'aria-current': current,
-        onClick: () => setTab(tab.id)
+        onClick: () => {
+          if (tab.id === tabDef.id && !activeForChurchesLanding) {
+            scrollToWorkspaceTop({ smooth: !prefersReducedMotion() });
+            triggerTactileHaptic('light');
+            return;
+          }
+          setTab(tab.id);
+        }
       }, [el('span', { text: tab.icon, 'aria-hidden': 'true' }), el('span', { text: label })]));
     }
   }
@@ -2087,6 +2177,7 @@ document.addEventListener('click', e => {
     m.hidden = !willOpen;
     btn.setAttribute('aria-expanded', String(willOpen));
     setMenuScrollLock(willOpen);
+    if (willOpen) { activeMenuCloseGuard = pushCloseGuard(() => closeMenus()); }
   } else if (action === 'toggle-hat-menu') {
     const m = document.getElementById('roleHatMenu');
     if (!m) return;
@@ -2095,6 +2186,7 @@ document.addEventListener('click', e => {
     m.hidden = !willOpen;
     btn.setAttribute('aria-expanded', String(willOpen));
     setMenuScrollLock(willOpen);
+    if (willOpen) { activeMenuCloseGuard = pushCloseGuard(() => closeMenus()); }
   } else if (action === 'toggle-avatar-menu') {
     const m = document.getElementById('avatarMenu');
     if (!m) return;
@@ -2103,6 +2195,7 @@ document.addEventListener('click', e => {
     m.hidden = !willOpen;
     btn.setAttribute('aria-expanded', String(willOpen));
     setMenuScrollLock(willOpen);
+    if (willOpen) { activeMenuCloseGuard = pushCloseGuard(() => closeMenus()); }
   } else if (action === 'quick-exit') {
     quickExitSafe();
   } else if (action === 'resume-calm') {
@@ -2114,14 +2207,69 @@ document.addEventListener('click', e => {
   }
 });
 
+export function openKeyboardShortcutsSheet() {
+  const shortcuts = [
+    ['Ctrl/Cmd + K  or  /', 'Find Anything / Quick Jump'],
+    ['1 – 4', 'Switch directly to Workspace Tabs 1–4'],
+    ['N', 'Open Practical Help (Member) or Active Triage (Leaders)'],
+    ['T', 'Toggle Warm Daylight / Evening Dark theme'],
+    ['?', 'Open this Keyboard Shortcut Cheat-Sheet'],
+    ['Esc', 'Close open menu, spotlight tour, or sheet']
+  ];
+  openSheet({
+    title: 'Desktop Keyboard Shortcuts',
+    subtitle: 'Zero-mouse navigation across your church Care Porch & Shepherd Desk.',
+    drawer: false,
+    detent: 'peek',
+    bodyNodes: [
+      el('div', { class: 'kbd-shortcut-grid' }, shortcuts.map(([keys, desc]) =>
+        el('div', { class: 'data-row' }, [
+          el('span', { text: desc }),
+          el('kbd', { class: 'plus-code-pill', text: keys })
+        ])
+      ))
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Got It', onClick: () => closeShell(true) })
+    ]
+  });
+}
+
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     if (!state.calmMode) openQuickJumpPalette();
-  } else if (e.key === 'Escape') {
+    return;
+  }
+  if (e.key === 'Escape') {
     closeMenus();
     dismissIosSharePointer();
     closeShell(false);
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey || state.calmMode) return;
+  if (!getDeviceProfile().isDesktop) return;
+  if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+
+  if (e.key === '/' && !isShellOpen()) {
+    e.preventDefault();
+    openQuickJumpPalette();
+  } else if (e.key === '?') {
+    e.preventDefault();
+    openKeyboardShortcutsSheet();
+  } else if (/^[1-4]$/.test(e.key) && !isShellOpen() && state.layer !== 'guest') {
+    const tabs = (LAYERS[state.layer] || LAYERS.l1).tabs;
+    const targetTab = tabs[Number(e.key) - 1];
+    if (targetTab) { activeForChurchesLanding = false; setTab(targetTab.id); }
+  } else if (e.key.toLowerCase() === 't' && !isShellOpen()) {
+    const next = state.theme === 'dark' ? 'daylight' : 'dark';
+    setTheme(next);
+    ensureQuickThemeToggleBtn();
+    showToast(next === 'dark' ? 'Warm Evening dark mode active.' : 'Warm Daylight mode active.');
+  } else if (e.key.toLowerCase() === 'n' && !isShellOpen()) {
+    if (state.layer === 'l1') openCoreDoor('help');
+    else if (state.layer === 'l2') setTab('active');
+    else if (state.layer === 'l3') setTab('overview');
   }
 });
 
@@ -2199,6 +2347,13 @@ if ('serviceWorker' in navigator) {
 }
 
 subscribe(renderActiveView);
+document.documentElement.dataset.meUnified = 'true';
+initAdaptiveDeviceEngine();
+initVisualViewportEngine();
+initGlobalTactileHaptics();
+initTouchRowSwipeAccelerator();
+initWave0MobileMeAndSafeSwReload();
+subscribeDeviceProfile(() => paintActiveView({ preserveScroll: true }));
 initLongPressCardGuides();
 initOfflineQueueSync();
 
@@ -2217,7 +2372,176 @@ initOfflineQueueSync();
   if (!isEmbeddedCareTabMode()) {
     maybeShowWelcomeCurtain();
   }
+  for (const pType of ['recipes', 'compliance', 'onet', 'taxonomy']) {
+    const cachedEnv = idbGet('splice_wt_pack_' + pType, null);
+    if (cachedEnv) applySignedWatchtowerEnvelope(cachedEnv);
+  }
+  loadActionRecipesV21().catch(() => {});
+  loadSignalTaxonomyV22().catch(() => {});
+  if (navigator.onLine !== false) {
+    for (const pType of ['recipes', 'compliance', 'taxonomy']) {
+      apiFetchLatestSignedPack(pType).then(res => {
+        if (res.ok && res.data?.hasSignedOverride && res.data?.signatureValid && res.data?.envelope) {
+          idbSet('splice_wt_pack_' + pType, res.data.envelope);
+          applySignedWatchtowerEnvelope(res.data.envelope);
+        }
+      }).catch(() => {});
+    }
+  }
   apiGetConfig(getTenant().id).then(res => {
     if (res.ok && res.data?.config) updateTenantConfig(res.data.config);
   });
 })();
+// ===== v22.1.0 WAVE 0: MOBILE ME BOTTOM SHEET, GUARDED SW UPGRADE, iOS HANDOFF & LAUNCH QUEUE =====
+let avatarMenuOriginalParent = null;
+
+function restoreAvatarMenuHome() {
+  const menu = document.getElementById('avatarMenu');
+  if (menu && avatarMenuOriginalParent && menu.parentElement !== avatarMenuOriginalParent) {
+    menu.classList.remove("me-sheet-hosted");
+    menu.hidden = true;
+    avatarMenuOriginalParent.appendChild(menu);
+  }
+}
+
+document.addEventListener('splice:shell-closed', restoreAvatarMenuHome);
+
+export function openMobileMeBottomSheet() {
+  const menu = document.getElementById('avatarMenu');
+  const btn = document.getElementById('avatarBtn');
+  if (!menu) return;
+  if (!avatarMenuOriginalParent) avatarMenuOriginalParent = menu.parentElement;
+  closeMenus();
+  renderAvatarMenu();
+  menu.hidden = false;
+  menu.classList.add("me-sheet-hosted");
+  if (btn) btn.setAttribute("aria-expanded", "true");
+  openSheet({
+    title: 'Me, Comfort & Privacy',
+    subtitle: 'Adjust text size, daylight/evening theme, quiet week, or account settings.',
+    detent: 'peek',
+    drawer: false,
+    bodyNodes: [menu],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Done', onClick: () => closeShell(true) })
+    ]
+  });
+}
+
+export function openIosPassHandoffSheet() {
+  const codeIn = el('input', { class: 'input', type: 'text', inputmode: 'numeric', maxlength: '6', placeholder: 'Enter 6-digit code from Safari…', 'aria-label': '6-digit transfer code' });
+  const codeOut = el('div', { class: 'notice-bar notice-emerald', hidden: true });
+  openSheet({
+    title: 'Carry Your Pass to Your Home-Screen Icon',
+    subtitle: 'iPhones keep Safari and Home-Screen icons in separate pockets. Generate a 10-minute code in Safari, then enter it after opening your new Home-Screen icon.',
+    detent: 'peek',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber btn-sm',
+          text: '1. Generate 6-Digit Transfer Code (In Safari)',
+          onClick: async () => {
+            const packet = { profile: state.profile, journal: JSON.parse(localStorage.getItem("splice_idb_mirror_splice_v22_porch_journal") || "null") };
+            const res = await apiCreatePorchHandoff({ tenantId: getTenant().id, packet }).catch(() => ({ ok: false }));
+            if (res.ok && res.data?.code) {
+              codeOut.textContent = `Your 10-minute code: ${res.data.code} — open Splice from your Home Screen and enter it below.`;
+              codeOut.hidden = false;
+            } else {
+              try {
+                await navigator.clipboard.writeText(JSON.stringify(packet));
+                showToast("Offline backup copied to clipboard — paste inside your Home-Screen app.");
+              } catch { showToast("Connect briefly to generate a 6-digit code, or use Save Backup Copy."); }
+            }
+          }
+        }),
+        codeOut,
+        el('div', { class: 'field' }, [el('label', { text: '2. Redeem Code (Inside Home-Screen App)' }), codeIn]),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-harbor btn-sm',
+          text: 'Restore My Pass ✓',
+          onClick: async () => {
+            const c = codeIn.value.trim();
+            if (!/^[0-9]{6}$/.test(c)) { showToast("Enter all 6 digits."); return; }
+            const res = await apiRedeemPorchHandoff(getTenant().id, c);
+            if (!res.ok || !res.data?.packet) { showToast("Code expired or not found."); return; }
+            if (res.data.packet.profile) { Object.assign(state.profile, res.data.packet.profile); }
+            closeShell(true);
+            paintActiveView({ preserveScroll: true });
+            showToast("Household Pass restored ✓");
+          }
+        })
+      ])
+    ]
+  });
+}
+
+function initWave0MobileMeAndSafeSwReload() {
+  const avatarBtn = document.getElementById('avatarBtn');
+  if (avatarBtn && !avatarBtn.dataset.wave0SheetWired) {
+    avatarBtn.dataset.wave0SheetWired = "1";
+    avatarBtn.addEventListener('click', e => {
+      if (!getDeviceProfile().isPhone) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (isShellOpen() && document.getElementById("avatarMenu")?.classList.contains("me-sheet-hosted")) {
+        closeShell(true);
+      } else {
+        openMobileMeBottomSheet();
+      }
+    }, true);
+  }
+
+  if ('serviceWorker' in navigator) {
+    let reloadArmed = false;
+    const triggerUpgradeWhenIdle = worker => {
+      if (!worker) return;
+      const isBusy = () => isShellOpen() || Boolean(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+      const fire = () => {
+        if (isBusy()) return false;
+        reloadArmed = true;
+        try { worker.postMessage({ type: 'SKIP_WAITING' }); worker.postMessage({ type: 'SPLICE_SKIP_WAITING' }); } catch {}
+        return true;
+      };
+      if (!fire()) {
+        const retry = () => { if (fire()) { document.removeEventListener("splice:shell-closed", retry); document.removeEventListener("focusout", retry); } };
+        document.addEventListener("splice:shell-closed", retry);
+        document.addEventListener("focusout", retry);
+      }
+    };
+    navigator.serviceWorker.getRegistration().then(reg => {
+      if (!reg) return;
+      if (reg.waiting && navigator.serviceWorker.controller) triggerUpgradeWhenIdle(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const inst = reg.installing;
+        if (!inst) return;
+        inst.addEventListener('statechange', () => {
+          if (inst.state === 'installed' && navigator.serviceWorker.controller) triggerUpgradeWhenIdle(inst);
+        });
+      });
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!reloadArmed) return;
+      reloadArmed = false;
+      try {
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "22.1.0") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "22.1.0");
+      } catch {}
+      window.location.reload();
+    });
+  }
+
+  if ('launchQueue' in window && typeof window.launchQueue?.setConsumer === 'function') {
+    window.launchQueue.setConsumer(params => {
+      if (!params?.targetURL) return;
+      try {
+        const u = new URL(params.targetURL);
+        const go = u.searchParams.get("go");
+        if (go === "mycare") { activeForChurchesLanding = false; setTab("mycare"); }
+        else if (go === "serve") { activeForChurchesLanding = false; setTab("serve"); }
+        else if (u.searchParams.get("door") === "help") { openCoreDoor("help"); }
+      } catch {}
+    });
+  }
+}

@@ -1,3 +1,5 @@
+import { triggerTactileHaptic, getDeviceProfile } from './device.js';
+
 export function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -52,14 +54,19 @@ export function showToast(message, options = {}) {
   const duration = options.durationMs ?? (options.onUndo ? 6000 : 4500);
   const toneClass = options.tone ? ` toast-${options.tone}` : '';
 
+  while (stack.children.length >= 3) {
+    const removable = [...stack.children].find(n => !n.querySelector('.toast-action-btn')) || stack.firstElementChild;
+    if (removable) removable.remove(); else break;
+  }
   const toast = el('div', { class: `toast${toneClass}`, role: 'status' }, [
     el('span', { class: 'toast-msg', text: message }),
     options.onUndo
       ? el('button', {
           type: 'button',
-          class: 'btn btn-amber btn-sm',
+          class: 'toast-action-btn',
           text: options.undoLabel || 'Undo',
           onClick: () => {
+            triggerTactileHaptic('light');
             toast.remove();
             options.onUndo();
           }
@@ -365,4 +372,52 @@ export async function compressPorchPhoto(file, { maxWidth = 1200, maxBytes = 60 
   } finally {
     URL.revokeObjectURL(imgUrl);
   }
+}
+// ===== v21.2.0 TOUCH SWIPE-ROW TRIAGE ACCELERATOR (THINGS 3 / iOS MAIL PATTERN) =====
+export function attachSwipeRowActions(rowEl, { onSwipeRight = null, onSwipeLeft = null } = {}) {
+  if (!rowEl) return;
+  rowEl.__spliceSwipeHandlers = { onSwipeRight, onSwipeLeft };
+}
+
+let swipeRowsWired = false;
+const POSITIVE_ROW_BTN_RE = /\b(Done|Log Warm Touch|Cover This|Mark Covered|Assign to Me|Approve|Rejoice|Accept)\b/i;
+const HANDOFF_ROW_BTN_RE = /\b(Hand Off|Hand to Care Team|Swap|Not Right Now|Dismiss)\b/i;
+
+export function initTouchRowSwipeAccelerator() {
+  if (swipeRowsWired || typeof document === 'undefined') return;
+  swipeRowsWired = true;
+  let activeRow = null;
+  let startX = 0;
+  let startY = 0;
+
+  document.addEventListener('touchstart', e => {
+    if (getDeviceProfile().pointer !== 'coarse' || e.touches.length !== 1) return;
+    if (e.target.closest('input, textarea, select, .peek-strip, .mobile-jump-strip, .mosaic-archetype-strip')) return;
+    const row = e.target.closest('#layerContent .data-row');
+    if (!row) return;
+    activeRow = row;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener('touchend', e => {
+    if (!activeRow || !e.changedTouches.length) { activeRow = null; return; }
+    const row = activeRow;
+    activeRow = null;
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+    if (Math.abs(dx) < 76 || Math.abs(dx) < Math.abs(dy) * 2.2) return;
+
+    const custom = row.__spliceSwipeHandlers;
+    const btns = [...row.querySelectorAll("button:not([disabled])")];
+    if (dx > 0) {
+      if (typeof custom?.onSwipeRight === "function") { triggerTactileHaptic("confirm"); custom.onSwipeRight(); return; }
+      const posBtn = btns.find(b => POSITIVE_ROW_BTN_RE.test(b.textContent || ""));
+      if (posBtn) { triggerTactileHaptic("confirm"); posBtn.click(); }
+    } else {
+      if (typeof custom?.onSwipeLeft === "function") { triggerTactileHaptic("medium"); custom.onSwipeLeft(); return; }
+      const handBtn = btns.find(b => HANDOFF_ROW_BTN_RE.test(b.textContent || ""));
+      if (handBtn) { triggerTactileHaptic("medium"); handBtn.click(); }
+    }
+  }, { passive: true });
 }

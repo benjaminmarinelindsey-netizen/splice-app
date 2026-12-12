@@ -8,7 +8,10 @@ import {
   state, getTenant, getConfig, saveProfile, saveProfileSilent,
   WEEK_FEELING_OPTIONS, isEmbeddedAppMode
 } from '../core/state.js';
-import { apiEraseHealthSignals } from '../core/api.js';
+import { apiEraseHealthSignals, apiSyncBodyGraph, apiReportWatchtowerResidual } from '../core/api.js';
+import { compileProfileToBodyGraph } from '../services/body-graph.js';
+import { appendLocalPorchOp } from '../services/porch-oplog.js';
+import { getSignalTaxonomyV22 } from '../core/data.js';
 import { uiIcon } from '../core/art.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import { openSheet, openSafetyGate, closeShell } from '../core/shells.js';
@@ -61,6 +64,11 @@ export function eraseOptionalHealthSignalsFromProfile({ getDeckState, saveDeckSt
     );
     saveDeckState(cur);
   }
+  const curJ22 = idbGet("splice_v22_porch_journal", null);
+  if (curJ22) {
+    const wiped = appendLocalPorchOp(curJ22, { ownerHash: state.memberHash, opVerb: "WIPE_HEALTH_EPOCH", taxonomy: getSignalTaxonomyV22() });
+    idbSet("splice_v22_porch_journal", wiped.journal);
+  }
   saveProfile();
 
   const receipts = idbGet(DSAR_AUDIT_KEY, []);
@@ -78,7 +86,7 @@ export function eraseOptionalHealthSignalsFromProfile({ getDeckState, saveDeckSt
   showToast('All optional health, allergy, and medical-season signals were withdrawn and erased.');
 }
 
-function openChosenKinAndHouseInOrderSheet(onSaved) {
+export function openChosenKinAndHouseInOrderSheet(onSaved) {
   const ms = ensureMosaicSignalsShape();
   const kinIn = el('input', {
     class: 'input',
@@ -98,21 +106,21 @@ function openChosenKinAndHouseInOrderSheet(onSaved) {
   const escortCb = el('input', { type: 'checkbox', checked: Boolean(ms.sedationEscortReady) });
 
   openSheet({
-    title: 'Chosen-Kin Circle & House-in-Order Readiness',
+    title: 'Trusted Emergency Contacts & Important Papers Checklist',
     subtitle: 'Saved privately on your device—prevents outpatient procedure cancellations and guides loved ones in emergencies.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'notice-bar notice-emerald', text: SAFE_HARBOR_GUARDRAILS.upl_legal_estate }),
         el('div', { class: 'field' }, [
-          el('label', { text: 'My 3-Person Chosen-Kin / Procedure-Escort Circle (Solo Agers & Households Without Nearby Kin)' }),
+          el('label', { text: 'Up to 3 Trusted Friends Who Can Give a Medical Ride or Help in an Emergency' }),
           kinIn
         ]),
         el('label', { class: 'check-tile' }, [
           escortCb,
           el('span', { text: 'I am willing to serve as a 3–4 hour Outpatient Procedure / Sedation Discharge Escort for a neighbor without local kin.' })
         ]),
-        el('strong', { class: 'block-gap-sm', text: 'Pre-Crisis House-in-Order Checkboxes (Zero Account Numbers Stored)' }),
-        el('label', { class: 'check-tile' }, [proxyCb, el('span', { text: 'Durable Healthcare Power of Attorney / Proxy signed' })]),
+        el('strong', { class: 'block-gap-sm', text: 'Important Papers Checklist (No Account Numbers Needed)' }),
+        el('label', { class: 'check-tile' }, [proxyCb, el('span', { text: 'Medical decision-maker (Healthcare Directive) signed' })]),
         el('label', { class: 'check-tile' }, [guardCb, el('span', { text: 'Minor-child Standby Guardianship named (if applicable)' })]),
         el('label', { class: 'check-tile' }, [todCb, el('span', { text: 'Bank / retirement Payable-on-Death beneficiaries reviewed' })]),
         el('label', { class: 'check-tile' }, [hymnCb, el('span', { text: 'Preferred funeral Scriptures & hymns written down for family' })]),
@@ -144,14 +152,14 @@ function openChosenKinAndHouseInOrderSheet(onSaved) {
           saveProfileSilent();
           closeShell(true);
           if (typeof onSaved === 'function') onSaved();
-          showToast('Chosen-Kin & House-in-Order readiness saved on your device.');
+          showToast('Emergency contacts and checklist saved on this device.');
         }
       })
     ]
   });
 }
 
-function openThisOrThatMicroStackSheet({ getDeckState, saveDeckState, onSaved }) {
+export function openThisOrThatMicroStackSheet({ getDeckState, saveDeckState, onSaved }) {
   const ms = ensureMosaicSignalsShape();
   const host = el('div', { class: 'data-list' });
 
@@ -199,8 +207,8 @@ function openThisOrThatMicroStackSheet({ getDeckState, saveDeckState, onSaved })
   drawStack();
 
   openSheet({
-    title: '15-Second Care & Serve Style Tune',
-    subtitle: 'Five quick This-or-That taps calibrate your matches without lengthy forms.',
+    title: 'Quick Style Check (5 Questions)',
+    subtitle: 'Five quick picks help us suggest favors that actually fit how you like to help.',
     bodyNodes: [host],
     footerNodes: [
       el('button', {
@@ -249,8 +257,8 @@ function openArchetypePreviewSheet(archetypeId, { getDeckState, saveDeckState, o
   drawChips();
 
   openSheet({
-    title: `1-Tap Skill Unfolder — ${arch.label}`,
-    subtitle: `Mapped from ${arch.onetCode} · Uncheck anything that does not fit before confirming.`,
+    title: `Suggested Ways to Pitch In — ${arch.label}`,
+    subtitle: `Uncheck anything that isn’t a fit before adding to your pass.`,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         guardrailText ? el('div', { class: 'notice-bar notice-emerald', text: guardrailText }) : null,
@@ -309,7 +317,7 @@ function openMosaicTileQuickSheet(tile, { openDeckDeepDetailsSheet, onUpdated })
     };
     drawStores();
     bodyNodes.push(el('div', { class: 'field' }, [
-      el('label', { text: 'Stores Along My Normal Weekly Drive (Powers Zero-Detour Errand Matching)' }),
+      el('label', { text: 'Stores I Pass on My Normal Weekly Drive' }),
       storeHost
     ]));
   } else if (tile.tileId === 'hands_triads') {
@@ -347,11 +355,11 @@ function openMosaicTileQuickSheet(tile, { openDeckDeepDetailsSheet, onUpdated })
     flareCb.addEventListener('change', () => { ms.flareTwinOptIn = flareCb.checked; saveProfileSilent(); });
     bodyNodes.push(el('label', { class: 'check-tile' }, [
       flareCb,
-      el('span', { text: 'Flare-Safe "Twin-Seat" Serving: Pair me with a co-owner on light roles so either of us can tap a Flare Day handoff anytime.' })
+      el('span', { text: 'Partner Up on Light Roles: Pair me with a buddy so either of us can easily swap on a low-energy day.' })
     ]));
   } else if (tile.tileId === 'tables_pacts_coop') {
     const pactSel = el('select', { class: 'select', 'aria-label': 'Wait-Together Family Smartphone Pact Grade Band' }, [
-      el('option', { value: '', text: 'Optional: Join anonymous grade-level Wait-Together phone pact (zero child names stored)…' }),
+      el('option', { value: '', text: 'Optional: Connect with same-grade parents holding off on kids’ smartphones (no child names saved)…' }),
       el('option', { value: 'K-2', text: 'Grades K–2 Cohort (Delay smartphones until 14 / social media 16)', selected: ms.familyTechPactGrade === 'K-2' }),
       el('option', { value: '3-5', text: 'Grades 3–5 Cohort (Screen-Free Friday Open-Gym & Backyard Pacts)', selected: ms.familyTechPactGrade === '3-5' }),
       el('option', { value: '6-8', text: 'Grades 6–8 Cohort (Basic/Flip Phone & Screen-Free Hangouts)', selected: ms.familyTechPactGrade === '6-8' })
@@ -372,18 +380,18 @@ function openMosaicTileQuickSheet(tile, { openDeckDeepDetailsSheet, onUpdated })
 
     bodyNodes.push(
       el('div', { class: 'field' }, [el('label', { text: 'Collective Family Smartphone & Screen-Free Youth Pact' }), pactSel]),
-      el('label', { class: 'check-tile' }, [diasCb, el('span', { text: 'Sunday Lunch & Laundry Host for arriving college students, apprentices, or young military neighbors.' })]),
-      el('label', { class: 'check-tile' }, [demCb, el('span', { text: 'Sunday Dementia Worship Buddy: Sit with a memory-loss loved one so their spouse caregiver can worship unhurried.' })]),
-      el('label', { class: 'check-tile' }, [coopCb, el('span', { text: 'Barn & Pantry 4-Family Wholesale Staple Bulk-Split Co-Op & Garden Gleaning.' })]),
+      el('label', { class: 'check-tile' }, [diasCb, el('span', { text: 'Sunday Lunch & Laundry Host for local college students, apprentices, or young service members.' })]),
+      el('label', { class: 'check-tile' }, [demCb, el('span', { text: 'Sunday Memory-Care Companion: Sit with a loved one experiencing memory loss so their spouse can enjoy the service peacefully.' })]),
+      el('label', { class: 'check-tile' }, [coopCb, el('span', { text: '4-Family Bulk Grocery Split & Extra Garden Produce Sharing.' })]),
       el('div', { class: 'notice-bar notice-amber', text: SAFE_HARBOR_GUARDRAILS.butcher_wild_game }),
-      el('label', { class: 'check-tile' }, [gameCb, el('span', { text: 'Freezer Commons Meat/Venison Donor (I attest all donated meat is processed & labeled by a State/USDA-licensed butcher).' })])
+      el('label', { class: 'check-tile' }, [gameCb, el('span', { text: 'Shared Freezer Meat/Venison Donor (I confirm all meat is processed and labeled by a state- or USDA-licensed butcher).' })])
     );
   } else if (tile.tileId === 'walked_roads') {
     const tenderCb = el('input', { type: 'checkbox', checked: Boolean(ms.tenderSundayShield) });
     tenderCb.addEventListener('change', () => { ms.tenderSundayShield = tenderCb.checked; saveProfileSilent(); });
     bodyNodes.push(el('label', { class: 'check-tile' }, [
       tenderCb,
-      el('span', { text: 'Private Tender-Sunday Forewarning: Send me a gentle pastoral heads-up 7 days before Mother’s Day, Father’s Day, or Baby Dedications.' })
+      el('span', { text: 'Quiet Holiday Heads-Up: Send me a gentle pastoral heads-up 7 days before Mother’s Day, Father’s Day, or Baby Dedications.' })
     ]));
   } else if (tile.tileId === 'pro_advocacy') {
     bodyNodes.push(
@@ -445,7 +453,7 @@ export function mountLivingMosaicHeader(container, {
   if (isEmbeddedAppMode()) {
     container.appendChild(el('div', { class: 'notice-bar notice-amber card-spaced', role: 'status' }, [
       el('div', { class: 'stack-row' }, [
-        el('span', { text: 'Embedded App Tip: Mobile WebViews clear on-device binders when closed. Open full-screen Splice once to keep your Emergency Binder saved permanently.' }),
+        el('span', { text: 'Tip: In-app browsers can clear saved notes when closed. Open Splice in your regular browser once to keep your Emergency Binder saved.' }),
         el('a', {
           href: 'https://www.splicetogether.com/?go=mycare',
           target: '_blank',
@@ -483,7 +491,7 @@ export function mountLivingMosaicHeader(container, {
 
     walletMirrorHost.append(
       el('div', { class: 'card-head' }, [
-        el('strong', { text: 'Zone 1 · How Our Church Cares for Us (Household Pass)' }),
+        el('strong', { text: 'How Our Church Cares for Us' }),
         signalBadgeEl
       ]),
       el('p', {
@@ -500,13 +508,13 @@ export function mountLivingMosaicHeader(container, {
         el('button', {
           type: 'button',
           class: 'btn btn-harbor btn-sm',
-          text: 'Chosen-Kin & House-in-Order 🔒',
+          text: 'Emergency Contacts & Checklist 🔒',
           onClick: () => openChosenKinAndHouseInOrderSheet(notifyAll)
         }),
         el('button', {
           type: 'button',
           class: 'btn btn-amber btn-sm',
-          text: '15-Sec Style Tune ⚡',
+          text: 'Quick Style Check',
           onClick: () => openThisOrThatMicroStackSheet({ getDeckState, saveDeckState, onSaved: notifyAll })
         })
       ])
@@ -543,8 +551,29 @@ export function mountLivingMosaicHeader(container, {
   function notifyAll() {
     refresh();
     if (typeof onSignalsChanged === 'function') onSignalsChanged();
+    const compiled = compileProfileToBodyGraph({
+      tenantId: getTenant().id,
+      memberHash: state.memberHash,
+      profile: state.profile,
+      deckState: getDeckState()
+    });
+    idbSet("splice_v21_local_graph_snapshot", compiled.summary);
+    if (!getConfig().practiceMode && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+      apiSyncBodyGraph({ tenantId: getTenant().id, ownerHash: state.memberHash, nodes: compiled.cloudNodes, edges: compiled.cloudEdges }).catch(() => {});
+    }
   }
 
+  const reportedResidualsThisSession = new Set();
+  sentenceIn.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const raw = sentenceIn.value.trim();
+    if (raw.length < 12 || parseNaturalSentenceToSignals(raw).length > 0) return;
+    if (reportedResidualsThisSession.has(raw.toLowerCase())) return;
+    reportedResidualsThisSession.add(raw.toLowerCase());
+    if (!getConfig().practiceMode && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+      apiReportWatchtowerResidual(getTenant().id, raw).catch(() => {});
+    }
+  });
   sentenceIn.addEventListener('input', () => {
     clear(candidateHost);
     const cands = parseNaturalSentenceToSignals(sentenceIn.value);
@@ -627,12 +656,12 @@ export function mountLivingMosaicHeader(container, {
   return {
     refreshMosaic: refresh,
     sentenceField: el('div', { class: 'field block-gap-sm' }, [
-      el('label', { text: 'One-Sentence Quick Unfolder (Type Skills, Route, Tools, or Languages)' }),
+      el('label', { text: 'Tell Us in One Sentence (Work, Route, Tools, or Languages)' }),
       sentenceIn
     ]),
     candidateHost,
     archetypeField: el('div', { class: 'field block-gap-sm' }, [
-      el('label', { text: '1-Tap Occupation & Life-Season Starter Bundles' }),
+      el('label', { text: 'Quick Starter Groups by Work or Life Experience' }),
       archetypeBar
     ]),
     mosaicGridHost
@@ -651,29 +680,29 @@ export function mountStatutoryPrivacyRightsCard(container, { getDeckState, saveD
   });
 
   container.appendChild(el('div', { class: 'card card-emerald card-spaced', id: 'l1-mycare-statutory-rights' }, [
-    el('h2', { text: 'Smart-Match Transparency & Health-Signal Rights' }),
+    el('h2', { text: 'How Suggestions Work & Your Health Privacy' }),
     el('p', {
       class: 'muted',
-      text: 'Why matches surface: Splice scores only your confirmed route, open monthly margin, protected rest day, and chosen skill chips—never donor giving, continuous GPS, or hidden scores.'
+      text: 'How suggestions work: We only look at your general route, monthly limit, rest day, and the ways you chose to help—never giving records, live GPS tracking, or hidden scores.'
     }),
     el('div', { class: 'data-list block-gap-sm' }, [
       el('label', { class: 'check-tile' }, [
         pauseCb,
-        el('span', { text: 'Pause Automated Smart Matching (Manual Browse Only — Opt Out of Automated Matching Suggestions)' })
+        el('span', { text: 'Turn Off Automatic Favor Suggestions (I Prefer to Browse Open Needs Myself)' })
       ]),
       el('div', { class: 'data-row' }, [
         el('div', {}, [
-          el('strong', { text: 'Unbundled Health & Allergy Signals (1-Tap Withdrawal)' }),
+          el('strong', { text: 'Health & Allergy Notes (Clear Anytime)' }),
           el('p', { class: 'muted', text: 'Immediately withdraws consent and erases optional allergy, mobility, flare-day, and health-recovery notes.' })
         ]),
         el('button', {
           type: 'button',
           class: 'btn btn-rose-outline btn-sm',
-          text: 'Withdraw & Erase Health Signals',
+          text: 'Clear Health & Allergy Notes',
           onClick: () => openSafetyGate({
-            title: 'Withdraw & Erase Optional Health Signals?',
-            warning: 'This immediately erases optional food allergy, mobility, flare-twin, and medical-season notes from your Pass while keeping the rest of your account intact.',
-            confirmLabel: 'Erase Health Signals',
+            title: 'Clear All Optional Health & Allergy Notes?',
+            warning: 'This immediately removes optional food allergy, mobility, energy, and medical recovery notes while keeping the rest of your account as-is.',
+            confirmLabel: 'Clear Notes',
             onConfirm: () => eraseOptionalHealthSignalsFromProfile({ getDeckState, saveDeckState })
           })
         })

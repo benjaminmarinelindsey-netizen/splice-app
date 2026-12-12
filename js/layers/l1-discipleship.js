@@ -96,7 +96,7 @@ function openPastorMarginNoteSheet(pack) {
 
   openSheet({
     title: `${pack.season} — ${pack.ref}`,
-    subtitle: 'Living Word Bridge · Pastor’s Margin Note & Coffee Study Prompt',
+    subtitle: 'This Week’s Scripture · Pastor’s Note & Coffee Questions',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'script-quote' }, [
@@ -174,7 +174,7 @@ function openStrengthsInterestsSheet(data, onSaved) {
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: 'Reflect on how God wired you so you can serve from genuine joy and healthy margin. Share with a pastor or mentor whenever you want feedback.'
+          text: 'Reflect on how God wired you so you can help out in ways that fit your life and energy. Share with a pastor or mentor whenever you want feedback.'
         }),
         ...inputs
       ])
@@ -277,10 +277,10 @@ export function renderDiscipleshipAndShape(container) {
 
     card.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Everyday Faith Rhythm, Pastor Margin Notes & Strengths' }),
+        el('h2', { text: 'Everyday Faith, Pastor’s Notes & Personal Strengths' }),
         el('p', {
           class: 'muted',
-          text: 'Grow at an unhurried, sustainable pace around Shared Tables, Scripture, and everyday prayer.'
+          text: 'Grow at your own pace around Shared Dinners, Scripture, and everyday prayer.'
         })
       ]),
       el('div', { class: 'stack-row' }, [
@@ -319,7 +319,7 @@ export function renderDiscipleshipAndShape(container) {
     })));
 
     // Living Word Bridge + Pastor Margin Notes
-    card.appendChild(el('strong', { class: 'block-gap-md', text: 'Living Word Bridge & Pastor’s Margin Notes' }));
+    card.appendChild(el('strong', { class: 'block-gap-md', text: 'This Week’s Scripture & Pastor’s Notes' }));
     card.appendChild(el('div', { class: 'shape-grid block-gap-sm' }, LIVING_WORD_PACKS.map(lw =>
       el('div', { class: 'shape-tile' }, [
         el('strong', { text: `${lw.season} · ${lw.ref}` }),

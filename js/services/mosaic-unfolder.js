@@ -6,9 +6,9 @@
 
 export const SAFE_HARBOR_GUARDRAILS = Object.freeze({
   upl_legal_estate: 'Public Information & Warm Handoff Only: Church volunteers share published checklists and connect neighbors to licensed Legal Aid / Volunteer Attorney Program counsel—never drafting customized legal contracts or forming an attorney-client relationship.',
-  va_vso_38cfr: '38 CFR § 14.629 Veteran Protection: Veteran peers provide camaraderie and warm introductions exclusively to VA-Accredited VSOs or County Veteran Service Officers—lay volunteers never prepare or prosecute VA disability claims.',
-  vita_501r_tax: 'Published Charity-Care & Certified VITA Scope: Medical billing buddies assist strictly with completing a nonprofit hospital’s published IRS 501(r) financial-assistance form; tax clinics operate strictly under IRS VITA/TCE certification.',
-  butcher_wild_game: 'Food-Safety Floor: Perishable wild game or farm meat shared through the Barn & Pantry Freezer Commons must be processed and labeled by a State- or USDA-licensed meat processor.'
+  va_vso_38cfr: '38 CFR § 14.629 Veteran Protection: Veteran peers provide camaraderie and warm introductions exclusively to accredited County Veterans Service Officers—lay volunteers never prepare or prosecute VA disability claims.',
+  vita_501r_tax: 'Published Charity-Care & Certified VITA Scope: Medical billing buddies assist strictly with completing a nonprofit hospital’s published financial-assistance application; free tax help operates through certified community tax volunteers.',
+  butcher_wild_game: 'Food-Safety Floor: Perishable wild game or farm meat shared through the Shared Pantry & Freezer must be processed and labeled by a State- or USDA-licensed meat processor.'
 });
 
 export const OCCUPATION_ARCHETYPES = Object.freeze([
@@ -16,15 +16,16 @@ export const OCCUPATION_ARCHETYPES = Object.freeze([
     id: 'rn_healthcare',
     label: '🩺 Nurse / Pharmacist / PT / Healthcare',
     onetCode: 'ONET:29-1141.00',
+    signalIds: ["work_rn_72h_discharge","work_501r_charity_care","escort_sedation_ride","kitchen_allergy_safe"],
     deckChips: {
       trades_licenses: ['🩺 Nurse / EMT / Medical Ear'],
       rhythm_comfort: ['🌙 Evenings & Weekends (Kids & Aging Parents)']
     },
     mosaicChips: [
-      '72h Hospital-to-Home Checklist Buddy (Non-Clinical)',
-      'Outpatient Procedure & Sedation Escort (3–4 Hr)',
-      '501(r) Nonprofit Hospital Charity-Care Form Helper',
-      'Pharmacy-Desert Prescription Relay',
+      'First-3-Days Home-From-Hospital Helper (Non-Medical)',
+      'Medical Appointment Ride & Safe Return Home (3–4 Hr)',
+      'Hospital Bill-Relief Application Helper',
+      'Prescription Pickup Along My Drive',
       'Home Fall-Path & Grab-Bar Safety Sweep'
     ]
   },
@@ -32,21 +33,23 @@ export const OCCUPATION_ARCHETYPES = Object.freeze([
     id: 'cpa_finance_tax',
     label: '📊 CPA / Bookkeeper / Banking / Insurance',
     onetCode: 'ONET:13-2011.00',
+    signalIds: ["skill_carpentry_grabbars","skill_auto_brakes_battery","veh_pickup_truck","shed_generator"],
     deckChips: {
       trades_licenses: ['📊 Budgeting, Taxes & Money Coaching', '📋 Organizing, Paperwork & Handwritten Cards']
     },
     mosaicChips: [
       '30-Min Mortgage Escrow & Insurance Deductible Checkup',
-      'IRS VITA / EITC Free Tax-Clinic Volunteer',
-      'First-14-Days Layoff COBRA vs. Marketplace Navigator',
+      'Certified Free Tax-Prep Volunteer',
+      'Job-Loss Health-Coverage & Budget Coach',
       'Credit-Union Auto-Loan Refinance & Budget Triage',
-      'Predatory Third-Party Utility Rate Audit'
+      'High Utility-Bill & Rate Checkup'
     ]
   },
   {
     id: 'trades_carpentry_hvac',
     label: '🔨 Carpenter / HVAC / Builder / Maintenance',
     onetCode: 'ONET:47-2031.00',
+    signalIds: ["work_rn_72h_discharge","work_501r_charity_care","escort_sedation_ride","kitchen_allergy_safe"],
     deckChips: {
       trades_licenses: ['🔨 Carpentry & Grab-Bars'],
       garage_gear: ['🪜 Extension Ladder', '💧 Sump Pump / Wet-Dry Vac']
@@ -55,13 +58,14 @@ export const OCCUPATION_ARCHETYPES = Object.freeze([
       'Saturday Build & Brotherhood Trade Mentor (+1 Young Adult)',
       'Widow & Solo-Senior Grab-Bar / Step / Weatherstrip Crew',
       'Post-Storm Contractor-License & Bid Verification Check',
-      'Portable AC / Window-Unit & HEPA Filter Setup'
+      'Loaner Window AC & Air-Purifier Setup'
     ]
   },
   {
     id: 'auto_mechanic_cdl',
     label: '🚗 Mechanic / Fleet / CDL / Hauling',
     onetCode: 'ONET:49-3023.00',
+    signalIds: ["skill_carpentry_grabbars","skill_auto_brakes_battery","veh_pickup_truck","shed_generator"],
     deckChips: {
       trades_licenses: ['🚗 Auto Check & Battery Jump'],
       garage_gear: ['🚚 Pickup Truck', '🛷 Utility / Enclosed Trailer']
@@ -77,13 +81,14 @@ export const OCCUPATION_ARCHETYPES = Object.freeze([
     id: 'teacher_sped_counselor',
     label: '📚 Teacher / Special-Ed / School Staff',
     onetCode: 'ONET:25-2052.00',
+    signalIds: ["skill_carpentry_grabbars","skill_auto_brakes_battery","veh_pickup_truck","shed_generator"],
     deckChips: {
-      trades_licenses: ['📚 Tutoring & School IEP Support'],
+      trades_licenses: ['📚 Reading/Math Tutoring & School Meeting Support'],
       heart_hospitality: ['👶 New, Expecting & Foster Parents']
     },
     mosaicChips: [
-      'School IEP & 504 Parent Meeting Encourager',
-      'Age 17–21 Neurodivergent & Vocational-Rehab Runway Buddy',
+      'Special-Education Parent Meeting Encourager',
+      'Young-Adult Special-Needs Job & Life-Skills Mentor',
       'Foster & Kinship-Grandparent Reading/Math Tutor',
       'Conversational English (ESL) & Coffee Table Host'
     ]
@@ -92,12 +97,13 @@ export const OCCUPATION_ARCHETYPES = Object.freeze([
     id: 'hr_hiring_business',
     label: '💼 Hiring Manager / HR / Business Owner',
     onetCode: 'ONET:11-3121.00',
+    signalIds: ["skill_carpentry_grabbars","skill_auto_brakes_battery","veh_pickup_truck","shed_generator"],
     deckChips: {
       business_lodging: ['🏢 Local Business or Trade Lead', '💼 Career Shadowing & Resume Coaching', '🤝 Second-Chance / Fair-Chance Interviews']
     },
     mosaicChips: [
-      'Internal Employee-Referral Connector (Bypass ATS Black Hole)',
-      '2–4 Hr Observational Youth/Neurodiverse Job-Shadow Host',
+      'Direct Job Referral & Hiring Introduction',
+      '2–4 Hr Workplace Job-Shadow Host for Young Adults',
       'Fair-Chance Reentry & Career-Rebuild Interview Coach'
     ]
   },
@@ -105,13 +111,14 @@ export const OCCUPATION_ARCHETYPES = Object.freeze([
     id: 'legal_notary_realty',
     label: '⚖️ Attorney / Paralegal / Notary / Housing',
     onetCode: 'ONET:23-1011.00',
+    signalIds: ["work_rn_72h_discharge","work_501r_charity_care","escort_sedation_ride","kitchen_allergy_safe"],
     deckChips: {
       trades_licenses: ['⚖️ Legal Questions (20-Min Check)', '🏠 Housing & Lease Questions']
     },
     mosaicChips: [
-      'House-in-Order Healthcare Proxy & Notary Clinic Volunteer',
-      '72h Pre-Filing Eviction-Diversion Legal-Aid Connector',
-      '60-Day FEMA / Home-Insurance Appeal Packet Organizer',
+      'Notary & Medical-Directive Witness Volunteer',
+      'Urgent Rent-Crisis & Legal-Aid Connector',
+      'Storm-Damage & Insurance Paperwork Organizer',
       'Senior Homestead Property-Tax Freeze Filing Buddy'
     ]
   },
@@ -119,12 +126,13 @@ export const OCCUPATION_ARCHETYPES = Object.freeze([
     id: 'it_tech_admin',
     label: '💻 IT / Cyber / Admin / Portal Navigator',
     onetCode: 'ONET:15-1232.00',
+    signalIds: ["skill_carpentry_grabbars","skill_auto_brakes_battery","veh_pickup_truck","shed_generator"],
     deckChips: {
       trades_licenses: ['💻 Wi-Fi & Senior Phone/Tech Help', '📋 Organizing, Paperwork & Handwritten Cards']
     },
     mosaicChips: [
       'Senior Family Scam-Shield & Safe-Word Phone Setup',
-      'SNAP / Medicaid / Benefits Renewal Portal Upload Buddy',
+      'Online Benefits & Paperwork Upload Helper',
       'Sunday Sound-Desk Live Caption Broadcaster'
     ]
   },
@@ -132,27 +140,29 @@ export const OCCUPATION_ARCHETYPES = Object.freeze([
     id: 'veteran_first_responder',
     label: '🎖️ Veteran / Guard & Reserve / First Responder',
     onetCode: 'ONET:55-3016.00',
+    signalIds: ["work_veteran_vso_bridge","shed_generator","veh_pickup_truck","heavy_outdoor_lifting"],
     deckChips: {
       heart_hospitality: ['🎖️ Veterans & First Responders'],
       garage_gear: ['⚡ Portable Generator']
     },
     mosaicChips: [
       'Guard/Reserve Drill-Weekend Solo-Spouse Yard & Home Backup',
-      'ETS / Retirement Warm Bridge to VA-Accredited County VSO',
-      'Severe-Weather Corridor Check-In & Generator Crew'
+      'Veteran Peer & Accredited County Veterans Officer Intro',
+      'Storm-Day Neighbor Check-In & Generator Crew'
     ]
   },
   {
     id: 'kitchen_garden_coop',
     label: '🍲 Porch Chef / Gardener / Bulk Co-Op Host',
     onetCode: 'ABCD:FOOD_COMMONS',
+    signalIds: ["skill_carpentry_grabbars","skill_auto_brakes_battery","veh_pickup_truck","shed_generator"],
     deckChips: {
       trades_licenses: ['🍲 Batch Cooking & Baking'],
       heart_hospitality: ['🍽️ Shared Table Host']
     },
     mosaicChips: [
-      'FDA Top-9 Allergy-Safe / Celiac / Diabetic Porch Cook',
-      '4-Family Wholesale Staple Bulk-Split Co-Op Coordinator',
+      'Allergy-Safe / Gluten-Free Meal Cook',
+      '4-Family Bulk Grocery Split Organizer',
       'Garden Surplus & Licensed-Butcher Freezer Commons Donor'
     ]
   },
@@ -160,20 +170,22 @@ export const OCCUPATION_ARCHETYPES = Object.freeze([
     id: 'young_family_pact',
     label: '👨‍👩‍👧 Young Family / Parent-Teen Porch Team',
     onetCode: 'ABCD:FAMILY_TEAM',
+    signalIds: ["work_tutor_iep_sped","kid_friendly_serve","table_wait_together_pact","table_diaspora_laundry"],
     deckChips: {
       rhythm_comfort: ['👨‍👩‍👧 Kid-Friendly (Bring Kids Along)'],
       heart_hospitality: ['👋 Walk In With Me Greeter']
     },
     mosaicChips: [
-      'Wait-Together Grade-Level Smartphone Pact & Open-Gym Host',
+      'Parent Pact to Delay Kids’ Smartphones & Open-Gym Host',
       'Parent-Teen Solo-Senior Yard & Porch Buddy Team',
-      'Fourth-Trimester Sibling Playdate & Appointment Watch'
+      'New-Baby Sibling Playdate & Appointment Childcare'
     ]
   },
   {
     id: 'homebound_armchair',
-    label: '📞 From-Home / Flexible Margin Encourager',
+    label: '📞 From-Home Phone & Prayer Encourager',
     onetCode: 'ABCD:ARMCHAIR_MERCY',
+    signalIds: ["work_rn_72h_discharge","work_501r_charity_care","escort_sedation_ride","kitchen_allergy_safe"],
     deckChips: {
       rhythm_comfort: ['📞 Phone & Prayer From Home', '🪶 Light or Seated Tasks']
     },
@@ -190,12 +202,12 @@ export const THIS_OR_THAT_CARDS = Object.freeze([
     id: 'care_posture',
     prompt: '1. Which feels more natural and energizing for you?',
     left: { value: 'resource', label: '🍲 Drop off a hot porch meal or practical item', addChip: { deckId: 'rhythm_comfort', chip: '🏠 Porch-Drop / Behind-the-Scenes Only' } },
-    right: { value: 'relational', label: '☕ Sit for unhurried coffee and listen well', addChip: { deckId: 'rhythm_comfort', chip: '🤝 Face-to-Face Visits Welcome' } }
+    right: { value: 'relational', label: '☕ Sit for coffee and be a good listener', addChip: { deckId: 'rhythm_comfort', chip: '🤝 Face-to-Face Visits Welcome' } }
   },
   {
     id: 'timing_window',
     prompt: '2. When is it easiest to say yes to a 20-minute favor?',
-    left: { value: 'commute_stop', label: '🚗 Quick stop along my weekday drive', mosaicTag: 'Zero-Detour Weekday Commute Errands' },
+    left: { value: 'commute_stop', label: '🚗 Quick stop along my weekday drive', mosaicTag: 'Quick Errands Along My Weekday Drive' },
     right: { value: 'weekend_block', label: '🛠️ Planned Saturday morning window', mosaicTag: 'Planned Saturday Morning Crew' }
   },
   {
@@ -232,15 +244,15 @@ export const LIVING_MOSAIC_TILES = Object.freeze([
     deckId: 'rhythm_comfort',
     iconName: 'rhythm',
     badge: 'Pace & Rest',
-    title: '1. Rhythm, Margin & Flare-Twin',
-    summary: 'Weekly schedule, rest day, short-notice backup, and Flare-Safe Twin-Seat co-ownership.'
+    title: '1. Schedule, Rest Day & Buddy Backup',
+    summary: 'Weekly schedule, rest day, last-minute backup, and partnering up on light roles.'
   },
   {
     tileId: 'hands_triads',
     deckId: 'trades_licenses',
     iconName: 'wrench',
     badge: 'Know · Teach · Learn',
-    title: '2. Hands, Kitchen & Skill Triads',
+    title: '2. Meals, Home Fixes & Skills to Share',
     summary: 'Meals, safe home/auto care, tech scam-shield, and skills you can teach or want to learn.'
   },
   {
@@ -248,16 +260,16 @@ export const LIVING_MOSAIC_TILES = Object.freeze([
     deckId: 'garage_gear',
     iconName: 'shed',
     badge: 'Zero-Detour',
-    title: '3. Wheels, Route & Standby Shed',
-    summary: 'Commute corridor, stores passed weekly, trucks/trailers, snowblowers, generators & portable AC/HEPA.'
+    title: '3. Vehicles, Daily Drive & Garage Tools',
+    summary: 'Daily route, stores you pass, trucks/trailers, snowblowers, generators & spare window AC units.'
   },
   {
     tileId: 'pro_advocacy',
     deckId: 'trades_licenses',
     iconName: 'shield',
     badge: '20-Min Wisdom',
-    title: '4. Work, 501(r), VITA & VSO Bridges',
-    summary: 'Hospital 501(r) forms, free VITA tax clinics, escrow/utility audits, layoff & VA-accredited VSO bridges.'
+    title: '4. Everyday Work Wisdom & Paperwork Help',
+    summary: 'Hospital bill-relief forms, free tax prep, mortgage/utility checkups, job-search & veteran connections.'
   },
   {
     tileId: 'languages_civic',
@@ -272,8 +284,8 @@ export const LIVING_MOSAIC_TILES = Object.freeze([
     deckId: 'heart_hospitality',
     iconName: 'table',
     badge: 'Tables & Pacts',
-    title: '6. Hospitality, Co-Op & Family Pacts',
-    summary: 'Shared Tables, Dementia Worship Buddy, Wait-Together phone pacts, Bulk Co-Op & College Diaspora host.'
+    title: '6. Shared Dinners, Bulk Groceries & Family Life',
+    summary: 'Shared dinners, Sunday memory-care companion, parent phone groups, bulk grocery splits & student lunch host.'
   },
   {
     tileId: 'business_shelter',
@@ -294,8 +306,8 @@ export const LIVING_MOSAIC_TILES = Object.freeze([
 ]);
 
 const SENTENCE_RULES = [
-  { re: /\b(i-?94\s*east|maple\s*grove|rogers|st\.?\s*paul|minneapolis|twin\s*cities)\b/i, kind: 'corridor', value: 'I-94 East Corridor (Rogers / Maple Grove / Twin Cities)', label: '🛣️ Route: I-94 East Corridor' },
-  { re: /\b(i-?94\s*west|monticello|st\.?\s*cloud)\b/i, kind: 'corridor', value: 'I-94 West Corridor (Monticello / St. Cloud)', label: '🛣️ Route: I-94 West Corridor' },
+  { re: /\b(i-?94\s*east|maple\s*grove|rogers|st\.?\s*paul|minneapolis|twin\s*cities)\b/i, kind: 'corridor', value: 'I-94 East Corridor (Rogers / Maple Grove / Twin Cities)', label: '🛣️ Drive: I-94 East (Rogers / Maple Grove)' },
+  { re: /\b(i-?94\s*west|monticello|st\.?\s*cloud)\b/i, kind: 'corridor', value: 'I-94 West Corridor (Monticello / St. Cloud)', label: '🛣️ Drive: I-94 West (Monticello)' },
   { re: /\b(101|elk\s*river|otsego)\b/i, kind: 'corridor', value: 'Hwy 101 / Elk River / Otsego', label: '🛣️ Route: Hwy 101 / Elk River / Otsego' },
   { re: /\b(hwy\s*55|buffalo|rockford)\b/i, kind: 'corridor', value: 'Hwy 55 / Buffalo / Rockford', label: '🛣️ Route: Hwy 55 / Buffalo / Rockford' },
   { re: /\b(st\.?\s*michael|albertville|hanover)\b/i, kind: 'corridor', value: 'Local St. Michael / Albertville / Hanover', label: '🛣️ Area: St. Michael / Albertville / Hanover' },
@@ -311,16 +323,16 @@ const SENTENCE_RULES = [
   { re: /\b(generator)\b/i, kind: 'deck', deckId: 'garage_gear', value: '⚡ Portable Generator', label: '⚡ Portable Generator' },
   { re: /\b(sump|wet-?vac|shop-?vac)\b/i, kind: 'deck', deckId: 'garage_gear', value: '💧 Sump Pump / Wet-Dry Vac', label: '💧 Sump Pump / Wet-Dry Vac' },
   { re: /\b(ramp|walker|wheelchair)\b/i, kind: 'deck', deckId: 'garage_gear', value: '♿ Portable Ramp / Walker', label: '♿ Portable Ramp / Walker' },
-  { re: /\b(portable\s*ac|window\s*ac|air\s*purifier|hepa)\b/i, kind: 'mosaic', value: 'Loaner Window AC / HEPA Air Purifier', label: '❄️ Loaner AC / HEPA Purifier' },
+  { re: /\b(portable\s*ac|window\s*ac|air\s*purifier|hepa)\b/i, kind: 'mosaic', value: 'Loaner Window AC / HEPA Air Purifier', label: '❄️ Spare Window AC / Air Purifier' },
   { re: /\b(nurse|rn\b|lpn|pharmacist|emt|paramedic|doctor|md\b|clinic)\b/i, kind: 'archetype', archetypeId: 'rn_healthcare', deckId: 'trades_licenses', value: '🩺 Nurse / EMT / Medical Ear', label: '🩺 Healthcare & 72h Discharge Buddy' },
-  { re: /\b(501\s*\(?r\)?|medical\s*bill|hospital\s*bill)\b/i, kind: 'mosaic', value: '501(r) Nonprofit Hospital Charity-Care Form Helper', label: '🧾 501(r) Hospital Charity-Care Helper' },
-  { re: /\b(cpa|accountant|bookkeep|tax|vita|budget|escrow)\b/i, kind: 'deck', deckId: 'trades_licenses', value: '📊 Budgeting, Taxes & Money Coaching', label: '📊 Budgeting, VITA Tax & Escrow Check' },
+  { re: /\b(501\s*\(?r\)?|medical\s*bill|hospital\s*bill)\b/i, kind: 'mosaic', value: 'Hospital Bill-Relief Application Helper', label: '🧾 Hospital Bill-Relief Form Helper' },
+  { re: /\b(cpa|accountant|bookkeep|tax|vita|budget|escrow)\b/i, kind: 'deck', deckId: 'trades_licenses', value: '📊 Budgeting, Taxes & Money Coaching', label: '📊 Budgeting, Free Tax Prep & Mortgage Check' },
   { re: /\b(carpenter|handyman|carpentry|hvac|plumb|fix|grab-?bar|woodwork)\b/i, kind: 'deck', deckId: 'trades_licenses', value: '🔨 Carpentry & Grab-Bars', label: '🔨 Carpentry & Safe Home Fixes' },
   { re: /\b(mechanic|auto|brake|oil\s*change|battery)\b/i, kind: 'deck', deckId: 'trades_licenses', value: '🚗 Auto Check & Battery Jump', label: '🚗 Auto Diagnostic & Battery/Brakes' },
   { re: /\b(cook|bake|meal|lasagna|soup|freezer\s*meal|gluten-?free|celiac)\b/i, kind: 'deck', deckId: 'trades_licenses', value: '🍲 Batch Cooking & Baking', label: '🍲 Porch Meals & Allergy-Safe Cooking' },
-  { re: /\b(teacher|tutor|iep|special\s*ed|reading)\b/i, kind: 'deck', deckId: 'trades_licenses', value: '📚 Tutoring & School IEP Support', label: '📚 Tutoring & School IEP Support' },
+  { re: /\b(teacher|tutor|iep|special\s*ed|reading)\b/i, kind: 'deck', deckId: 'trades_licenses', value: '📚 Reading/Math Tutoring & School Meeting Support', label: '📚 Reading/Math Tutoring & School Meeting Support' },
   { re: /\b(wi-?fi|computer|tech|iphone|android|scam)\b/i, kind: 'deck', deckId: 'trades_licenses', value: '💻 Wi-Fi & Senior Phone/Tech Help', label: '💻 Senior Phone, Wi-Fi & Scam-Shield' },
-  { re: /\b(attorney|lawyer|paralegal|notary)\b/i, kind: 'deck', deckId: 'trades_licenses', value: '⚖️ Legal Questions (20-Min Check)', label: '⚖️ Notary & Legal-Aid Triage' },
+  { re: /\b(attorney|lawyer|paralegal|notary)\b/i, kind: 'deck', deckId: 'trades_licenses', value: '⚖️ Legal Questions (20-Min Check)', label: '⚖️ Notary & Legal-Aid Connection' },
   { re: /\b(spanish|español)\b/i, kind: 'deck', deckId: 'languages_doors', value: '🇲🇽 Spanish Hospitality', label: '🇲🇽 Spanish Hospitality' },
   { re: /\b(hmong)\b/i, kind: 'deck', deckId: 'languages_doors', value: '🇱🇦 Hmong Bridge', label: '🇱🇦 Hmong Bridge' },
   { re: /\b(somali)\b/i, kind: 'deck', deckId: 'languages_doors', value: '🇸🇴 Somali Bridge', label: '🇸🇴 Somali Bridge' },
@@ -328,12 +340,12 @@ const SENTENCE_RULES = [
   { re: /\b(arabic)\b/i, kind: 'deck', deckId: 'languages_doors', value: '🇸🇦 Arabic Hospitality', label: '🇸🇦 Arabic Hospitality' },
   { re: /\b(russian|ukrainian)\b/i, kind: 'deck', deckId: 'languages_doors', value: '🇷🇺 Russian / Ukrainian', label: '🇷🇺 Russian / Ukrainian' },
   { re: /\b(asl|sign\s*language|deaf)\b/i, kind: 'deck', deckId: 'languages_doors', value: '🤟 ASL / Deaf Welcome', label: '🤟 ASL / Deaf Welcome' },
-  { re: /\b(marine|usmc|army|navy|air\s*force|coast\s*guard|national\s*guard|veteran|vso)\b/i, kind: 'mosaic', value: 'Veteran Peer & VA-Accredited VSO Bridge', label: '🎖️ Veteran Peer & VSO Warm Bridge' },
+  { re: /\b(marine|usmc|army|navy|air\s*force|coast\s*guard|national\s*guard|veteran|vso)\b/i, kind: 'mosaic', value: 'Veteran Peer & VA-Accredited VSO Bridge', label: '🎖️ Veteran Peer & County Veterans Officer Intro' },
   { re: /\b(layoff|laid\s*off|job\s*loss|career\s*change)\b/i, kind: 'road', deckId: 'hard_roads', value: '🧭 Sudden Layoff or Career Rebuild', label: '🔒 Lived Road: Layoff / Career Rebuild' },
   { re: /\b(grief|widow|lost\s*my)\b/i, kind: 'road', deckId: 'hard_roads', value: '🕊️ Grief & Loss of a Loved One', label: '🔒 Lived Road: Grief & Loss' },
   { re: /\b(cancer|chemo|surgery|icu)\b/i, kind: 'road', deckId: 'hard_roads', value: '🎗️ Serious Illness or Hospital Recovery', label: '🔒 Lived Road: Serious Illness / Recovery' },
   { re: /\b(dementia|alzheimer|aging\s*parent|caregiv)\b/i, kind: 'road', deckId: 'hard_roads', value: '👴 Caring for Aging or Dementia Loved Ones', label: '🔒 Lived Road: Aging / Dementia Caregiving' },
-  { re: /\b(garden|venison|bulk|co-?op|freezer)\b/i, kind: 'mosaic', value: '4-Family Bulk-Split Co-Op & Garden Gleaning', label: '🌾 Barn & Pantry Co-Op / Gleaning' },
+  { re: /\b(garden|venison|bulk|co-?op|freezer)\b/i, kind: 'mosaic', value: '4-Family Bulk-Split Co-Op & Garden Gleaning', label: '🌾 Bulk Grocery Split & Garden Produce' },
   { re: /\b(host|dinner\s*table|hospitality|spare\s*room)\b/i, kind: 'deck', deckId: 'heart_hospitality', value: '🍽️ Shared Table Host', label: '🍽️ Shared Table Host' }
 ];
 

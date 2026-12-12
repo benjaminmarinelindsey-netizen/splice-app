@@ -206,7 +206,7 @@ export function renderLaunchStudio(container, tenant, cfg) {
         el('h2', { text: 'About Our Church — 14-Day Quiet Launch, Sizing & Data Retention' }),
         el('p', {
           class: 'muted',
-          text: 'Adapts Splice to your congregation’s size, campus model, and neighborhood setting with an unhurried rollout.'
+          text: 'Adapts Splice to your congregation’s size, campus model, and neighborhood setting at a comfortable, steady pace.'
         })
       ]),
       el('div', { class: 'stack-row' }, [
@@ -248,7 +248,7 @@ export function renderLaunchStudio(container, tenant, cfg) {
       ]),
       el('div', { class: 'data-row' }, [
         el('div', {}, [
-          el('strong', { text: 'First 90 Days Live Impact Rhythm (25 Meaningful Care Actions Benchmark)' }),
+          el('strong', { text: 'First 90 Days Care Progress (25 Completed Neighbor Care Actions)' }),
           el('p', {
             class: 'muted',
             text: `${pilotActionsCount} meaningful care actions logged across ${activeTenant.name} (meals, favors, Shared Tables & Good News — zero individual tracking).`

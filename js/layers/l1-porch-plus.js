@@ -569,7 +569,7 @@ export function openTwoMinutePrayerPauseSheet({ neighborName = '' } = {}) {
 
   openSheet({
     title: '2-Minute Church Prayer Pause',
-    subtitle: 'Unhurried Scripture, one real church need, and one neighbor near you (works offline).',
+    subtitle: 'A short Scripture reading, one real church need, and one neighbor to pray for (works offline).',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'script-quote' }, [
@@ -623,7 +623,7 @@ export function renderThisWeeksWalkCard(container, { neighborName = '' } = {}) {
         el('h2', { text: 'This Week’s Walk — From Sunday Into Everyday Life' }),
         el('p', {
           class: 'muted',
-          text: 'One 2-minute prayer pause, one practical weekday step, and three unhurried dinner-table questions.'
+          text: 'One 2-minute prayer pause, one practical weekday step, and three simple dinner-table questions.'
         })
       ]),
       el('button', {

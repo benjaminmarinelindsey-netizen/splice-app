@@ -304,3 +304,96 @@ export function apiEraseHealthSignals(tenantId) {
     body: { tenantId }
   });
 }
+
+export function apiSyncBodyGraph(payload) {
+  return requestJson('/api/graph/sync', {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export function apiFetchBodyGraphNodes(tenantId, { corridor = "", after = "" } = {}) {
+  const cParam = corridor ? '&corridor=' + encodeURIComponent(corridor) : '';
+  const aParam = after ? '&after=' + encodeURIComponent(after) : '';
+  return requestJson('/api/graph/nodes?tenant=' + encodeURIComponent(tenantId) + cParam + aParam);
+}
+
+export function apiEvaluateActionRecipe(payload) {
+  return requestJson('/api/recipes/evaluate', {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export function apiOverrideActionRecipeRun(payload) {
+  return requestJson('/api/recipes/override', {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export function apiFetchCapacityBalance(tenantId) {
+  return requestJson('/api/capacity/balance?tenant=' + encodeURIComponent(tenantId));
+}
+
+export function apiUpsertLeaderCapacity(payload) {
+  return requestJson('/api/capacity/balance', {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export function apiEndorsePeerGift(payload) {
+  return requestJson('/api/gifts/endorse', {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export function apiReportWatchtowerResidual(tenantId, phrase) {
+  return requestJson('/api/watchtower/residual', {
+    method: 'POST',
+    body: { tenantId, phrase }
+  });
+}
+
+export function apiFetchWatchtowerBrief() {
+  return requestJson('/api/watchtower/brief');
+}
+
+export function apiRunWatchtowerReplay(payload) {
+  return requestJson('/api/watchtower/replay', {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export function apiPublishSignedWatchtowerPack(payload) {
+  return requestJson('/api/watchtower/packs', {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export function apiFetchLatestSignedPack(packType = "recipes") {
+  return requestJson('/api/watchtower/packs/' + encodeURIComponent(packType));
+}
+
+export function apiPushPorchOplog(payload) {
+  return requestJson('/api/porch/oplog', {
+    method: 'POST',
+    body: payload
+  });
+}
+
+export function apiPullPorchOplog(tenantId, { epoch = 1, sinceSeq = 0 } = {}) {
+  return requestJson('/api/porch/oplog?tenant=' + encodeURIComponent(tenantId) + '&epoch=' + Number(epoch) + '&sinceSeq=' + Number(sinceSeq));
+}
+
+export function apiCreatePorchHandoff(payload) {
+  return requestJson('/api/porch/handoff', { method: 'POST', body: payload });
+}
+
+export function apiRedeemPorchHandoff(tenantId, code) {
+  return requestJson('/api/porch/handoff?tenant=' + encodeURIComponent(tenantId) + '&code=' + encodeURIComponent(code));
+}

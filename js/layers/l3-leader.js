@@ -31,6 +31,7 @@ import {
 } from './l3-ecosystem.js';
 import { renderLaunchStudio } from './l3-launch-studio.js';
 import { renderWelcomePackageSetupCard } from './l1-welcome-kit.js';
+import { renderPastorSituationRoom } from './l3-situation-room.js';
 
 const ON_CALL_KEY = 'splice_v196_on_call_rotation';
 const DELEGATION_KEY = 'splice_v196_delegation_board';
@@ -434,7 +435,7 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
           el('h2', { text: '⏱️ Bi-Vocational Pastor · 15-Minute Weekly Focus' }),
           el('p', {
             class: 'muted',
-            text: `Your 3 highest-leverage shepherd touches this week while routine weekday triage routes to your ${careLeadTerm}.`
+            text: `Your 3 highest-leverage shepherd touches this week while everyday weekday requests go first to your ${careLeadTerm}.`
           })
         ]),
         el('span', { class: 'badge badge-amber', text: '15-Min Focus' })
@@ -473,7 +474,7 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
   const handoffDuties = idbGet(HANDOFF_DUTIES_KEY, [
     { id: 'hd_1', label: 'Routine Sunday lobby & newcomer follow-up scheduling', handedOff: true },
     { id: 'hd_2', label: 'Tool Shed & seasonal snow/lawn coordination', handedOff: false },
-    { id: 'hd_3', label: 'Non-urgent practical care queue triage (first 24 hrs)', handedOff: false }
+    { id: 'hd_3', label: 'Everyday practical care requests (first 24 hrs)', handedOff: false }
   ]);
 
   const pulseCard = el('div', { id: 'l3-pulse', class: 'card card-emerald card-spaced' }, [
@@ -654,7 +655,7 @@ function openLobbyKioskSheet() {
   });
   const needSel = el('select', { class: 'select', 'aria-label': 'How can we welcome you?' }, [
     el('option', { value: 'First-Time Guest Welcome', text: 'I’m New — Just Saying Hello (30-Day No-Ask Promise)' }),
-    el('option', { value: 'Coming Back After Time Away', text: 'Coming Back After Time Away (Unhurried Welcome)' }),
+    el('option', { value: 'Coming Back After Time Away', text: 'Coming Back After Time Away (Warm, Pressure-Free Welcome)' }),
     el('option', { value: 'Request Prayer', text: 'Pray for Me This Week' }),
     el('option', { value: 'Ask for Practical Help', text: `Ask for Practical Help (${careTeamTerm} Check-In)` }),
     el('option', { value: 'Walk In With Me', text: 'Pair Me With a Friendly Neighbor Host' })
@@ -792,6 +793,7 @@ function openPrintablePackOption(optionKey) {
 
 // ===== 11. WORKSPACE 1: L3 PASTOR HOME =====
 function renderOverview(container, tenant, cfg) {
+  renderPastorSituationRoom(container);
   const phoneMissing = isPlaceholderPhone(tenant.carePhone);
 
   if (phoneMissing) {
@@ -927,7 +929,7 @@ function renderOutreachEquip(container, tenant) {
         el('h2', { text: 'Pastor Voice, Weekday Walk & Office Hours' }),
         el('p', {
           class: 'muted',
-          text: 'Customize your congregation’s Scripture hope lines, Sunday preview, weekday step, and Pastor Margin Notes.'
+          text: 'Customize your congregation’s Scripture hope lines, Sunday preview, weekday step, and Pastor’s Weekly Notes.'
         })
       ]),
       el('button', {
@@ -944,7 +946,7 @@ function renderOutreachEquip(container, tenant) {
             sundayPreview: sundayPreviewIn.value.trim(),
             pastorMarginNotes: marginNotes
           });
-          showToast('Saved Pastor Voice, This Week’s Walk & Margin Notes.');
+          showToast('Saved Pastor Voice, This Week’s Walk & Weekly Notes.');
         }
       })
     ]),
@@ -955,7 +957,7 @@ function renderOutreachEquip(container, tenant) {
       el('div', { class: 'field' }, [el('label', { text: '4. Pastoral Coffee & Call Windows' }), officeHoursIn])
     ]),
     el('details', { class: 'schematic-collapse block-gap-sm' }, [
-      el('summary', { class: 'schematic-summary', text: 'Customize Sunday Preview, Everyday Weekday Step & Pastor’s Margin Notes ▾' }),
+      el('summary', { class: 'schematic-summary', text: 'Customize Sunday Preview, Everyday Weekday Step & Pastor’s Weekly Notes ▾' }),
       el('div', { class: 'data-list block-gap-sm' }, [
         el('div', { class: 'field' }, [el('label', { text: 'What to Expect This Sunday (Weekend Card)' }), sundayPreviewIn]),
         el('div', { class: 'field' }, [el('label', { text: 'Everyday Step This Week (Home Porch Walk Card)' }), mondayStepIn]),
@@ -1023,7 +1025,7 @@ function exportChurchOperationalBackup(tenant, cfg) {
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   addAuditEntry('Senior Pastor', 'Exported Church Operational Backup JSON');
-  showToast('Downloaded Church Operational Backup JSON.');
+  showToast('Saved a backup copy of your church care settings.');
 }
 
 function openChurchOffboardingSheet(tenant) {
@@ -1116,7 +1118,7 @@ function renderKeysAndTrust(tenant, cfg) {
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',
-          text: 'Export Backup JSON',
+          text: 'Save Backup Copy',
           onClick: () => exportChurchOperationalBackup(tenant, cfg)
         }),
         el('button', {
@@ -1332,7 +1334,7 @@ function renderCoexistenceAndTerminologyCard(tenant, cfg) {
           el('strong', { text: 'Embeddable Church App Tab URL (?embed=1)' }),
           el('p', {
             class: 'muted',
-            text: `${embedUrl} — Suppresses browser-install prompts and extra chrome cleanly inside native church app WebViews.`
+            text: `${embedUrl} — Hides extra install banners and menus cleanly when opened inside your main church app.`
           })
         ]),
         el('button', {
@@ -1393,7 +1395,7 @@ function renderCoexistenceAndTerminologyCard(tenant, cfg) {
       ]),
       el('div', { class: 'cols-2 card-grid block-gap-sm' }, [
         el('div', { class: 'field' }, [el('label', { text: 'Squad-First Local Window' }), squadHrsSel]),
-        el('div', { class: 'field' }, [el('label', { text: 'Unclaimed Request Safety-Net Escalation' }), escHrsSel])
+        el('div', { class: 'field' }, [el('label', { text: 'Backup Alert for Unclaimed Requests' }), escHrsSel])
       ]),
       el('div', { class: 'field' }, [
         el('label', { text: 'Assistive Audio / Hearing Loop Channels (Shown in Live Captions Sheet)' }),
@@ -1665,7 +1667,7 @@ function renderSetup(container, tenant, cfg) {
         el('div', { class: 'data-row' }, [
           el('div', {}, [
             el('strong', { text: 'Bi-Vocational Pastor Mode' }),
-            el('p', { class: 'muted', text: 'Adds the 15-Minute Weekly Focus card on Pastor Home and routes weekday triage to your Care Lead first.' })
+            el('p', { class: 'muted', text: 'Adds the 15-Minute Weekly Focus card on Pastor Home and sends everyday weekday requests to your Care Lead first.' })
           ]),
           el('button', {
             type: 'button',
@@ -1799,7 +1801,7 @@ function renderSetup(container, tenant, cfg) {
     ]),
     el('p', {
       class: 'muted',
-      text: 'Pause entire care categories (with a Local Partner / 211 redirect) or toggle individual options inside Practical Help so your church never offers more than your volunteers can comfortably carry.'
+      text: 'Pause entire care categories (with a Local Partner / 211 redirect) or toggle individual options inside Practical Help so your church never promises more than your volunteers have room to handle.'
     }),
     capHost
   ]));

@@ -256,7 +256,7 @@ function openMicroBlessingReimbursementSheet(onSaved) {
   const empOfficerCb = el('input', { type: 'checkbox' });
 
   openSheet({
-    title: 'Log Accountable $50 Micro-Blessing Receipt',
+    title: 'Log Up-to-$50 Neighbor Supply Receipt',
     subtitle: 'Tax-free volunteer reimbursement under IRS Accountable Plan rules (Treas. Reg. § 1.62-2)',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
@@ -284,7 +284,7 @@ function openMicroBlessingReimbursementSheet(onSaved) {
         ]),
         el('label', { class: 'check-tile' }, [
           empOfficerCb,
-          el('span', { text: 'Check ONLY if recipient household is church staff or an officer/elder (blocks Micro-Blessing per IRC § 102(c) / § 4958).' })
+          el('span', { text: 'Check ONLY if recipient household is church staff or an officer/elder (blocks staff/officer payouts per IRS rules).' })
         ])
       ])
     ],
@@ -336,7 +336,7 @@ function openMicroBlessingReimbursementSheet(onSaved) {
             `Logged Accountable Micro-Blessing ${check.record.id} ($${(check.record.amountCents / 100).toFixed(2)} at ${check.record.merchantName})`
           );
           closeShell(true);
-          showToast(`Micro-Blessing ${check.record.id} logged ($${(check.record.amountCents / 100).toFixed(2)} — exempt accountable reimbursement).`);
+          showToast(`Neighbor receipt ${check.record.id} logged ($${(check.record.amountCents / 100).toFixed(2)} — exempt accountable reimbursement).`);
           if (onSaved) onSaved();
           notify();
         }
@@ -351,7 +351,7 @@ export function openBridgeRebuildPlanSheet(onSaved) {
   const houseIn = el('input', {
     class: 'input',
     maxlength: '70',
-    placeholder: 'Area & general bridge label only (e.g., East Corridor Family — Auto & Utility Bridge)'
+    placeholder: 'Area & general bridge label only (e.g., East Area Family — Auto & Utility Bridge)'
   });
   const s30In = el('input', {
     class: 'input',
@@ -363,7 +363,7 @@ export function openBridgeRebuildPlanSheet(onSaved) {
     class: 'input',
     maxlength: '130',
     value: 'Optional coffee check-in with a Budget, Career, or Ask-a-Pro Mentor',
-    placeholder: 'Days 31–60 practical margin step'
+    placeholder: 'Days 31–60 practical next step'
   });
   const s90In = el('input', {
     class: 'input',
@@ -383,7 +383,7 @@ export function openBridgeRebuildPlanSheet(onSaved) {
         }),
         el('div', { class: 'field' }, [el('label', { text: 'Area / Private Household Label (Zero Street Address or SSN)' }), houseIn]),
         el('div', { class: 'field' }, [el('label', { text: 'Days 1–30 · Immediate Stabilization & Community Multipliers' }), s30In]),
-        el('div', { class: 'field' }, [el('label', { text: 'Days 31–60 · Practical Margin & Peer Mentor Ally' }), s60In]),
+        el('div', { class: 'field' }, [el('label', { text: 'Days 31–60 · Practical Next Step & Peer Encourager' }), s60In]),
         el('div', { class: 'field' }, [el('label', { text: 'Days 61–90 · Steady Ground & Belonging' }), s90In])
       ])
     ],
@@ -824,7 +824,7 @@ export function renderBenevolenceVault(container) {
 
     card.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: '2026 IRS Benevolence Vault, $50 Micro-Blessings & Rebuild Plans' }),
+        el('h2', { text: 'Direct Bill Help, Up-to-$50 Neighbor Receipts & Next-Step Plans' }),
         el('p', {
           class: 'muted',
           text: `Campus State: ${activeJ.code} · 2026 Federal $2,000 1099-NEC/MISC threshold ($600 Medical/Counseling Box 6, Attorney Box 10 & strict states) · 10+ combined W-2/1099 returns require IRS IRIS e-filing.`
@@ -835,7 +835,7 @@ export function renderBenevolenceVault(container) {
         el('button', {
           type: 'button',
           class: 'btn btn-amber btn-sm',
-          text: '+ $50 Micro-Blessing',
+          text: '+ $50 Neighbor Receipt',
           onClick: () => openMicroBlessingReimbursementSheet(draw)
         }),
         el('button', {
@@ -936,7 +936,7 @@ export function renderBenevolenceVault(container) {
 
     // Accountable $50 Micro-Blessing Reimbursements
     card.appendChild(el('div', { class: 'card-head block-gap-md' }, [
-      el('strong', { text: `Accountable <= $50 Micro-Blessing Receipts (${microBlessings.length})` }),
+      el('strong', { text: `Reimbursable Up-to-$50 Neighbor Receipts (${microBlessings.length})` }),
       el('span', { class: 'badge badge-emerald', text: 'Treas. Reg. § 1.62-2 Exempt' })
     ]));
     card.appendChild(el('div', { class: 'data-list block-gap-sm' },
@@ -953,7 +953,7 @@ export function renderBenevolenceVault(container) {
               el('span', { class: 'badge badge-emerald', text: 'Receipt Verified ✓' })
             ])
           )
-        : [el('p', { class: 'muted', text: 'No Micro-Blessing receipts logged this month — use "+ $50 Micro-Blessing" when a helper buys emergency soup, diapers, or pharmacy basics with an itemized receipt.' })]
+        : [el('p', { class: 'muted', text: 'No Neighbor Receipt receipts logged this month — use "+ $50 Neighbor Receipt" when a helper buys emergency soup, diapers, or pharmacy basics with an itemized receipt.' })]
     ));
 
     // 30/60/90-Day "Bridge, Not Crutch" Household Rebuild Plans
@@ -965,7 +965,7 @@ export function renderBenevolenceVault(container) {
 
     card.appendChild(el('div', { class: 'card-head block-gap-md' }, [
       el('strong', { text: `30/60/90-Day "Bridge, Not Crutch" Household Rebuild Plans (${rebuildPlans.length})` }),
-      el('span', { class: 'badge badge-harbor', text: 'Dignity + Margin' })
+      el('span', { class: 'badge badge-harbor', text: 'Dignity & Steady Ground' })
     ]));
     card.appendChild(el('div', { class: 'data-list block-gap-sm' }, rebuildPlans.slice(0, 4).map(plan => {
       const stg = Number(plan.stage) || 1;

@@ -1,0 +1,1217 @@
+{
+  "schema_version": "21.0",
+  "pack_id": "splice_action_recipes_v21_core",
+  "published_at": "2026-12-10T00:00:00Z",
+  "recipes": [
+    {
+      "recipe_id": "RCP_01_HOSPITAL_72H_501R_LANDING",
+      "version": "21.0",
+      "title": "First-3-Days Home From the Hospital, Prescription Pickup & Bill-Relief Help",
+      "ideas_covered": [
+        5,
+        13,
+        17,
+        22,
+        41
+      ],
+      "hook": "life_season_logged",
+      "base_acuity_points": 8,
+      "decay_schedule": [
+        {
+          "day": 14,
+          "acuity_points": 4.5
+        },
+        {
+          "day": 45,
+          "acuity_points": 2.5
+        },
+        {
+          "day": 90,
+          "acuity_points": 1
+        }
+      ],
+      "trigger_pattern": {
+        "any": [
+          {
+            "node_exists": "LIFE_SEASON:HOSPITAL_DISCHARGE"
+          },
+          {
+            "node_exists": "NEED:POST_SURGERY_RECOVERY"
+          }
+        ]
+      },
+      "cascade_amplifiers": [
+        {
+          "when": {
+            "node_attr_gte": [
+              "CIVIC:PHARMACY_MILES",
+              "miles",
+              10
+            ]
+          },
+          "inject_seat_id": "SEAT_RX_DESERT_RELAY",
+          "acuity_delta": 1,
+          "label": "Pharmacy Desert >10mi"
+        },
+        {
+          "when": {
+            "node_exists": "FINANCE:HIGH_MEDICAL_BILL_OR_UNINSURED"
+          },
+          "inject_seat_id": "SEAT_501R_CHARITY_NAV",
+          "acuity_delta": 0.5,
+          "label": "240-Day Hospital Financial-Assistance Shield"
+        },
+        {
+          "when": {
+            "node_exists": "HOUSEHOLD:PRIMARY_CAREGIVER_STRAIN"
+          },
+          "inject_seat_id": "SEAT_CAREGIVER_BREATHER",
+          "acuity_delta": 1,
+          "label": "Caregiver Breather Track"
+        }
+      ],
+      "prohibited_redlines": [
+        "NO_CLINICAL_DOSING_ADVICE",
+        "NO_SOLO_UNSCREENED_HOME_ENTRY",
+        "PUBLISHED_501R_FORM_ASSISTANCE_ONLY"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_72H_SETTLE_PAIR",
+          "role_title": "Day-1 Home Fall-Path Sweep & Discharge Question Organizer (2-Person Pair)",
+          "min_helpers": 2,
+          "required_clearance": "adult_screened",
+          "required_capabilities": [
+            "DECK:TRADES_LICEN:NURSE",
+            "MOSAIC:72H_HOSPITAL"
+          ],
+          "care_points_cost": 3
+        },
+        {
+          "seat_id": "SEAT_RX_DESERT_RELAY",
+          "role_title": "Regional Prescription & Medical-Equipment Relay",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "driver_attested",
+          "requires_vehicle_transport": true,
+          "preferred_store": "STORE:24_HOUR_REGIONAL_PHARMACY",
+          "care_points_cost": 1.5
+        },
+        {
+          "seat_id": "SEAT_501R_CHARITY_NAV",
+          "role_title": "Day-15 Nonprofit Hospital Hospital Bill-Relief Charity-Care Form Buddy",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "general",
+          "requires_501r_or_vita": true,
+          "delay_days": 14,
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_CAREGIVER_BREATHER",
+          "role_title": "2-Hour Screened Spouse/Caregiver Respite & Coffee Drop",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "adult_screened",
+          "delay_days": 10,
+          "care_points_cost": 2
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_02_SOLO_AGER_SEDATION_CHOSEN_KIN",
+      "version": "21.0",
+      "title": "Medical Appointment Ride, Safe Return Home & Important-Papers Witness",
+      "ideas_covered": [
+        21,
+        30
+      ],
+      "hook": "care_intake_submitted",
+      "base_acuity_points": 4.5,
+      "decay_schedule": [
+        {
+          "day": 7,
+          "acuity_points": 2.5
+        },
+        {
+          "day": 30,
+          "acuity_points": 1
+        }
+      ],
+      "trigger_pattern": {
+        "all": [
+          {
+            "node_exists": "NEED:OUTPATIENT_SEDATION_ESCORT"
+          }
+        ]
+      },
+      "cascade_amplifiers": [
+        {
+          "when": {
+            "node_exists": "READY:NEEDS_HEALTHCARE_PROXY_NOTARY"
+          },
+          "inject_seat_id": "SEAT_NOTARY_PROXY_CHECK",
+          "acuity_delta": 0.5,
+          "label": "Pre-Procedure Directive Notary"
+        }
+      ],
+      "prohibited_redlines": [
+        "NO_RIDESHARE_UNESCORTED_DISCHARGE",
+        "NO_CUSTOM_LEGAL_DRAFTING_UPL"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_SEDATION_ESCORT",
+          "role_title": "Named Responsible Adult Procedure Escort & 4-Hr Post-Op Settle-In",
+          "min_helpers": 1,
+          "required_clearance": "adult_screened",
+          "requires_vehicle_transport": true,
+          "passenger_transport": true,
+          "required_capabilities": [
+            "MOSAIC:OUTPATIENT_PROCEDURE"
+          ],
+          "care_points_cost": 3
+        },
+        {
+          "seat_id": "SEAT_NEXT_MORNING_CALL",
+          "role_title": "Day-2 Morning Phone Encouragement Check-In",
+          "min_helpers": 1,
+          "required_clearance": "general",
+          "phone_only": true,
+          "delay_days": 1,
+          "care_points_cost": 1
+        },
+        {
+          "seat_id": "SEAT_NOTARY_PROXY_CHECK",
+          "role_title": "Statutory State Healthcare-Directive Notary Witness",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "general",
+          "required_capabilities": [
+            "MOSAIC:HOUSE_IN_ORDER",
+            "DECK:TRADES_LICEN:LEGAL"
+          ],
+          "care_points_cost": 1.5
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_03_LAYOFF_14D_COBRA_REFERRAL_SHIELD",
+      "version": "21.0",
+      "title": "First-2-Weeks Job-Loss Health Coverage, Budget & Job-Referral Support",
+      "ideas_covered": [
+        24,
+        31,
+        39
+      ],
+      "hook": "life_season_logged",
+      "base_acuity_points": 4.5,
+      "decay_schedule": [
+        {
+          "day": 60,
+          "acuity_points": 2.5
+        },
+        {
+          "day": 150,
+          "acuity_points": 1
+        }
+      ],
+      "trigger_pattern": {
+        "any": [
+          {
+            "node_exists": "LIFE_SEASON:JOB_LOSS_LAYOFF"
+          },
+          {
+            "node_exists": "NEED:CAREER_REBUILD"
+          }
+        ]
+      },
+      "cascade_amplifiers": [
+        {
+          "when": {
+            "node_exists": "FINANCE:FOUR_WALLS_PINCH"
+          },
+          "inject_seat_id": "SEAT_GROCERY_COOP_BRIDGE",
+          "acuity_delta": 1.5,
+          "label": "Four-Walls Grocery Support"
+        }
+      ],
+      "prohibited_redlines": [
+        "NO_UNLICENSED_INVESTMENT_OR_TAX_ADVICE",
+        "NO_UNPAID_PRODUCTIVE_LABOR_SHADOWING"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_COBRA_ACA_TIMING",
+          "role_title": "60-Day Health-Coverage Options & 401(k) Preservation Check-In",
+          "min_helpers": 1,
+          "required_clearance": "general",
+          "required_capabilities": [
+            "MOSAIC:FIRST_14_DAYS_LAYOFF",
+            "DECK:TRADES_LICEN:BUDGETING"
+          ],
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_ATS_REFERRAL_ALLY",
+          "role_title": "Internal Employee-Referral & Hiring-Manager Warm Intro",
+          "min_helpers": 1,
+          "required_clearance": "general",
+          "required_capabilities": [
+            "MOSAIC:INTERNAL_EMPLOYEE_REFERRAL",
+            "DECK:BUSINESS_LOD:CAREER_SHADOWING"
+          ],
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_GROCERY_COOP_BRIDGE",
+          "role_title": "Discreet Porch Pantry & Bulk-Split Co-Op Seat",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "general",
+          "required_capabilities": [
+            "ABCD:FOOD:BULK_SPLIT_COOP"
+          ],
+          "care_points_cost": 1.5
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_04_FOUR_WALLS_ESCROW_EVICTION_INTERCEPTOR",
+      "version": "21.0",
+      "title": "Housing, Mortgage & Utility Bill Checkup + Urgent Rent-Relief Connection",
+      "ideas_covered": [
+        7,
+        23,
+        26,
+        44
+      ],
+      "hook": "care_intake_submitted",
+      "base_acuity_points": 8,
+      "decay_schedule": [
+        {
+          "day": 30,
+          "acuity_points": 4.5
+        },
+        {
+          "day": 90,
+          "acuity_points": 2.5
+        }
+      ],
+      "trigger_pattern": {
+        "any": [
+          {
+            "node_exists": "NEED:PRE_FILING_RENT_OR_ESCROW_SHOCK"
+          },
+          {
+            "node_exists": "NEED:UTILITY_SHUTOFF_NOTICE"
+          }
+        ]
+      },
+      "cascade_amplifiers": [
+        {
+          "when": {
+            "node_exists": "RISK:PRE_EVICTION_NOTICE"
+          },
+          "inject_seat_id": "SEAT_LEGAL_AID_DIVERSION",
+          "acuity_delta": 1.5,
+          "label": "72h Pre-Court Filing Window"
+        },
+        {
+          "when": {
+            "node_exists": "SAFETY:FINANCIAL_SPIRAL_PASTOR_ONLY"
+          },
+          "inject_seat_id": "SEAT_PASTOR_CIRCUIT_BREAKER",
+          "acuity_delta": 2,
+          "label": "Clergy Financial-Secrecy Confidential Pastor Step-In"
+        }
+      ],
+      "prohibited_redlines": [
+        "DIRECT_TO_VENDOR_VOUCHER_ONLY_NO_CASH",
+        "LICENSED_LEGAL_AID_FOR_CURE_AGREEMENTS_NO_LAY_UPL"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_FOUR_WALLS_AUDIT",
+          "role_title": "30-Min Escrow, Homestead Freeze & Third-Party Utility Rate Check",
+          "min_helpers": 1,
+          "required_clearance": "general",
+          "required_capabilities": [
+            "MOSAIC:30_MIN_MORTGAGE_ESCROW",
+            "MOSAIC:PREDATORY_THIRD_PARTY_UTILITY"
+          ],
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_LEGAL_AID_DIVERSION",
+          "role_title": "Legal-Aid Warm Handoff & Direct-to-Landlord Voucher Coordinator",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "adult_screened",
+          "required_capabilities": [
+            "MOSAIC:72H_PRE_FILING_EVICTION"
+          ],
+          "care_points_cost": 2.5
+        },
+        {
+          "seat_id": "SEAT_PASTOR_CIRCUIT_BREAKER",
+          "role_title": "Confidential Pastor State Self-Exclusion & Spouse Four-Walls Ringfence",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "ordained_clergy",
+          "requires_ordained_clergy": true,
+          "care_points_cost": 3
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_05_COMMUTER_AUTO_CASCADE_INTERCEPTOR",
+      "version": "21.0",
+      "title": "Work-Car Breakdown Diagnostic, 2-Day Work Rides & Fair Auto-Loan Check",
+      "ideas_covered": [
+        15,
+        28,
+        32,
+        52
+      ],
+      "hook": "care_intake_submitted",
+      "base_acuity_points": 4.5,
+      "decay_schedule": [
+        {
+          "day": 14,
+          "acuity_points": 2.5
+        },
+        {
+          "day": 45,
+          "acuity_points": 1
+        }
+      ],
+      "trigger_pattern": {
+        "all": [
+          {
+            "node_exists": "NEED:VEHICLE_BREAKDOWN_OR_REPAIR_PINCH"
+          }
+        ]
+      },
+      "cascade_amplifiers": [
+        {
+          "when": {
+            "node_exists": "HOUSEHOLD:HOURLY_SINGLE_EARNER"
+          },
+          "inject_seat_id": "SEAT_48H_WORK_RIDE_BRIDGE",
+          "acuity_delta": 3.5,
+          "label": "Employment-Loss Job-Protection Rides"
+        },
+        {
+          "when": {
+            "node_exists": "FINANCE:PREDATORY_AUTO_APR"
+          },
+          "inject_seat_id": "SEAT_CREDIT_UNION_REFI",
+          "acuity_delta": 0.5,
+          "label": "Title-Loan / Subprime APR Trap Guard"
+        }
+      ],
+      "prohibited_redlines": [
+        "DIRECT_TO_SHOP_PARTS_VOUCHER_ONLY",
+        "DRIVER_ATTESTATION_REQUIRED_ON_RIDES"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_AUTO_DIAG_PAIR",
+          "role_title": "Mobile Auto Diagnostic & Build-and-Brotherhood Trade Pair",
+          "min_helpers": 2,
+          "required_clearance": "general",
+          "required_capabilities": [
+            "DECK:TRADES_LICEN:AUTO_CHECK",
+            "MOSAIC:QUARTERLY_WIDOW_SINGLE_PARENT_OIL"
+          ],
+          "care_points_cost": 2.5
+        },
+        {
+          "seat_id": "SEAT_48H_WORK_RIDE_BRIDGE",
+          "role_title": "Immediate 48-Hour Zero-Detour Shift Commute Ride Bridge",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "driver_attested",
+          "requires_vehicle_transport": true,
+          "passenger_transport": true,
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_CREDIT_UNION_REFI",
+          "role_title": "Credit-Union / CDFI Auto-Loan Refinance Navigator",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "general",
+          "required_capabilities": [
+            "MOSAIC:CREDIT_UNION_AUTO_LOAN"
+          ],
+          "care_points_cost": 1.5
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_06_VITA_EITC_BENEFITS_PORTAL_CLINIC",
+      "version": "21.0",
+      "title": "Free Tax-Prep Help, Student-Loan Reset & Online Benefits Upload Buddy",
+      "ideas_covered": [
+        25,
+        38,
+        59
+      ],
+      "hook": "care_intake_submitted",
+      "base_acuity_points": 2.5,
+      "decay_schedule": [
+        {
+          "day": 30,
+          "acuity_points": 1
+        }
+      ],
+      "trigger_pattern": {
+        "any": [
+          {
+            "node_exists": "NEED:BENEFITS_RENEWAL_UPLOAD"
+          },
+          {
+            "node_exists": "NEED:VITA_TAX_OR_STUDENT_LOAN_CURE"
+          }
+        ]
+      },
+      "cascade_amplifiers": [],
+      "prohibited_redlines": [
+        "ZERO_SSN_OR_BENEFIT_ID_STORED_IN_SPLICE",
+        "IRS_VITA_CERTIFICATION_AND_7216_CONSENT_REQUIRED"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_PORTAL_UPLOAD_BUDDY",
+          "role_title": "45-Min SNAP / Medicaid Renewal Upload & Service-Hours Letter Buddy",
+          "min_helpers": 1,
+          "required_clearance": "adult_screened",
+          "required_capabilities": [
+            "MOSAIC:SNAP_MEDICAID_BENEFITS",
+            "DECK:TRADES_LICEN:ORGANIZING"
+          ],
+          "care_points_cost": 1.5
+        },
+        {
+          "seat_id": "SEAT_VITA_LOAN_NAV",
+          "role_title": "Certified Free Tax Refund & Federal Student-Loan Rehab Check",
+          "min_helpers": 1,
+          "required_clearance": "general",
+          "requires_501r_or_vita": true,
+          "required_capabilities": [
+            "MOSAIC:IRS_VITA_EITC"
+          ],
+          "care_points_cost": 2
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_07_FOURTH_TRIMESTER_AND_TENDER_GRIEF_ARC",
+      "version": "21.0",
+      "title": "First-6-Months New-Baby Family Support & Quiet Holiday Grief Care",
+      "ideas_covered": [
+        5,
+        43,
+        58
+      ],
+      "hook": "life_season_logged",
+      "base_acuity_points": 4.5,
+      "decay_schedule": [
+        {
+          "day": 60,
+          "acuity_points": 2.5
+        },
+        {
+          "day": 180,
+          "acuity_points": 1
+        }
+      ],
+      "trigger_pattern": {
+        "any": [
+          {
+            "node_exists": "LIFE_SEASON:NEW_BIRTH_FOURTH_TRIMESTER"
+          },
+          {
+            "node_exists": "SEASON:TENDER_SUNDAY_SHIELD"
+          }
+        ]
+      },
+      "cascade_amplifiers": [
+        {
+          "when": {
+            "node_exists": "LIFE_SEASON:INFANT_LOSS_OR_INFERTILITY_GRIEF"
+          },
+          "inject_seat_id": "SEAT_LIVED_GRIEF_PEER",
+          "acuity_delta": 3.5,
+          "label": "Perinatal Loss / Infertility Grief Shield"
+        }
+      ],
+      "prohibited_redlines": [
+        "TWO_ADULT_CLEARED_INFANT_SITTING_REQUIRED",
+        "MUTE_GENERIC_PARENTING_BLASTS_ON_LOSS"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_APPT_SITTER_PAIR",
+          "role_title": "Appointment-Window Two-Adult Infant/Sibling Watch (Weeks 3–16)",
+          "min_helpers": 2,
+          "required_clearance": "youth_two_adult",
+          "required_capabilities": [
+            "MOSAIC:FOURTH_TRIMESTER_SIBLING",
+            "DECK:HEART_HOSPIT:NEW_EXPECTING"
+          ],
+          "care_points_cost": 2.5
+        },
+        {
+          "seat_id": "SEAT_VETERAN_MOM_ANCHOR",
+          "role_title": "Day-21 / 45 / 90 Unhurried Veteran-Mom Check-In",
+          "min_helpers": 1,
+          "required_clearance": "general",
+          "delay_days": 21,
+          "required_capabilities": [
+            "DECK:HEART_HOSPIT:NEW_EXPECTING"
+          ],
+          "care_points_cost": 1.5
+        },
+        {
+          "seat_id": "SEAT_LIVED_GRIEF_PEER",
+          "role_title": "Ask-First Peer Companion & 7-Day Pre-Holiday Pastoral Note",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "ordained_clergy",
+          "requires_ordained_clergy": true,
+          "care_points_cost": 2.5
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_08_FOSTER_KINSHIP_SANDWICH_CONSTELLATION",
+      "version": "21.0",
+      "title": "Foster / Kinship Family Wrap-Around & Caring-for-Aging-Parents Relief",
+      "ideas_covered": [
+        33,
+        34
+      ],
+      "hook": "life_season_logged",
+      "base_acuity_points": 8,
+      "decay_schedule": [
+        {
+          "day": 45,
+          "acuity_points": 4.5
+        },
+        {
+          "day": 120,
+          "acuity_points": 2.5
+        }
+      ],
+      "trigger_pattern": {
+        "any": [
+          {
+            "node_exists": "LIFE_SEASON:FOSTER_OR_KINSHIP_PLACEMENT"
+          },
+          {
+            "node_exists": "HOUSEHOLD:SANDWICH_GENERATION_SQUEEZE"
+          }
+        ]
+      },
+      "cascade_amplifiers": [
+        {
+          "when": {
+            "node_exists": "HOUSEHOLD:AGING_PARENT_CAREGIVING"
+          },
+          "inject_seat_id": "SEAT_ELDER_FRONT_RELIEF",
+          "acuity_delta": 1,
+          "label": "Dual-Front Eldercare Relief"
+        }
+      ],
+      "prohibited_redlines": [
+        "YOUTH_TWO_ADULT_CLEARANCE_MANDATORY",
+        "ZERO_FOSTER_CHILD_PHOTOS_OR_NAMES_PUBLIC"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_DAY1_BEDDING_MEAL",
+          "role_title": "Day-1 Placement Meal & Bedding Rapid Drop",
+          "min_helpers": 1,
+          "required_clearance": "general",
+          "required_capabilities": [
+            "DECK:TRADES_LICEN:BATCH_COOKING"
+          ],
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_TRAUMA_RESPITE_PAIR",
+          "role_title": "Monthly Youth-Cleared Two-Adult Respite Evening",
+          "min_helpers": 2,
+          "required_clearance": "youth_two_adult",
+          "required_capabilities": [
+            "DECK:HEART_HOSPIT:NEW_EXPECTING"
+          ],
+          "care_points_cost": 3
+        },
+        {
+          "seat_id": "SEAT_IEP_TUTOR_ALLY",
+          "role_title": "Reading/Math Tutor & School IEP Parent Encourager",
+          "min_helpers": 1,
+          "required_clearance": "youth_two_adult",
+          "required_capabilities": [
+            "DECK:TRADES_LICEN:TUTORING"
+          ],
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_ELDER_FRONT_RELIEF",
+          "role_title": "Synchronized Aging-Parent Visit / Errand Relief",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "adult_screened",
+          "required_capabilities": [
+            "DECK:HEART_HOSPIT:SENIORS"
+          ],
+          "care_points_cost": 2
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_09_NEURODIVERGENT_AGE17_21_RUNWAY",
+      "version": "21.0",
+      "title": "Ages 17–21 Young-Adult Special-Needs Benefits, Job-Shadow & Belonging Path",
+      "ideas_covered": [
+        42
+      ],
+      "hook": "life_season_logged",
+      "base_acuity_points": 4.5,
+      "decay_schedule": [
+        {
+          "day": 180,
+          "acuity_points": 2.5
+        }
+      ],
+      "trigger_pattern": {
+        "all": [
+          {
+            "node_exists": "LIFE_SEASON:TRANSITION_YOUTH_17_21"
+          }
+        ]
+      },
+      "cascade_amplifiers": [],
+      "prohibited_redlines": [
+        "OBSERVATIONAL_SHADOWING_ONLY_NO_UNPAID_LABOR",
+        "PUBLISHED_SSA_DAC_CHECKLIST_ONLY_NO_LAY_UPL"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_VR_DAC_NAVIGATOR",
+          "role_title": "Before-Age-22 Adult Disability Documentation & Vocational-Rehab IEP Buddy",
+          "min_helpers": 1,
+          "required_clearance": "adult_screened",
+          "required_capabilities": [
+            "MOSAIC:AGE_17_21_NEURODIVERGENT"
+          ],
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_SENSORY_JOB_SHADOW",
+          "role_title": "2-Hour Sensory-Calibrated Observational Job-Shadow Host",
+          "min_helpers": 1,
+          "required_clearance": "adult_screened",
+          "required_capabilities": [
+            "MOSAIC:2_4_HR_OBSERVATIONAL_YOUTH"
+          ],
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_SUNDAY_BELONGING_BUDDY",
+          "role_title": "Young-Adult Table & Sunday Sightline Companion",
+          "min_helpers": 1,
+          "required_clearance": "adult_screened",
+          "required_capabilities": [
+            "DECK:HEART_HOSPIT:SUNDAY_BUDDY"
+          ],
+          "care_points_cost": 1.5
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_10_DEMENTIA_SANCTUARY_AND_FLARE_TWIN",
+      "version": "21.0",
+      "title": "Sunday Memory-Care Companion & Partnered Light-Role Volunteer Backup",
+      "ideas_covered": [
+        10,
+        54,
+        56
+      ],
+      "hook": "life_season_logged",
+      "base_acuity_points": 4.5,
+      "decay_schedule": [
+        {
+          "day": 90,
+          "acuity_points": 2.5
+        }
+      ],
+      "trigger_pattern": {
+        "any": [
+          {
+            "node_exists": "LIFE_SEASON:MEMORY_LOSS_DEMENTIA_CARE"
+          },
+          {
+            "node_exists": "PACE:FLARE_TWIN_SEAT"
+          }
+        ]
+      },
+      "cascade_amplifiers": [],
+      "prohibited_redlines": [
+        "WANDERING_ELOPEMENT_DOOR_BRIEFING_REQUIRED",
+        "ZERO_SOLO_UNSCREENED_VULNERABLE_ADULT_CARE"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_DEMENTIA_WORSHIP_BUDDY",
+          "role_title": "Sunday Worship Companion (Frees Spouse Caregiver to Worship Unhurried)",
+          "min_helpers": 1,
+          "required_clearance": "adult_screened",
+          "required_capabilities": [
+            "ABCD:CARE:DEMENTIA_BUDDY"
+          ],
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_FLARE_TWIN_PARTNER",
+          "role_title": "Co-Owned Flare-Safe Twin Volunteer Partner (1-Tap Morning Swap)",
+          "min_helpers": 1,
+          "required_clearance": "general",
+          "phone_only": true,
+          "required_capabilities": [
+            "DECK:RHYTHM_COMFO:PHONE_PRAYER"
+          ],
+          "care_points_cost": 1
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_11_GUARD_RESERVE_DRILL_AND_VSO_BRIDGE",
+      "version": "21.0",
+      "title": "Military Drill-Weekend Spouse Backup & Accredited County Veterans Officer Intro",
+      "ideas_covered": [
+        46
+      ],
+      "hook": "life_season_logged",
+      "base_acuity_points": 4.5,
+      "decay_schedule": [
+        {
+          "day": 60,
+          "acuity_points": 2.5
+        }
+      ],
+      "trigger_pattern": {
+        "any": [
+          {
+            "node_exists": "LIFE_SEASON:MILITARY_DRILL_OR_DEPLOYMENT"
+          },
+          {
+            "node_exists": "LIFE_SEASON:VETERAN_ETS_TRANSITION"
+          }
+        ]
+      },
+      "cascade_amplifiers": [],
+      "prohibited_redlines": [
+        "38_CFR_14_629_ACCREDITED_VSO_ONLY_NO_LAY_CLAIM_PREP",
+        "TWO_ADULT_YOUTH_RESPITE_FLOOR"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_DRILL_WEEKEND_CREW",
+          "role_title": "Drill-Weekend Solo-Spouse Yard/Auto Check & Supper Drop",
+          "min_helpers": 1,
+          "required_clearance": "general",
+          "required_capabilities": [
+            "MOSAIC:GUARD_RESERVE_DRILL_WEEKEND"
+          ],
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_ACCREDITED_VSO_BRIDGE",
+          "role_title": "Veteran Peer Coffee & Warm Handoff to Accredited County Veterans Officer",
+          "min_helpers": 1,
+          "required_clearance": "general",
+          "requires_vso_38cfr": true,
+          "required_capabilities": [
+            "MOSAIC:ETS_RETIREMENT_WARM_BRIDGE",
+            "MOSAIC:VETERAN_PEER_VA_ACCREDITED_VSO"
+          ],
+          "care_points_cost": 1.5
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_12_INCARCERATION_FAMILY_AND_GUARDRAILED_REENTRY",
+      "version": "21.0",
+      "title": "Family Support During Incarceration & Pastor-Guided Second-Chance Work Intro",
+      "ideas_covered": [
+        45
+      ],
+      "hook": "life_season_logged",
+      "base_acuity_points": 8,
+      "decay_schedule": [
+        {
+          "day": 60,
+          "acuity_points": 4.5
+        },
+        {
+          "day": 180,
+          "acuity_points": 2.5
+        }
+      ],
+      "trigger_pattern": {
+        "any": [
+          {
+            "node_exists": "LIFE_SEASON:INCARCERATED_LOVED_ONE_FAMILY"
+          },
+          {
+            "node_exists": "LIFE_SEASON:RETURNING_CITIZEN_REENTRY"
+          }
+        ]
+      },
+      "cascade_amplifiers": [
+        {
+          "when": {
+            "node_exists": "LIFE_SEASON:RETURNING_CITIZEN_REENTRY"
+          },
+          "inject_seat_id": "SEAT_PASTOR_SAFETY_COVENANT",
+          "acuity_delta": 1,
+          "label": "Mandatory Pastor Safety Covenant Gate"
+        }
+      ],
+      "prohibited_redlines": [
+        "STRICT_SEPARATION_OF_YOUTH_AND_REENTRY_TRACKS",
+        "PASTOR_SAFETY_LEAD_OFFENSE_SCOPE_LOCK_REQUIRED"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_CAREGIVER_KIDS_WRAP",
+          "role_title": "Track A: Caregiver Pantry, Youth Camp Scholarship & Tutoring Bridge",
+          "min_helpers": 1,
+          "required_clearance": "youth_two_adult",
+          "required_capabilities": [
+            "DECK:TRADES_LICEN:TUTORING"
+          ],
+          "care_points_cost": 2.5
+        },
+        {
+          "seat_id": "SEAT_PASTOR_SAFETY_COVENANT",
+          "role_title": "Track B1: Pastor & Safety-Lead Reentry Covenant & Escort Scope Lock",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "ordained_clergy",
+          "requires_ordained_clergy": true,
+          "care_points_cost": 3
+        },
+        {
+          "seat_id": "SEAT_FAIR_CHANCE_EMPLOYER",
+          "role_title": "Track B2: State-ID & Fair-Chance Trade/CDL Interview Connector",
+          "min_helpers": 1,
+          "required_clearance": "adult_screened",
+          "required_capabilities": [
+            "DECK:BUSINESS_LOD:SECOND_CHANCE"
+          ],
+          "care_points_cost": 2
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_13_HEAT_SMOKE_AND_60D_DISASTER_APPEAL_DESK",
+      "version": "21.0",
+      "title": "Heat-Wave / Wildfire-Smoke Air & Cooling Check + Storm Paperwork Help",
+      "ideas_covered": [
+        12,
+        29,
+        55
+      ],
+      "hook": "weather_threshold_crossed",
+      "base_acuity_points": 4.5,
+      "decay_schedule": [
+        {
+          "day": 14,
+          "acuity_points": 4.5
+        },
+        {
+          "day": 60,
+          "acuity_points": 1
+        }
+      ],
+      "trigger_pattern": {
+        "any": [
+          {
+            "node_exists": "HAZARD:EXTREME_HEAT_OR_SMOKE_AQI151"
+          },
+          {
+            "node_exists": "HAZARD:POST_STORM_DAY14_RECOVERY"
+          }
+        ]
+      },
+      "cascade_amplifiers": [
+        {
+          "when": {
+            "node_exists": "HAZARD:POST_STORM_DAY14_RECOVERY"
+          },
+          "inject_seat_id": "SEAT_FEMA_CONTRACTOR_SHIELD",
+          "acuity_delta": 2,
+          "label": "Storm-Assistance Paperwork & Fraud Shield"
+        }
+      ],
+      "prohibited_redlines": [
+        "NO_ROOF_CHAINSAW_OR_LIVE_WIRE_VOLUNTEER_WORK",
+        "VERIFY_STATE_CONTRACTOR_LICENSE_BEFORE_SIGNING"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_COOLING_HEPA_DEPLOY",
+          "role_title": "Loaner Window-AC / Room Air Purifier & Hydration Porch Check",
+          "min_helpers": 2,
+          "required_clearance": "adult_screened",
+          "required_capabilities": [
+            "MOSAIC:PORTABLE_AC_WINDOW_UNIT",
+            "MOSAIC:LOANER_WINDOW_AC_HEPA"
+          ],
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_FEMA_CONTRACTOR_SHIELD",
+          "role_title": "State Contractor-License Check & 60-Day Storm & Insurance Packet Organizer",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "general",
+          "required_capabilities": [
+            "MOSAIC:60_DAY_FEMA",
+            "MOSAIC:POST_STORM_CONTRACTOR_LICENSE"
+          ],
+          "care_points_cost": 2.5
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_14_PEACEMAKING_MARRIAGE_STEPFAMILY_TRIAGE",
+      "version": "21.0",
+      "title": "Engaged, Newlywed & Blended-Family Couple Mentoring (With Pastor Safety Check)",
+      "ideas_covered": [
+        14,
+        57
+      ],
+      "hook": "life_season_logged",
+      "base_acuity_points": 2.5,
+      "decay_schedule": [
+        {
+          "day": 90,
+          "acuity_points": 1
+        }
+      ],
+      "trigger_pattern": {
+        "any": [
+          {
+            "node_exists": "LIFE_SEASON:NEWLYWED_OR_PRE_ENGAGED"
+          },
+          {
+            "node_exists": "LIFE_SEASON:STEPFAMILY_BLENDED_FORMATION"
+          },
+          {
+            "node_exists": "NEED:MARRIAGE_OR_RELATIONAL_STRAIN"
+          }
+        ]
+      },
+      "cascade_amplifiers": [],
+      "prohibited_redlines": [
+        "HARD_BLOCK_JOINT_COUPLE_MATCHING_ON_COERCIVE_CONTROL_OR_ABUSE"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_PASTOR_SAFETY_SCREEN",
+          "role_title": "Confidential Pastor Intake & Safety Check",
+          "min_helpers": 1,
+          "required_clearance": "ordained_clergy",
+          "requires_ordained_clergy": true,
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_STRUCTURE_MENTOR_COUPLE",
+          "role_title": "Structure-Matched Mentor Couple Supper (First-Marriage vs. Blended)",
+          "min_helpers": 1,
+          "is_joint_couple_seat": true,
+          "required_clearance": "adult_screened",
+          "required_capabilities": [
+            "DECK:HARD_ROADS:MARRIAGE"
+          ],
+          "care_points_cost": 2
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_15_YOUTH_PHONE_PACT_DIASPORA_AND_PORCH_BUDDIES",
+      "version": "21.0",
+      "title": "Screen-Free Youth Parent Group, College Student Host & Honest Faith Coffee",
+      "ideas_covered": [
+        18,
+        27,
+        51,
+        53
+      ],
+      "hook": "life_season_logged",
+      "base_acuity_points": 2.5,
+      "decay_schedule": [
+        {
+          "day": 90,
+          "acuity_points": 1
+        }
+      ],
+      "trigger_pattern": {
+        "any": [
+          {
+            "node_prefix": "PACT:WAIT_TOGETHER:"
+          },
+          {
+            "node_exists": "LIFE_SEASON:GRADUATING_DIASPORA_LAUNCH"
+          },
+          {
+            "node_exists": "NEED:ASK_A_REAL_SHEPHERD_DOUBT"
+          }
+        ]
+      },
+      "cascade_amplifiers": [],
+      "prohibited_redlines": [
+        "ZERO_UNDER_13_CHILD_NAMES_STORED",
+        "PARENT_PRESENT_TWO_ADULT_PORCH_BUDDY_RULE"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_SCREEN_FREE_GYM_HOST",
+          "role_title": "Grade-Cohort Screen-Free Friday Open-Gym / Backyard Host",
+          "min_helpers": 2,
+          "required_clearance": "youth_two_adult",
+          "required_capabilities": [
+            "MOSAIC:WAIT_TOGETHER_GRADE_LEVEL"
+          ],
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_DIASPORA_LAUNDRY_HOST",
+          "role_title": "Destination Sunday Lunch & Laundry Host Family / Care-Package Sponsor",
+          "min_helpers": 1,
+          "required_clearance": "adult_screened",
+          "required_capabilities": [
+            "ABCD:HOST:YOUNG_ADULT_DIASPORA"
+          ],
+          "care_points_cost": 1.5
+        },
+        {
+          "seat_id": "SEAT_REAL_SHEPHERD_COFFEE",
+          "role_title": "24-Hour Human Elder/Mentor Faith-Question Voice Note or Coffee",
+          "min_helpers": 1,
+          "required_clearance": "ordained_clergy",
+          "requires_ordained_clergy": true,
+          "care_points_cost": 1.5
+        }
+      ]
+    },
+    {
+      "recipe_id": "RCP_16_BARN_PANTRY_GOOD_NEIGHBOR_AND_ENCORE_CALLING",
+      "version": "21.0",
+      "title": "Bulk Grocery Co-Op, New-Neighbor Welcome Circle & Retirement Mentoring",
+      "ideas_covered": [
+        8,
+        16,
+        19,
+        35,
+        36,
+        37,
+        40,
+        47,
+        48,
+        49,
+        50,
+        60
+      ],
+      "hook": "life_season_logged",
+      "base_acuity_points": 2.5,
+      "decay_schedule": [
+        {
+          "day": 90,
+          "acuity_points": 1
+        }
+      ],
+      "trigger_pattern": {
+        "any": [
+          {
+            "node_exists": "ABCD:FOOD:BULK_SPLIT_COOP"
+          },
+          {
+            "node_exists": "LIFE_SEASON:NEWCOMER_REFUGEE_CIRCLE"
+          },
+          {
+            "node_exists": "LIFE_SEASON:ENCORE_RETIREMENT_WINDOW"
+          },
+          {
+            "node_exists": "PERSON:ROTATING_SHIFT_MICRO_CHAPEL"
+          }
+        ]
+      },
+      "cascade_amplifiers": [
+        {
+          "when": {
+            "node_exists": "NEED:FREEZER_COMMONS_MEAT_DROP"
+          },
+          "inject_seat_id": "SEAT_LICENSED_BUTCHER_DROP",
+          "acuity_delta": 0.5,
+          "label": "Licensed-Butcher Shared Freezer"
+        }
+      ],
+      "prohibited_redlines": [
+        "STATE_OR_USDA_LICENSED_BUTCHER_REQUIRED_FOR_WILD_GAME",
+        "WORKPLACE_MICRO_CHAPEL_STRICTLY_VOLUNTARY_OFF_CLOCK"
+      ],
+      "generated_seats": [
+        {
+          "seat_id": "SEAT_BULK_COOP_LEAD",
+          "role_title": "4-Family Wholesale Staple Split & Shared-Table Welcome Host",
+          "min_helpers": 1,
+          "required_clearance": "general",
+          "required_capabilities": [
+            "ABCD:FOOD:BULK_SPLIT_COOP",
+            "DECK:HEART_HOSPIT:SHARED_TABLE_HOST"
+          ],
+          "care_points_cost": 1.5
+        },
+        {
+          "seat_id": "SEAT_GOOD_NEIGHBOR_ESL",
+          "role_title": "Good-Neighbor Circle Transit / ESL & Reciprocal Supper Host",
+          "min_helpers": 1,
+          "required_clearance": "adult_screened",
+          "required_capabilities": [
+            "MOSAIC:CONVERSATIONAL_ENGLISH"
+          ],
+          "care_points_cost": 2
+        },
+        {
+          "seat_id": "SEAT_ENCORE_LEGACY_MENTOR",
+          "role_title": "90-Day Encore Retirement Commissioning & Skill-Guild Lead",
+          "min_helpers": 1,
+          "required_clearance": "general",
+          "phone_only": true,
+          "care_points_cost": 1.5
+        },
+        {
+          "seat_id": "SEAT_LICENSED_BUTCHER_DROP",
+          "role_title": "State/USDA-Licensed Butcher Freezer-Commons Delivery",
+          "min_helpers": 1,
+          "optional_cascade_only": true,
+          "required_clearance": "general",
+          "requires_licensed_butcher": true,
+          "required_capabilities": [
+            "ABCD:FOOD:LICENSED_BUTCHER_MEAT"
+          ],
+          "care_points_cost": 1.5
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 20.5;
+export const SPLICE_VERSION = 22.1;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -13,7 +13,7 @@ export const LAUNCH_STAGES = ['practice', 'quiet_seed_14d', 'live_church'];
 
 export const WEEK_FEELING_OPTIONS = [
   { id: 'steady', label: 'Steady This Week', hint: 'Open to normal rhythm' },
-  { id: 'thin_margin', label: 'Thin Margin', hint: 'Light or quick favors only' },
+  { id: 'thin_margin', label: 'Busy Week', hint: 'Light or quick favors only' },
   { id: 'heavy_week', label: 'Heavy Week (Pray for Us)', hint: 'Pauses routine asks cleanly' },
   { id: 'quiet_checkin', label: 'Could Use a Quiet Check-In', hint: 'Lets a Care Lead reach out gently' }
 ];
@@ -460,7 +460,7 @@ function createDemoCollections() {
         id: 'gn1',
         kind: 'Answered Prayer',
         author: 'David & Claire',
-        text: 'Thanking God—pathology came back clear this week and our whole street helped keep the kids on rhythm.',
+        text: 'Thanking God—pathology came back clear this week and our whole street helped keep the kids’ week steady.',
         visibility: 'sunday_ok',
         rejoiceCount: 14,
         status: 'approved',

@@ -630,7 +630,7 @@ export function renderRegionalMeshAndSurge(container) {
           onClick: () => {
             mesh.surgeMode = false;
             saveJson(SURGE_KEY, mesh);
-            showToast('Disaster Surge Mode stood down — everyday church rhythm restored.');
+            showToast('Storm Response Mode closed — normal weekly view restored.');
             draw();
           }
         })
@@ -642,7 +642,7 @@ export function renderRegionalMeshAndSurge(container) {
         el('h2', { text: 'Regional Church Network, Disaster Surge & 7-Day Open Spaces' }),
         el('p', {
           class: 'muted',
-          text: 'Coordinate storm corridors with neighboring churches without sharing private household addresses, and steward weekday building hospitality.'
+          text: 'Coordinate storm response areas with neighboring churches without sharing private household addresses, and steward weekday building hospitality.'
         })
       ]),
       el('div', { class: 'stack-row' }, [
@@ -673,11 +673,11 @@ export function renderRegionalMeshAndSurge(container) {
       ])
     ]));
 
-    card.appendChild(el('strong', { class: 'block-gap-sm', text: 'Regional Partner Churches (Zero-PII Corridor Coordination)' }));
+    card.appendChild(el('strong', { class: 'block-gap-sm', text: 'Nearby Partner Churches (No Personal Names Shared)' }));
     card.appendChild(el('div', { class: 'data-list block-gap-sm' }, mesh.sisterChurches.map(sc =>
       el('div', { class: 'data-row' }, [
         el('div', {}, [
-          el('strong', { text: `${sc.name} · Corridor: ${sc.sector}` }),
+          el('strong', { text: `${sc.name} · Area: ${sc.sector}` }),
           el('p', { class: 'muted', text: `Shared Surge Asset: ${sc.sharedAsset}` })
         ]),
         el('button', {

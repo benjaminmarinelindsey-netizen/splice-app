@@ -195,11 +195,11 @@ export function openInstantDigitalWelcomeKitSheet({ pickupCode = '' } = {}) {
             el('strong', { text: 'What Sundays & Family Safety Look Like Here' }),
             el('p', {
               class: 'muted',
-              text: 'Come as you are, sit anywhere comfortable, and move at your own pace. All kids & youth volunteers carry active background clearances under a strict Two-Adult rule, and guests are protected by our 30-Day No-Ask Promise.'
+              text: 'Come as you are, sit anywhere comfortable, and move at your own pace. All kids and youth helpers pass background checks and always serve in pairs of two adults, and guests are protected by our 30-Day No-Ask Promise.'
             })
           ])
         ]),
-        el('strong', { class: 'block-gap-sm', text: '7-Day "Unhurried Grace" Starter Devotional & Gospel Readings' }),
+        el('strong', { class: 'block-gap-sm', text: '7-Day "Everyday Grace" Starter Devotional & Scripture Readings' }),
         dayPills,
         dayStage
       ].filter(Boolean))

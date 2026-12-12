@@ -1,3 +1,18 @@
+import {
+  synthesizeRecipePlan,
+  hydrateHouseholdAndCandidatePool,
+  evaluateRecipeOverrideHealth
+} from './recipe-engine.js';
+import {
+  sanitizeResidualPhrase,
+  clusterUnknownUnknownTokens,
+  runHistoricalReplayBacktest,
+  auditSelfPruningAndOverrides,
+  compileMonthlyFounderBrief,
+  signWatchtowerPack,
+  verifySignedWatchtowerPack
+} from './watchtower.js';
+
 /**
  * Splice™ v20.5.0 — Coexistence, Dignity, Tax, COPPA, HMAC Member Token & Accessibility Edge Handlers
  * Pure standard Web Fetch/D1/KV/AI module (zero cloudflare:workers virtual import).
@@ -375,7 +390,7 @@ export async function handleCoexistenceV203Routes({
     const porchInstructions = clean(body.porchNotes || body.porchInstructions || 'Porch cooler drop', 160);
     const freezerFull = body.freezerFull ? 1 : 0;
     const lowEnergyDay = body.lowEnergyDay ? 1 : 0;
-    const slotsJson = JSON.stringify(Array.isArray(body.slots) ? body.slots.slice(0, 30) : []).slice(0, 4000);
+    const slotsJson = safeJsonSerializeBounded(Array.isArray(body.slots) ? body.slots.slice(0, 30) : [], 4000);
 
     if (env.DB) {
       await ensureTenantRowExists(env, tenantId);
@@ -720,15 +735,507 @@ export async function handleCoexistenceV203Routes({
     return jsonResp({ ok: true, tenantId, partnerName, status, updatedAt: new Date().toISOString() }, 200, origin);
   }
 
-  // 9. WA MHMDA (RCW 19.373) 1-Tap Consumer Health Signal Withdrawal & Erasure
+  // 9. WA MHMDA (RCW 19.373) 1-Tap Consumer Health Signal Withdrawal & Cascading D1 Graph Erasure
   if (url.pathname === '/api/privacy/erase-health' && request.method === 'POST') {
     const body = await request.json().catch(() => ({}));
     const tenantId = clean(body.tenantId || 'westbridge', 40);
-    if (typeof appendAudit === 'function' && env.DB) {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    const ownerHash = clean(verifiedTok?.memberId || body.ownerHash || '', 40);
+    let deletedGraphNodes = 0;
+    if (env.DB) {
       await ensureTenantRowExists(env, tenantId);
-      await appendAudit(env, tenantId, 'MHMDA_HEALTH_SIGNALS_ERASED', viewerRole, 'unbundled_health_consent_withdrawn');
+      if (ownerHash) {
+        const r1 = await env.DB.prepare('DELETE FROM body_graph_nodes WHERE tenant_id = ? AND owner_hash = ? AND is_health_signal = 1').bind(tenantId, ownerHash).run().catch(() => null);
+        await env.DB.prepare('DELETE FROM body_graph_edges WHERE tenant_id = ? AND owner_hash = ? AND is_health_signal = 1').bind(tenantId, ownerHash).run().catch(() => null);
+        await env.DB.prepare('DELETE FROM porch_signal_oplog WHERE tenant_id = ? AND owner_hash = ? AND is_health_signal = 1').bind(tenantId, ownerHash).run().catch(() => null);
+        await env.DB.prepare('UPDATE porch_pass_projection SET current_epoch = current_epoch + 1, last_seq = 0, updated_at = datetime(\'now\') WHERE tenant_id = ? AND owner_hash = ?').bind(tenantId, ownerHash).run().catch(() => null);
+        deletedGraphNodes = Number(r1?.meta?.changes || 0);
+      }
+      if (typeof appendAudit === 'function') {
+        await appendAudit(env, tenantId, 'MHMDA_HEALTH_SIGNALS_ERASED', viewerRole, 'unbundled_health_consent_withdrawn');
+      }
     }
-    return jsonResp({ ok: true, tenantId, erasedHealthSignals: true, fulfilledAt: new Date().toISOString() }, 200, origin);
+    return jsonResp({ ok: true, tenantId, erasedHealthSignals: true, deletedGraphNodes, fulfilledAt: new Date().toISOString() }, 200, origin);
+  }
+
+  // 10A. Living-Body Property Graph Sync (POST /api/graph/sync — Tier-0 Firewall & D1 Batch)
+  if (url.pathname === '/api/graph/sync' && request.method === 'POST') {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (!isLeader && !verifiedTok) {
+      return jsonResp({ error: 'unauthorized' }, 401, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(verifiedTok?.tenantId || body.tenantId || 'westbridge', 40);
+    const ownerHash = clean(verifiedTok?.memberId || body.ownerHash || 'leader_scope', 40);
+    const rawNodes = Array.isArray(body.nodes) ? body.nodes.slice(0, 160) : [];
+    const rawEdges = Array.isArray(body.edges) ? body.edges.slice(0, 160) : [];
+
+    for (const n of rawNodes) {
+      if (n?.visibility_tier === 'self_device' || Number(n?.confidence ?? 1) < 1.0) {
+        return jsonResp({ error: 'tier0_or_unconfirmed_blocked' }, 422, origin);
+      }
+      if (containsUnder13PayloadOrText(n, [n?.label, n?.attributes_json])) {
+        return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+      }
+    }
+
+    if (env.DB) {
+      await ensureTenantRowExists(env, tenantId);
+      const stmts = [];
+      for (const n of rawNodes) {
+        const ent = ['person','household','skill','asset','need','space','civic','season'].includes(n.entity_type) ? n.entity_type : 'skill';
+        const vis = ['pastor_clergy','care_lead','care_match','church_body'].includes(n.visibility_tier) ? n.visibility_tier : 'care_match';
+        const tax = clean(n.taxonomy_code || 'ABCD:CUSTOM', 64);
+        const nodeId = clean(n.node_id || (tenantId + ':' + ownerHash + ':' + tax), 120);
+        stmts.push(
+          env.DB.prepare(
+            'INSERT INTO body_graph_nodes (node_id, tenant_id, owner_hash, entity_type, taxonomy_code, label, attributes_json, visibility_tier, is_health_signal, smart_match_paused, confidence, h3_corridor, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1.0, ?, datetime(\'now\')) ON CONFLICT(node_id) DO UPDATE SET label = excluded.label, attributes_json = excluded.attributes_json, visibility_tier = excluded.visibility_tier, is_health_signal = excluded.is_health_signal, smart_match_paused = excluded.smart_match_paused, h3_corridor = excluded.h3_corridor, updated_at = datetime(\'now\')'
+          ).bind(nodeId, tenantId, ownerHash, ent, tax, clean(n.label || tax, 120), String(n.attributes_json || '{}').slice(0, 1200), vis, n.is_health_signal ? 1 : 0, n.smart_match_paused ? 1 : 0, clean(n.h3_corridor || 'H3_UNSET', 32))
+        );
+      }
+      for (const e of rawEdges) {
+        const verb = ['OFFERS','KNOWS','TEACHES','WANTS_TO_LEARN','PASSES_CORRIDOR','PASSES_STORE','EXPERIENCING_SEASON','WALKED_READY','WALKED_HEALING','CHOSEN_KIN','KEEP_SEPARATE','PACT_COHORT','TRUSTS'].includes(e.edge_verb) ? e.edge_verb : 'OFFERS';
+        const edgeId = clean(e.edge_id || (tenantId + ':' + ownerHash + ':' + verb + ':' + clean(e.dst_node_id, 60)), 140);
+        stmts.push(
+          env.DB.prepare(
+            'INSERT INTO body_graph_edges (edge_id, tenant_id, owner_hash, src_node_id, edge_verb, dst_node_id, weight, consent_scope, is_health_signal, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime(\'now\')) ON CONFLICT(tenant_id, src_node_id, edge_verb, dst_node_id) DO UPDATE SET weight = excluded.weight, consent_scope = excluded.consent_scope, is_health_signal = excluded.is_health_signal, updated_at = datetime(\'now\')'
+          ).bind(edgeId, tenantId, ownerHash, clean(e.src_node_id, 120), verb, clean(e.dst_node_id, 120), Number(e.weight) || 1.0, clean(e.consent_scope || 'ask_first', 32), e.is_health_signal ? 1 : 0)
+        );
+      }
+      for (let i = 0; i < stmts.length; i += 35) {
+        const batchSlice = stmts.slice(i, i + 35);
+        if (typeof env.DB.batch === 'function') await env.DB.batch(batchSlice);
+        else for (const s of batchSlice) await s.run();
+      }
+    }
+    return jsonResp({ ok: true, tenantId, ownerHash, syncedNodes: rawNodes.length, syncedEdges: rawEdges.length }, 200, origin);
+  }
+
+  // 10B. Keyset-Paginated Subgraph Reader (GET /api/graph/nodes — Zero SELECT *, Zero OFFSET)
+  if (url.pathname === '/api/graph/nodes' && request.method === 'GET') {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (!isLeader && !verifiedTok) return jsonResp({ error: 'unauthorized' }, 401, origin);
+    const tenantId = clean(url.searchParams.get('tenant') || verifiedTok?.tenantId || 'westbridge', 40);
+    const afterId = clean(url.searchParams.get('after') || '', 120);
+    const corridor = clean(url.searchParams.get('corridor') || '', 32);
+    if (!env.DB) return jsonResp({ ok: true, tenantId, nodes: [], nextCursor: null }, 200, origin);
+
+    let query = '';
+    let stmt = null;
+    if (!isLeader && verifiedTok) {
+      query = 'SELECT node_id, owner_hash, entity_type, taxonomy_code, label, attributes_json, visibility_tier, is_health_signal, smart_match_paused, h3_corridor, updated_at FROM body_graph_nodes WHERE tenant_id = ? AND owner_hash = ? AND node_id > ? ORDER BY node_id ASC LIMIT 100';
+      stmt = env.DB.prepare(query).bind(tenantId, verifiedTok.memberId, afterId);
+    } else if (corridor) {
+      const allowedVis = viewerRole === 'ordained_pastor' ? ['pastor_clergy','care_lead','care_match','church_body'] : ['care_lead','care_match','church_body'];
+      query = `SELECT node_id, owner_hash, entity_type, taxonomy_code, label, attributes_json, visibility_tier, is_health_signal, smart_match_paused, h3_corridor, updated_at FROM body_graph_nodes WHERE tenant_id = ? AND h3_corridor = ? AND node_id > ? AND visibility_tier IN (${allowedVis.map(() => '?').join(',')}) ORDER BY node_id ASC LIMIT 100`;
+      stmt = env.DB.prepare(query).bind(tenantId, corridor, afterId, ...allowedVis);
+    } else {
+      query = 'SELECT node_id, owner_hash, entity_type, taxonomy_code, label, attributes_json, visibility_tier, is_health_signal, smart_match_paused, h3_corridor, updated_at FROM body_graph_nodes WHERE tenant_id = ? AND node_id > ? ORDER BY node_id ASC LIMIT 100';
+      stmt = env.DB.prepare(query).bind(tenantId, afterId);
+    }
+    const { results } = await stmt.all().catch(() => ({ results: [] }));
+    const rows = results || [];
+    const nextCursor = rows.length === 100 ? rows[rows.length - 1].node_id : null;
+    return jsonResp({ ok: true, tenantId, count: rows.length, nodes: rows, nextCursor }, 200, origin);
+  }
+
+  // 11A. Deterministic 5-Stage Action-Recipe Evaluation & Multi-Seat Whisper Planner
+  if (url.pathname === '/api/recipes/evaluate' && request.method === 'POST') {
+    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const householdHash = clean(body.householdHash || 'hh_target', 40);
+    const recipe = body.recipe;
+    if (!recipe || !recipe.recipe_id) return jsonResp({ error: 'recipe_required' }, 400, origin);
+
+    const hydrated = (body.householdGraph && Array.isArray(body.candidateHelpers))
+      ? { householdGraph: { ...body.householdGraph, keepSeparateSet: new Set(body.householdGraph.keepSeparateHashes || []) }, candidateHelpers: body.candidateHelpers }
+      : await hydrateHouseholdAndCandidatePool(env, tenantId, householdHash);
+
+    const plan = synthesizeRecipePlan({
+      recipe,
+      householdGraph: hydrated.householdGraph,
+      candidateHelpers: hydrated.candidateHelpers,
+      evalContext: body.evalContext || {}
+    });
+
+    if (!plan.matched) return jsonResp({ ok: true, matched: false, reason: plan.reason }, 200, origin);
+
+    const runId = 'run_' + crypto.randomUUID().slice(0, 12);
+    const stage2Due = new Date(Date.now() + (Number(body.routeSquadFirstHours) || 4) * 3600000).toISOString();
+    const escDue = new Date(Date.now() + (Number(body.unclaimedEscalationHours) || 8) * 3600000).toISOString();
+
+    if (env.DB && body.dryRun !== true) {
+      await ensureTenantRowExists(env, tenantId);
+      const stmts = [
+        env.DB.prepare(
+          'INSERT INTO action_recipe_runs (run_id, tenant_id, recipe_id, recipe_version, household_hash, acuity_points, decision_trace_json, status) VALUES (?, ?, ?, ?, ?, ?, ?, \'active\')'
+        ).bind(runId, tenantId, plan.recipeId, plan.recipeVersion, householdHash, plan.acuityPoints, safeJsonSerializeBounded(plan.decisionTrace, 3500))
+      ];
+      for (const s of plan.seatAssignments) {
+        const seatRunId = 'sr_' + crypto.randomUUID().slice(0, 12);
+        stmts.push(
+          env.DB.prepare(
+            'INSERT INTO recipe_seat_assignments (seat_run_id, run_id, tenant_id, seat_id, role_title, care_points_cost, whisper_candidates_json, status, stage_2_due_at, escalate_due_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+          ).bind(seatRunId, runId, tenantId, clean(s.seat_id, 48), clean(s.role_title, 120), s.care_points_cost, safeJsonSerializeBounded(s.whisperCandidates, 2000), s.status, stage2Due, escDue)
+        );
+      }
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      if (typeof dbPrimary.batch === 'function') await dbPrimary.batch(stmts);
+      else for (const st of stmts) await st.run();
+    }
+    return jsonResp({ ok: true, runId, tenantId, dryRun: Boolean(body.dryRun), ...plan }, 200, origin);
+  }
+
+  // 11B. Leader Override Logger & >30% Alert-Fatigue Governor (/api/recipes/override)
+  if (url.pathname === '/api/recipes/override' && request.method === 'POST') {
+    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const runId = clean(body.runId || '', 48);
+    const recipeId = clean(body.recipeId || '', 64);
+    const reason = clean(body.reason || 'Leader adjusted seat match', 140);
+    if (!runId) return jsonResp({ error: 'run_id_required' }, 400, origin);
+
+    let health = { totalRuns: 1, overriddenCount: 1, overrideRate: 1, needsThresholdTune: false };
+    if (env.DB) {
+      await env.DB.prepare(
+        'UPDATE action_recipe_runs SET leader_overridden = 1, override_reason = ?, updated_at = datetime(\'now\') WHERE run_id = ? AND tenant_id = ?'
+      ).bind(reason, runId, tenantId).run();
+      if (recipeId) {
+        const { results } = await env.DB.prepare(
+          'SELECT leader_overridden FROM action_recipe_runs WHERE tenant_id = ? AND recipe_id = ? ORDER BY created_at DESC LIMIT 30'
+        ).bind(tenantId, recipeId).all().catch(() => ({ results: [] }));
+        health = evaluateRecipeOverrideHealth(results || []);
+      }
+    }
+    return jsonResp({ ok: true, runId, recipeId, overrideLogged: true, governor: health }, 200, origin);
+  }
+
+  // 12A. Idea #11 Acuity-Weighted Care-Capacity Roster & Balance Sync (/api/capacity/balance)
+  if (url.pathname === '/api/capacity/balance' && request.method === 'GET') {
+    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    if (!env.DB) return jsonResp({ ok: true, tenantId, roster: [], households: [] }, 200, origin);
+    const [rRes, hRes] = await Promise.all([
+      env.DB.prepare('SELECT member_hash AS memberHash, display_name AS displayName, responsibility_tier AS responsibilityTier, monthly_points_max AS monthlyPointsMax, points_allocated AS pointsAllocated, max_acuity_willing AS maxAcuityWilling, home_h3 AS homeH3, clearance_tier AS clearanceTier, driver_attested AS driverAttested, pouring_in_anchor AS pouringInAnchor FROM care_team_capacity WHERE tenant_id = ? AND active = 1 LIMIT 150').bind(tenantId).all().catch(() => ({ results: [] })),
+      env.DB.prepare('SELECT household_hash AS householdHash, household_label AS label, h3_corridor AS h3Corridor, acuity_points AS acuityPoints, acuity_reason_code AS reason FROM household_acuity_state WHERE tenant_id = ? ORDER BY acuity_points DESC LIMIT 200').bind(tenantId).all().catch(() => ({ results: [] }))
+    ]);
+    return jsonResp({ ok: true, tenantId, roster: rRes.results || [], households: hRes.results || [] }, 200, origin);
+  }
+
+  if (url.pathname === '/api/capacity/balance' && request.method === 'POST') {
+    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const memberHash = clean(body.memberHash || ('ldr_' + crypto.randomUUID().slice(0, 10)), 40);
+    const displayName = clean(body.displayName || 'Care Helper', 48);
+    const tier = ['ordained_pastor','elder_deacon','care_helper','phone_encourager','apprentice'].includes(body.responsibilityTier) ? body.responsibilityTier : 'care_helper';
+    const ptsMax = Math.min(120, Math.max(0, Number(body.monthlyPointsMax) || 15));
+    const maxWilling = [1.0, 2.5, 4.5, 8.0].includes(Number(body.maxAcuityWilling)) ? Number(body.maxAcuityWilling) : 4.5;
+    const homeH3 = clean(body.homeH3 || 'H3_STMICHAEL_CORE', 32);
+    if (env.DB) {
+      await ensureTenantRowExists(env, tenantId);
+      await env.DB.prepare(
+        'INSERT INTO care_team_capacity (member_hash, tenant_id, display_name, responsibility_tier, monthly_points_max, max_acuity_willing, home_h3, clearance_tier, driver_attested, pouring_in_anchor, active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, datetime(\'now\')) ON CONFLICT(member_hash, tenant_id) DO UPDATE SET display_name = excluded.display_name, responsibility_tier = excluded.responsibility_tier, monthly_points_max = excluded.monthly_points_max, max_acuity_willing = excluded.max_acuity_willing, home_h3 = excluded.home_h3, pouring_in_anchor = excluded.pouring_in_anchor, updated_at = datetime(\'now\')'
+      ).bind(memberHash, tenantId, displayName, tier, ptsMax, maxWilling, homeH3, clean(body.clearanceTier || 'general', 32), body.driverAttested ? 1 : 0, body.pouringInAnchor ? 1 : 0).run();
+    }
+    return jsonResp({ ok: true, tenantId, memberHash, monthlyPointsMax: ptsMax }, 201, origin);
+  }
+
+  // 12B. Idea #35 Private Barnabas Peer Gift-Spotting Endorsement (/api/gifts/endorse)
+  if (url.pathname === '/api/gifts/endorse' && request.method === 'POST') {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get("X-Member-Token") || "");
+    if (!isLeader && !verifiedTok) return jsonResp({ error: 'unauthorized' }, 401, origin);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(verifiedTok?.tenantId || body.tenantId || 'westbridge', 40);
+    const recipientHash = clean(body.recipientHash || '', 40);
+    const giftLabel = clean(body.giftLabel || '', 80);
+    if (!recipientHash || !giftLabel) return jsonResp({ error: 'missing_endorsement_fields' }, 400, origin);
+    const id = 'pge_' + crypto.randomUUID().slice(0, 12);
+    const endorserHash = clean(verifiedTok?.memberId || viewerRole, 40);
+    if (env.DB) {
+      await ensureTenantRowExists(env, tenantId);
+      await env.DB.prepare(
+        'INSERT INTO peer_gift_endorsements (id, tenant_id, recipient_hash, endorser_hash, taxonomy_code, gift_label, context_label, status) VALUES (?, ?, ?, ?, ?, ?, ?, \'pending_recipient\')'
+      ).bind(id, tenantId, recipientHash, endorserHash, clean(body.taxonomyCode || 'ABCD:PEER_GIFT', 48), giftLabel, clean(body.contextLabel || 'Shared Service', 80)).run();
+    }
+    return jsonResp({ ok: true, id, tenantId, status: 'pending_recipient' }, 201, origin);
+  }
+
+  // 13A. Idea #62 Zero-PII Residual Search / Unfolder Token Intake (/api/watchtower/residual)
+  if (url.pathname === '/api/watchtower/residual' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    if (containsUnder13PayloadOrText(body, [body.phrase])) {
+      return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+    }
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const stem = sanitizeResidualPhrase(body.phrase || "");
+    if (!stem) return jsonResp({ ok: true, recorded: false }, 200, origin);
+    if (env.SPLICE_KV) {
+      const existing = await env.SPLICE_KV.get('watchtower:residuals', 'json').catch(() => []);
+      const list = Array.isArray(existing) ? existing : [];
+      list.push({ tenantId, phrase: stem, ts: Date.now() });
+      await env.SPLICE_KV.put('watchtower:residuals', JSON.stringify(list.slice(-400)), { expirationTtl: 2592000 }).catch(() => {});
+    }
+    return jsonResp({ ok: true, recorded: true, stem }, 201, origin);
+  }
+
+  // 13B. Idea #70 15-Minute Monthly Founder Command Brief (/api/watchtower/brief)
+  if (url.pathname === '/api/watchtower/brief' && request.method === 'GET') {
+    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
+    const residuals = env.SPLICE_KV ? (await env.SPLICE_KV.get('watchtower:residuals', 'json').catch(() => [])) : [];
+    const unknownClusters = clusterUnknownUnknownTokens(Array.isArray(residuals) ? residuals : []);
+    const telemetryItems = [];
+    if (env.DB) {
+      const { results } = await env.DB.prepare('SELECT recipe_id, leader_overridden FROM action_recipe_runs ORDER BY created_at DESC LIMIT 100').all().catch(() => ({ results: [] }));
+      const byRec = new Map();
+      for (const r of (results || [])) {
+        if (!byRec.has(r.recipe_id)) byRec.set(r.recipe_id, []);
+        byRec.get(r.recipe_id).push(r);
+      }
+      for (const [itemId, runs] of byRec.entries()) telemetryItems.push({ itemId, runs });
+    }
+    const pruningFlags = auditSelfPruningAndOverrides(telemetryItems);
+    const brief = compileMonthlyFounderBrief({ unknownClusters, pruningFlags });
+    return jsonResp({ ok: true, brief }, 200, origin);
+  }
+
+  // 13C. Idea #67 90-Day Historical Replay Backtester (/api/watchtower/replay)
+  if (url.pathname === '/api/watchtower/replay' && request.method === 'POST') {
+    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
+    const body = await request.json().catch(() => ({}));
+    if (!body?.recipe?.recipe_id) return jsonResp({ error: 'recipe_required' }, 400, origin);
+    const replay = runHistoricalReplayBacktest(body.recipe, Array.isArray(body.historicalCases) ? body.historicalCases : []);
+    return jsonResp({ ok: true, replay }, 200, origin);
+  }
+
+  // 13D. Idea #70 HMAC-Signed Pack Publisher & Public Live Pack Loader (/api/watchtower/packs)
+  if (url.pathname === '/api/watchtower/packs' && request.method === 'POST') {
+    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
+    const body = await request.json().catch(() => ({}));
+    const packType = ['recipes', 'compliance', 'onet', 'taxonomy'].includes(body.packType) ? body.packType : 'recipes';
+    const releaseMode = body.releaseMode === 'SHADOW_14D' ? 'SHADOW_14D' : 'LIVE';
+    const version = clean(body.version || '21.1.0', 24);
+    const signed = await signWatchtowerPack(env, { packType, version, releaseMode, signedBy: viewerRole, payload: body.payload || {} });
+    const storageKey = 'watchtower:pack:' + packType + ':' + releaseMode;
+    if (env.SPLICE_KV) {
+      await env.SPLICE_KV.put(storageKey, JSON.stringify(signed), { expirationTtl: 31536000 });
+    }
+    if (env.SPLICE_R2 && typeof env.SPLICE_R2.put === "function") {
+      await env.SPLICE_R2.put(storageKey, JSON.stringify(signed)).catch(() => {});
+    }
+    if (typeof appendAudit === "function" && env.DB) {
+      await appendAudit(env, 'westbridge', 'WATCHTOWER_PACK_SIGNED', viewerRole, packType + ':' + version + ':' + releaseMode);
+    }
+    return jsonResp({ ok: true, packType, version, releaseMode, signature: signed.signature, issuedAt: signed.issuedAt }, 201, origin);
+  }
+
+  if (url.pathname.startsWith('/api/watchtower/packs/') && request.method === 'GET') {
+    const packType = clean(url.pathname.split('/')[4] || 'recipes', 24);
+    const storageKey = 'watchtower:pack:' + packType + ':LIVE';
+    const envelope = env.SPLICE_KV ? await env.SPLICE_KV.get(storageKey, "json").catch(() => null) : null;
+    if (!envelope) return jsonResp({ ok: true, packType, hasSignedOverride: false }, 200, origin);
+    const signatureValid = await verifySignedWatchtowerPack(env, envelope);
+    if (!signatureValid) return jsonResp({ error: "pack_signature_invalid" }, 422, origin);
+    return jsonResp({ ok: true, packType, hasSignedOverride: true, signatureValid: true, envelope }, 200, origin);
+  }
+
+  // 14A. v22.0 Idempotent Delta Op-Log Push (POST /api/porch/oplog — Explicit stored:[opId] Journal Ack)
+  if (url.pathname === '/api/porch/oplog' && request.method === 'POST') {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (!isLeader && !verifiedTok) return jsonResp({ error: 'unauthorized' }, 401, origin);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(verifiedTok?.tenantId || body.tenantId || 'westbridge', 40);
+    const ownerHash = clean(verifiedTok?.memberId || body.ownerHash || 'leader_scope', 40);
+    const rawOps = Array.isArray(body.ops) ? body.ops.slice(0, 45) : [];
+    if (!rawOps.length) return jsonResp({ ok: true, tenantId, ownerHash, stored: [], serverSeq: 0 }, 200, origin);
+
+    for (const op of rawOps) {
+      if (containsUnder13PayloadOrText(op, [JSON.stringify(op?.payload || {})])) {
+        return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+      }
+    }
+
+    const VALID_VERBS = new Set(['EQUIP','PAUSE','UNEQUIP','SET_TRIAD','SET_LOCK','SET_SCENE','SET_META','WIPE_HEALTH_EPOCH']);
+    const VALID_SCENES = new Set(['open_porch','thin_margin','away_sabbatical','heavy_season']);
+    const storedIds = [];
+    let maxEpoch = Math.max(1, Number(body.epoch) || 1);
+    let maxSeq = 0;
+    let hasHealthWipe = false;
+
+    const stmts = [];
+    for (const op of rawOps) {
+      const opId = clean(op?.opId || '', 64);
+      const verb = VALID_VERBS.has(op?.opVerb) ? op.opVerb : '';
+      if (!opId || !verb) continue;
+      if (verb === 'WIPE_HEALTH_EPOCH') hasHealthWipe = true;
+      const epoch = Math.max(1, Number(op.epoch) || maxEpoch);
+      const seq = Math.max(1, Number(op.seq) || 1);
+      if (epoch > maxEpoch) maxEpoch = epoch;
+      if (seq > maxSeq) maxSeq = seq;
+      const sigId = clean(op.signalId || '_pass', 64);
+      const payloadStr = safeJsonSerializeBounded(op.payload || {}, 600);
+      const clientTs = clean(op.clientTs || new Date().toISOString(), 40);
+      storedIds.push(opId);
+      if (env.DB) {
+        stmts.push(
+          env.DB.prepare(
+            'INSERT OR IGNORE INTO porch_signal_oplog (tenant_id, owner_hash, op_id, epoch, seq, op_verb, signal_id, payload_json, is_health_signal, client_ts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+          ).bind(tenantId, ownerHash, opId, epoch, seq, verb, sigId, payloadStr, op.isHealthSignal ? 1 : 0, clientTs)
+        );
+      }
+    }
+
+    if (env.DB && storedIds.length) {
+      await ensureTenantRowExists(env, tenantId);
+      if (hasHealthWipe) {
+        stmts.unshift(
+          env.DB.prepare('DELETE FROM porch_signal_oplog WHERE tenant_id = ? AND owner_hash = ? AND is_health_signal = 1').bind(tenantId, ownerHash),
+          env.DB.prepare('DELETE FROM body_graph_nodes WHERE tenant_id = ? AND owner_hash = ? AND is_health_signal = 1').bind(tenantId, ownerHash),
+          env.DB.prepare('DELETE FROM body_graph_edges WHERE tenant_id = ? AND owner_hash = ? AND is_health_signal = 1').bind(tenantId, ownerHash)
+        );
+      }
+      const sceneVal = VALID_SCENES.has(body.lifeScene) ? body.lifeScene : 'open_porch';
+      const rawSnap = (body.equippedSnapshot && typeof body.equippedSnapshot === "object") ? body.equippedSnapshot : {};
+      const safeSnap = {};
+      for (const [k, v] of Object.entries(rawSnap).slice(0, 250)) {
+        if (v && typeof v === "object") {
+          safeSnap[clean(k, 64)] = {
+            status: v.status === "paused" ? "paused" : "active",
+            lock: clean(v.lock || "care_match", 24),
+            triad: clean(v.triad || "know", 16),
+            readiness: clean(v.readiness || "healing", 16),
+            isHealthSignal: Boolean(v.isHealthSignal),
+            updatedAt: clean(v.updatedAt || "", 40)
+          };
+        }
+      }
+      const equippedStr = JSON.stringify(safeSnap);
+      if (equippedStr.length > 65536) return jsonResp({ error: "payload_too_large" }, 413, origin);
+      stmts.push(
+        env.DB.prepare(
+          'INSERT INTO porch_pass_projection (owner_hash, tenant_id, current_epoch, last_seq, life_scene, equipped_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, datetime(\'now\')) ON CONFLICT(owner_hash, tenant_id) DO UPDATE SET current_epoch = MAX(porch_pass_projection.current_epoch, excluded.current_epoch), last_seq = CASE WHEN excluded.current_epoch > porch_pass_projection.current_epoch THEN excluded.last_seq ELSE MAX(porch_pass_projection.last_seq, excluded.last_seq) END, life_scene = excluded.life_scene, equipped_json = excluded.equipped_json, updated_at = datetime(\'now\')'
+        ).bind(ownerHash, tenantId, maxEpoch, maxSeq, sceneVal, equippedStr)
+      );
+      if (typeof env.DB.batch === 'function') await env.DB.batch(stmts);
+      else for (const s of stmts) await s.run();
+    }
+
+    return jsonResp({ ok: true, tenantId, ownerHash, epoch: maxEpoch, serverSeq: maxSeq, stored: storedIds }, 200, origin);
+  }
+
+  // 14B. v22.0 Delta Op-Log & Materialized Projection Pull (GET /api/porch/oplog)
+  if (url.pathname === '/api/porch/oplog' && request.method === 'GET') {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (!isLeader && !verifiedTok) return jsonResp({ error: 'unauthorized' }, 401, origin);
+    const tenantId = clean(url.searchParams.get('tenant') || verifiedTok?.tenantId || 'westbridge', 40);
+    const ownerHash = clean(verifiedTok?.memberId || 'leader_scope', 40);
+    const sinceSeq = Math.max(0, Number(url.searchParams.get('sinceSeq')) || 0);
+    if (!env.DB) return jsonResp({ ok: true, tenantId, ownerHash, epoch: 1, lastSeq: 0, ops: [], projection: null }, 200, origin);
+
+    const dbReadPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    const proj = await dbReadPrimary.prepare('SELECT current_epoch, last_seq, life_scene, equipped_json, updated_at FROM porch_pass_projection WHERE owner_hash = ? AND tenant_id = ?').bind(ownerHash, tenantId).first().catch(() => null);
+    const curEpoch = Number(proj?.current_epoch || url.searchParams.get("epoch") || 1);
+    const { results } = await dbReadPrimary.prepare(
+      'SELECT op_id AS opId, epoch, seq, op_verb AS opVerb, signal_id AS signalId, payload_json, is_health_signal AS isHealthSignal, client_ts AS clientTs FROM porch_signal_oplog WHERE tenant_id = ? AND owner_hash = ? AND epoch = ? AND seq > ? ORDER BY seq ASC LIMIT 100'
+    ).bind(tenantId, ownerHash, curEpoch, sinceSeq).all().catch(() => ({ results: [] }));
+
+    const ops = (results || []).map(r => ({
+      opId: r.opId,
+      epoch: Number(r.epoch),
+      seq: Number(r.seq),
+      opVerb: r.opVerb,
+      signalId: r.signalId,
+      payload: (() => { try { return JSON.parse(r.payload_json || '{}'); } catch { return {}; } })(),
+      isHealthSignal: Number(r.isHealthSignal) === 1,
+      clientTs: r.clientTs
+    }));
+
+    return jsonResp({
+      ok: true,
+      tenantId,
+      ownerHash,
+      epoch: curEpoch,
+      lastSeq: Number(proj?.last_seq || 0),
+      lifeScene: proj?.life_scene || "open_porch",
+      ops
+    }, 200, origin);
+  }
+
+  const publicLegal = renderPublicLegalPage(url, request);
+  if (publicLegal) return publicLegal;
+
+  // 14D. 10-Minute 6-Digit iOS Safari -> Home-Screen Install Pass Handoff (POST & GET /api/porch/handoff)
+  if (url.pathname === '/api/porch/handoff' && request.method === 'POST') {
+    const verifiedTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+    if (!isLeader && !verifiedTok) return jsonResp({ error: 'unauthorized' }, 401, origin);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(verifiedTok?.tenantId || body.tenantId || 'westbridge', 40);
+    const packetStr = JSON.stringify(body.packet || {});
+    if (packetStr.length > 49152) return jsonResp({ error: 'payload_too_large' }, 413, origin);
+    const codeArr = new Uint32Array(1);
+    crypto.getRandomValues(codeArr);
+    const code = String(100000 + (codeArr[0] % 900000));
+    if (env.SPLICE_KV) {
+      await env.SPLICE_KV.put(`handoff:${tenantId}:${code}`, packetStr, { expirationTtl: 600 });
+    }
+    return jsonResp({ ok: true, tenantId, code, expiresInSec: 600 }, 200, origin);
+  }
+  if (url.pathname === '/api/porch/handoff' && request.method === 'GET') {
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    const code = clean(url.searchParams.get('code') || '', 12);
+    if (!/^[0-9]{6}$/.test(code)) return jsonResp({ error: 'invalid_code' }, 400, origin);
+    const raw = env.SPLICE_KV ? await env.SPLICE_KV.get(`handoff:${tenantId}:${code}`) : null;
+    if (!raw) return jsonResp({ error: 'expired_or_not_found' }, 404, origin);
+    if (env.SPLICE_KV) await env.SPLICE_KV.delete(`handoff:${tenantId}:${code}`).catch(() => {});
+    let packet = {};
+    try { packet = JSON.parse(raw); } catch { packet = {}; }
+    return jsonResp({ ok: true, tenantId, packet }, 200, origin);
   }
   return null;
+}
+export function renderPublicLegalPage(url, request) {
+  if (!url || request?.method !== 'GET') return null;
+  if (url.pathname === '/privacy' || url.pathname === '/privacy.html') {
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Splice — Privacy & Messaging Policy</title><link rel="stylesheet" href="/assets/splice.css"></head><body><main class="main-view"><section class="card card-emerald card-spaced"><h1>Splice™ Privacy & SMS Messaging Policy</h1><div class="notice-bar notice-emerald block-gap-sm"><strong>SMS & Mobile Privacy Guarantee (A2P 10DLC): </strong><span>No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Text messaging originator opt-in data and consent will not be shared with any third parties.</span></div><div class="data-list block-gap-sm"><div class="data-row"><div><strong>Local-First Household Notes</strong><p class="muted">Your Emergency Binder stays on your own device unless you explicitly choose encrypted backup.</p></div></div><div class="data-row"><div><strong>Scoped Neighbor Suggestions</strong><p class="muted">Only the preferences, general route area, and ways to help that you turn on are used to suggest favors—never giving records or live GPS tracking.</p></div></div><div class="data-row"><div><strong>Opt-Out & Clear Anytime</strong><p class="muted">Reply STOP to any text message to stop all SMS notifications immediately, reply HELP for assistance, or clear health/allergy notes anytime inside My Care → Quiet Hours & Privacy.</p></div></div></div><div class="stack-row block-gap-sm"><a class="btn btn-amber btn-sm" href="/">← Return to Splice</a><a class="btn btn-neutral btn-sm" href="/terms">Messaging Terms of Use</a></div></section></main></body></html>`;
+    return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+  }
+  if (url.pathname === '/terms' || url.pathname === '/terms.html') {
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Splice — Terms & SMS Disclosures</title><link rel="stylesheet" href="/assets/splice.css"></head><body><main class="main-view"><section class="card card-emerald card-spaced"><h1>Splice™ Community Care & SMS Terms</h1><div class="notice-bar notice-amber block-gap-sm"><strong>SMS Messaging Terms: </strong><span>By opting into text alerts from your local congregation or community care desk on Splice, you agree to receive care updates, requested check-ins, or volunteer invitations. Messaging frequency varies, and message and data rates may apply. You can reply STOP to opt-out at any time or HELP for more information. No mobile information will be shared with third parties or affiliates for marketing or promotional purposes.</span></div><p class="muted">Splice coordinates voluntary neighborly favors and pastoral support. For immediate medical, fire, or personal-safety emergencies, always call 911 or the 988 Suicide & Crisis Lifeline directly.</p><div class="stack-row block-gap-sm"><a class="btn btn-amber btn-sm" href="/">← Return to Splice</a><a class="btn btn-neutral btn-sm" href="/privacy">Privacy Policy</a></div></section></main></body></html>`;
+    return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+  }
+  return null;
+}
+
+export function safeJsonSerializeBounded(val, maxBytes = 4096, fallback = "{}") {
+  try {
+    const raw = JSON.stringify(val ?? {});
+    if (typeof raw !== 'string') return fallback;
+    if (raw.length <= maxBytes) return raw;
+    if (Array.isArray(val)) {
+      const copy = [...val];
+      while (copy.length > 0) {
+        copy.pop();
+        const attempt = JSON.stringify(copy);
+        if (attempt.length <= maxBytes) return attempt;
+      }
+      return '[]';
+    }
+    if (val && typeof val === 'object') {
+      const pruned = {};
+      for (const [k, v] of Object.entries(val)) {
+        const key = String(k).slice(0, 64);
+        const cleanVal = typeof v === 'string' ? v.slice(0, Math.max(24, Math.floor(maxBytes / 4))) : v;
+        const candidate = JSON.stringify({ ...pruned, [key]: cleanVal });
+        if (candidate.length <= maxBytes) pruned[key] = cleanVal;
+        else break;
+      }
+      const out = JSON.stringify(pruned);
+      return out.length <= maxBytes ? out : fallback;
+    }
+    return fallback;
+  } catch {
+    return fallback;
+  }
 }

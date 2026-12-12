@@ -1,6 +1,6 @@
 /**
  * Splice™ v20.3 — Outreach Playbooks, Elder Board Care Brief, 10-Min Huddle Pack,
- * Zero-Name School Supply Bridge & Shared Pastor Playbook Commons (Step 3B-1)
+ * Zero-Name School Supply Bridge & Shared Pastor Care Guides (Step 3B-1)
  * Preserves scrubPiiForCommons (F-064), openElderBoardBrief (F-060), openHuddlePackSheet (F-065),
  * openZeroNameSchoolBridge (F-063), #l3-hubs, and #l3-calendar losslessly.
  * Zero innerHTML · Zero inline styles.
@@ -117,7 +117,7 @@ export function openElderBoardBrief(tenant, cfg) {
           el('div', { class: 'data-list block-gap-sm' }, [
             el('div', { class: 'data-row' }, [el('span', { text: 'Active Trusted Role Keys' }), el('strong', { text: `${activeLeaders} Leaders` })]),
             el('div', { class: 'data-row' }, [el('span', { text: 'Direct-to-Vendor Vouchers (2026 IRS Guard)' }), el('strong', { text: `${vouchers.length} Issued ($${voucherDollars} · Two-Deep Approved)` })]),
-            el('div', { class: 'data-row' }, [el('span', { text: 'Accountable <= $50 Micro-Blessing Policy' }), el('strong', { text: 'Treas. Reg. § 1.62-2 Itemized Receipt Lock ✓' })]),
+            el('div', { class: 'data-row' }, [el('span', { text: 'Up-to-$50 Neighbor Supply Receipt Rules' }), el('strong', { text: 'Treas. Reg. § 1.62-2 Itemized Receipt Lock ✓' })]),
             el('div', { class: 'data-row' }, [el('span', { text: 'Church Non-Owned Auto / Driver Coverage' }), el('strong', { text: cfg.hnoaVerified ? 'Confirmed ✓' : 'Rides Paused (211 Redirect)' })]),
             el('div', { class: 'data-row' }, [el('span', { text: 'Paused Care Categories Redirected to 211' }), el('strong', { text: `${disabledLanes} Categories` })])
           ])
@@ -156,7 +156,7 @@ export function openHuddlePackSheet(tenant) {
         el('div', { class: 'brief-box' }, [
           el('strong', { text: 'Weekly 10-Minute Volunteer Huddle (Read Together Before Serving)' }),
           el('div', { class: 'data-list block-gap-sm' }, [
-            el('div', { class: 'data-row' }, [el('span', { text: 'Min 1–3 · Scripture & Prayer: Galatians 6:2 — Pray for calm, unhurried kindness at every porch and doorway.' })]),
+            el('div', { class: 'data-row' }, [el('span', { text: 'Min 1–3 · Scripture & Prayer: Galatians 6:2 — Pray for warm, patient kindness at every porch and doorway.' })]),
             el('div', { class: 'data-row' }, [el('span', { text: 'Min 4–6 · Safety & Dignity Check: Confirm Two-Adult supervision around youth, zero photos of homes, and strict allergy/resting-day respect.' })]),
             el('div', { class: 'data-row' }, [el('span', { text: 'Min 7–8 · +1 Buddy Pairing: Pair any first-time helper alongside a seasoned neighbor (Watch → Help → Lead).' })]),
             el('div', { class: 'data-row' }, [el('span', { text: 'Min 9–10 · Clean Loop Closure: Remind helpers to tap Finished & Prayed ✓ (20-sec check-out) and enjoy their weekly rest day.' })])
@@ -347,7 +347,7 @@ export async function openRestorationRoadmapSheet() {
   const data = await loadReachPlaybooks();
   openQuickCard({
     title: '4-Stage Household Rebuild Roadmap',
-    subtitle: 'Walking alongside families from acute crisis into lasting belonging and margin',
+    subtitle: 'Walking alongside families through tough weeks into lasting friendship and stability',
     printable: true,
     items: (data.restorationRoadmap || []).map(r => ({
       label: `${r.stage} — ${r.goal}`,
@@ -621,7 +621,7 @@ export function renderShepherdRadar(container, tenant, cfg) {
       note: 'Seasonal utility pressure — Direct-to-Vendor Vouchers ready'
     },
     {
-      label: 'Volunteer Margin & Rest',
+      label: 'Volunteer Pace & Rest',
       load: recentServes >= 3 ? 'Rest Breather Active (Rose)' : 'Healthy Margin (Green)',
       bar: recentServes >= 3 ? 'heat-bar-95' : 'heat-bar-25',
       cls: recentServes >= 3 ? 'heat-high' : 'heat-low',
@@ -631,7 +631,7 @@ export function renderShepherdRadar(container, tenant, cfg) {
 
   container.appendChild(el('div', { class: 'card card-amber block-gap-md' }, [
     el('div', { class: 'card-head' }, [
-      el('h2', { text: 'Shepherd View — Care Load & Volunteer Margin' }),
+      el('h2', { text: 'Pastor View — Care Requests & Volunteer Capacity' }),
       el('div', { class: 'stack-row' }, [
         el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: 'Open Community Map →', onClick: () => setTab('mission') }),
         el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '10-Min Huddle & Digest', onClick: () => openHuddlePackSheet(tenant) }),
@@ -645,7 +645,7 @@ export function renderShepherdRadar(container, tenant, cfg) {
     el('details', { class: 'schematic-collapse' }, [
       el('summary', { class: 'schematic-summary', text: 'How to Read Shepherd View Indicators (Green · Amber · Rose)' }),
       el('div', { class: 'data-list block-gap-sm' }, [
-        el('div', { class: 'data-row' }, [el('span', { text: 'Green Bar (Steady): Requests and helper margin are well balanced — continue normal weekly rhythm.' })]),
+        el('div', { class: 'data-row' }, [el('span', { text: 'Green Bar (Steady): Requests and available helpers are well balanced — continue normal weekly rhythm.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: `Amber Bar (Watch Closely): Follow-ups are rising — confirm Week 2–4 coverage and ${careFundTerm} voucher runway.` })]),
         el('div', { class: 'data-row' }, [el('span', { text: 'Rose Bar (Rest Breather Active): Helper ceiling (3 favors in 14 days) or surge demand reached — invite +1 Buddy helpers or pause secondary categories to 211.' })])
       ])
@@ -696,7 +696,7 @@ function openSharePlaybookSheet(onSaved) {
   [suppliesIn, safetyIn, workedIn, changeIn].forEach(inp => inp.addEventListener('input', updateScrubPreview));
 
   openSheet({
-    title: 'Share Playbook to Pastor Playbook Commons',
+    title: 'Share Guide With Partner Pastors',
     subtitle: '5 practical prompts for sister churches · Automatic PII Scrubber active',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
@@ -871,12 +871,12 @@ export function renderOutreachEquipWorkspace(container, tenant) {
     // 10-Guide Care Team Field Manual
     renderFieldManualSection(host);
 
-    // Shared Pastor Playbook Commons
+    // Shared Pastor Care Guides
     const votesMap = loadJson(VOTES_KEY, {});
     const commonsList = [...loadJson(COMMONS_STORAGE_KEY, []), ...(reachData.commonsPlaybooks || [])];
     host.appendChild(el('div', { class: 'card card-spaced' }, [
       el('div', { class: 'card-head' }, [
-        el('h2', { text: 'Shared Pastor Playbook Commons' }),
+        el('h2', { text: 'Shared Pastor Care Guides' }),
         el('button', {
           type: 'button',
           class: 'btn btn-emerald btn-sm',
@@ -906,7 +906,7 @@ export function renderOutreachEquipWorkspace(container, tenant) {
             onClick: () => {
               votesMap[pb.id] = bonus > 0 ? 0 : 1;
               saveJson(VOTES_KEY, votesMap);
-              showToast('Updated helpful mark in Pastor Playbook Commons.');
+              showToast('Marked guide as helpful in Shared Pastor Care Guides.');
               notify();
             }
           })

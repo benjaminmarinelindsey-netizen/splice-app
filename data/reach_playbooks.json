@@ -340,7 +340,7 @@
       "isCareDesert": true,
       "stormExposure": true,
       "recommendedTemplateId": "ot_coat_closet",
-      "summary": "Food Shelf & extended-stay motel corridor. Winter EAP heating backlog makes closed-loop grocery & utility bridges high impact."
+      "summary": "Food Shelf & extended-stay motel area. Winter EAP heating backlog makes direct grocery & utility bill help high impact."
     },
     {
       "id": "hex_south",
@@ -388,7 +388,7 @@
       "isCareDesert": false,
       "stormExposure": false,
       "recommendedTemplateId": "ot_foster_duffels",
-      "summary": "Fast-growing apartment & college commuter corridor — prime area for Walk In With Me greeters and Sunday Shared Tables."
+      "summary": "Fast-growing apartment & college commuter area — prime area for Walk In With Me greeters and Sunday Shared Tables."
     }
   ],
   "shepherdsWatchSeeds": [
@@ -487,7 +487,7 @@
       "id": "lp_p2",
       "phase": "Phase 2 · Core Bench & Field Manual",
       "steps": [
-        { "id": "lp_2_hnoa", "label": "Verify Church Driver Coverage (HNOA) OR keep Rides paused with 211 redirect" },
+        { "id": "lp_2_hnoa", "label": "Confirm Church Volunteer-Driver Insurance OR keep Rides paused with 211 redirect" },
         { "id": "lp_2_team", "label": "Launch 1 Core Care Team, appoint 1 Map Steward, and share the 45-Min Care Crash Course" },
         { "id": "lp_2_print", "label": "Print your 3-Option Pack (Pew QR, Bulletin Insert, Senior Fridge Card)" }
       ]

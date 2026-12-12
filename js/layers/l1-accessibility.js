@@ -350,7 +350,7 @@ export function openZeroAppPorchBridge() {
 
   const emailOrPhoneIn = el('input', {
     class: 'input',
-    placeholder: 'Mobile number or email for 1-tap sign-in code'
+    placeholder: 'Mobile number or email for a quick 6-digit sign-in code'
   });
 
   const pushBtn = el('button', {
@@ -384,7 +384,7 @@ export function openZeroAppPorchBridge() {
 
   openSheet({
     title: 'Flip-Phone / Landline SMS Bridge & Passwordless Sign-In',
-    subtitle: `${tenant.name} · No smartphone or password ever required to ask for help`,
+    subtitle: `${tenant.name} · No smartphone or password needed to get the right help`,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         iosNote,
@@ -413,7 +413,7 @@ export function openZeroAppPorchBridge() {
           ])
         ]),
         el('div', { class: 'brief-box' }, [
-          el('strong', { text: '3. Unhurried 3-Touch Guest Welcome Rhythm' }),
+          el('strong', { text: '3. Relaxed 3-Step Newcomer Welcome' }),
           el('p', { class: 'muted block-gap-sm', text: `Newcomers receive at most three personal check-ins (${getResponseWindow('guest')} hello → Day 10 Shared Table invite → Day 28 prayer check-in) protected by our 30-Day No-Ask Promise.` }),
           !embedded ? el('div', { class: 'stack-row block-gap-sm' }, [pushBtn]) : null,
           el('div', { class: 'data-list block-gap-sm' }, [

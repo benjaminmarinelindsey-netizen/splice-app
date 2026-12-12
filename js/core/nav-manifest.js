@@ -154,7 +154,7 @@ export const NESTED_RAIL_SECTIONS = {
       label: 'Needs Attention Now',
       anchors: [
         { id: 'l2-queue', label: 'Open Care Requests & Backups', matchText: 'Queue' },
-        { id: 'l2-guest-bridge', label: 'Newcomer & 90-Day Sponsor Track', matchText: 'Welcome' },
+        { id: 'l2-guest-bridge', label: 'Newcomer & First-90-Days Welcome', matchText: 'Welcome' },
         { id: 'l2-valley', label: 'Walked-This-Road Introductions', matchText: 'Bridge' },
         { id: 'l2-safety-flags', label: 'Follow-Up Notes & Safety Review', matchText: 'Follow' }
       ]
@@ -269,7 +269,7 @@ export const NAV_MANIFEST = [
     tab: 'home',
     path: 'L1 > Home & Help',
     displayGroup: 'Member Porch · Home',
-    label: 'Home Porch — Ask for Help, Prayer & Good News',
+    label: 'Home — Meals, Rides, Prayer & Good News',
     keywords: 'home help prayer good news answered pastor crisis care progress this week calendar',
     action: { type: 'layer', layer: 'l1', tab: 'home' }
   },

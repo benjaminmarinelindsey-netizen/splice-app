@@ -1,4 +1,4 @@
-@layer tokens, base, layout, components, legacy, utilities;
+@layer tokens, base, layout, components, legacy, adaptive, utilities;
 
 /* ==========================================================================
 1. DESIGN TOKENS — WARM FRONT PORCH (DEFAULT), WARM DUSK & HIGH CONTRAST
@@ -2574,6 +2574,585 @@
     border: 1px solid var(--emerald);
   }
   .status-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+}
+
+/* ==========================================================================
+5B. ADAPTIVE FORM-FACTOR SHELL (PHONE, LANDSCAPE, TABLET, TOUCH-LAPTOP & WCO)
+   ========================================================================== */
+@layer adaptive {
+  /* 1. Native Touch Hygiene & iOS >=16px Input Auto-Zoom Lock */
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  .btn,
+  .door-card,
+  .mosaic-tile-card,
+  .dock-btn,
+  .chip-btn,
+  .mobile-jump-chip,
+  .profile-tile,
+  .palette-row,
+  .embed-pill-btn,
+  summary {
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  :root[data-pointer="coarse"] .input,
+  :root[data-pointer="coarse"] .select,
+  :root[data-pointer="coarse"] .textarea {
+    font-size: max(16px, 1rem);
+  }
+
+  /* 2. Hover Isolation (No Sticky Hover on Touch) & Tactile Spring Press Physics */
+  @media (hover: none), (pointer: coarse) {
+    .door-card:hover,
+    .mosaic-tile-card:hover,
+    .profile-tile:hover,
+    .palette-row:hover {
+      transform: none;
+      box-shadow: var(--shadow-sm);
+    }
+  }
+
+  .door-card:active,
+  .mosaic-tile-card:active,
+  .dock-btn:active,
+  .chip-btn:active,
+  .mobile-jump-chip:active,
+  .profile-tile:active,
+  .palette-row:active {
+    transform: scale(0.972);
+    transition-duration: 0.07s;
+  }
+
+  /* 3. Evening Dark-Mode Material 3 Tonal Luminance (1px Top-Edge Specular Highlight) */
+  :root[data-theme="dark"] .card,
+  :root[data-theme="dark"] .door-card,
+  :root[data-theme="dark"] .mosaic-wallet-mirror,
+  :root[data-theme="dark"] .shell-panel,
+  :root[data-theme="dark"] .popover-menu {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.065), var(--shadow);
+  }
+
+  /* 4. Embossed Apple-Wallet Treatment on Zone 1 Household Pass */
+  .mosaic-wallet-mirror {
+    border-radius: var(--radius-lg);
+    border-block-start-width: 3px;
+    box-shadow: var(--shadow);
+  }
+
+  .check-tile {
+    align-items: center;
+  }
+
+  /* 5. Desktop Merged OS Window Titlebar (window-controls-overlay) */
+  :root[data-window-mode="wco"] .app-header {
+    -webkit-app-region: drag;
+    app-region: drag;
+    padding-block-start: env(titlebar-area-y, 0px);
+    min-height: max(var(--header-height), env(titlebar-area-height, 44px));
+  }
+
+  :root[data-window-mode="wco"] .header-inner {
+    max-width: none;
+    padding-inline-start: calc(env(titlebar-area-x, 0px) + 16px);
+    padding-inline-end: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 16px);
+  }
+
+  :root[data-window-mode="wco"] .app-header button,
+  :root[data-window-mode="wco"] .app-header a,
+  :root[data-window-mode="wco"] .app-header input,
+  :root[data-window-mode="wco"] .app-header select,
+  :root[data-window-mode="wco"] .app-header .menu-anchor,
+  :root[data-window-mode="wco"] .app-header .popover-menu {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+
+  /* 6. Touch-Enabled Laptop (2-in-1) 44px Hit-Target Floor */
+  :root[data-device="touch-laptop"] .rail-sub-btn,
+  :root[data-device="touch-laptop"] .btn-sm,
+  :root[data-device="touch-laptop"] .seg-btn {
+    min-height: 44px;
+  }
+
+  /* 7. Phone Portrait Shell: 2-Trigger App Bar, Unboxed Large Title & Floating Capsule Dock */
+  :root[data-device="phone"] body {
+    padding-block-end: calc(92px + env(safe-area-inset-bottom));
+  }
+  :root[data-device="phone"] body.embed-mode {
+    padding-block-end: 24px;
+  }
+
+  :root[data-device="phone"] .status-ribbon {
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    gap: 8px;
+  }
+
+  :root[data-device="phone"] .header-inner {
+    padding: 7px 12px;
+    gap: 8px;
+  }
+
+  :root[data-device="phone"] .header-actions .btn-neutral {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding-inline: 9px;
+    min-width: 42px;
+  }
+
+  /* Activated automatically in Chunk M-3 once Me sheet mounts unified quick controls */
+  :root[data-device="phone"][data-me-unified="true"] #headerInstallBtn,
+  :root[data-device="phone"][data-me-unified="true"] #quickThemeToggleBtn,
+  :root[data-device="phone"][data-me-unified="true"] #appearanceBtn,
+  :root[data-device="phone"][data-me-unified="true"] #roleHatBtn,
+  :root[data-device="phone-landscape"][data-me-unified="true"] #headerInstallBtn,
+  :root[data-device="phone-landscape"][data-me-unified="true"] #quickThemeToggleBtn,
+  :root[data-device="phone-landscape"][data-me-unified="true"] #appearanceBtn,
+  :root[data-device="phone-landscape"][data-me-unified="true"] #roleHatBtn {
+    display: none;
+  }
+
+  :root[data-device="phone"] .main-view {
+    padding: 12px 12px 28px;
+  }
+
+  /* Unboxed Native Editorial Large-Title Header (~110px Reclaimed Above the Fold) */
+  :root[data-device="phone"] .purpose-header,
+  :root[data-device="phone-landscape"] .purpose-header {
+    padding: 2px 2px 10px;
+    margin-block-end: 8px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  :root[data-device="phone"] .purpose-header::before,
+  :root[data-device="phone-landscape"] .purpose-header::before {
+    display: none;
+  }
+  :root[data-device="phone"] .purpose-header h1 {
+    font-size: 1.44rem;
+    margin-block-end: 3px;
+  }
+  :root[data-device="phone"] .purpose-header p {
+    font-size: 0.87rem;
+    line-height: 1.38;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  :root[data-device="phone"] .mobile-jump-strip {
+    padding: 2px 1px 8px;
+    margin-block-end: 8px;
+    gap: 6px;
+  }
+  :root[data-device="phone"] .mobile-jump-chip {
+    min-height: 34px;
+    padding: 5px 11px;
+    font-size: 0.79rem;
+  }
+
+  /* Asymmetric 4-Door Bento on Phone (Help & Crisis span 2 cols; Prayer & Pastor side-by-side) */
+  :root[data-device="phone"]:not([data-font-scale="140"]):not([data-easy-view="true"]) .hero-doors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  :root[data-device="phone"]:not([data-font-scale="140"]):not([data-easy-view="true"]) .hero-doors > .door-card:first-child,
+  :root[data-device="phone"]:not([data-font-scale="140"]):not([data-easy-view="true"]) .hero-doors > .door-card:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+  :root[data-device="phone"] .hero-doors > .door-card:nth-child(2) .door-sub,
+  :root[data-device="phone"] .hero-doors > .door-card:nth-child(3) .door-sub {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* 2-Line Compact Bento Face for the 8 Living Mosaic Tiles on Phone */
+  :root[data-device="phone"] .mosaic-tile-card {
+    padding: 12px;
+    min-height: 90px;
+    gap: 5px;
+  }
+  :root[data-device="phone"] .mosaic-tile-card > strong {
+    font-size: 0.91rem;
+    line-height: 1.26;
+  }
+  :root[data-device="phone"] .mosaic-tile-card > .muted {
+    display: none;
+  }
+
+  /* Flatten Nested Boxes Into Native Apple / Material Inset Lists on Phone */
+  :root[data-device="phone"] .card {
+    padding: 14px;
+  }
+  :root[data-device="phone"] .card .brief-box {
+    padding: 10px 2px;
+    background: transparent;
+    border-inline: none;
+    border-radius: 0;
+    border-block: 1px solid var(--border);
+  }
+  :root[data-device="phone"] .card .data-list > .data-row {
+    padding: 10px 2px;
+    background: transparent;
+    border: none;
+    border-block-end: 1px solid var(--border);
+    border-radius: 0;
+  }
+  :root[data-device="phone"] .card .data-list > .data-row:last-child {
+    border-block-end: none;
+  }
+
+  /* Full-Width Thumb-Zone Primary CTAs & 2-Column Secondary Buttons on Phone */
+  :root[data-device="phone"] .shell-footer > .btn-amber,
+  :root[data-device="phone"] .card > .stack-row > .btn-amber {
+    flex: 1 1 100%;
+    min-height: 48px;
+  }
+  :root[data-device="phone"] .shell-footer > .btn:not(.btn-amber),
+  :root[data-device="phone"] .card > .stack-row > .btn:not(.btn-amber) {
+    flex: 1 1 calc(50% - 6px);
+  }
+
+  /* Floating Liquid-Glass Pill-Capsule Bottom Dock */
+  :root[data-device="phone"] body:not(.embed-mode):not(.calm-active) #mobileDock:not([hidden]) {
+    display: grid;
+    inset-inline: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    max-width: 430px;
+    margin-inline: auto;
+    padding: 5px 6px;
+    border-radius: 26px;
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-elevated);
+    transition: transform 0.22s ease, opacity 0.18s ease;
+  }
+  :root[data-device="phone"] .dock-btn {
+    min-height: 48px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+  }
+  :root[data-device="phone"] .dock-btn[aria-current="page"] {
+    font-weight: 700;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Virtual Keyboard Open: Slide Dock Away & Float Toasts Above Keyboard */
+  :root[data-keyboard="open"] #mobileDock {
+    transform: translateY(150%);
+    opacity: 0;
+    pointer-events: none;
+  }
+  :root[data-keyboard="open"] .toast-region {
+    bottom: calc(var(--vv-keyboard-inset, 0px) + 12px);
+  }
+
+  /* 8. Phone Landscape: 68px Left Vertical Icon Rail (Preserves Full Vertical Reading Height) */
+  :root[data-device="phone-landscape"] .desktop-rail-active {
+    display: block;
+  }
+  :root[data-device="phone-landscape"] .desktop-rail {
+    display: none;
+  }
+  :root[data-device="phone-landscape"] body:not(.embed-mode):not(.calm-active) {
+    padding-block-end: 20px;
+  }
+  :root[data-device="phone-landscape"] body:not(.embed-mode):not(.calm-active) #mobileDock:not([hidden]) {
+    display: grid !important;
+    top: var(--header-height);
+    bottom: 0;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    width: 68px;
+    grid-template-columns: 1fr;
+    grid-auto-rows: minmax(52px, 1fr);
+    border-radius: 0;
+    border-block-start: none;
+    border-inline-end: 1px solid var(--border);
+    padding: 8px 4px calc(8px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));
+  }
+  :root[data-device="phone-landscape"] body:not(.embed-mode):not(.calm-active) .main-view,
+  :root[data-device="phone-landscape"] body:not(.embed-mode):not(.calm-active) .app-footer {
+    padding-inline-start: calc(80px + env(safe-area-inset-left));
+  }
+
+  /* 9. Tablet Floating Capsule Dock & Master-Detail Readiness */
+  :root[data-device="tablet"] body:not(.embed-mode):not(.calm-active) #mobileDock:not([hidden]) {
+    inset-inline: 24px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    max-width: 520px;
+    margin-inline: auto;
+    padding: 6px 8px;
+    border-radius: 26px;
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-elevated);
+  }
+
+  /* 10. Multi-Detent Velocity-Snap Bottom Sheets, Side-Peek Drawers & Undo Toasts */
+  .shell-root {
+    overscroll-behavior: contain;
+  }
+  .shell-body {
+    overscroll-behavior-y: contain;
+  }
+  .shell-drag-handle {
+    width: 100%;
+    padding: 10px 0 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    cursor: grab;
+    flex-shrink: 0;
+  }
+  .shell-drag-pill {
+    width: 42px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+
+  :root[data-device="phone"] .shell-panel::before,
+  :root[data-device="phone-landscape"] .shell-panel::before {
+    display: none;
+  }
+
+  :root[data-device="phone"] .shell-panel,
+  :root[data-device="phone-landscape"] .shell-panel {
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), max-height 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  :root[data-device="phone"] .shell-panel[data-detent="peek"] {
+    max-height: 58dvh;
+  }
+  :root[data-device="phone"] .shell-panel[data-detent="full"] {
+    max-height: 92dvh;
+  }
+  .shell-panel.is-dragging {
+    transform: translateY(var(--sheet-drag-y, 0px));
+    transition: none !important;
+  }
+
+  /* Tablet & Desktop Right-Side Master-Detail Peek Drawer */
+  :root[data-device="tablet"] .shell-root.shell-mode-drawer,
+  :root[data-device="touch-laptop"] .shell-root.shell-mode-drawer,
+  :root[data-device="desktop"] .shell-root.shell-mode-drawer {
+    justify-content: flex-end;
+    align-items: stretch;
+    padding: 12px;
+  }
+  :root[data-device="tablet"] .shell-root.shell-mode-drawer .shell-panel,
+  :root[data-device="touch-laptop"] .shell-root.shell-mode-drawer .shell-panel,
+  :root[data-device="desktop"] .shell-root.shell-mode-drawer .shell-panel {
+    width: min(500px, 92vw);
+    height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: var(--radius-lg);
+  }
+  :root[data-device="desktop"] .shell-drag-handle,
+  :root[data-device="touch-laptop"] .shell-drag-handle {
+    display: none;
+  }
+
+  /* Unified Mobile Me & Comfort Quick-Controls Grid + Undo Toast Button + Shortcut Cheat-Sheet */
+  .me-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px 8px 10px;
+    border-block-end: 1px solid var(--border);
+    margin-block-end: 4px;
+  }
+  .toast-action-btn {
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--brand);
+    background: var(--brand-soft);
+    color: var(--brand-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* 11. v22.0.0 Living Porch Pass: 4 Life Scenes, Two-Sided Flip Bar, 2x2 Control Center & Card Dealer */
+  .porch-scene-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-block-top: 8px;
+  }
+  :root[data-device="phone"] .porch-scene-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .porch-scene-btn {
+    min-height: 54px;
+    padding: 9px 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-soft);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  .porch-scene-icon { font-size: 1.15rem; }
+
+  .porch-flip-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 5px;
+    border-radius: 999px;
+    background: var(--bg-soft);
+    border: 1px solid var(--border-strong);
+  }
+  .porch-flip-bar:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .porch-flip-btn {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.87rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .porch-flip-btn[aria-selected="true"] {
+    background: var(--surface);
+    color: var(--brand-ink);
+    box-shadow: var(--shadow-sm);
+    outline: 1px solid var(--brand);
+  }
+
+  .porch-control-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .porch-control-tile {
+    min-height: 104px;
+    padding: 13px 14px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    text-align: start;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .porch-control-tile > .muted {
+    font-size: 0.81rem;
+    line-height: 1.32;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .porch-dealer-card {
+    padding: 18px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--brand);
+    background: radial-gradient(120% 140% at 0% 0%, var(--brand-soft) 0%, transparent 66%), var(--surface);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .porch-room-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .porch-room-btn {
+    padding: 11px 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-soft);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: start;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .porch-room-btn > .muted { font-size: 0.78rem; line-height: 1.3; }
+  .porch-row-paused { opacity: 0.72; }
+
+  /* 12. v22.1.0 Wave 0: Viewport-Clamped Popovers, Hosted Me Sheet, WCAG 2.4.11 Focus Padding & 5-Tab 140% Guard */
+  html {
+    scroll-padding-block-start: calc(var(--header-height, 60px) + 18px);
+    scroll-padding-block-end: calc(108px + env(safe-area-inset-bottom));
+  }
+  .popover-menu {
+    inset-inline-end: 0;
+    inset-inline-start: auto;
+    width: min(332px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: min(78dvh, calc(100dvh - 76px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #avatarMenu.me-sheet-hosted {
+    position: static !important;
+    display: flex !important;
+    flex-direction: column;
+    gap: 6px;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+  #mobileDock {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+  :root[data-device="phone"][data-font-scale="140"] body:not(.embed-mode):not(.calm-active) #mobileDock:not([hidden]) {
+    inset-inline: 6px;
+    padding: 4px;
+  }
+  :root[data-device="phone"][data-font-scale="140"] .dock-btn > span[aria-hidden="true"] {
+    display: none;
+  }
+  @media print {
+    #mobileDock,
+    .shell-drag-handle,
+    .pilot-lens-pill,
+    .toast-region {
+      display: none !important;
+    }
+  }
+  .kbd-shortcut-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px;
+  }
 }
 
 /* ==========================================================================

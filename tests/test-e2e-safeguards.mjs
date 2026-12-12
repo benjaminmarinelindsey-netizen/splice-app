@@ -309,7 +309,7 @@ assert.equal(holdJson.addressWithheld, true, 'Zero-login shadow-hold must withho
 
 
 // 11b. Stateful D1 Mock E2E: Care Page Auto-Seed, COPPA Free-Text Minor Block, $150/30d Cap & Verbal Opt-Out (statefulD1MockVerified)
-const d1State = { carePages: new Map(), shadowHolds: [], goodNews: [], microReceipts: [], optOuts: new Map() };
+const d1State = { carePages: new Map(), shadowHolds: [], goodNews: [], microReceipts: [], optOuts: new Map(), graphNodes: new Map(), graphEdges: new Map(), porchOps: new Map(), porchProj: new Map() };
 const mockDbEnv = {
   SPLICE_KV: mockEnv.SPLICE_KV,
   DB: {
@@ -329,6 +329,25 @@ const mockDbEnv = {
                 d1State.microReceipts.push({ id: args[0], volunteer: args[4], cents: args[10] });
               } else if (sql.includes('INSERT INTO sms_opt_outs')) {
                 d1State.optOuts.set(args[0], args[2]);
+              } else if (sql.includes('INSERT INTO body_graph_nodes')) {
+                d1State.graphNodes.set(args[0], { node_id: args[0], tenant_id: args[1], owner_hash: args[2], is_health_signal: args[8], label: args[5] });
+              } else if (sql.includes('INSERT OR IGNORE INTO porch_signal_oplog')) {
+                const k = args[0] + ':' + args[1] + ':' + args[2];
+                if (!d1State.porchOps.has(k)) d1State.porchOps.set(k, { tenant_id: args[0], owner_hash: args[1], op_id: args[2], epoch: args[3], seq: args[4], op_verb: args[5], signal_id: args[6], is_health_signal: args[8] });
+              } else if (sql.includes('INSERT INTO porch_pass_projection')) {
+                d1State.porchProj.set(args[0] + ':' + args[1], { current_epoch: args[2], last_seq: args[3], life_scene: args[4] });
+              } else if (sql.includes('DELETE FROM porch_signal_oplog')) {
+                for (const [k, v] of d1State.porchOps.entries()) {
+                  if (v.tenant_id === args[0] && v.owner_hash === args[1] && v.is_health_signal === 1) d1State.porchOps.delete(k);
+                }
+              } else if (sql.includes('INSERT INTO body_graph_edges')) {
+                d1State.graphEdges.set(args[0], { edge_id: args[0], owner_hash: args[2], is_health_signal: args[8] });
+              } else if (sql.includes('DELETE FROM body_graph_nodes')) {
+                let del = 0;
+                for (const [k, v] of d1State.graphNodes.entries()) {
+                  if (v.tenant_id === args[0] && v.owner_hash === args[1] && v.is_health_signal === 1) { d1State.graphNodes.delete(k); del++; }
+                }
+                return { meta: { changes: del } };
               }
               return { meta: { changes: 1 } };
             },
@@ -525,7 +544,7 @@ const parsedSignals = mosaicMod.parseNaturalSentenceToSignals('Pediatric nurse d
 assert.ok(parsedSignals.length >= 4, 'Natural sentence parser must extract route, store, healthcare, shed & language signals');
 assert.ok(parsedSignals.every(s => s.confidence === 0.6), 'Unconfirmed parsed signals must start at 0.6 candidate confidence');
 const vsoArch = mosaicMod.unfoldArchetypeToSignals('veteran_first_responder');
-assert.ok(vsoArch.mosaicChips.some(c => c.includes('VA-Accredited')), 'Veteran unfolder must route strictly to VA-Accredited VSOs (38 CFR 14.629)');
+assert.ok(vsoArch.mosaicChips.some(c => /Accredited County Veterans Officer|VA-Accredited/i.test(c)), 'Veteran unfolder must route strictly to VA-Accredited VSOs (38 CFR 14.629)');
 const mhmdaResp = await runEdgeWithD1('/api/privacy/erase-health', 'POST', { tenantId: 'westbridge' }, false);
 assert.equal(mhmdaResp.status, 200, 'WA MHMDA 1-tap health-signal erasure route must return 200');
 
@@ -537,5 +556,503 @@ assert.ok(enabledPkgs.some(p => p.id === 'study_bible'), 'Study Bible must be en
 assert.ok(!enabledPkgs.some(p => p.id === 'welcome_tote_coffee'), 'Disabled tote option must filter out cleanly');
 assert.ok(enabledPkgs.some(p => p.id === 'bless_food_shelf'), 'Food-shelf charity-in-honor option must be available');
 
-console.log('ALL SPLICE v20.5.0 WAVE B (LIVING MOSAIC & VISITOR WELCOME PACKAGE) TESTS PASSED.');
+
+// 17. v21.0 Wave C (Chunk C-1) Living-Body Property Graph, Tier-0 Isolation & Cascading MHMDA D1 Purge (v2100ChunkC1BodyGraphVerified)
+const schemaV21 = fs.readFileSync(path.join(root, 'cloudflare/schema_v21.sql'), 'utf8');
+for (const tbl of ['body_graph_nodes','body_graph_edges','care_team_capacity','household_acuity_state','action_recipe_runs','recipe_seat_assignments','peer_gift_endorsements']) {
+  assert.ok(schemaV21.includes('CREATE TABLE IF NOT EXISTS ' + tbl), 'Missing v21 D1 table: ' + tbl);
+}
+const bgMod = await import('../js/services/body-graph.js');
+const sampleGraph = bgMod.compileProfileToBodyGraph({
+  tenantId: 'westbridge',
+  memberHash: 'mbr_hash12345',
+  profile: {
+    workCorridor: 'I-94 East Corridor (Rogers / Maple Grove / Twin Cities)',
+    monthlyCap: 4, sabbathDay: 'Sunday',
+    consentHealthSave: true, allergiesNotes: 'Peanut-Free',
+    consentSensitiveRoads: true,
+    optOutSmartMatching: false,
+    spokenLanguages: ['English', 'Español'],
+    keepSeparateHashes: ['mbr_ex99'],
+    mosaicSignals: {
+      storesPassed: ['Costco / Sam’s Wholesale'],
+      mosaicChips: ['501(r) Nonprofit Hospital Charity-Care Form Helper'],
+      knowTeachLearn: { 'Home Carpentry & Grab-Bars': 'teach' },
+      chosenKinCircle: ['Sarah M.', 'Mark D.'],
+      houseInOrder: { proxySigned: true, docLocationPointer: 'Top hallway filing drawer' },
+      flareTwinOptIn: true, licensedGameDonor: true, familyTechPactGrade: '3-5'
+    }
+  },
+  deckState: { selectedChips: { hard_roads: ['🕊️ Grief & Loss of a Loved One'] }, roadStatusByChip: { '🕊️ Grief & Loss of a Loved One': 'ready' } }
+});
+assert.equal(sampleGraph.localOnlyNodes.length, 2, 'Doc pointer & raw Chosen-Kin names must stay Tier-0 localOnlyNodes');
+assert.ok(sampleGraph.cloudNodes.every(n => n.visibility_tier !== 'self_device'), 'Zero Tier-0 self_device nodes may enter cloudNodes');
+assert.ok(sampleGraph.cloudEdges.some(e => e.edge_verb === 'TEACHES'), 'Know-Teach-Learn triad must emit TEACHES edge');
+assert.ok(sampleGraph.cloudEdges.some(e => e.edge_verb === 'KEEP_SEPARATE'), 'Safety separation must emit KEEP_SEPARATE edge');
+
+// Edge /api/graph/sync rejects Tier-0 self_device leaks & syncs valid nodes + cascades MHMDA deletion
+const tier0Leak = await runEdgeWithD1('/api/graph/sync', 'POST', { nodes: [{ visibility_tier: 'self_device', label: 'Hallway safe combo' }] }, true);
+assert.equal(tier0Leak.status, 422, 'Edge must reject any self_device node');
+const syncOk = await runEdgeWithD1('/api/graph/sync', 'POST', { tenantId: 'westbridge', ownerHash: 'mbr_hash12345', nodes: sampleGraph.cloudNodes, edges: sampleGraph.cloudEdges }, true);
+assert.equal(syncOk.status, 200, 'Valid cloud graph nodes & edges must sync cleanly');
+assert.ok(d1State.graphNodes.size >= 8, 'D1 mock must persist synced body_graph_nodes');
+const cascadeErase = await runEdgeWithD1('/api/privacy/erase-health', 'POST', { tenantId: 'westbridge', ownerHash: 'mbr_hash12345' }, true);
+const eraseJson = await cascadeErase.json();
+assert.ok(eraseJson.deletedGraphNodes >= 2, 'WA MHMDA erase-health must cascade-delete is_health_signal=1 graph nodes');
+
+
+// 18. v21.0 Wave C (Chunk C-2) Deterministic 5-Stage Recipe Engine, 8 Vetoes & Bipartite Solver (v2100ChunkC2RecipeEngineVerified)
+const reMod = await import('../cloudflare/recipe-engine.js');
+const sampleDischargeRecipe = {
+  recipe_id: 'RCP_HOSPITAL_DISCHARGE_SOLO_AGER_V1',
+  base_acuity_points: 8.0,
+  trigger_pattern: { all: [{ node_exists: 'LIFE_SEASON:HOSPITAL_DISCHARGE' }] },
+  cascade_amplifiers: [
+    { when: { node_attr_gte: ['CIVIC:PHARMACY_MILES', 'miles', 10] }, inject_seat_id: 'SEAT_RX_RELAY', acuity_delta: 1.0, label: 'Pharmacy Desert >10mi' }
+  ],
+  prohibited_redlines: ['NO_CLINICAL_DOSING', 'NO_SOLO_UNSCREENED_ENTRY'],
+  generated_seats: [
+    { seat_id: 'SEAT_SETTLE_PAIR', role_title: '2-Person Screened Settle-In Pair', min_helpers: 2, required_clearance: 'adult_screened', required_capabilities: ['MOSAIC:FALL_SWEEP'], care_points_cost: 3.0 },
+    { seat_id: 'SEAT_RX_RELAY', role_title: 'Out-of-Corridor Rx Pickup', min_helpers: 1, optional_cascade_only: true, required_clearance: 'driver_attested', requires_vehicle_transport: true, care_points_cost: 1.5 },
+    { seat_id: 'SEAT_VSO_CHECK', role_title: 'VA-Accredited VSO Warm Bridge', min_helpers: 1, required_clearance: 'general', requires_vso_38cfr: true, care_points_cost: 1.5 }
+  ]
+};
+
+const hhDischargeGraph = {
+  householdHash: 'hh_solo_vet',
+  h3Corridor: 'H3_I94_EAST',
+  primaryLang: 'en',
+  keepSeparateSet: new Set(['hlp_blocked']),
+  nodes: [
+    { taxonomy_code: 'LIFE_SEASON:HOSPITAL_DISCHARGE', attrs: {} },
+    { taxonomy_code: 'CIVIC:PHARMACY_MILES', attrs: { miles: 14 } }
+  ],
+  edges: []
+};
+
+const pool = [
+  { memberHash: 'hlp_blocked', displayName: 'Blocked Ex', clearanceTier: 'adult_screened', monthlyPointsMax: 20, pointsAllocated: 0, maxAcuityWilling: 12, homeH3: 'H3_I94_EAST', capabilities: ['MOSAIC:FALL_SWEEP'], driverAttested: true, hasVsoAttest: true },
+  { memberHash: 'hlp_sabbath', displayName: 'Resting Sunday', clearanceTier: 'adult_screened', sabbathDay: 'Sunday', monthlyPointsMax: 20, pointsAllocated: 0, maxAcuityWilling: 12, homeH3: 'H3_I94_EAST', capabilities: ['MOSAIC:FALL_SWEEP'] },
+  { memberHash: 'hlp_over85', displayName: 'At 85% Cap', clearanceTier: 'adult_screened', monthlyPointsMax: 10, pointsAllocated: 7.5, maxAcuityWilling: 12, homeH3: 'H3_I94_EAST', capabilities: ['MOSAIC:FALL_SWEEP'] },
+  { memberHash: 'hlp_mncdpa', displayName: 'Paused Profiling', clearanceTier: 'adult_screened', smartMatchPaused: true, monthlyPointsMax: 20, pointsAllocated: 0, maxAcuityWilling: 12, homeH3: 'H3_I94_EAST', capabilities: ['MOSAIC:FALL_SWEEP'] },
+  { memberHash: 'hlp_rn1', displayName: 'Sarah RN', clearanceTier: 'adult_screened', relationTier: 'close_tie', monthlyPointsMax: 20, pointsAllocated: 2, maxAcuityWilling: 12, homeH3: 'H3_I94_EAST', capabilities: ['MOSAIC:FALL_SWEEP'], driverAttested: true },
+  { memberHash: 'hlp_rn2', displayName: 'Claire OT', clearanceTier: 'adult_screened', relationTier: 'same_squad', monthlyPointsMax: 20, pointsAllocated: 3, maxAcuityWilling: 12, homeH3: 'H3_I94_EAST', capabilities: ['MOSAIC:FALL_SWEEP'], driverAttested: true },
+  { memberHash: 'hlp_driver', displayName: 'Marcus Driver', clearanceTier: 'driver_attested', driverAttested: true, monthlyPointsMax: 15, pointsAllocated: 1, maxAcuityWilling: 12, homeH3: 'H3_I94_EAST', capabilities: [] },
+  { memberHash: 'hlp_vso', displayName: 'Gunny VSO Bridge', clearanceTier: 'general', hasVsoAttest: true, monthlyPointsMax: 15, pointsAllocated: 2, maxAcuityWilling: 12, homeH3: 'H3_STMICHAEL_CORE', capabilities: [] }
+];
+
+const evalRes = await runEdgeWithD1('/api/recipes/evaluate', 'POST', {
+  tenantId: 'westbridge', householdHash: 'hh_solo_vet', dryRun: true,
+  recipe: sampleDischargeRecipe, householdGraph: { ...hhDischargeGraph, keepSeparateHashes: ["hlp_blocked"] },
+  candidateHelpers: pool, evalContext: { dayName: 'Sunday', hnoaVerified: true }
+}, true);
+assert.equal(evalRes.status, 200);
+const planJson = await evalRes.json();
+assert.equal(planJson.matched, true);
+assert.equal(planJson.acuityPoints, 9.0, "Pharmacy desert cascade amplifier must boost acuity from 8.0 to 9.0");
+assert.equal(planJson.seatAssignments.length, 3, "Cascade amplifier must inject SEAT_RX_RELAY");
+
+// Verify all 4 vetoed helpers were excluded and all 4 primary seat slots went to disjoint eligible helpers
+const allPrimaries = planJson.seatAssignments.flatMap(s => s.stage1Primaries.map(p => p.memberHash));
+assert.equal(allPrimaries.length, 4, "2-person settle pair + 1 Rx driver + 1 VSO bridge = 4 primary slots");
+assert.equal(new Set(allPrimaries).size, 4, "Disjoint bipartite solver must never double-assign the same primary helper across seats");
+for (const vetoedId of ["hlp_blocked", "hlp_sabbath", "hlp_over85", "hlp_mncdpa"]) {
+  assert.ok(!allPrimaries.includes(vetoedId), "Vetoed helper must never appear in primary whispers: " + vetoedId);
+}
+const vsoSeat = planJson.seatAssignments.find(s => s.seat_id === "SEAT_VSO_CHECK");
+assert.equal(vsoSeat.stage1Primaries[0].memberHash, "hlp_vso", "38 CFR 14.629 seat must match only accredited-VSO attested helper");
+
+// Verify >30% Leader Override Alert-Fatigue Governor
+const govTrip = reMod.evaluateRecipeOverrideHealth([
+  { leader_overridden: 1 }, { leader_overridden: 1 }, { leader_overridden: 0 }, { leader_overridden: 0 }, { leader_overridden: 0 }
+]);
+assert.equal(govTrip.needsThresholdTune, true, "40% override rate across >=5 runs must trip Watchtower threshold tuning flag");
+
+
+// 19. v21.0 Wave C (Chunk C-3) Action-Recipe Catalog Validation & Domestic/Butcher Redline Tests (v2100ChunkC3CatalogVerified)
+const recipeCatalogJson = JSON.parse(fs.readFileSync(path.join(root, 'data/action_recipes_v21.json'), 'utf8'));
+assert.equal(recipeCatalogJson.recipes.length, 16, "Catalog must include all 16 multi-horizon v21 master recipes");
+const coveredIdeas = new Set(recipeCatalogJson.recipes.flatMap(r => r.ideas_covered));
+for (const mustCover of [5, 13, 14, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 41, 42, 43, 44, 45, 46, 48, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60]) {
+  assert.ok(coveredIdeas.has(mustCover), "Action recipe catalog must cover approved Idea #" + mustCover);
+}
+
+// Verify Domestic-Safety Single-Party Lock hard-strips joint mentor-couple seats on RCP_14
+const rcp14 = recipeCatalogJson.recipes.find(r => r.recipe_id === "RCP_14_PEACEMAKING_MARRIAGE_STEPFAMILY_TRIAGE");
+const domPlan = reMod.synthesizeRecipePlan({
+  recipe: rcp14,
+  householdGraph: {
+    householdHash: "hh_dom_safe", h3Corridor: "H3_STMICHAEL_CORE",
+    clergyLockOnly: true, domesticSafetyLock: true,
+    nodes: [{ taxonomy_code: "NEED:MARRIAGE_OR_RELATIONAL_STRAIN", attrs: {} }], edges: []
+  },
+  candidateHelpers: [
+    { memberHash: "pastor_eli", displayName: "Pastor Eli", responsibilityTier: "ordained_pastor", clearanceTier: "ordained_clergy", monthlyPointsMax: 30, pointsAllocated: 4, maxAcuityWilling: 12, homeH3: "H3_STMICHAEL_CORE", capabilities: [] },
+    { memberHash: "couple_1", displayName: "Mentor Couple", responsibilityTier: "care_helper", clearanceTier: "adult_screened", monthlyPointsMax: 20, pointsAllocated: 2, maxAcuityWilling: 12, homeH3: "H3_STMICHAEL_CORE", capabilities: ["DECK:HARD_ROADS:MARRIAGE"] }
+  ]
+});
+assert.equal(domPlan.matched, true);
+assert.ok(!domPlan.seatAssignments.some(s => s.seat_id === "SEAT_STRUCTURE_MENTOR_COUPLE"), "Domestic-safety lock must strip joint couple seats completely");
+assert.equal(domPlan.seatAssignments[0].stage1Primaries[0].memberHash, "pastor_eli", "Domestic-safety lock must route exclusively to ordained clergy");
+
+// Verify Licensed-Butcher Veto on RCP_16 Barn & Pantry Freezer Commons meat drop
+const rcp16 = recipeCatalogJson.recipes.find(r => r.recipe_id === "RCP_16_BARN_PANTRY_GOOD_NEIGHBOR_AND_ENCORE_CALLING");
+const meatPlan = reMod.synthesizeRecipePlan({
+  recipe: rcp16,
+  householdGraph: {
+    householdHash: "hh_pantry", h3Corridor: "H3_STMICHAEL_CORE",
+    nodes: [{ taxonomy_code: "ABCD:FOOD:BULK_SPLIT_COOP", attrs: {} }, { taxonomy_code: "NEED:FREEZER_COMMONS_MEAT_DROP", attrs: {} }], edges: []
+  },
+  candidateHelpers: [
+    { memberHash: "unlicensed_hunter", displayName: "Home Butcher", clearanceTier: "general", hasLicensedButcherAttest: false, monthlyPointsMax: 20, pointsAllocated: 0, maxAcuityWilling: 12, homeH3: "H3_STMICHAEL_CORE", capabilities: ["ABCD:FOOD:LICENSED_BUTCHER_MEAT"] },
+    { memberHash: "usda_donor", displayName: "USDA Processor Donor", clearanceTier: "general", hasLicensedButcherAttest: true, monthlyPointsMax: 20, pointsAllocated: 0, maxAcuityWilling: 12, homeH3: "H3_STMICHAEL_CORE", capabilities: ["ABCD:FOOD:LICENSED_BUTCHER_MEAT"] }
+  ]
+});
+const butcherSeat = meatPlan.seatAssignments.find(s => s.seat_id === "SEAT_LICENSED_BUTCHER_DROP");
+assert.equal(butcherSeat.stage1Primaries[0].memberHash, "usda_donor", "Only State/USDA-licensed butcher attested donor may match Freezer Commons meat seat");
+
+
+// 20. v21.0.0 Wave C (Chunk C-4) Acuity-Weighted Territory Balancer, 85% Cap & Reciprocal Shepherd Guard (v2100ChunkC4SituationRoomVerified)
+const srMod = await import('../js/layers/l3-situation-room.js');
+const balResult = srMod.computeAcuityCapacityAllocation([
+  { memberHash: 'p1', displayName: 'Pastor Eli', monthlyPointsMax: 20, maxAcuityWilling: 8.0, homeH3: 'H3_I94_EAST', pouringInAnchor: true },
+  { memberHash: 'h1', displayName: 'Mark Helper', monthlyPointsMax: 10, maxAcuityWilling: 4.5, homeH3: 'H3_I94_WEST', pouringInAnchor: false }
+], [
+  { householdHash: 'hh_crisis1', label: 'ICU Crisis 1', h3Corridor: 'H3_I94_EAST', acuityPoints: 8.0 },
+  { householdHash: 'hh_crisis2', label: 'ICU Crisis 2', h3Corridor: 'H3_I94_EAST', acuityPoints: 8.0 },
+  { householdHash: 'hh_crisis3', label: 'Over-Cap Crisis 3', h3Corridor: 'H3_I94_EAST', acuityPoints: 8.0 },
+  { householdHash: 'hh_strain1', label: 'West Strain', h3Corridor: 'H3_I94_WEST', acuityPoints: 4.5 }
+]);
+// p1 has 0.85 * 20 = 17.0 safe pts -> fits Crisis 1 (8) + Crisis 2 (8) = 16.0 pts; Crisis 3 (8) cannot go to h1 (maxAcuityWilling 4.5) and overflows cleanly!
+assert.equal(balResult.allocatedRoster[0].allocatedPoints, 16.0, "Pastor capped strictly within 85% usable ceiling (16.0 <= 17.0)");
+assert.equal(balResult.allocatedRoster[1].allocatedPoints, 4.5, "Helper matched to West Strain (4.5 <= 8.5 safe cap)");
+assert.equal(balResult.unassignedOverflow.length, 1, "3rd 8.0-pt crisis must surface as recruit-next overflow rather than breaching 85% cap or willingness");
+assert.equal(balResult.unDiscipledLeaders.length, 1, "Reciprocal Shepherd Guard must flag leader >45% load lacking a peer-prayer anchor");
+
+const capPost = await runEdgeWithD1('/api/capacity/balance', 'POST', { tenantId: 'westbridge', displayName: 'Hannah K.', monthlyPointsMax: 15, maxAcuityWilling: 4.5 }, true);
+assert.equal(capPost.status, 201);
+const giftPost = await runEdgeWithD1('/api/gifts/endorse', 'POST', { tenantId: 'westbridge', recipientHash: 'mbr_mark', giftLabel: 'Calm Hospital Presence' }, true);
+assert.equal(giftPost.status, 201);
+
+
+// 21. v21.1.0 Wave D (Chunk D-1) Watchtower Regulatory Diff, k-Anonymous Quorum, Replay, R2 Canary & HMAC Pack Tests (v2110ChunkD1WatchtowerVerified)
+const wtMod = await import('../cloudflare/watchtower.js');
+
+// 21a. Regulatory diff extracts CFR/state diffs with operational non-UPL framing (#61)
+const regDiffs = await wtMod.scanFederalRegisterAndStateDiffs({
+  mockFederalDocs: [{ document_number: "2026-29110", title: "IRS Form 1099 Charitable Reporting Threshold Adjustment", effective_on: "2027-01-01", html_url: "https://www.federalregister.gov/d/2026-29110" }],
+  stateBillDiffs: [{ stateCode: "MN", billNumber: "SF-4120", summary: "Updated volunteer driver disclosure language" }]
+});
+assert.equal(regDiffs.length, 2, "Must extract both federal CFR and state statutory proposals");
+
+// 21b. Unknown-Unknowns Quorum Gate (#62): <3 tenants must be blocked (poisoning defense); >=3 tenants & >=15 hits must surface stripped of PII
+const poisonedResiduals = Array.from({ length: 25 }, () => ({ tenantId: "single_outlier", phrase: " synthetic voice grandson scam 763-555-0199 " }));
+assert.equal(wtMod.clusterUnknownUnknownTokens(poisonedResiduals).length, 0, "Single-tenant spam must NEVER pass multi-tenant quorum gate");
+const quorumResiduals = [
+  { tenantId: "t1", phrase: "voice clone scam call 763-555-0100", count: 6 },
+  { tenantId: "t2", phrase: "voice clone scam John Doe", count: 5 },
+  { tenantId: "t3", phrase: "voice clone scam", count: 6 }
+];
+const validClusters = wtMod.clusterUnknownUnknownTokens(quorumResiduals);
+assert.equal(validClusters.length, 1, "3-tenant >=15-hit cluster must surface cleanly");
+assert.ok(!/\d|John/i.test(validClusters[0].stem), "Sanitizer must strip all digits and proper names from cluster stem");
+
+// 21c. Cascade Miner (#66), 90-Day Replay (#67) & R2 Last-Known-Good Canary (#69)
+const mined = wtMod.mineCrossSiloCascadeSequences([
+  ...Array.from({ length: 6 }, () => ({ tenantId: "t1", fromCode: "SEASON:AGING_PARENT_MOVEIN", toCode: "NEED:CAREGIVER_RESPITE", deltaDays: 45 })),
+  ...Array.from({ length: 5 }, () => ({ tenantId: "t2", fromCode: "SEASON:AGING_PARENT_MOVEIN", toCode: "NEED:CAREGIVER_RESPITE", deltaDays: 60 })),
+  ...Array.from({ length: 5 }, () => ({ tenantId: "t3", fromCode: "SEASON:AGING_PARENT_MOVEIN", toCode: "NEED:CAREGIVER_RESPITE", deltaDays: 50 })),
+  ...Array.from({ length: 20 }, () => ({ tenantId: "t1", fromCode: "SEASON:OTHER", toCode: "NEED:MEAL", deltaDays: 10 }))
+]);
+assert.equal(mined.length, 1, "Cross-silo cascade miner must detect high-lift T+0->T+90 sequence");
+
+const replayOut = wtMod.runHistoricalReplayBacktest(sampleDischargeRecipe, [
+  { householdGraph: hhDischargeGraph, candidateHelpers: pool, evalContext: { dayName: "Monday", hnoaVerified: true } }
+]);
+assert.equal(replayOut.breached85CapCount, 0, "90-day replay must confirm zero helpers breached 85% Care-Point cap");
+assert.equal(replayOut.safeToPromote, true);
+
+const canaryLive = await wtMod.verifyUpstreamCanaryWithVault({
+  env: mockDbEnv, feedKey: "nws_contract",
+  fetchLiveFn: async () => ({ alerts: ["Winter Storm Watch"] }),
+  validateSchemaFn: d => Array.isArray(d?.alerts)
+});
+assert.equal(canaryLive.source, "live");
+const canaryFallback = await wtMod.verifyUpstreamCanaryWithVault({
+  env: mockDbEnv, feedKey: "nws_contract",
+  fetchLiveFn: async () => ({ brokenSchema: true }),
+  validateSchemaFn: d => Array.isArray(d?.alerts)
+});
+assert.equal(canaryFallback.source, "r2_last_known_good", "Canary must fall back seamlessly to Last-Known-Good snapshot on schema drift");
+assert.deepEqual(canaryFallback.data.alerts, ["Winter Storm Watch"]);
+
+// 21d. Top-5 Founder Brief Cap & HMAC-Signed Pack Edge Round-Trip (#70)
+const signRes = await runEdgeWithD1("/api/watchtower/packs", "POST", {
+  packType: "compliance", version: "21.1.0", releaseMode: "LIVE", payload: { MN: { updated: true } }
+}, true);
+assert.equal(signRes.status, 201);
+const loadPackRes = await runEdgeWithD1("/api/watchtower/packs/compliance", "GET", null, false);
+const loadPackJson = await loadPackRes.json();
+assert.equal(loadPackJson.hasSignedOverride, true);
+assert.equal(loadPackJson.signatureValid, true);
+
+
+// 22. v21.1.0 Wave D (Chunk D-2) 2-Tier Signed Pack Loader & Founder Watchtower Forge Tests (v2110ChunkD2FounderForgeVerified)
+const dataMod = await import('../js/core/data.js');
+const founderMod = await import('../js/ops/founder.js');
+assert.equal(typeof founderMod.openFounderOps, "function", "Founder console must export openFounderOps");
+assert.equal(founderMod.DEFAULT_PRACTICE_WATCHTOWER_DECISIONS.length, 3, "Founder brief must include Top-3 practice horizon previews");
+
+// Shadow packs must NOT overwrite live client recipes; LIVE signed envelopes MUST hot-swap immediately
+const shadowIgnored = dataMod.applySignedWatchtowerEnvelope({
+  packType: "recipes", version: "21.1.0", releaseMode: "SHADOW_14D", signature: "deadbeef123456",
+  payload: { recipes: [{ recipe_id: "SHADOW_ONLY" }] }
+});
+assert.equal(shadowIgnored, false, "2-tier client loader must ignore SHADOW_14D packs on member devices");
+
+const liveApplied = dataMod.applySignedWatchtowerEnvelope({
+  packType: "recipes", version: "21.1.1", releaseMode: "LIVE", issuedAt: "2026-12-11T00:00:00Z", signature: "cafebabe9876543210",
+  payload: { recipes: recipeCatalogJson.recipes }
+});
+assert.equal(liveApplied, true, "Valid LIVE signed envelope must hot-swap in-memory catalog");
+assert.equal(dataMod.getSignedPackStatus().recipes?.version, "21.1.1", "Signed pack registry must record active hot-pack version");
+assert.equal(dataMod.getActionRecipesCatalog().length, 16, "Hot-swapped recipe catalog must serve all 16 verified recipes");
+
+
+// 23. v21.2.0 Adaptive UX (Chunk M-1) 5-State Form-Factor Classifier, CloseWatcher & WCO Manifest Tests (v2120ChunkM1DeviceEngineVerified)
+const devMod = await import('../js/core/device.js');
+
+// 23a. iPhone Portrait (390x844 coarse) -> phone; iPhone Landscape (844x390 coarse) -> phone-landscape (NEVER desktop!)
+const iphonePortrait = devMod.classifyDeviceProfile({ width: 390, height: 844, pointerCoarse: true, pointerFine: false, hoverCapable: false, maxTouchPoints: 5 });
+assert.equal(iphonePortrait.device, "phone");
+const iphoneLandscape = devMod.classifyDeviceProfile({ width: 844, height: 390, pointerCoarse: true, pointerFine: false, hoverCapable: false, maxTouchPoints: 5 });
+assert.equal(iphoneLandscape.device, "phone-landscape", "Rotated phone must classify as phone-landscape, never tablet or desktop");
+
+// 23b. iPadOS Masquerading as MacIntel (1024x768 + MacIntel + maxTouchPoints: 5) -> tablet
+const ipadPro = devMod.classifyDeviceProfile({ width: 1024, height: 768, pointerCoarse: true, pointerFine: false, anyHoverCapable: true, maxTouchPoints: 5, platform: "MacIntel" });
+assert.equal(ipadPro.device, "tablet", "iPadOS MacIntel multi-touch must classify as tablet");
+assert.equal(ipadPro.anyHoverCapable, true, "Attached Magic Keyboard trackpad hover must be preserved");
+
+// 23c. Windows Surface 2-in-1 (fine pointer + hover + touch points) -> touch-laptop; MacBook (0 touch points + WCO) -> desktop + wco
+const surfaceLaptop = devMod.classifyDeviceProfile({ width: 1440, height: 900, pointerFine: true, hoverCapable: true, maxTouchPoints: 10 });
+assert.equal(surfaceLaptop.device, "touch-laptop");
+const macDesktopWco = devMod.classifyDeviceProfile({ width: 1512, height: 982, pointerFine: true, hoverCapable: true, maxTouchPoints: 0, windowControlsOverlay: true });
+assert.equal(macDesktopWco.device, "desktop");
+assert.equal(macDesktopWco.windowMode, "wco");
+
+// 23d. CloseWatcher lifecycle (fires on OS back close; stays silent when dismissed via UI button)
+let closedCount = 0;
+let mockWatcherInstance = null;
+class MockCloseWatcher {
+  constructor() { mockWatcherInstance = this; this.destroyed = false; this.onclose = null; }
+  requestClose() { if (!this.destroyed && this.onclose) this.onclose(); }
+  destroy() { this.destroyed = true; }
+}
+const g1 = devMod.pushCloseGuard(() => { closedCount += 1; }, { CloseWatcherImpl: MockCloseWatcher });
+mockWatcherInstance.requestClose();
+assert.equal(closedCount, 1, "OS back signal must invoke close callback once");
+const g2 = devMod.pushCloseGuard(() => { closedCount += 1; }, { CloseWatcherImpl: MockCloseWatcher });
+g2.dismissSilently();
+mockWatcherInstance.requestClose();
+assert.equal(closedCount, 1, "Silently dismissed guard must destroy CloseWatcher without re-firing callback");
+
+// 23e. Verify manifest.json includes window-controls-overlay display_override
+const manifestJson = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+assert.ok(Array.isArray(manifestJson.display_override) && manifestJson.display_override.includes("window-controls-overlay"), "manifest.json must enable window-controls-overlay");
+
+
+// 24. v21.2.0 Adaptive UX (Chunk M-2) @layer adaptive Stylesheet Contract Tests (v2120ChunkM2AdaptiveCssVerified)
+const adaptiveCssSrc = fs.readFileSync(path.join(root, 'assets/splice.css'), 'utf8');
+assert.ok(adaptiveCssSrc.includes("@layer tokens, base, layout, components, legacy, adaptive, utilities;"), "CSS cascade order must place adaptive below utilities");
+for (const requiredToken of [
+  'data-device="phone"',
+  'data-device="phone-landscape"',
+  'data-device="tablet"',
+  'data-device="touch-laptop"',
+  'data-window-mode="wco"',
+  'data-keyboard="open"',
+  "max(16px, 1rem)",
+  "@media (hover: none), (pointer: coarse)",
+  "env(titlebar-area-width",
+  ".shell-mode-drawer",
+  ".shell-drag-handle"
+]) {
+  assert.ok(adaptiveCssSrc.includes(requiredToken), "Missing adaptive CSS contract rule: " + requiredToken);
+}
+
+
+// 25. v21.2.0 Adaptive UX (Chunk M-3) Multi-Detent Sheet Physics & Master-Detail Drawer Routing Tests (v2120ChunkM3NativePhysicsVerified)
+if (typeof globalThis.document === "undefined") {
+  globalThis.document = { addEventListener() {}, removeEventListener() {}, dispatchEvent() {}, documentElement: { dataset: {}, style: { setProperty() {} } }, body: { classList: { add() {}, remove() {}, toggle() {} } } };
+}
+const shellsMod = await import('../js/core/shells.js');
+
+// 25a. Phone routes inspection sheets to peek (58dvh) w/ drag handle; Tablet/Desktop routes to side-drawer; Wizards stay centered full
+const phoneLayout = shellsMod.resolveAdaptiveShellLayout({ deviceProfile: iphonePortrait, sheet: true, isWizard: false, hasFormControls: false });
+assert.equal(phoneLayout.mode, "phone-sheet");
+assert.equal(phoneLayout.initialDetent, "peek");
+assert.equal(phoneLayout.showDragHandle, true);
+
+const ipadLayout = shellsMod.resolveAdaptiveShellLayout({ deviceProfile: ipadPro, sheet: true, isWizard: false });
+assert.equal(ipadLayout.mode, "side-drawer", "iPad/Desktop inspection sheets must open as non-blocking Master-Detail side drawers");
+assert.equal(ipadLayout.showDragHandle, false);
+
+const desktopWizardLayout = shellsMod.resolveAdaptiveShellLayout({ deviceProfile: macDesktopWco, sheet: true, isWizard: true });
+assert.equal(desktopWizardLayout.mode, "center-modal", "Multi-step wizards must stay centered on desktop");
+
+// 25b. Velocity-Snap Physics: Peek -> upward drag snaps Full; Full -> moderate pull steps to Peek; brisk flick dismisses
+const expandSnap = shellsMod.evaluateSheetSwipeRelease({ startDetent: "peek", deltaY: -65, elapsedMs: 180 });
+assert.equal(expandSnap.action, "snap");
+assert.equal(expandSnap.nextDetent, "full");
+
+const stepDownPeek = shellsMod.evaluateSheetSwipeRelease({ startDetent: "full", deltaY: 95, elapsedMs: 320 });
+assert.equal(stepDownPeek.action, "snap");
+assert.equal(stepDownPeek.nextDetent, "peek");
+
+const fastFlickDismiss = shellsMod.evaluateSheetSwipeRelease({ startDetent: "full", deltaY: 95, elapsedMs: 105 });
+assert.equal(fastFlickDismiss.action, "dismiss", "Brisk downward flick (>=0.72 px/ms) must dismiss sheet immediately");
+
+
+// 26. v22.0.0 Porch Pass (Chunk P-1) Data-Driven Signal Taxonomy & Op-Log D1 Schema Tests (v2200ChunkP1TaxonomyVerified)
+const schemaV22 = fs.readFileSync(path.join(root, 'cloudflare/schema_v22_oplog.sql'), 'utf8');
+assert.ok(schemaV22.includes("CREATE TABLE IF NOT EXISTS porch_signal_oplog"), "Missing porch_signal_oplog D1 table");
+assert.ok(schemaV22.includes("CREATE TABLE IF NOT EXISTS porch_pass_projection"), "Missing porch_pass_projection D1 table");
+assert.ok(schemaV22.includes("PRIMARY KEY (tenant_id, owner_hash, op_id)"), "Op-log must enforce composite idempotent op_id primary key");
+
+const taxJson = JSON.parse(fs.readFileSync(path.join(root, 'data/signal_taxonomy_v22.json'), 'utf8'));
+assert.equal(taxJson.scenes.length, 4, "Taxonomy must define all 4 forgiving Life Scenes");
+assert.equal(taxJson.rooms.length, 6, "Taxonomy must define all 6 Spatial Rooms of Life");
+assert.ok(taxJson.signals.length >= 44, "Taxonomy must define >=44 core root/branching signals across the 6 rooms");
+const uniqueSigIds = new Set(taxJson.signals.map(s => s.id));
+assert.equal(uniqueSigIds.size, taxJson.signals.length, "Every signal ID in signal_taxonomy_v22.json must be unique");
+
+const taxHotSwap = dataMod.applySignedWatchtowerEnvelope({
+  packType: "taxonomy", version: "22.0.1", releaseMode: "LIVE", issuedAt: "2026-12-11T00:00:00Z", signature: "1234567890abcdef",
+  payload: taxJson
+});
+assert.equal(taxHotSwap, true, "Watchtower 2-tier loader must hot-swap signed taxonomy packs cleanly");
+assert.equal(dataMod.getSignalTaxonomyV22()?.rooms?.length, 6);
+
+
+// 27. v22.0.0 Porch Pass (Chunk P-2) Idempotent Delta Op-Log, Captive-Portal Ack, Thumb Lock & Branching Dealer Tests (v2200ChunkP2OplogEngineVerified)
+const oplogMod = await import('../js/services/porch-oplog.js');
+
+// 27a. Lossless bootstrap from v21 legacy profile + deckState
+let j22 = oplogMod.bootstrapJournalFromLegacyProfile({
+  taxonomy: taxJson,
+  profile: {
+    howThisWeekFeels: "thin_margin",
+    mosaicSignals: { storesPassed: ["Costco / Sam’s Wholesale"], knowTeachLearn: { "Home Carpentry & Grab-Bars": "teach" }, flareTwinOptIn: true }
+  },
+  deckState: { selectedChips: { garage_gear: ["❄️ Snowblower"] } }
+});
+assert.equal(j22.lifeScene, "thin_margin");
+assert.equal(j22.equipped.shed_snowblower?.status, "active");
+assert.equal(j22.equipped.store_costco_wholesale?.status, "active");
+assert.equal(j22.equipped.skill_carpentry_grabbars?.triad, "teach");
+assert.equal(j22.equipped.flare_twin_seat?.isHealthSignal, true);
+
+// 27b. Smart-Pruned Branching Dealer: skips 40+ lb Heavy Lifting when flare_twin_seat is active, and hides Trailer until Truck/Minivan is equipped!
+const dealerBeforeTruck = oplogMod.computeBranchingDealerQueue(taxJson, j22);
+assert.ok(!dealerBeforeTruck.some(s => s.id === "heavy_outdoor_lifting"), "Dealer must prune 40+ lb heavy lifting when Flare-Twin is active");
+assert.ok(!dealerBeforeTruck.some(s => s.id === "veh_utility_trailer"), "Dealer must hold back trailer card until truck or minivan is equipped");
+
+const stepTruck = oplogMod.appendLocalPorchOp(j22, { ownerHash: "mbr_hash12345", opVerb: "EQUIP", signalId: "veh_pickup_truck", taxonomy: taxJson });
+j22 = stepTruck.journal;
+const dealerAfterTruck = oplogMod.computeBranchingDealerQueue(taxJson, j22);
+assert.ok(dealerAfterTruck.some(s => s.id === "veh_utility_trailer"), "Equipping pickup truck must dynamically unlock utility trailer card");
+
+// 27c. Pause projection & Captive-Portal Ack Guard + Active-Thumb Lock
+const stepPauseSnow = oplogMod.appendLocalPorchOp(j22, { ownerHash: "mbr_hash12345", opVerb: "PAUSE", signalId: "shed_snowblower", taxonomy: taxJson });
+j22 = stepPauseSnow.journal;
+const projected = oplogMod.projectJournalToLegacyProfile(j22, taxJson, {}, { selectedChips: { garage_gear: ["❄️ Snowblower"] } });
+assert.ok(!projected.deckState.selectedChips.garage_gear.includes("❄️ Snowblower"), "Paused snowblower must drop out of active matching immediately");
+assert.ok(projected.deckState.selectedChips.garage_gear.includes("🚚 Pickup Truck"), "Active pickup truck must project into deckState");
+
+const thumbLock = oplogMod.createActiveThumbLock({ cooldownMs: 1400 });
+assert.equal(thumbLock.canPull(j22), false, "canPull() must block pulls while local outbox has unacknowledged ops");
+
+// Spoofed captive-portal 200 OK (no stored:[opId] array) must NEVER drain outbox!
+const spoofAck = oplogMod.acknowledgeStoredOps(j22, { ok: true, htmlPortal: "Welcome to Guest WiFi" });
+assert.equal(spoofAck.verified, false);
+assert.equal(spoofAck.journal.outbox.length, 2, "Outbox must retain 100% of ops when stored:[opId] receipt is missing");
+
+// Push to real Edge /api/porch/oplog -> receive explicit stored:[opId] receipt -> drain outbox cleanly
+const pushEdgeRes = await runEdgeWithD1("/api/porch/oplog", "POST", {
+  tenantId: "westbridge", ownerHash: "mbr_hash12345", epoch: j22.epoch, lifeScene: j22.lifeScene, ops: j22.outbox, equippedSnapshot: j22.equipped
+}, true);
+assert.equal(pushEdgeRes.status, 200);
+const pushEdgeJson = await pushEdgeRes.json();
+assert.equal(pushEdgeJson.stored.length, 2, "Edge /api/porch/oplog must return explicit stored:[opId] array");
+const realAck = oplogMod.acknowledgeStoredOps(j22, pushEdgeJson);
+assert.equal(realAck.verified, true);
+assert.equal(realAck.journal.outbox.length, 0, "Verified stored:[opId] receipt must drain acknowledged outbox ops cleanly");
+
+// Verify thumb-tap 1400ms cooldown blocks immediate pull, then opens after cooldown
+thumbLock.markThumbTap(1000);
+assert.equal(thumbLock.canPull(realAck.journal, 1500), false, "canPull() must hold during 1400ms active-thumb cooldown");
+assert.equal(thumbLock.canPull(realAck.journal, 2600), true, "canPull() must open once outbox is empty and thumb cooldown expires");
+
+// 27d. WIPE_HEALTH_EPOCH increments epoch and purges health signals cleanly
+const wipeStep = oplogMod.appendLocalPorchOp(realAck.journal, { ownerHash: "mbr_hash12345", opVerb: "WIPE_HEALTH_EPOCH", taxonomy: taxJson });
+assert.equal(wipeStep.journal.epoch, 2, "WIPE_HEALTH_EPOCH must increment journal epoch");
+assert.equal(wipeStep.journal.equipped.flare_twin_seat, undefined, "WIPE_HEALTH_EPOCH must purge health-adjacent signals");
+assert.equal(wipeStep.journal.equipped.veh_pickup_truck?.status, "active", "Non-health signals must survive health-epoch wipe intact");
+
+
+// 28. v22.0.0 Living Porch Pass (Chunk P-3) Two-Sided UI, Preserved Exports & CSS Contract Tests (v2200ChunkP3LivingPorchPassVerified)
+const porchUiMod = await import('../js/layers/l1-porch-pass.js');
+const myCareMod = await import('../js/layers/l1-my-care.js');
+assert.equal(typeof porchUiMod.renderLivingPorchPassView, "function", "l1-porch-pass.js must export renderLivingPorchPassView");
+assert.equal(typeof porchUiMod.wipeHealthSignalsInPorchJournal, "function", "l1-porch-pass.js must export wipeHealthSignalsInPorchJournal");
+for (const expName of ["MY_CARE_DECKS", "COMMUTE_CORRIDORS", "isMyCareStarterComplete", "openDeckDeepDetailsSheet", "openVouchAFriendSheet", "renderMyCareCardView", "renderAlertsAndBoundariesView"]) {
+  assert.ok(expName in myCareMod, "l1-my-care.js must preserve canonical export: " + expName);
+}
+const cssV22 = fs.readFileSync(path.join(root, 'assets/splice.css'), 'utf8');
+for (const cls of [".porch-scene-grid", ".porch-flip-bar", ".porch-control-grid", ".porch-dealer-card", ".porch-room-grid"]) {
+  assert.ok(cssV22.includes(cls), "assets/splice.css must include Living Porch Pass selector: " + cls);
+}
+
+
+// 29. v22.1.0 (Wave 0) HistoryCoordinator, Machine-ID Decoupling, Safe JSON Serializer, CTIA 10DLC & 18-Gate Firewall Tests (v2210Wave0FullConvergenceVerified)
+const { runExtendedWave0Gates } = await import('../tools/wave0-gates-11-18.mjs');
+const gate18Check = runExtendedWave0Gates(root);
+assert.equal(gate18Check.ok, true, "All 18 Master Scrub Gates must pass: " + gate18Check.errors.join(" | "));
+
+// 29a. Debounced iOS HistoryGuardCoordinator: Menu -> Sheet reuses single history slot without phantom duplicate entries
+let pushCount29 = 0; let backCount29 = 0;
+const mockWin29 = {
+  history: {
+    state: {},
+    pushState(s) { pushCount29 += 1; this.state = s; },
+    back() { backCount29 += 1; this.state = {}; }
+  },
+  addEventListener() {}
+};
+const menuGuard29 = devMod.pushCloseGuard(() => {}, { CloseWatcherImpl: null, windowImpl: mockWin29 });
+assert.equal(pushCount29, 1, "First overlay must arm exactly one history guard slot");
+menuGuard29.dismissSilently();
+const sheetGuard29 = devMod.pushCloseGuard(() => {}, { CloseWatcherImpl: null, windowImpl: mockWin29 });
+assert.equal(pushCount29, 1, "Menu -> Sheet transition in same tick must reuse armed slot without duplicate pushState");
+assert.equal(backCount29, 0, "Menu -> Sheet transition must cancel premature history.back()");
+sheetGuard29.dismissSilently();
+
+// 29b. Immutable Machine-ID Decoupling: equipped signals project taxonomyCode directly into body-graph nodes
+const bgMod29 = await import('../js/services/body-graph.js');
+const freshJ29 = oplogMod.appendLocalPorchOp(oplogMod.createInitialPorchJournal(), { ownerHash: "mbr_w0", opVerb: "EQUIP", signalId: "veh_pickup_truck", taxonomy: taxJson }).journal;
+const proj221 = oplogMod.projectJournalToLegacyProfile(freshJ29, taxJson, {}, {});
+assert.ok(proj221.profile.mosaicSignals.equippedTaxonomyCodes.includes("DECK:GARAGE_GEAR:PICKUP_TRUCK"), "Projected profile must carry immutable taxonomyCode");
+const compiled221 = bgMod29.compileProfileToBodyGraph({ tenantId: "westbridge", memberHash: "mbr_w0", profile: proj221.profile, deckState: proj221.deckState });
+assert.ok(compiled221.cloudNodes.some(n => n.taxonomy_code === "DECK:GARAGE_GEAR:PICKUP_TRUCK"), "body-graph must emit immutable taxonomyCode regardless of display language");
+
+// 29c. Parse-safe bounded JSON serializer + Public CTIA A2P 10DLC /privacy HTML endpoint
+const cxMod29 = await import('../cloudflare/coexistence-v203.js');
+const boundedJson = cxMod29.safeJsonSerializeBounded({ note: "x".repeat(900), extra: "y".repeat(900) }, 600);
+assert.ok(boundedJson.length <= 600 && typeof JSON.parse(boundedJson) === "object", "Bounded JSON serializer must always produce valid parseable JSON <= maxBytes");
+const privRes29 = cxMod29.renderPublicLegalPage(new URL("https://www.splicetogether.com/privacy"), { method: "GET" });
+assert.equal(privRes29?.status, 200);
+const privHtml29 = await privRes29.text();
+assert.ok(privHtml29.includes("No mobile information will be shared with third parties or affiliates"), "/privacy must include verbatim CTIA 10DLC clause");
+
+console.log('ALL SPLICE v22.1.0 (WAVE 0) CACHE-BUST, MOBILE ME SHEET, ID DECOUPLING & 18-GATE FIREWALL TESTS PASSED.');
 process.exit(0);
