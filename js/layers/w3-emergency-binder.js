@@ -19,6 +19,22 @@ export const ZK_BINDER_STORAGE_KEY = 'splice_v230_zk_binder_envelope';
 let unlockedSessionCache = null;
 let activeSessionSecret = "";
 
+function readLegacyPlaintextBinderFallback() {
+  try {
+    const b22 = JSON.parse(localStorage.getItem("splice_v22_local_emergency_binder") || "null");
+    const b19 = idbGet("splice_v194_emergency_fridge_binder", null);
+    return {
+      contacts: String(b22?.contacts || b19?.contacts || ""),
+      medications: String(b22?.medicalNotes || b19?.meds || ""),
+      shutoffs: String(b22?.homeShutoffs || b19?.shutoffs || ""),
+      familyPets: String(b19?.pets || ""),
+      papersWishes: ""
+    };
+  } catch {
+    return { contacts: "", medications: "", shutoffs: "", familyPets: "", papersWishes: "" };
+  }
+}
+
 export function getSavedBinderSummary() {
   const env = idbGet(ZK_BINDER_STORAGE_KEY, null);
   if (!env || !env.ciphertextB64) return { hasVault: false, slotCount: 0, shareCount: 0, epoch: 0 };
@@ -103,13 +119,7 @@ export function openZeroKnowledgeBinderSheet({ onSaved = null } = {}) {
     return;
   }
 
-  const initData = unlockedSessionCache || {
-    contacts: '',
-    medications: '',
-    shutoffs: '',
-    familyPets: '',
-    papersWishes: ''
-  };
+  const initData = unlockedSessionCache || readLegacyPlaintextBinderFallback();
   const mintedWords = existingEnv ? "" : generateRecoveryWords(12);
 
   const contactsIn = el('textarea', { class: 'textarea', rows: '2', placeholder: 'Next-of-kin, neighbor spare-key holder & phone numbers' });
@@ -220,6 +230,8 @@ export function openZeroKnowledgeBinderSheet({ onSaved = null } = {}) {
             epoch: curEpoch
           });
           idbSet(ZK_BINDER_STORAGE_KEY, created.envelope);
+          try { localStorage.removeItem("splice_v22_local_emergency_binder"); } catch {}
+          idbSet("splice_v194_emergency_fridge_binder", null);
           unlockedSessionCache = payload;
           activeSessionSecret = passToUse.length >= 4 ? passToUse : created.recoveryPhrase;
           if (cloudBackupCb.checked && !getConfig().practiceMode) {

@@ -1597,4 +1597,28 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.ok(stormPack.steps[0].detail.includes("20+ feet"), "Storm pack must include 20+ ft outdoor generator CO safety");
   assert.ok(withSessionCalls >= 10, "All stateful D1 routes across Waves 2-3 must enforce withSession('first-primary')");
 }
-console.log('ALL SPLICE v23.0.0 (WAVES 1 THROUGH 6 COMPLETE) FULL-STACK & ZERO-KNOWLEDGE TESTS PASSED.');
+
+// 37. v23.0.1 ?ops=1 Audit Fixes, opsSession Separation & Dark Mode Contrast Regression Guards (v2301OpsAuditAndDarkModeContrastVerified)
+{
+  const css37 = fs.readFileSync(path.join(root, "assets/splice.css"), "utf8");
+  assert.equal(css37.includes("var(--surface-card, #ffffff)"), false, "Zero bright-white #ffffff fallbacks may remain on --surface-card in Dark Mode");
+  assert.ok(css37.includes(':root[data-theme="dark"] .sub-pill[aria-pressed="true"]'), "Dark Mode must style active My Care .sub-pill with high contrast");
+  assert.ok(css37.includes(':root[data-theme="dark"] .wp-domain-wrapper'), "Dark Mode must style My Care 7-domain accordion wrappers");
+  assert.ok(css37.includes(':root[data-theme="dark"] .chip-btn.is-active'), "Dark Mode must style active My Care skill/preference chips");
+  assert.ok(css37.includes(':root[data-theme="dark"] .select option'), "Dark Mode must style native <select><option> popup rows");
+
+  const st37 = await import('../js/core/state.js');
+  // Verify opsSession keeps workspace switching & Pilot Lens active even while previewing 4-tab Member persona
+  st37.state.opsSession = true;
+  st37.state.opsEnabled = true;
+  st37.updateTenantConfig({ practiceMode: true });
+  assert.equal(st37.setPilotPersona("member"), true);
+  assert.deepEqual(st37.getVisibleUnifiedSpaces().map(s => s.id), ["porch", "pitchin", "together", "mypass"], "Member persona in ?ops=1 must preview authentic 4-space spine");
+  assert.equal(st37.state.opsSession, true, "opsSession must stay true during Member preview so Founder Console never vanishes");
+  st37.setTenant("grace");
+  assert.equal(st37.getTenant().id, "grace", "Workspace switcher must work even while previewing Member persona in ?ops=1");
+  st37.setTenant("westbridge");
+  st37.state.opsSession = false;
+}
+
+console.log('ALL SPLICE v23.0.1 (?OPS=1 AUDIT, DARK MODE CONTRAST & WAVES 1-6) FULL-STACK TESTS PASSED.');

@@ -3338,7 +3338,7 @@
   justify-content: space-between;
   gap: 12px;
   padding-top: 12px;
-  border-top: 1px solid var(--border-subtle, rgba(0,0,0,0.08));
+  border-top: 1px solid var(--border-subtle, var(--border-strong));
 }
 .wp-bucket-label {
   display: block;
@@ -3383,9 +3383,9 @@ body.shell-open,
 
 /* 15. v22.1.5 Rule-of-7 Universal Domain Tiles & Anti-Bloat Summary Tags */
 .wp-domain-grid { display: flex; flex-direction: column; gap: 8px; }
-.wp-domain-wrapper { border: 1px solid var(--border-subtle, rgba(28, 59, 47, 0.14)); border-radius: 14px; overflow: hidden; background: var(--surface-card, #ffffff); }
+.wp-domain-wrapper { border: 1px solid var(--border-subtle, var(--border-strong)); border-radius: 14px; overflow: hidden; background: var(--surface-card, var(--bg-elev)); }
 .wp-domain-tile { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; background: transparent; border: none; text-align: left; cursor: pointer; color: inherit; }
-.wp-domain-tile.is-open { background: rgba(28, 59, 47, 0.05); border-bottom: 1px solid var(--border-subtle, rgba(28, 59, 47, 0.12)); }
+.wp-domain-tile.is-open { background: rgba(28, 59, 47, 0.05); border-bottom: 1px solid var(--border-subtle, var(--border-strong)); }
 .wp-domain-tile-main { display: flex; flex-direction: column; gap: 2px; }
 .wp-domain-examples { font-size: 0.86rem; line-height: 1.35; }
 .wp-domain-subpanel { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; }
@@ -3441,7 +3441,7 @@ body.shell-open,
   white-space: nowrap;
 }
 .pilot-pill.is-active {
-  background: var(--surface-card, #ffffff);
+  background: var(--surface-card, var(--bg-elev));
   border-color: rgba(28, 59, 47, 0.24);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
@@ -3526,14 +3526,14 @@ body.shell-open,
 .prayer-glow-quote { font-size: 1.02rem; line-height: 1.5; margin: 4px 0 0; }
 .prayer-glow-card.prayer-glow-active { border-color: #d4943a; box-shadow: 0 0 0 3px rgba(212, 148, 58, 0.22), 0 8px 24px rgba(212, 148, 58, 0.16); }
 .ticket-stub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-.ticket-stub-card { display: grid; grid-template-columns: 98px 1fr; border: 1px solid var(--border-subtle, rgba(28, 59, 47, 0.18)); border-radius: 14px; background: var(--surface-card, #ffffff); overflow: hidden; }
+.ticket-stub-card { display: grid; grid-template-columns: 98px 1fr; border: 1px solid var(--border-subtle, var(--border-strong)); border-radius: 14px; background: var(--surface-card, var(--bg-elev)); overflow: hidden; }
 .ticket-stub-left { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 12px 8px; background: rgba(212, 148, 58, 0.11); border-inline-end: 2px dashed rgba(28, 59, 47, 0.22); gap: 4px; }
 .ticket-stub-mins { font-size: 0.92rem; line-height: 1.2; }
 .ticket-stub-tier { font-size: 0.74rem; opacity: 0.85; }
 .ticket-stub-right { padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
 .care-tide-ribbon { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 @media (min-width: 840px) { .care-tide-ribbon { grid-template-columns: repeat(14, minmax(0, 1fr)); } }
-.care-tide-cell { appearance: none; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 62px; padding: 6px 2px; border-radius: 11px; border: 1px solid rgba(28, 59, 47, 0.16); background: var(--surface-card, #ffffff); color: inherit; cursor: pointer; gap: 2px; }
+.care-tide-cell { appearance: none; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 62px; padding: 6px 2px; border-radius: 11px; border: 1px solid rgba(28, 59, 47, 0.16); background: var(--surface-card, var(--bg-elev)); color: inherit; cursor: pointer; gap: 2px; }
 .care-tide-cell.tide-covered { background: rgba(28, 107, 74, 0.11); border-color: rgba(28, 107, 74, 0.34); }
 .care-tide-cell.tide-open { background: rgba(212, 148, 58, 0.14); border-color: rgba(212, 148, 58, 0.52); }
 .care-tide-cell.tide-week2-dip { border-width: 2px; }
@@ -3554,4 +3554,185 @@ body.shell-open,
     overflow: visible !important;
     box-shadow: none !important;
   }
+}
+
+/* 20. v23.0.1 Dark Mode High-Contrast Polish & Token Parity */
+:root,
+:root[data-theme="daylight"] {
+  --surface-card: var(--surface-1);
+  --border-subtle: var(--border-strong);
+}
+:root[data-theme="dark"] {
+  --surface-card: var(--surface-2);
+  --border-subtle: var(--border-strong);
+}
+:root[data-theme="contrast"] {
+  --surface-card: #ffffff;
+  --border-subtle: var(--border-strong);
+}
+
+/* Active state parity for .chip-btn.is-active & .pill semantic badges (Daylight + Dark + Contrast) */
+.chip-btn.is-active,
+.chip-btn[aria-pressed="true"],
+.chip-btn[aria-current="page"] {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  border-color: var(--brand);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.pill-emerald {
+  background: var(--emerald-bg);
+  color: var(--emerald-ink);
+  border-color: var(--emerald);
+}
+.pill-harbor {
+  background: var(--harbor-bg);
+  color: var(--harbor-ink);
+  border-color: var(--harbor);
+}
+.pill-amber {
+  background: var(--amber-bg);
+  color: var(--amber-ink);
+  border-color: var(--amber);
+}
+
+/* My Care Top Sub-Bar (.sub-pill), 7-Domain Accordion, Check Tiles, Selects & Buttons in Dark Mode */
+:root[data-theme="dark"] .sub-pill {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+:root[data-theme="dark"] .sub-pill:hover {
+  background: var(--surface-hover);
+}
+:root[data-theme="dark"] .sub-pill[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--brand-on-solid);
+  border-color: var(--brand);
+  font-weight: 700;
+}
+:root[data-theme="dark"] .wp-domain-wrapper {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+:root[data-theme="dark"] .wp-domain-tile {
+  color: var(--text);
+}
+:root[data-theme="dark"] .wp-domain-tile:hover {
+  background: var(--surface-hover);
+}
+:root[data-theme="dark"] .wp-domain-tile.is-open {
+  background: var(--brand-soft);
+  border-bottom-color: var(--border-strong);
+}
+:root[data-theme="dark"] .wp-domain-examples,
+:root[data-theme="dark"] .wp-mil-caption {
+  color: var(--muted);
+}
+:root[data-theme="dark"] .wp-domain-subpanel {
+  background: var(--surface-1);
+}
+:root[data-theme="dark"] .wp-subarea-item {
+  border-bottom-color: var(--border);
+}
+:root[data-theme="dark"] .wp-subarea-title {
+  color: var(--text);
+}
+:root[data-theme="dark"] .wp-mil-branches {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+:root[data-theme="dark"] .chip-btn {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+:root[data-theme="dark"] .chip-btn:hover {
+  background: var(--surface-hover);
+}
+:root[data-theme="dark"] .chip-btn.is-active,
+:root[data-theme="dark"] .chip-btn[aria-pressed="true"],
+:root[data-theme="dark"] .chip-btn[aria-current="page"] {
+  background: rgba(99, 181, 153, 0.24);
+  color: var(--brand-ink);
+  border-color: var(--brand);
+}
+:root[data-theme="dark"] .btn-neutral {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+:root[data-theme="dark"] .btn-neutral:hover {
+  background: var(--surface-hover);
+}
+:root[data-theme="dark"] .check-tile {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+:root[data-theme="dark"] .input,
+:root[data-theme="dark"] .select,
+:root[data-theme="dark"] .textarea {
+  background-color: var(--bg-elev);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+:root[data-theme="dark"] .select option,
+:root[data-theme="dark"] select option {
+  background-color: #1e2320;
+  color: #edeae4;
+}
+:root[data-theme="dark"] .pilot-lens-ribbon {
+  background: #222824;
+  color: var(--text);
+  border-bottom: 1px solid var(--border-strong);
+}
+:root[data-theme="dark"] .pilot-pill-group {
+  background: rgba(255, 255, 255, 0.07);
+}
+:root[data-theme="dark"] .pilot-pill {
+  color: var(--muted);
+}
+:root[data-theme="dark"] .pilot-pill.is-active {
+  background: var(--brand);
+  color: var(--brand-on-solid);
+  border-color: var(--brand);
+}
+:root[data-theme="dark"] .ticket-stub-card {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+:root[data-theme="dark"] .ticket-stub-left {
+  background: rgba(224, 158, 103, 0.14);
+  border-inline-end-color: var(--border-strong);
+}
+:root[data-theme="dark"] .care-tide-cell {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+:root[data-theme="dark"] .care-tide-cell.tide-covered {
+  background: rgba(76, 194, 150, 0.20);
+  border-color: var(--emerald);
+}
+:root[data-theme="dark"] .care-tide-cell.tide-open {
+  background: rgba(224, 158, 103, 0.22);
+  border-color: var(--warm-accent);
+}
+:root[data-theme="dark"] .care-tide-cell.tide-freezer_full {
+  background: rgba(107, 182, 223, 0.20);
+  border-color: var(--harbor);
 }

@@ -144,6 +144,21 @@ export function renderPitchInSignatureZone(container, { openNeeds = [], onDownlo
   container.appendChild(el('section', { class: 'card card-amber card-spaced' }, [el('div', { class: 'wp-hero-top' }, [el('div', {}, [el('h2', { text: 'Quick 20-Minute Neighbor Stops Along Your Way' }), el('p', { class: 'muted', text: 'Anonymous until you claim \u2014 pick one quick stop that fits your week.' })]), state.quietWeek ? el('span', { class: 'badge badge-emerald', text: 'Quiet Week Active \u00B7 Browsing Only' }) : el('span', { class: 'badge badge-amber', text: topThree.length + ' Best Matches' })]), el('div', { class: 'ticket-stub-grid block-gap-sm' }, topThree.map(item => { const timeEst = item.quick15 ? '15\u201320 Min' : (item.fromHome ? '10 Min \u00B7 Home' : '30\u201345 Min'); return el('article', { class: 'ticket-stub-card' }, [el('div', { class: 'ticket-stub-left' }, [el('strong', { class: 'ticket-stub-mins', text: timeEst }), el('span', { class: 'ticket-stub-tier', text: item.fromHome ? 'From Home' : (item.requiresDriving ? 'Driver Check' : 'Porch Drop') })]), el('div', { class: 'ticket-stub-right' }, [el('strong', { text: item.title }), el('p', { class: 'muted', text: item.window_label + (item.kidFriendly ? ' \u00B7 Family-Friendly' : '') }), el('div', { class: 'stack-row block-gap-sm' }, [el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Cover This Stop \u2192', onClick: () => claimNeighborStopAtomic(item, { surfaceType: 'favor', alternates: available, onChanged }) })])])]); }))]));
 }
 
+function syncCareTideDayToCarePages(dayIndex, isCovered) {
+  try {
+    const raw = localStorage.getItem("splice_v184_care_pages");
+    if (!raw) return;
+    const pages = JSON.parse(raw);
+    const cp = Array.isArray(pages) ? pages.find(p => p.shareToken === "peterson-recovery" || p.id === "cp1") : null;
+    if (cp && Array.isArray(cp.slots) && cp.slots[dayIndex % cp.slots.length]) {
+      const slot = cp.slots[dayIndex % cp.slots.length];
+      slot.status = isCovered ? "claimed" : "open";
+      slot.claimedBy = isCovered ? "You (Care Tide)" : "";
+      localStorage.setItem("splice_v184_care_pages", JSON.stringify(pages));
+    }
+  } catch {}
+}
+
 export function renderTogetherCareTideZone(container, { onOpenFullCarePage = null } = {}) {
   if (!container) return;
   const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -159,8 +174,8 @@ export function renderTogetherCareTideZone(container, { onOpenFullCarePage = nul
       cells.push(el('button', { type: 'button', class: 'care-tide-cell tide-' + status + (i >= 7 && status === 'open' ? ' tide-week2-dip' : ''), 'aria-label': DAY_SHORT[d.getDay()] + ' ' + (d.getMonth() + 1) + '/' + d.getDate() + ': ' + statusWord, onClick: () => {
         if (status === "freezer_full") { showToast("Freezer is stocked that day \u2014 a quick encouragement card or pharmacy errand is most helpful!"); return; }
         if (status === "covered" && latestSaved[dayKey] !== "covered") { showToast("Already covered by a neighbor \u2014 tap any amber \u25CB Open day to step in!"); return; }
-        if (latestSaved[dayKey] === "covered") { const next = { ...latestSaved }; delete next[dayKey]; idbSet(CARE_TIDE_CLAIMS_KEY, next); apiReleaseCareSeat({ tenantId: getTenant().id, seatId: dayKey, completed: false }).catch(() => {}); drawRibbon(); showToast("Released meal day so another household can cover it."); return; }
-        const next = { ...latestSaved, [dayKey]: "covered" }; idbSet(CARE_TIDE_CLAIMS_KEY, next);
+        if (latestSaved[dayKey] === "covered") { const next = { ...latestSaved }; delete next[dayKey]; idbSet(CARE_TIDE_CLAIMS_KEY, next); syncCareTideDayToCarePages(i, false); apiReleaseCareSeat({ tenantId: getTenant().id, seatId: dayKey, completed: false }).catch(() => {}); drawRibbon(); showToast("Released meal day so another household can cover it."); return; }
+        const next = { ...latestSaved, [dayKey]: "covered" }; idbSet(CARE_TIDE_CLAIMS_KEY, next); syncCareTideDayToCarePages(i, true);
         apiClaimCareSeat({ tenantId: getTenant().id, seatId: dayKey, surfaceType: "care_tide", claimedByLabel: "A Church Neighbor" }).catch(() => {});
         recordReversibleAction({ id: "tide_" + dayKey, label: "Claimed Care Tide meal (" + DAY_SHORT[d.getDay()] + " " + (d.getMonth() + 1) + "/" + d.getDate() + ")", onUndo: () => { const cur = idbGet(CARE_TIDE_CLAIMS_KEY, {}); delete cur[dayKey]; idbSet(CARE_TIDE_CLAIMS_KEY, cur); drawRibbon(); } });
         drawRibbon(); showToast("Covered " + DAY_SHORT[d.getDay()] + " " + (d.getMonth() + 1) + "/" + d.getDate() + " \u2014 nut-free porch cooler drop \u2713");

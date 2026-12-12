@@ -539,6 +539,7 @@ export const state = {
   horizonDays: 7,
   calmMode: false,
   opsEnabled: false,
+  opsSession: false,
   entryMode: 'standard',
   welcomeSeen: false,
   bypassWelcome: false,
@@ -961,15 +962,20 @@ export function initState() {
     applyQueryRobotsShield(true);
   }
 
+  migrateStorageToV198();
+
   const practiceActive = Boolean((state.configByTenant[state.tenantId] || defaultConfig()).practiceMode);
-  state.opsEnabled = (urlRequestedOps || sessionOps) && (practiceActive || leaderVerified);
+  state.opsSession = Boolean((urlRequestedOps || sessionOps) && (practiceActive || leaderVerified));
+  state.opsEnabled = state.opsSession;
 
   const churchParam = params.get('church');
-  if (churchParam && TENANT_CATALOG[churchParam] && state.opsEnabled) {
+  if (churchParam && TENANT_CATALOG[churchParam] && state.opsSession) {
     state.tenantId = churchParam;
+    migrateStorageToV198();
+    const targetPractice = Boolean((state.configByTenant[state.tenantId] || defaultConfig()).practiceMode);
+    state.opsSession = Boolean((urlRequestedOps || sessionOps) && (targetPractice || leaderVerified));
+    state.opsEnabled = state.opsSession;
   }
-
-  migrateStorageToV198();
 
   const campusParam = params.get('campus');
   if (campusParam) {
@@ -1032,7 +1038,7 @@ export function getAllTenants() {
 }
 
 export function setTenant(id) {
-  if (!state.opsEnabled || !TENANT_CATALOG[id]) return;
+  if ((!state.opsEnabled && !state.opsSession) || !TENANT_CATALOG[id]) return;
   state.tenantId = id;
   if (!state.configByTenant[id]) state.configByTenant[id] = defaultConfig();
   try {
@@ -1676,15 +1682,19 @@ function syncUnifiedSpaceFromLayerTab() {
 }
 
 export function canAccessHelperTools() {
+  if (isPracticeMode() || state.opsSession) {
+    return ['helper', 'care_lead', 'pastor'].includes(state.pilotPersona) || ['l15', 'l2', 'l3'].includes(state.layer);
+  }
   const hats = getAuthorizedHats();
-  if (hats.includes('l15') || hats.includes('l2') || hats.includes('l3')) return true;
-  return isPracticeMode() && ['helper', 'care_lead', 'pastor'].includes(state.pilotPersona);
+  return hats.includes('l15') || hats.includes('l2') || hats.includes('l3');
 }
 
 export function canAccessDesk() {
+  if (isPracticeMode() || state.opsSession) {
+    return ['care_lead', 'pastor'].includes(state.pilotPersona) || ['l2', 'l3'].includes(state.layer);
+  }
   const hats = getAuthorizedHats();
-  if (hats.includes('l2') || hats.includes('l3')) return true;
-  return isPracticeMode() && ['care_lead', 'pastor'].includes(state.pilotPersona);
+  return hats.includes('l2') || hats.includes('l3');
 }
 
 export function getVisibleUnifiedSpaces() {

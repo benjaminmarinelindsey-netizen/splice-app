@@ -1416,7 +1416,7 @@ function renderAvatarMenu() {
     langSelect
   ]));
 
-  if (state.opsEnabled) {
+  if (state.opsEnabled || state.opsSession) {
     menu.appendChild(el('div', { class: 'menu-divider' }));
     menu.appendChild(el('button', {
       type: 'button',
@@ -2187,7 +2187,8 @@ function paintActiveView({ preserveScroll = false } = {}) {
   if (qrBtn) qrBtn.hidden = !state.responderQr;
 
   const roleBtn = document.getElementById('roleHatBtn');
-  if (roleBtn) roleBtn.hidden = getAuthorizedHats().length <= 1;
+  const pilotRibbonVisible = !document.getElementById('practiceRibbon')?.hidden;
+  if (roleBtn) roleBtn.hidden = pilotRibbonVisible || getAuthorizedHats().length <= 1;
 
   const desktopTabs = document.getElementById('desktopTabs');
   const mobileDock = document.getElementById('mobileDock');
@@ -2567,6 +2568,12 @@ document.addEventListener('splice:set-l1-subview', e => {
   if (e.detail?.tab && e.detail?.sub) {
     activeRailSubByTab[e.detail.tab] = e.detail.sub;
     setLayer1SubView(e.detail.tab, e.detail.sub);
+    if (state.layer !== 'l1' || state.tab !== e.detail.tab) {
+      setLayer('l1', e.detail.tab);
+    } else {
+      paintActiveView({ preserveScroll: false });
+      scrollToWorkspaceTop({ smooth: false });
+    }
   }
 });
 document.addEventListener('splice:scroll-anchor', e => {
@@ -2790,8 +2797,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "23.0.0") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "23.0.0");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "23.0.1") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "23.0.1");
       } catch {}
       window.location.reload();
     });

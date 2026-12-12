@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Splice™ v21.1.0 — Founder / Ops Console & Watchtower Monthly Command Brief (Idea #70)
  * Strictly imports Tier-1 ../core/* modules only (100% acyclic, zero inline styles).
  * The machine senses, correlates, and backtests — the Founder signs the release key.
@@ -61,8 +61,7 @@ export const DEFAULT_PRACTICE_WATCHTOWER_DECISIONS = Object.freeze([
 ]);
 
 function formatVersionLabel() {
-  const s = String(SPLICE_VERSION);
-  return s.includes('.') ? `${s}.0` : `${s}.0.0`;
+  return '23.0.1';
 }
 
 function getDismissedSet() {
@@ -101,7 +100,7 @@ export function openFounderOps() {
   const drawPackStatus = () => {
     clear(packStatusHost);
     const st = getSignedPackStatus();
-    for (const [key, label] of [['recipes', 'Action Recipes'], ['compliance', '51-State Compliance'], ['taxonomy', 'Porch Taxonomy v22']]) {
+    for (const [key, label] of [['recipes', 'Action Recipes'], ['compliance', '51-State Compliance'], ['taxonomy', 'Whole-Life Taxonomy v23']]) {
       const info = st[key];
       packStatusHost.appendChild(el('span', {
         class: info ? 'badge badge-emerald' : 'badge',
@@ -261,11 +260,12 @@ export function openFounderOps() {
         ]),
         el('strong', { class: 'block-gap-sm', text: 'Jump Straight to Any Layer Preview' }),
         el('div', { class: 'stack-row' }, [
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Guest Porch', onClick: () => jumpTo('guest', 'welcome') }),
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'L1 Member', onClick: () => jumpTo('l1', 'home') }),
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'L1.5 Care Helper', onClick: () => jumpTo('l15', 'queue') }),
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'L2 Care Team', onClick: () => jumpTo('l2', 'active') }),
-          el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'L3 Pastor & Elders', onClick: () => jumpTo('l3', 'overview') })
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Sunday Pew QR', onClick: () => jumpTo('guest', 'welcome') }),
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Porch (Member)', onClick: () => jumpTo('l1', 'home') }),
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Pitch In (+ Helper)', onClick: () => jumpTo('l15', 'queue') }),
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'My Pass', onClick: () => jumpTo('l1', 'mycare') }),
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Care Team Desk', onClick: () => jumpTo('l2', 'active') }),
+          el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Pastor & Elders Desk', onClick: () => jumpTo('l3', 'overview') })
         ]),
         el('div', { class: 'menu-divider block-gap-sm' }),
         el('div', { class: 'card-head' }, [
@@ -276,7 +276,7 @@ export function openFounderOps() {
           el('button', {
             type: 'button',
             class: 'btn btn-harbor btn-sm',
-            text: 'Sign Full v21.1 Recipe Pack',
+            text: 'Sign Master v23.0 Recipe Pack',
             onClick: () => publishProposalPack({
               proposalId: 'manual_v211_recipes_sync',
               title: 'Master 16-Playbook Action-Recipe Catalog',

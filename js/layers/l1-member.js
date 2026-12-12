@@ -1,3 +1,4 @@
+import { idbGet } from '../core/storage-idb.js';
 import { renderGoodSamaritanMealShareCard } from './w4-meal-buddy-flows.js';
 import { renderPorchSignatureZone, renderPitchInSignatureZone, renderTogetherCareTideZone } from './w1-signature-cards.js';
 import { el, clear, showToast, createTrustFooter } from '../core/dom.js';
@@ -2183,6 +2184,10 @@ function renderHome(container, tenant) {
 
 // ===== SERVE & SHARE TAB =====
 function renderServe(container) {
+  const claimedMap = idbGet("splice_v223_claimed_stops", {}) || {};
+  for (const nd of l1Local.openNeeds) {
+    if (claimedMap[nd.id]?.status === "claimed" || claimedMap[nd.id]?.status === "completed") nd.status = "claimed";
+  }
   renderPitchInSignatureZone(container, { openNeeds: l1Local.openNeeds, onDownloadIcs: downloadIcsFile, onChanged: () => notify() });
   const cfg = getConfig();
   const areaLbl = getAreaLabel();

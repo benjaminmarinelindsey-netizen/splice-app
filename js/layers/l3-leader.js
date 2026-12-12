@@ -426,8 +426,13 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
   if (activePastors < 2) spofAlerts.push(`Ordained Pastors (${activePastors} active — add Backup)`);
   if (activeCareLeads < 2) spofAlerts.push(`${careLeadTerm}s (${activeCareLeads} active — add Backup)`);
 
-  // Monday 3-2-1 Care Brief right at the top of Pastor Home
-  renderMonday321BriefCard(container, tenant);
+  // Monday 3-2-1 Care Brief folded neatly below the 3-Minute Morning Coffee Shortlist
+  const mondayFoldBody = el('div', { class: 'block-gap-sm' });
+  renderMonday321BriefCard(mondayFoldBody, tenant);
+  container.appendChild(el('details', { class: 'card card-spaced' }, [
+    el('summary', { class: 'low-overwhelm-summary', text: 'Weekly 3-2-1 Shepherd Planning Checklist & Board Digest \u25BE' }),
+    mondayFoldBody
+  ]));
 
   if (cfg.bivocationalMode || cfg.biVocationalMode) {
     container.appendChild(el('div', { class: 'card card-amber card-spaced' }, [
