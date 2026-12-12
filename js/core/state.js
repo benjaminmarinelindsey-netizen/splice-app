@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 23.0;
+export const SPLICE_VERSION = 23.1;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -1046,6 +1046,7 @@ export function setTenant(id) {
     if (savedRaw) hydrateSavedSnapshot(JSON.parse(savedRaw));
   } catch { /* keep defaults */ }
   setStorageScope(getStorageScope());
+  applyPilotScaleDemoCollections(state.pilotScale, id);
   syncActiveCollections();
   applyDocumentFlags();
   notify();
@@ -1749,6 +1750,7 @@ export function setPilotScale(scaleId) {
   if (!preset) return null;
   state.pilotScale = preset.id;
   state.campusId = preset.campusId;
+  applyPilotScaleDemoCollections(preset.id, state.tenantId);
   setStorageScope(getStorageScope());
   updateTenantConfig(preset.configPatch);
   return preset;
@@ -1827,4 +1829,38 @@ export function toggleSteadyTouch() {
   applyDocumentFlags();
   notify();
   return state.steadyTouch;
+}
+
+// ===== v23.1.0 SCALE-AWARE & TENANT-AWARE DEMO COLLECTIONS (45 CHAPEL / 180 MID-SIZE / 900+ MULTI-SITE) =====
+export function applyPilotScaleDemoCollections(scaleId = state.pilotScale, tenantId = state.tenantId) {
+  if (!isPracticeMode()) return;
+  const isGrace = tenantId === 'grace';
+  const town = isGrace ? 'Rogers' : 'St. Michael';
+  if (scaleId === 'chapel_45') {
+    demoCollections.myUpcoming = [
+      { id: 'u1', type: 'serve', title: 'Warm Soup Drop \u2014 Mrs. Hanson (' + town + ')', when: 'Thu \u00B7 5:30 PM', daysOut: 2, status: 'active' },
+      { id: 'u2', type: 'table', title: 'After-Service Fellowship Potluck', when: 'Sun \u00B7 11:15 AM', daysOut: 4, status: 'active' }
+    ];
+    demoCollections.careQueue = [
+      { id: 'q1', label: 'Porch Soup & Check-In \u2014 Post-Clinic Rest (' + town + ')', tier: 'Bivocational Deacon Touch', category: 'meals', status: 'open', waitingMins: 9, isProxy: false, proxyConsented: true, careStage: 'stabilize' }
+    ];
+  } else if (scaleId === 'multicampus_900') {
+    demoCollections.myUpcoming = [
+      { id: 'u1', type: 'serve', title: 'North Campus Meal Tide \u2014 Alvarez Recovery', when: 'Today \u00B7 5:00\u20136:00 PM', daysOut: 1, status: 'active' },
+      { id: 'u2', type: 'table', title: 'West Campus Newcomer Friday Chili Table', when: 'Fri \u00B7 6:00 PM', daysOut: 3, status: 'active' },
+      { id: 'u3', type: 'serve', title: 'South Corridor Storm Limb & Chainsaw Crew', when: 'Sat \u00B7 8:30 AM', daysOut: 4, status: 'active' },
+      { id: 'u4', type: 'serve', title: 'Sunday 9:00 AM ASL & Sensory Welcome Buddy', when: 'Sun \u00B7 8:45 AM', daysOut: 5, status: 'active' }
+    ];
+    demoCollections.careQueue = [
+      { id: 'q1', label: 'North Campus \u00B7 Post-Surgery Meal Tide (14 Days)', tier: 'Delegated Care Lead', category: 'meals', status: 'open', waitingMins: 11, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
+      { id: 'q2', label: 'West Campus \u00B7 Newborn Twin Respite & Sibling Ride', tier: 'Screened Family Squad', category: 'rides', status: 'open', waitingMins: 19, isProxy: false, proxyConsented: true, careStage: 'steady_circle' },
+      { id: 'q3', label: 'Quiet Check-In \u00B7 Layoff & Career Transition Mentor', tier: 'Care Lead Warm Intro', category: 'help', status: 'open', waitingMins: 26, isProxy: true, proxyConsented: false, careStage: 'stabilize' },
+      { id: 'q4', label: 'East Corridor \u00B7 Bilingual Spanish Hospital Visit', tier: 'Ordained Pastor On-Call', category: 'crisis', status: 'open', waitingMins: 7, isProxy: false, proxyConsented: true, careStage: 'stabilize' }
+    ];
+  } else {
+    const fresh = createDemoCollections();
+    demoCollections.myUpcoming = fresh.myUpcoming.map(u => isGrace ? { ...u, title: u.title.replace("Peterson", "Lindqvist (" + town + ")") } : u);
+    demoCollections.careQueue = fresh.careQueue;
+  }
+  syncActiveCollections();
 }

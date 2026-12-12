@@ -21,6 +21,13 @@ import {
   isVigilPacingActive, setVigilOverride, toggleLowOverwhelm, toggleSteadyTouch
 } from './core/state.js';
 import { renderAlertsAndBoundariesView } from './layers/l1-my-care.js';
+import {
+  renderColdVisitorDemoStrip,
+  openPastorChampionKitSheet,
+  openStandaloneCarePageBuilderSheet,
+  openStandaloneCarePageByToken,
+  openTwoLaneFeedbackSheet
+} from './layers/w7-champion-feedback.js';
 import { onBus } from './core/bus.js';
 import {
   getSearchableManifestEntries, resolveLegacyAlias, getNestedSectionsForLayer
@@ -419,6 +426,9 @@ function scrollToSectionAnchor(anchorId, matchText = '', attemptsLeft = 6) {
   }
 
   if (target) {
+    for (let anc = target; anc; anc = anc.parentElement) {
+      if (anc.tagName === 'DETAILS') anc.open = true;
+    }
     target.scrollIntoView({ behavior, block: 'start' });
     flashSectionTarget(target);
     return;
@@ -1381,6 +1391,30 @@ function renderAvatarMenu() {
       role: 'menuitem',
       onClick: () => {
         closeMenus();
+        openPastorChampionKitSheet({ onOpenForPastors: () => { activeForChurchesLanding = true; paintActiveView({ preserveScroll: false }); scrollToWorkspaceTop({ smooth: false }); } });
+      }
+    }, [el('span', { text: '\u{1F49B} Share Splice With My Pastor' }), el('span', { class: 'badge badge-amber', text: '1-Pager + QR' })]));
+
+    menu.appendChild(el('button', {
+      type: 'button',
+      class: 'menu-item',
+      role: 'menuitem',
+      onClick: () => { closeMenus(); openStandaloneCarePageBuilderSheet(); }
+    }, [el('span', { text: '\u{1F372} Create Free 14-Day Family Meal Page' }), el('span', { class: 'dir-arrow', text: '\u2192' })]));
+
+    menu.appendChild(el('button', {
+      type: 'button',
+      class: 'menu-item',
+      role: 'menuitem',
+      onClick: () => { closeMenus(); openTwoLaneFeedbackSheet({ onOpenDoor: d => openCoreDoor(d) }); }
+    }, [el('span', { text: '\u{1F4A1} Suggest an Idea or Report a Snag' }), el('span', { class: 'dir-arrow', text: '\u2192' })]));
+
+    menu.appendChild(el('button', {
+      type: 'button',
+      class: 'menu-item',
+      role: 'menuitem',
+      onClick: () => {
+        closeMenus();
         activeForChurchesLanding = true;
         paintActiveView({ preserveScroll: false });
         scrollToWorkspaceTop({ smooth: false });
@@ -1680,6 +1714,12 @@ function renderForChurchesLanding(container) {
             if (getAuthorizedHats().includes('l3')) setLayer('l3', 'overview');
             else { setLayer('l1', 'home'); showToast('Tip: Append ?ops=1 in Practice Mode to preview the Pastor & Elder Desk.'); }
           }
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral',
+          text: '\u{1F49B} Print / Text 1-Page Pastor Handout',
+          onClick: () => openPastorChampionKitSheet()
         })
       ])
     ]),
@@ -2253,6 +2293,10 @@ function paintActiveView({ preserveScroll = false } = {}) {
       el('h1', { text: headingTitle }),
       el('p', { text: headingPurpose })
     ]),
+    !activeForChurchesLanding ? renderColdVisitorDemoStrip(null || document.body, {
+      onOpenForPastors: () => { activeForChurchesLanding = true; paintActiveView({ preserveScroll: false }); scrollToWorkspaceTop({ smooth: false }); },
+      onOpenDoor: d => openCoreDoor(d)
+    }) : null,
     buildCircadianVigilStrip(),
     buildLowOverwhelmBanner(),
     showNav ? buildDeskWorkspaceBar() : null,
@@ -2322,6 +2366,7 @@ function runInitialDeepLink() {
   const params = new URLSearchParams(window.location.search || INITIAL_BOOT_SEARCH);
   const door = params.get('door');
   const carepage = params.get('carepage');
+  const careTideToken = params.get('care_tide');
   const goSlug = params.get('go');
   const inviteCode = params.get('invite');
   const inviteRole = params.get('invite_role');
@@ -2377,6 +2422,8 @@ function runInitialDeepLink() {
   if (door && ['help', 'prayer', 'pastor', 'crisis'].includes(door)) {
     setLayer('l1', 'home');
     openCoreDoor(door);
+  } else if (careTideToken) {
+    openStandaloneCarePageByToken(careTideToken);
   } else if (carepage) {
     activeRailSubByTab.gather = 'weekend';
     setLayer('l1', 'gather');
@@ -2413,6 +2460,12 @@ document.addEventListener('click', e => {
   } else if (action === 'open-privacy-notice') {
     closeMenus();
     openPrivacySheet();
+  } else if (action === 'open-champion-kit') {
+    closeMenus();
+    openPastorChampionKitSheet({ onOpenForPastors: () => { activeForChurchesLanding = true; paintActiveView({ preserveScroll: false }); scrollToWorkspaceTop({ smooth: false }); } });
+  } else if (action === 'open-feedback-box') {
+    closeMenus();
+    openTwoLaneFeedbackSheet({ onOpenDoor: d => openCoreDoor(d) });
   } else if (action === 'open-health-privacy-notice') {
     closeMenus();
     openConsumerHealthDataNotice();
@@ -2635,7 +2688,7 @@ initOfflineQueueSync();
   await initI18n();
   // Ensure deep-link flags (?invite_role=, ?door=, ?carepage=, ?for-churches=1) bypass Welcome Curtain
   const bootParams = new URLSearchParams(INITIAL_BOOT_SEARCH);
-  if (bootParams.get('invite_role') || bootParams.get('invite') || bootParams.get('for-churches') === '1') {
+  if (bootParams.get('invite_role') || bootParams.get('invite') || bootParams.get('care_tide') || bootParams.get('for-churches') === '1') {
     state.bypassWelcome = true;
   }
   renderActiveView();
@@ -2797,8 +2850,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "23.0.1") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "23.0.1");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "23.1.0") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "23.1.0");
       } catch {}
       window.location.reload();
     });

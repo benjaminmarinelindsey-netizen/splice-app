@@ -125,7 +125,9 @@ export function openPrintableLaunchKitSheet(format = "pew") {
     subtitle: chosen.subtitle,
     printable: true,
     wakeLock: true,
-    sharePayload: { title: chosen.title, text: chosen.items.map(i => i.label + ": " + i.detail).join("\n"), url: pewUrl },
+    qrUrl: format === "pew" ? pewUrl : careUrl,
+    qrCaption: format === "pew" ? "Scan from the pew \u2014 15-second Sunday hello or prayer request" : "Scan with phone camera to open your church Care Porch",
+    sharePayload: { title: chosen.title, text: chosen.items.map(i => i.label + ": " + i.detail).join("\n"), url: format === "pew" ? pewUrl : careUrl },
     items: chosen.items
   });
 }

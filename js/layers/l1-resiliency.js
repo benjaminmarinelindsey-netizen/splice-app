@@ -1,3 +1,4 @@
+import { openZeroKnowledgeBinderSheet } from './w3-emergency-binder.js';
 import { renderZeroKnowledgeBinderCard } from './w3-emergency-binder.js';
 import { renderOfflineStormPackCard } from './w6-storm-print-kit.js';
 /**
@@ -108,6 +109,7 @@ function saveLocalJson(key, val) {
 
 // ===== UNIFIED HOUSEHOLD PEACE-OF-MIND BINDER (100% ON-DEVICE + 1-TAP BACKUP) =====
 export function openHouseholdPeaceOfMindBinder(initialSection = 'fridge') {
+  if (initialSection) { openZeroKnowledgeBinderSheet(); return; }
   const tenant = getTenant();
   let activeTab = ['fridge', 'video', 'legacy'].includes(initialSection) ? initialSection : 'fridge';
 
@@ -555,7 +557,6 @@ function openChronicFlareSheet() {
 
 // ===== MAIN RENDERER FOR FAITH & HOUSEHOLD READINESS =====
 export function renderResiliencyAndGrowthSuite(container) {
-  renderZeroKnowledgeBinderCard(container);
   renderOfflineStormPackCard(container);
   const cfg = getConfig();
   const p = state.profile;

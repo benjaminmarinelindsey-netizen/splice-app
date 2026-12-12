@@ -1224,7 +1224,7 @@ function renderCareFundAndAid(container) {
         el('div', { class: 'data-list' }, [
           el('div', { class: 'data-row' }, [el('span', { text: '1. Issue direct-to-vendor vouchers or pay utilities/landlords/camps directly — never hand out untraceable cash.' })]),
           el('div', { class: 'data-row' }, [el('span', { text: '2. Distinct Dual-Leader Approval required before issuing any payment or voucher.' })]),
-          el('div', { class: 'data-row' }, [el('span', { text: '3. 2026 W-9 Guard: Automatic Vendor W-9 Heads-Up at $1,500 YTD; federal 1099-NEC / 1099-MISC threshold is $2,000 ($600 Medical/Counseling Box 6, Attorney Box 10 & strict-state floor).' })]),
+          el('div', { class: 'data-row' }, [el('span', { text: '3. 2026–2027 IRS W-9 Guard: Automatic Vendor W-9 Heads-Up at $1,500 YTD; federal 1099-NEC & 1099-MISC (including Box 1 Rent & Box 6 Medical/Counseling) threshold is $2,000 in 2026 and $2,100 in 2027 per Rev. Proc. 2026-35 ($600 Attorney Gross Proceeds Box 10; e-file 10+ returns via IRS IRIS).' })]),
           el('div', { class: 'data-row' }, [el('span', { text: '4. Hard Staff & Officer Block: Assistance to church employees (IRC § 102(c)) or board/officers (§ 4958) routes to Payroll/Board review.' })])
         ])
       ]),
@@ -1303,7 +1303,15 @@ function renderFieldOpsWorkspace(container) {
 }
 
 export function renderLayer2(container, tabId) {
-  if (tabId === 'active') { renderCareDeskInboxZeroCard(container); renderActiveQueue(container); }
+  if (tabId === 'active') {
+    renderCareDeskInboxZeroCard(container);
+    const fullBoardHost = el('div', { class: 'block-gap-sm' });
+    renderActiveQueue(fullBoardHost);
+    container.appendChild(el('details', { class: 'card card-spaced' }, [
+      el('summary', { class: 'low-overwhelm-summary', text: 'Full Care Triage Board, 10-Sec Crisis Matcher, 4-Stage Care Arc & 90-Day Sponsors \u25BE' }),
+      fullBoardHost
+    ]));
+  }
   else if (tabId === 'carefund') renderCareFundAndAid(container);
   else if (tabId === 'drift') renderDriftWorkspace(container);
   else renderFieldOpsWorkspace(container);

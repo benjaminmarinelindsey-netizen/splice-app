@@ -3666,7 +3666,7 @@ body.shell-open,
 :root[data-theme="dark"] .chip-btn.is-active,
 :root[data-theme="dark"] .chip-btn[aria-pressed="true"],
 :root[data-theme="dark"] .chip-btn[aria-current="page"] {
-  background: rgba(99, 181, 153, 0.24);
+  background: var(--brand-soft);
   color: var(--brand-ink);
   border-color: var(--brand);
 }
@@ -3735,4 +3735,62 @@ body.shell-open,
 :root[data-theme="dark"] .care-tide-cell.tide-freezer_full {
   background: rgba(107, 182, 223, 0.20);
   border-color: var(--harbor);
+}
+
+/* 21. v23.1.0 Single-Sheet Print Isolation, SVG QR Callout & Visitor Strip */
+.qr-card-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+}
+.qr-svg-matrix {
+  flex: 0 0 auto;
+  display: block;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  background: #ffffff;
+}
+.qr-card-meta {
+  flex: 1 1 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.qr-url-line {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  word-break: break-all;
+}
+@media print {
+  body.shell-open #mainView,
+  body.shell-open #toastRegion,
+  body.shell-open .skip-link,
+  body.shell-open .reading-progress,
+  body.shell-open .shell-header button {
+    display: none !important;
+  }
+  body.shell-open #shellRoot {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+  body.shell-open .shell-panel {
+    border: 2px solid #111111 !important;
+    border-radius: 12px !important;
+    padding: 18px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .qr-card-callout {
+    background: #ffffff !important;
+    border: 1.5px solid #111111 !important;
+  }
 }

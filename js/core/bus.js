@@ -1065,3 +1065,10 @@ export function generateMentorMatch({ menteeName, menteeMode = '+1 Shadow', corr
   emitBus('mentor_pairing_created', pairing);
   return pairing;
 }
+// v23.1.0: Year-aware 1099-NEC & 1099-MISC threshold resolver (OBBBA 2026 = $2,000 incl. Box 6 Medical; Rev. Proc. 2026-35 2027 = $2,100; Box 10 Attorney = $600)
+export function getIrs1099ThresholdCentsForYear(year = new Date().getFullYear(), boxCategory = "nec_or_misc") {
+  const cat = String(boxCategory || "nec_or_misc").toLowerCase();
+  if (cat === "attorney_box10") return 60000;
+  if (cat === "royalties_box2") return 1000;
+  return Number(year) >= 2027 ? 210000 : 200000;
+}

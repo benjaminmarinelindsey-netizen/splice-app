@@ -18,6 +18,8 @@ export const FRIENDLY_API_MESSAGES = Object.freeze({
   public_shortener_prohibited: 'Please paste the full link rather than a shortened URL (bit.ly/tinyurl) so mobile carriers deliver messages reliably.',
   intro_not_found: 'That introduction check has already been closed or answered.',
   plaintext_rejected_zero_knowledge_only: 'Your private binder must be locked on your device before saving an encrypted backup.',
+  urgent_crisis_redirect: 'If someone is in immediate danger or medical distress, please use 911, 988, or Private Pastor Talk right away rather than the suggestion box.',
+  care_page_not_found: 'That Family Care Page link was not found or has finished its 45-day recovery season.',
   invalid_encrypted_envelope: 'Could not verify the encrypted backup lock \u2014 please save again.',
   turnstile_failed: 'Please complete the quick human check just above the button before sending.',
   rate_limited: 'Moving a little fast — pause a few seconds and try again.',
@@ -413,3 +415,10 @@ export function apiSendPrayerGlow(payload) { return requestJson('/api/porch/pray
 export function apiPushEncryptedBinder(payload) { return requestJson('/api/binder/vault', { method: 'POST', body: payload }); }
 export function apiPullEncryptedBinder(tenantId) { return requestJson('/api/binder/vault?tenant=' + encodeURIComponent(tenantId)); }
 export function apiDeleteEncryptedBinder(tenantId) { return requestJson('/api/binder/vault?tenant=' + encodeURIComponent(tenantId), { method: 'DELETE' }); }
+
+export function apiSubmitFeedbackSuggestion(payload) { return requestJson('/api/feedback/submit', { method: 'POST', body: payload }); }
+export function apiFetchFeedbackInbox(tenantId, lane = 'church_desk') { return requestJson('/api/feedback/inbox?tenant=' + encodeURIComponent(tenantId) + '&lane=' + encodeURIComponent(lane)); }
+export function apiUpdateFeedbackStatus(feedbackId, status) { return requestJson('/api/feedback/status', { method: 'PATCH', body: { feedbackId, status } }); }
+export function apiCreateStandaloneCarePage(payload) { return requestJson('/api/standalone-care-pages', { method: 'POST', body: payload }); }
+export function apiGetStandaloneCarePage(shareToken) { return requestJson('/api/standalone-care-pages/' + encodeURIComponent(shareToken)); }
+export function apiClaimStandaloneCarePageDay(shareToken, payload) { return requestJson('/api/standalone-care-pages/' + encodeURIComponent(shareToken) + '/claim', { method: 'POST', body: payload }); }

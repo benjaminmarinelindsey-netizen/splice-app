@@ -764,7 +764,7 @@ export function renderCommandBriefAndPresets(container) {
               },
               {
                 label: 'Safety, Tax & Coexistence Guardrails',
-                detail: `Driver Insurance: ${cfg.hnoaVerified ? 'Confirmed' : 'Paused (211 Redirect)'} · 2026 IRS $2,000 / $600 Box 6 Guard Active · Zero Financial Giving Scopes.`
+                detail: `Driver Insurance: ${cfg.hnoaVerified ? 'Confirmed' : 'Paused (211 Redirect)'} · 2026/2027 IRS $2,000–$2,100 (Rev. Proc. 2026-35) & $600 Box 10 Guard Active · Zero Financial Giving Scopes.`
               },
               {
                 label: 'Community & Surge Readiness',

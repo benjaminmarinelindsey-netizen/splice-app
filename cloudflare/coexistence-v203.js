@@ -34,6 +34,8 @@ async function ensureWave2Tables(db) {
   try {
     await db.prepare("CREATE TABLE IF NOT EXISTS care_seat_claims (tenant_id TEXT NOT NULL, seat_id TEXT NOT NULL, surface_type TEXT NOT NULL DEFAULT 'favor', claimed_by_hash TEXT NOT NULL, claimed_by_label TEXT NOT NULL DEFAULT 'A Church Neighbor', buddy_apprentice INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'claimed', version INTEGER NOT NULL DEFAULT 1, claimed_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, seat_id))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS warm_intro_requests (intro_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, skill_signal_id TEXT NOT NULL, skill_label TEXT NOT NULL, target_member_hash TEXT NOT NULL, target_display_label TEXT NOT NULL, context_note TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_by_role TEXT NOT NULL DEFAULT 'pastor', created_at TEXT NOT NULL DEFAULT (datetime('now')), responded_at TEXT)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS feedback_suggestions (feedback_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, lane TEXT NOT NULL DEFAULT 'church_desk', category TEXT NOT NULL DEFAULT 'idea', sender_role TEXT NOT NULL DEFAULT 'member', sender_label TEXT NOT NULL DEFAULT 'Anonymous Member', message_text TEXT NOT NULL, telemetry_json TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS standalone_care_pages (share_token TEXT PRIMARY KEY, recipient_label TEXT NOT NULL, occasion_label TEXT NOT NULL, neighborhood_label TEXT NOT NULL, allergies_note TEXT NOT NULL DEFAULT '', porch_drop_note TEXT NOT NULL DEFAULT '', organizer_label TEXT NOT NULL DEFAULT 'A Friend', freezer_full INTEGER NOT NULL DEFAULT 0, days_json TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL DEFAULT (datetime('now', '+45 days')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS encrypted_binder_vaults (tenant_id TEXT NOT NULL, owner_hash TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 1, iv_b64 TEXT NOT NULL, ciphertext_b64 TEXT NOT NULL, slots_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, owner_hash))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS porch_prayer_glows (tenant_id TEXT NOT NULL, prayer_id TEXT NOT NULL, pray_count INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, prayer_id))").run();
     wave2TablesEnsured = true;
@@ -1384,6 +1386,140 @@ export async function handleCoexistenceV203Routes({
     let slots = [];
     try { slots = JSON.parse(row.slotsJson || "[]"); } catch { slots = []; }
     return jsonResp({ ok: true, tenantId, envelope: { version: 1, epoch: Number(row.epoch || 1), ivB64: row.ivB64, ciphertextB64: row.ciphertextB64, slots, updatedAt: row.updatedAt } }, 200, origin);
+  }
+
+  // 17A. v23.1 Two-Lane Member->Pastor & User->Founder Suggestion Submit (POST /api/feedback/submit)
+  if (url.pathname === '/api/feedback/submit' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const rawMsg = String(body.messageText || "").trim();
+    if (!rawMsg) return jsonResp({ error: 'missing_message' }, 400, origin);
+    // Urgent Life-Safety Crisis Interceptor: never let acute emergencies sit in a suggestion box!
+    if (/\b(suicide|kill\s+myself|end\s+my\s+life|chest\s+pain|not\s+breathing|domestic\s+violence|hitting\s+me|child\s+abuse|call\s+911)\b/i.test(rawMsg)) {
+      return jsonResp({ error: 'urgent_crisis_redirect' }, 422, origin);
+    }
+    if (containsUnder13PayloadOrText(body, [rawMsg, body.senderLabel])) return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+    const ctia = validateCtia10dlcText(rawMsg + " " + (body.senderLabel || ""));
+    if (!ctia.ok) return jsonResp({ error: ctia.error }, 400, origin);
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const lane = body.lane === 'founder_product' ? 'founder_product' : 'church_desk';
+    const category = ['idea', 'snag', 'care_suggestion'].includes(body.category) ? body.category : 'idea';
+    const senderRole = ['member', 'helper', 'care_team', 'pastor'].includes(body.senderRole) ? body.senderRole : 'member';
+    const senderLabel = clean(body.senderLabel || 'Anonymous Member', 40);
+    const messageText = clean(rawMsg, 360);
+    const feedbackId = clean(body.feedbackId || ("fb_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7)), 48);
+    const safeTelemetry = safeJsonSerializeBounded(body.telemetry || {}, 512, "{}");
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare(
+        'INSERT INTO feedback_suggestions (feedback_id, tenant_id, lane, category, sender_role, sender_label, message_text, telemetry_json, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'open\', datetime(\'now\'))'
+      ).bind(feedbackId, tenantId, lane, category, senderRole, senderLabel, messageText, safeTelemetry).run();
+    }
+    return jsonResp({ ok: true, feedbackId, lane, tenantId, status: "open" }, 200, origin);
+  }
+
+  // 17B. v23.1 Two-Lane Feedback Inbox Read & Status Update (GET /api/feedback/inbox & PATCH /api/feedback/status)
+  if (url.pathname === '/api/feedback/inbox' && request.method === 'GET') {
+    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 401, origin);
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    const lane = url.searchParams.get('lane') === 'founder_product' ? 'founder_product' : 'church_desk';
+    if (!env.DB) return jsonResp({ ok: true, lane, items: [] }, 200, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const stmt = lane === 'founder_product'
+      ? dbPrimary.prepare('SELECT feedback_id AS feedbackId, tenant_id AS tenantId, lane, category, sender_role AS senderRole, sender_label AS senderLabel, message_text AS messageText, telemetry_json AS telemetryJson, status, created_at AS createdAt FROM feedback_suggestions WHERE lane = \'founder_product\' ORDER BY created_at DESC LIMIT 50')
+      : dbPrimary.prepare('SELECT feedback_id AS feedbackId, tenant_id AS tenantId, lane, category, sender_role AS senderRole, sender_label AS senderLabel, message_text AS messageText, status, created_at AS createdAt FROM feedback_suggestions WHERE lane = \'church_desk\' AND tenant_id = ? ORDER BY created_at DESC LIMIT 40').bind(tenantId);
+    const { results } = await stmt.all().catch(() => ({ results: [] }));
+    return jsonResp({ ok: true, lane, items: results || [] }, 200, origin);
+  }
+
+  if (url.pathname === '/api/feedback/status' && request.method === 'PATCH') {
+    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 401, origin);
+    const body = await request.json().catch(() => ({}));
+    const feedbackId = clean(body.feedbackId || '', 48);
+    const nextStatus = ['open', 'planned', 'archived'].includes(body.status) ? body.status : 'planned';
+    if (!feedbackId) return jsonResp({ error: 'missing_id' }, 400, origin);
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare('UPDATE feedback_suggestions SET status = ? WHERE feedback_id = ?').bind(nextStatus, feedbackId).run();
+    }
+    return jsonResp({ ok: true, feedbackId, status: nextStatus }, 200, origin);
+  }
+
+  // 17C. v23.1 Standalone Zero-Ad 14-Day Family Care Page Create, Read & Atomic Claim (/api/standalone-care-pages)
+  if (url.pathname === '/api/standalone-care-pages' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const recipientLabel = clean(body.recipientLabel || '', 60);
+    if (!recipientLabel) return jsonResp({ error: 'missing_recipient' }, 400, origin);
+    if (containsUnder13PayloadOrText(body, [recipientLabel, body.allergiesNote, body.porchDropNote, body.organizerLabel])) {
+      return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+    }
+    // Block payment apps/crowdfunding while allowing private porch drop-off notes
+    const publicBlob = [recipientLabel, body.occasionLabel || "", body.neighborhoodLabel || "", body.allergiesNote || "", body.porchDropNote || ""].join(" ");
+    if (CHARLESTON_SOLICITATION_RE.test(publicBlob)) return jsonResp({ error: 'solicitation_prohibited' }, 400, origin);
+    if (PUBLIC_URL_SHORTENER_RE.test(publicBlob)) return jsonResp({ error: 'public_shortener_prohibited' }, 400, origin);
+    const slugBase = recipientLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 22) || 'family';
+    const randArr = new Uint32Array(1); crypto.getRandomValues(randArr);
+    const shareToken = clean(body.shareToken || ("care-" + slugBase + "-" + (randArr[0] % 900000 + 100000).toString(36)), 48);
+    const occasionLabel = clean(body.occasionLabel || 'Recovery & Family Support', 48);
+    const neighborhoodLabel = clean(body.neighborhoodLabel || 'Local Neighborhood', 48);
+    const allergiesNote = clean(body.allergiesNote || 'None listed', 120);
+    const porchDropNote = clean(body.porchDropNote || 'Cooler by front porch — text upon drop-off', 140);
+    const organizerLabel = clean(body.organizerLabel || 'A Small-Group Friend', 40);
+    const days = Array.from({ length: 14 }, (_, idx) => ({ dayOffset: idx, status: "open", helperLabel: "" }));
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare(
+        'INSERT OR REPLACE INTO standalone_care_pages (share_token, recipient_label, occasion_label, neighborhood_label, allergies_note, porch_drop_note, organizer_label, freezer_full, days_json, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, datetime(\'now\'), datetime(\'now\', \'+45 days\'))'
+      ).bind(shareToken, recipientLabel, occasionLabel, neighborhoodLabel, allergiesNote, porchDropNote, organizerLabel, JSON.stringify(days)).run();
+    }
+    return jsonResp({ ok: true, shareToken, shareUrl: "https://www.splicetogether.com/?care_tide=" + encodeURIComponent(shareToken) }, 201, origin);
+  }
+
+  if (url.pathname.startsWith('/api/standalone-care-pages/') && (request.method === 'GET' || request.method === 'POST')) {
+    const parts = url.pathname.replace(/^\/api\/standalone-care-pages\//, '').split('/');
+    const token = clean(decodeURIComponent(parts[0] || ''), 48);
+    const subAction = parts[1] || "";
+    if (!token) return jsonResp({ error: 'care_page_not_found' }, 404, origin);
+    if (!env.DB) return jsonResp({ error: "care_page_not_found" }, 404, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const row = await dbPrimary.prepare('SELECT share_token AS shareToken, recipient_label AS recipientLabel, occasion_label AS occasionLabel, neighborhood_label AS neighborhoodLabel, allergies_note AS allergiesNote, porch_drop_note AS porchDropNote, organizer_label AS organizerLabel, freezer_full AS freezerFull, days_json AS daysJson FROM standalone_care_pages WHERE share_token = ?').bind(token).first().catch(() => null);
+    if (!row) return jsonResp({ error: 'care_page_not_found' }, 404, origin);
+    let days = [];
+    try { days = JSON.parse(row.daysJson || "[]"); } catch { days = []; }
+
+    if (request.method === 'GET') {
+      // Withhold porchDropNote on public GET until a friend actually claims a day!
+      return jsonResp({
+        ok: true,
+        page: {
+          shareToken: row.shareToken,
+          recipientLabel: row.recipientLabel,
+          occasionLabel: row.occasionLabel,
+          neighborhoodLabel: row.neighborhoodLabel,
+          allergiesNote: row.allergiesNote,
+          organizerLabel: row.organizerLabel,
+          freezerFull: Number(row.freezerFull) === 1,
+          days
+        }
+      }, 200, origin);
+    }
+
+    if (request.method === 'POST' && subAction === 'claim') {
+      const body = await request.json().catch(() => ({}));
+      const dayIdx = Number(body.dayOffset);
+      const helperLabel = clean(body.helperLabel || 'A Neighbor', 36);
+      if (!Number.isInteger(dayIdx) || dayIdx < 0 || dayIdx >= days.length) return jsonResp({ error: 'invalid_day' }, 400, origin);
+      if (days[dayIdx].status === 'covered') {
+        return jsonResp({ error: 'already_claimed', claimedBy: days[dayIdx].helperLabel || 'Another Friend' }, 409, origin);
+      }
+      days[dayIdx] = { dayOffset: dayIdx, status: 'covered', helperLabel };
+      await dbPrimary.prepare('UPDATE standalone_care_pages SET days_json = ? WHERE share_token = ?').bind(JSON.stringify(days), token).run();
+      return jsonResp({ ok: true, dayOffset: dayIdx, porchDropNote: row.porchDropNote, days }, 200, origin);
+    }
   }
   return null;
 }

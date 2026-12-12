@@ -205,6 +205,15 @@ export function renderCareDeskInboxZeroCard(container) {
     }
     card.appendChild(rows);
   }
+  const churchIdeas = (idbGet("splice_v231_church_feedback", []) || []).filter(f => f.status !== "archived");
+  if (churchIdeas.length > 0) {
+    card.appendChild(el('div', { class: 'data-list block-gap-sm' }, churchIdeas.slice(0, 2).map(fb =>
+      el('div', { class: 'data-row wp-check-row' }, [
+        el('div', {}, [el('strong', { text: '\u{1F4A1} Member Idea (' + fb.senderLabel + '): ' + fb.messageText }), el('p', { class: 'muted', text: fb.category + ' \u00B7 ' + fb.createdAt })]),
+        el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Noted \u2713', onClick: () => { const all = idbGet('splice_v231_church_feedback', []) || []; const hit = all.find(x => x.feedbackId === fb.feedbackId); if (hit) hit.status = 'archived'; idbSet('splice_v231_church_feedback', all); notify(); showToast('Idea archived \u2713'); } })
+      ])
+    )));
+  }
   container.appendChild(card);
 }
 

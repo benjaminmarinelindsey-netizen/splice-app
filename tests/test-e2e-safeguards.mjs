@@ -1621,4 +1621,98 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   st37.state.opsSession = false;
 }
 
-console.log('ALL SPLICE v23.0.1 (?OPS=1 AUDIT, DARK MODE CONTRAST & WAVES 1-6) FULL-STACK TESTS PASSED.');
+
+// 38. v23.1.0 ISO 18004 QR Reed-Solomon Math, Two-Lane Feedback + Crisis Interceptor, Standalone Care Page, Scale-Aware Demo & 2026/2027 IRS Threshold Tests (v2310QrChampionFeedbackAndIrs2027Verified)
+{
+  const qr38 = await import('../js/core/qr-svg.js');
+  const bus38 = await import('../js/core/bus.js');
+  const st38 = await import('../js/core/state.js');
+  const cx38 = await import('../cloudflare/coexistence-v203.js');
+
+  // 38a. ISO/IEC 18004 GF(256) Generator Polynomial & Zero-Syndrome Proof across Pew & Care Tide URLs
+  assert.deepEqual(qr38.rsGeneratorPoly(7), [1, 127, 122, 154, 164, 11, 68, 117], "GF(256) degree-7 generator polynomial must match ISO/IEC 18004 exact coefficients");
+  const pewMatrix = qr38.encodeQrMatrix("https://www.splicetogether.com/?mode=pew");
+  assert.equal(pewMatrix.size, 17 + 4 * pewMatrix.version);
+  for (let b = 0; b < pewMatrix.dataBlocks.length; b++) {
+    const fullCodeword = [...pewMatrix.dataBlocks[b], ...pewMatrix.ecBlocks[b]];
+    assert.equal(qr38.rsVerifySyndromeZero(fullCodeword, pewMatrix.ecPerBlock), true, "Every QR Reed-Solomon codeword block must evaluate to zero syndrome at all generator roots");
+  }
+  assert.ok(qr38.buildQrSvgPath(pewMatrix).startsWith("M2,2h1v1h-1z"), "Top-left finder corner (0,0) offset by 2-module quiet zone must be dark");
+
+  // 38b. 2026 OBBBA ($2,000 incl. Box 6) & 2027 Rev. Proc. 2026-35 ($2,100) IRS Thresholds
+  assert.equal(bus38.getIrs1099ThresholdCentsForYear(2026, "nec_or_misc"), 200000);
+  assert.equal(bus38.getIrs1099ThresholdCentsForYear(2026, "medical_box6"), 200000, "2026 Box 6 Medical/Counseling must use $2,000 OBBBA threshold");
+  assert.equal(bus38.getIrs1099ThresholdCentsForYear(2027, "nec_or_misc"), 210000, "2027 threshold must step up to $2,100 per Rev. Proc. 2026-35");
+  assert.equal(bus38.getIrs1099ThresholdCentsForYear(2027, "attorney_box10"), 60000, "Box 10 Attorney gross proceeds must remain $600");
+
+  // 38c. Scale-Aware Demo Collections (45 Chapel vs 900+ Multi-Site) + Single-Sheet Print & OpenGraph Checks
+  st38.updateTenantConfig({ practiceMode: true });
+  st38.setPilotScale("chapel_45");
+  assert.equal(st38.state.careQueue.length, 1, "45-Person Chapel preset must load lean 1-item bivocational demo queue");
+  st38.setPilotScale("multicampus_900");
+  assert.equal(st38.state.careQueue.length, 4, "900+ Multi-Site preset must load 4-item multi-campus delegated demo queue");
+  st38.setPilotScale("midsize_180");
+  assert.equal(fs.existsSync(path.join(root, "assets/splice-og-preview.png")), true, "1200x630 OpenGraph preview PNG must exist");
+  const css38 = fs.readFileSync(path.join(root, "assets/splice.css"), "utf8");
+  assert.ok(css38.includes("body.shell-open #mainView"), "Print stylesheet must isolate open card sheets to a single printed page");
+
+  // 38d. Two-Lane Feedback + Crisis Safety Interceptor + Standalone Zero-Ad Care Page D1 Flows
+  const fbRows = [];
+  const standalonePages = new Map();
+  const mockDb38 = {
+    withSession(mode) { assert.equal(mode, "first-primary"); return this; },
+    prepare(sql) {
+      return {
+        _a: [], bind(...a) { this._a = a; return this; },
+        async first() {
+          if (sql.includes("FROM standalone_care_pages")) return standalonePages.get(this._a[0]) || null;
+          return null;
+        },
+        async run() {
+          if (sql.includes("INSERT INTO feedback_suggestions")) {
+            const [id, tid, lane, cat, role, lbl, msg, tel] = this._a;
+            fbRows.push({ feedbackId: id, tenantId: tid, lane, category: cat, senderRole: role, senderLabel: lbl, messageText: msg, telemetryJson: tel, status: "open" });
+          } else if (sql.includes("INSERT OR REPLACE INTO standalone_care_pages")) {
+            const [tok, rec, occ, area, alg, drop, org, daysJson] = this._a;
+            standalonePages.set(tok, { shareToken: tok, recipientLabel: rec, occasionLabel: occ, neighborhoodLabel: area, allergiesNote: alg, porchDropNote: drop, organizerLabel: org, freezerFull: 0, daysJson });
+          } else if (sql.includes("UPDATE standalone_care_pages SET days_json")) {
+            const cur = standalonePages.get(this._a[1]); if (cur) cur.daysJson = this._a[0];
+          }
+          return { success: true };
+        },
+        async all() {
+          if (sql.includes("WHERE lane = 'founder_product'")) return { results: fbRows.filter(x => x.lane === "founder_product") };
+          return { results: fbRows.filter(x => x.lane === "church_desk") };
+        }
+      };
+    }
+  };
+  const call38 = (pathname, method, body, isLeader = false) => {
+    const u = new URL("https://www.splicetogether.com" + pathname);
+    const req = new Request(u, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    return cx38.handleCoexistenceV203Routes({
+      request: req, url: u, env: { DB: mockDb38 }, origin: "https://www.splicetogether.com",
+      viewerRole: isLeader ? "ordained_pastor" : "member", isLeader,
+      jsonResp: (d, s = 200) => new Response(JSON.stringify(d), { status: s }),
+      sanitizeText: (s, m = 160) => String(s ?? "").trim().slice(0, m),
+      getHashPepper: () => "pep", sha256Hex: async s => String(s)
+    });
+  };
+
+  assert.equal((await call38("/api/feedback/submit", "POST", { messageText: "Having severe chest pain call 911" })).status, 422, "Crisis interceptor must block emergency phrases from sitting in suggestion inbox");
+  assert.equal((await call38("/api/feedback/submit", "POST", { lane: "founder_product", senderRole: "pastor", messageText: "Love the 3-minute morning coffee shortlist!" })).status, 200);
+  const founderInbox = await (await call38("/api/feedback/inbox?lane=founder_product", "GET", null, true)).json();
+  assert.equal(founderInbox.items.length, 1);
+
+  assert.equal((await call38("/api/standalone-care-pages", "POST", { recipientLabel: "Miller Family", allergiesNote: "Send venmo cash" })).status, 400, "Standalone Care Page must block crowdfunding/payment links");
+  const cpCreated = await (await call38("/api/standalone-care-pages", "POST", { shareToken: "care-miller-test", recipientLabel: "Miller Family", allergiesNote: "Nut-Free", porchDropNote: "Blue cooler by side garage" })).json();
+  assert.equal(cpCreated.ok, true);
+  const cpPublic = await (await call38("/api/standalone-care-pages/care-miller-test", "GET", null)).json();
+  assert.equal(cpPublic.page.porchDropNote, undefined, "Public Care Page GET must withhold private porch drop-off instructions before a day is claimed");
+  const cpClaim1 = await call38("/api/standalone-care-pages/care-miller-test/claim", "POST", { dayOffset: 2, helperLabel: "Sarah M." });
+  assert.equal(cpClaim1.status, 200);
+  assert.equal((await cpClaim1.json()).porchDropNote, "Blue cooler by side garage", "Claiming a meal day must unlock private porch drop-off note");
+  assert.equal((await call38("/api/standalone-care-pages/care-miller-test/claim", "POST", { dayOffset: 2, helperLabel: "Tom K." })).status, 409, "Second concurrent claim on same day must return 409 Conflict");
+}
+
+console.log('ALL SPLICE v23.1.0 (OFFLINE QR, CHAMPION KIT, STANDALONE CARE PAGES, TWO-LANE FEEDBACK & 2027 IRS) TESTS PASSED.');

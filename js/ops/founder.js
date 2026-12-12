@@ -7,11 +7,12 @@
 import { el, clear, showToast } from '../core/dom.js';
 import {
   SPLICE_VERSION, getTenant, getConfig, getAllTenants,
-  setTenant, setLayer, resetTenantConfig
+  setTenant, setLayer, setPilotPersona, resetTenantConfig
 } from '../core/state.js';
 import {
   API_BASE, apiHealth, apiRollcallStats,
-  apiFetchWatchtowerBrief, apiRunWatchtowerReplay, apiPublishSignedWatchtowerPack
+  apiFetchWatchtowerBrief, apiRunWatchtowerReplay, apiPublishSignedWatchtowerPack,
+  apiFetchFeedbackInbox, apiUpdateFeedbackStatus
 } from '../core/api.js';
 import {
   loadActionRecipesV21, getActionRecipesCatalog,
@@ -61,7 +62,7 @@ export const DEFAULT_PRACTICE_WATCHTOWER_DECISIONS = Object.freeze([
 ]);
 
 function formatVersionLabel() {
-  return '23.0.1';
+  return '23.1.0';
 }
 
 function getDismissedSet() {
@@ -83,6 +84,7 @@ export function openFounderOps() {
   const packStatusHost = el('div', { class: 'stack-row block-gap-sm' });
   const briefHost = el('div', { class: 'data-list block-gap-sm' });
   const governorHost = el('div', { class: 'data-list block-gap-sm' });
+  const founderFeedbackHost = el('div', { class: 'data-list block-gap-sm' });
 
   const churchSel = el('select', { class: 'select', 'aria-label': 'Active church workspace' },
     getAllTenants().map(t => el('option', { value: t.id, text: `${t.name} (${t.city})`, selected: t.id === tenant.id }))
@@ -92,7 +94,9 @@ export function openFounderOps() {
     showToast(`Switched workspace to ${getTenant().name}.`);
   });
 
-  const jumpTo = (layerId, tabId) => {
+  const jumpTo = (layerId, tabId, personaId = "") => {
+    const resolvedPersona = personaId || (layerId === "guest" ? "pew_guest" : (layerId === "l3" ? "pastor" : (layerId === "l2" ? "care_lead" : (layerId === "l15" ? "helper" : "member"))));
+    setPilotPersona(resolvedPersona);
     setLayer(layerId, tabId);
     closeShell(true);
   };
@@ -152,7 +156,47 @@ export function openFounderOps() {
       applySignedWatchtowerEnvelope(demoEnv);
     }
 
-    drawPackStatus();
+    const drawFounderFeedback = (remoteItems = []) => {
+    clear(founderFeedbackHost);
+    const localItems = idbGet("splice_v231_founder_feedback", []) || [];
+    const byId = new Map();
+    for (const it of [...remoteItems, ...localItems]) {
+      if (it?.feedbackId && !byId.has(it.feedbackId)) byId.set(it.feedbackId, it);
+    }
+    const openList = [...byId.values()].filter(x => x.status !== "archived").slice(0, 10);
+    if (!openList.length) {
+      founderFeedbackHost.appendChild(el('p', { class: 'muted', text: 'No open user or pastor product notes yet \u2014 submissions from Me -> Suggest an Idea land right here.' }));
+      return;
+    }
+    for (const fb of openList) {
+      founderFeedbackHost.appendChild(el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: '[' + (fb.senderRole || 'member').toUpperCase() + '] ' + fb.messageText }),
+          el('p', { class: 'muted', text: (fb.tenantId || tenant.id) + ' \u00B7 ' + (fb.category || 'idea') + ' \u00B7 ' + (fb.senderLabel || 'Anonymous') })
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-emerald btn-sm',
+          text: 'Archive \u2713',
+          onClick: () => {
+            const cur = idbGet("splice_v231_founder_feedback", []) || [];
+            const hit = cur.find(x => x.feedbackId === fb.feedbackId);
+            if (hit) hit.status = "archived";
+            idbSet("splice_v231_founder_feedback", cur);
+            apiUpdateFeedbackStatus(fb.feedbackId, "archived").catch(() => {});
+            drawFounderFeedback(remoteItems.filter(x => x.feedbackId !== fb.feedbackId));
+          }
+        })
+      ]));
+    }
+  };
+  drawFounderFeedback();
+  if (!cfg.practiceMode && navigator.onLine !== false) {
+    apiFetchFeedbackInbox(tenant.id, "founder_product").then(r => {
+      if (r.ok && Array.isArray(r.data?.items) && founderFeedbackHost.isConnected) drawFounderFeedback(r.data.items);
+    }).catch(() => {});
+  }
+  drawPackStatus();
     showToast(releaseMode === 'SHADOW_14D'
       ? `Staged "${item.title}" in 14-Day Silent Shadow Mode ✓`
       : `HMAC-Signed & Published "${item.title}" (${packType} v${verLabel}) ✓`);
@@ -286,7 +330,10 @@ export function openFounderOps() {
         ]),
         packStatusHost,
         briefHost,
-        governorHost
+        governorHost,
+        el('div', { class: 'menu-divider block-gap-sm' }),
+        el('strong', { text: '\u{1F4A1} User & Pastor Product Feedback Inbox (For Splice Builder)' }),
+        founderFeedbackHost
       ])
     ],
     footerNodes: [

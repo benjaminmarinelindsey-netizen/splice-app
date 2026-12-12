@@ -71,7 +71,7 @@ function getJurisdictionSync(code) {
     tax1099: {
       stateThreshold: 2000,
       directFile: false,
-      note: '2026 federal 1099-NEC/MISC threshold is $2,000 ($600 Medical/Counseling Box 6, Attorney Box 10 & strict-state floor).'
+      note: '2026 federal 1099-NEC/MISC threshold is $2,000 (Attorney Box 10 & strict-state floor).'
     }
   };
 }
@@ -828,7 +828,7 @@ export function renderBenevolenceVault(container) {
         el('h2', { text: 'Direct Bill Help, Up-to-$50 Neighbor Receipts & Next-Step Plans' }),
         el('p', {
           class: 'muted',
-          text: `Campus State: ${activeJ.code} · 2026 Federal $2,000 1099-NEC/MISC threshold ($600 Medical/Counseling Box 6, Attorney Box 10 & strict states) · 10+ combined W-2/1099 returns require IRS IRIS e-filing.`
+          text: `Campus State: ${activeJ.code} · 2026 Federal $2,000 1099-NEC/MISC threshold (Attorney Box 10 & strict states) · 10+ combined W-2/1099 returns require IRS IRIS e-filing.`
         })
       ]),
       el('div', { class: 'stack-row' }, [

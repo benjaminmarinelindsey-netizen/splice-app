@@ -1,3 +1,4 @@
+import { createQrCodeCardBlock } from './qr-svg.js';
 /**
  * Splice™ v21.2.0 — Adaptive Multi-Detent Bottom Sheets, Master-Detail Drawers,
  * CloseWatcher Hardware-Back Guard, Predictability Receipts & Safe Quick-Exit Cover
@@ -787,8 +788,12 @@ export function openQuickCard({
   items = [],
   printable = false,
   wakeLock = false,
-  sharePayload = null
+  sharePayload = null,
+  qrUrl = '',
+  qrCaption = ''
 }) {
+  const resolvedQrUrl = String(qrUrl || (printable && sharePayload?.url ? sharePayload.url : "") || "").trim();
+  const qrBlock = resolvedQrUrl ? createQrCodeCardBlock(resolvedQrUrl, qrCaption || "Point any phone camera here \u2014 zero app download required") : null;
   const rows = el('div', { class: 'data-list' }, items.map(it =>
     el('div', { class: 'data-row' }, [
       el('div', {}, [
@@ -815,7 +820,7 @@ export function openQuickCard({
     title,
     subtitle,
     detent: 'peek',
-    bodyNodes: [rows],
+    bodyNodes: [qrBlock, rows].filter(Boolean),
     footerNodes: footer,
     wakeLock: Boolean(wakeLock || printable)
   });
