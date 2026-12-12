@@ -1158,7 +1158,7 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
 }
 
 
-// 32. v22.1.3 Strict Browser-WebIDL Render Test (Throws on appendChild(null), Tests Wizard Steps 1-5 & Populated Summary Sheet) (v2213StrictWebIdlMyCareVerified)
+// 32. v22.1.5 Ground-Up Verification: 7 Universal Domains, Summary-First, Sibling Isolation, Max-4 Tag Cap, Pace Sync & Health Wipe
 {
   const makeStrictEl = (tag) => {
     const node = {
@@ -1179,19 +1179,25 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
       get firstElementChild() { return this.children.find(c => c.nodeType === 1) || null; },
       get textContent() { return this._text + this.children.map(c => c.textContent || "").join(" "); },
       set textContent(v) { this._text = String(v ?? ""); this.children = []; },
-      classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+      classList: {
+        add(...cls) { const cur = new Set(String(node.className || "").split(/\s+/).filter(Boolean)); for (const c of cls) cur.add(c); node.className = [...cur].join(" "); },
+        remove(...cls) { const cur = new Set(String(node.className || "").split(/\s+/).filter(Boolean)); for (const c of cls) cur.delete(c); node.className = [...cur].join(" "); },
+        toggle(c, f) { const has = String(node.className || "").split(/\s+/).includes(c); if (f === undefined ? !has : f) this.add(c); else this.remove(c); },
+        contains(c) { return String(node.className || "").split(/\s+/).includes(c); }
+      },
       setAttribute(k, v) {
-        if (!/^[a-zA-Z_:][a-zA-Z0-9_.:-]*$/.test(String(k))) throw new Error("Invalid attribute name: " + k);
+        if (!/^[a-zA-Z_:][a-zA-Z0-9_.:-]*$/.test(String(k))) throw new Error("Invalid attr: " + k);
         this.attributes[k] = String(v);
+        if (k === "class") this.className = String(v);
       },
       getAttribute(k) { return this.attributes[k] ?? null; },
       removeAttribute(k) { delete this.attributes[k]; },
       addEventListener(ev, fn) { (this.listeners[ev] ||= []).push(fn); },
       removeEventListener() {},
-      insertBefore(n, ref) { return this.appendChild(n); },
+      insertBefore(n) { return this.appendChild(n); },
       appendChild(child) {
         if (!child || typeof child !== "object" || !child.nodeType) {
-          throw new TypeError("Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node' (got " + String(child) + ")");
+          throw new TypeError("WebIDL appendChild requires Node, got " + String(child));
         }
         child.parentElement = this;
         this.children.push(child);
@@ -1208,6 +1214,18 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
       querySelectorAll() { return []; }
     };
     return node;
+  };
+  const countByClass = (n, cls) => {
+    if (!n) return 0;
+    let c = String(n.className || n.attributes?.class || "").split(/\s+/).includes(cls) ? 1 : 0;
+    for (const ch of (n.children || [])) c += countByClass(ch, cls);
+    return c;
+  };
+  const findBtnByText = (n, substr) => {
+    if (!n) return null;
+    if (n.tagName === "BUTTON" && String(n.textContent || "").includes(substr)) return n;
+    for (const ch of (n.children || [])) { const hit = findBtnByText(ch, substr); if (hit) return hit; }
+    return null;
   };
   const prevDoc = globalThis.document;
   const prevWin = globalThis.window;
@@ -1241,49 +1259,84 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
     return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
   };
   try {
+    const { idbGet, idbSet } = await import('../js/core/storage-idb.js');
+    const { state } = await import('../js/core/state.js');
+    const porchPass32 = await import('../js/layers/l1-porch-pass.js');
     const myCareMod32 = await import('../js/layers/l1-my-care.js');
-    // Test A: Fresh user -> Wizard renders cleanly under strict WebIDL appendChild
-    const parentWrap = makeStrictEl("main");
-    const subBar = makeStrictEl("div");
-    const mountHost32 = makeStrictEl("div");
-    parentWrap.appendChild(subBar);
-    parentWrap.appendChild(mountHost32);
-    await myCareMod32.renderMyCareCardView(mountHost32);
-    await new Promise(r => setTimeout(r, 20));
-    assert.ok(mountHost32.textContent.includes("Step 1 of 5"), "Fresh user must render Step 1 of 5 under strict WebIDL");
-    const findBtnByText = (n, substr) => {
-      if (!n) return null;
-      if (n.tagName === "BUTTON" && String(n.textContent || "").includes(substr)) return n;
-      for (const ch of (n.children || [])) { const h = findBtnByText(ch, substr); if (h) return h; }
-      return null;
-    };
-    // v2214InteractiveWizardAndSummaryVerified: click through all 5 steps into 3-Box Summary
-    for (let sNum = 1; sNum <= 4; sNum++) {
-      assert.ok(mountHost32.textContent.includes(`Step ${sNum} of 5`), `Expected Step ${sNum} of 5`);
-      const nb = findBtnByText(mountHost32, "Next Step");
-      assert.ok(nb?.listeners?.click?.[0], `Next Step button must be wired on Step ${sNum}`);
-      nb.listeners.click[0]({ preventDefault() {}, stopPropagation() {} });
-    }
-    assert.ok(mountHost32.textContent.includes("Step 5 of 5"), "Must reach Step 5 of 5");
-    const doneBtn = findBtnByText(mountHost32, "Save & View My Summary");
-    assert.ok(doneBtn?.listeners?.click?.[0], "Save & View My Summary button must exist");
-    doneBtn.listeners.click[0]({ preventDefault() {}, stopPropagation() {} });
-    assert.ok(mountHost32.textContent.includes("1. Can We Reach Out"), "Step 5 save must render Box 1 of Summary");
-    assert.ok(mountHost32.textContent.includes("2. My Whole-Life Skills"), "Step 5 save must render Box 2 of Summary");
-    assert.ok(mountHost32.textContent.includes("3. If My Family Ever Needs a Hand"), "Step 5 save must render Box 3 of Summary");
+    const unfolder32 = await import('../js/services/mosaic-unfolder.js');
+    const tax32 = JSON.parse(fs.readFileSync(path.join(root, "data/signal_taxonomy_v22.json"), "utf8"));
 
-    // Test B: Pre-populated user (Mode B 3-Box Summary Sheet) renders all 3 boxes with zero null-Node TypeErrors!
-    let seededJ = oplogMod.createInitialPorchJournal();
-    seededJ = oplogMod.appendLocalPorchOp(seededJ, { ownerHash: "mbr_32", opVerb: "EQUIP", signalId: "coach_fitness_strength", payload: { mastery: "certified", energy: "love" }, taxonomy: taxJson }).journal;
-    seededJ = oplogMod.appendLocalPorchOp(seededJ, { ownerHash: "mbr_32", opVerb: "SET_META", metaKey: "seeds", payload: { value: { seedCompleted: true, languages: ["English", "ASL (Sign Language)"], lifeChapters: ["chap_fitness_wellness", "chap_military_comms"] } }, taxonomy: taxJson }).journal;
-    memStore.set("splice_idb_mirror_splice_v22_porch_journal", JSON.stringify(seededJ));
-    const summaryHost32 = makeStrictEl("div");
-    parentWrap.appendChild(summaryHost32);
-    await myCareMod32.renderMyCareCardView(summaryHost32);
-    await new Promise(r => setTimeout(r, 20));
-    assert.ok(summaryHost32.textContent.includes("1. Can We Reach Out"), "Summary Mode Box 1 must render under strict WebIDL");
-    assert.ok(summaryHost32.textContent.includes("2. My Whole-Life Skills"), "Summary Mode Box 2 must render under strict WebIDL");
-    assert.ok(summaryHost32.textContent.includes("3. If My Family Ever Needs a Hand"), "Summary Mode Box 3 must render under strict WebIDL");
+    // A. Exactly 7 Universal Top-Level Domains, each with 4 to 6 sub-areas (Rule of 7)
+    assert.equal(unfolder32.UNIVERSAL_LIFE_DOMAINS.length, 7, "Must expose exactly 7 Universal Top-Level Domains");
+    for (const d of unfolder32.UNIVERSAL_LIFE_DOMAINS) {
+      assert.ok(d.subAreas.length >= 4 && d.subAreas.length <= 6, "Domain " + d.id + " must have 4-6 sub-areas");
+    }
+
+    // B. Cross-Economy Unpacking for Non-Founder Personas
+    const momNurse = unfolder32.unfoldWholeLifeStory("Stay at home mom and former pediatric RN", tax32).unpackedSignals.map(x => x.signalId);
+    assert.ok(momNurse.includes("skill_parenting_homemaking") && momNurse.includes("work_rn_72h_discharge"), "Must unpack stay-at-home mom + pediatric RN");
+    const welderFire = unfolder32.unfoldWholeLifeStory("Factory CNC machinist, welder, volunteer firefighter and Navy logistics", tax32).unpackedSignals.map(x => x.signalId);
+    assert.ok(welderFire.includes("skill_welding_machining_mfg") && welderFire.includes("skill_fire_police_emergency_mgmt") && welderFire.includes("mil_logistics_supply_fleet"), "Must unpack welder + firefighter + Navy logistics");
+    const farmQuilt = unfolder32.unfoldWholeLifeStory("Dairy farmer, master gardener, and quilter", tax32).unpackedSignals.map(x => x.signalId);
+    assert.ok(farmQuilt.includes("skill_farming_gardening_ag") && farmQuilt.includes("skill_sewing_woodwork_crafts"), "Must unpack farmer + quilter");
+    const engMusic = unfolder32.unfoldWholeLifeStory("Civil engineer and church choir pianist", tax32).unpackedSignals.map(x => x.signalId);
+    assert.ok(engMusic.includes("skill_engineering_architecture") && engMusic.includes("skill_music_vocal_worship"), "Must unpack civil engineer + choir pianist");
+
+    // C. Summary-First Landing & Sibling Mount Isolation (l1-member.js #l1-mycare-card-mount never wipes buildSubBar or Additional Tools)
+    const l1MemberSrc32 = fs.readFileSync(path.join(root, "js/layers/l1-member.js"), "utf8");
+    assert.ok(l1MemberSrc32.includes("l1-mycare-card-mount") && l1MemberSrc32.includes("renderMyCareCardView(myCareCardMount)"), "l1-member.js must isolate My Care inside #l1-mycare-card-mount");
+    idbSet(porchPass32.PORCH_JOURNAL_KEY, oplogMod.createInitialPorchJournal());
+    const tabContainer = makeStrictEl("main");
+    const subBar32 = makeStrictEl("nav");
+    subBar32._text = "My Care & Serve Card | Messages, Quiet Hours & Privacy | Faith & Household Readiness";
+    const cardSlot32 = makeStrictEl("div");
+    const extraTools32 = makeStrictEl("div");
+    extraTools32._text = "Additional Care & Privacy Tools";
+    tabContainer.appendChild(subBar32);
+    tabContainer.appendChild(cardSlot32);
+    tabContainer.appendChild(extraTools32);
+    await myCareMod32.renderMyCareCardView(cardSlot32);
+    assert.equal(tabContainer.children.length, 3, "Async card mount must preserve sibling sub-bar and Additional Tools card");
+    assert.ok(cardSlot32.textContent.includes("Start 4-Step Setup"), "Fresh user must see optional 4-Step Setup button");
+    assert.ok(cardSlot32.textContent.includes("1. Can We Reach Out") && cardSlot32.textContent.includes("2. My Whole-Life Skills") && cardSlot32.textContent.includes("3. If My Family Ever Needs a Hand"), "Fresh user must land directly on clean 3-Box Summary");
+
+    // D. Anti-Bloat Summary Box 2 Cap via REAL idbSet: equipping 10 skills renders ONLY 4 chip tags + "+6 more"
+    let tenJ = oplogMod.createInitialPorchJournal();
+    const sampleTen = ["work_rn_72h_discharge", "coach_fitness_strength", "skill_welding_machining_mfg", "skill_farming_gardening_ag", "work_vita_escrow_budget", "skill_parenting_homemaking", "skill_music_vocal_worship", "skill_sewing_woodwork_crafts", "skill_engineering_architecture", "lang_asl_interpreter"];
+    for (const sid of sampleTen) {
+      tenJ = oplogMod.appendLocalPorchOp(tenJ, { ownerHash: "mbr_cap", opVerb: "EQUIP", signalId: sid, payload: { mastery: sid === "work_rn_72h_discharge" ? "certified" : "worked_it", energy: "love" }, taxonomy: tax32 }).journal;
+    }
+    tenJ = oplogMod.appendLocalPorchOp(tenJ, { ownerHash: "mbr_cap", opVerb: "SET_META", metaKey: "seeds", payload: { value: { seedCompleted: true, languages: ["English", "Spanish"], lifeChapters: ["sub_nursing_medical"] } }, taxonomy: tax32 }).journal;
+    idbSet(porchPass32.PORCH_JOURNAL_KEY, tenJ);
+    const capHost = makeStrictEl("div");
+    await myCareMod32.renderMyCareCardView(capHost);
+    assert.equal(countByClass(capHost, "chip-btn"), 4, "Summary Box 2 must cap visible skill tags at 4");
+    assert.ok(capHost.textContent.includes("+6 more"), "Summary Box 2 must collapse overflow behind +6 more button");
+    assert.deepEqual(state.profile?.mosaicSignals?.wholePersonSeeds?.languages, ["English", "Spanish"], "Saved wholePersonSeeds must project onto state.profile");
+    assert.equal(state.profile?.mosaicSignals?.equippedDetails?.work_rn_72h_discharge?.mastery, "certified", "Certified mastery must project onto state.profile");
+
+    // E. Pace Toggle Persists Valid lifeScene ("thin_margin") & Monthly Cap (1)
+    const lightBtn = findBtnByText(capHost, "Keep It Light");
+    assert.ok(lightBtn?.listeners?.click?.[0], "Keep It Light pace button must be interactive");
+    lightBtn.listeners.click[0]();
+    const afterPaceJ = idbGet(porchPass32.PORCH_JOURNAL_KEY, null);
+    assert.equal(afterPaceJ?.lifeScene, "thin_margin", "Keep It Light must persist VALID_LIFE_SCENES thin_margin");
+    assert.equal(afterPaceJ?.householdMeta?.monthlyCap, 1, "Keep It Light must persist monthlyCap = 1");
+
+    // F. Statutory Health-Note Wipe (wipeHealthSignalsInPorchJournal) Clears Health/Valley Signals & Increments Epoch
+    let healthJ = idbGet(porchPass32.PORCH_JOURNAL_KEY, null);
+    const beforeEpoch = healthJ.epoch;
+    healthJ = oplogMod.appendLocalPorchOp(healthJ, { ownerHash: "mbr_cap", opVerb: "EQUIP", signalId: "valley_grief_loss", isHealthSignal: true, taxonomy: tax32 }).journal;
+    idbSet(porchPass32.PORCH_JOURNAL_KEY, healthJ);
+    const wipeRes = await porchPass32.wipeHealthSignalsInPorchJournal();
+    assert.equal(wipeRes.ok, true);
+    assert.equal(wipeRes.epoch, beforeEpoch + 1, "WIPE_HEALTH_EPOCH must increment journal epoch");
+    const postWipeJ = idbGet(porchPass32.PORCH_JOURNAL_KEY, null);
+    assert.equal(Boolean(postWipeJ.equipped?.valley_grief_loss), false, "Health/valley signal must be wiped");
+    assert.equal(Boolean(postWipeJ.equipped?.work_rn_72h_discharge), true, "Non-health work skills must remain intact after health wipe");
+
+    // Clean reset
+    idbSet(porchPass32.PORCH_JOURNAL_KEY, oplogMod.createInitialPorchJournal());
   } finally {
     globalThis.document = prevDoc;
     globalThis.window = prevWin;
@@ -1291,6 +1344,4 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
     globalThis.localStorage = prevLS;
   }
 }
-
-console.log('ALL SPLICE v22.1.3 STRICT WEBIDL MY CARE RENDER, NETWORK-FIRST SW & 18-GATE TESTS PASSED.');
-process.exit(0);
+console.log('ALL SPLICE v22.1.5 UNIVERSAL 7-DOMAIN, RULE-OF-7 ANTI-BLOAT & 18-GATE TESTS PASSED.');

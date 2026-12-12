@@ -435,101 +435,969 @@ export function countTotalProfileDataPoints(profile, deckState) {
 
   return count;
 }
-// v22.1.1: Whole-Life Multi-Career, Military & Side-Certification Unpacker
+
+// v22.1.5: Universal 7-Domain Life & Work Taxonomy (All 23 BLS SOC Major Groups, All Military Branches & Home/Creative Life)
+export const UNIVERSAL_LIFE_DOMAINS = [
+  {
+    "id": "dom_health_care",
+    "icon": "🩺",
+    "label": "Health, Caregiving & Wellness",
+    "examples": "Nursing, medical/dental, EMS, counseling, fitness coaching, elder or family care",
+    "subAreas": [
+      {
+        "id": "sub_nursing_medical",
+        "label": "Nursing, Medical, Dental & Pharmacy",
+        "signalId": "work_rn_72h_discharge",
+        "defaultMastery": "certified",
+        "keywords": [
+          "nurse",
+          "rn",
+          "lpn",
+          "cna",
+          "doctor",
+          "physician",
+          "md",
+          "pa-c",
+          "np",
+          "dentist",
+          "dental",
+          "hygienist",
+          "pharmacist",
+          "pharmacy",
+          "physical therapist",
+          "pt",
+          "occupational therapist",
+          "clinic",
+          "pediatric",
+          "icu",
+          "surgical",
+          "hospital"
+        ]
+      },
+      {
+        "id": "sub_ems_first_aid",
+        "label": "EMS, Paramedic, First Aid & Calm Urgent Response",
+        "signalId": "skill_ems_first_aid_response",
+        "defaultMastery": "certified",
+        "keywords": [
+          "emt",
+          "paramedic",
+          "ems",
+          "first aid",
+          "cpr",
+          "lifeguard",
+          "ski patrol",
+          "triage",
+          "ambulance"
+        ]
+      },
+      {
+        "id": "sub_counseling_social",
+        "label": "Counseling, Social Work & Recovery Support",
+        "signalId": "skill_counseling_social_recovery",
+        "defaultMastery": "certified",
+        "keywords": [
+          "counselor",
+          "therapist",
+          "social worker",
+          "msw",
+          "psychologist",
+          "chaplain",
+          "case manager",
+          "recovery coach",
+          "mental health"
+        ]
+      },
+      {
+        "id": "sub_fitness_wellness",
+        "label": "Fitness, Strength, Nutrition & Healthy-Habit Coaching",
+        "signalId": "coach_fitness_strength",
+        "extraSignalIds": [
+          "coach_workout_walk_buddy",
+          "coach_meal_prep_habits"
+        ],
+        "defaultMastery": "certified",
+        "keywords": [
+          "fitness",
+          "personal trainer",
+          "strength",
+          "conditioning",
+          "gym",
+          "workout",
+          "wellness",
+          "dietitian",
+          "nutrition",
+          "pilates",
+          "crossfit",
+          "track coach",
+          "athletic trainer"
+        ]
+      },
+      {
+        "id": "sub_family_elder_care",
+        "label": "Elder, Memory-Care, Disability & Respite Caregiving",
+        "signalId": "skill_elder_special_needs_care",
+        "extraSignalIds": [
+          "work_501r_charity_care"
+        ],
+        "defaultMastery": "personal",
+        "keywords": [
+          "caregiver",
+          "home health",
+          "hospice",
+          "dementia",
+          "alzheimer",
+          "respite",
+          "direct support",
+          "disability care",
+          "elder care"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dom_trades_outdoors",
+    "icon": "🔨",
+    "label": "Trades, Building, Repair & Outdoors",
+    "examples": "Carpentry, electrical/plumbing, mechanics, welding/factory, landscaping, farming",
+    "subAreas": [
+      {
+        "id": "sub_carpentry_building",
+        "label": "Carpentry, Construction, Framing & Accessibility Ramps",
+        "signalId": "skill_construction_framing",
+        "extraSignalIds": [
+          "skill_carpentry_grabbars"
+        ],
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "construction",
+          "carpenter",
+          "carpentry",
+          "framing",
+          "remodel",
+          "drywall",
+          "roofer",
+          "roofing",
+          "mason",
+          "concrete",
+          "deck",
+          "general contractor",
+          "handyman",
+          "cabinet"
+        ]
+      },
+      {
+        "id": "sub_mep_appliance",
+        "label": "Electrical, Plumbing, HVAC & Appliance Repair",
+        "signalId": "skill_electrical_plumbing_hvac",
+        "defaultMastery": "certified",
+        "keywords": [
+          "electrician",
+          "electrical",
+          "plumber",
+          "plumbing",
+          "pipefitter",
+          "hvac",
+          "furnace",
+          "boiler",
+          "air conditioning",
+          "appliance repair",
+          "lineman"
+        ]
+      },
+      {
+        "id": "sub_auto_diesel",
+        "label": "Auto, Diesel, Small-Engine & Equipment Mechanics",
+        "signalId": "skill_auto_brakes_battery",
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "mechanic",
+          "automotive",
+          "auto repair",
+          "diesel",
+          "brakes",
+          "alternator",
+          "small engine",
+          "tractor repair",
+          "body shop",
+          "tire"
+        ]
+      },
+      {
+        "id": "sub_welding_mfg",
+        "label": "Manufacturing, Machining, Welding & Fabrication",
+        "signalId": "skill_welding_machining_mfg",
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "welder",
+          "welding",
+          "machinist",
+          "cnc",
+          "millwright",
+          "tool and die",
+          "fabrication",
+          "factory",
+          "manufacturing",
+          "assembly",
+          "plant operator",
+          "industrial"
+        ]
+      },
+      {
+        "id": "sub_landscaping_grounds",
+        "label": "Landscaping, Tree Work, Grounds & Snow Equipment",
+        "signalId": "skill_landscaping_grading",
+        "extraSignalIds": [
+          "heavy_outdoor_lifting"
+        ],
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "landscaping",
+          "landscaper",
+          "arborist",
+          "tree work",
+          "chainsaw",
+          "grounds",
+          "lawn",
+          "irrigation",
+          "grading",
+          "snowplow",
+          "snowblower",
+          "excavation",
+          "forestry"
+        ]
+      },
+      {
+        "id": "sub_farming_gardening",
+        "label": "Farming, Gardening, Produce & Livestock Care",
+        "signalId": "skill_farming_gardening_ag",
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "farmer",
+          "farming",
+          "dairy",
+          "ranch",
+          "livestock",
+          "agriculture",
+          "agronomy",
+          "gardener",
+          "gardening",
+          "master gardener",
+          "orchard",
+          "homestead",
+          "canning",
+          "beekeeping"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dom_military_responders_transport",
+    "icon": "🚒",
+    "label": "Military, First Responders & Transport",
+    "examples": "All military branches & specialties, fire/law enforcement, CDL/trucking, aviation",
+    "subAreas": [
+      {
+        "id": "sub_military_service",
+        "label": "Military & Veteran Service (All Branches & Specialties)",
+        "signalId": "work_veteran_vso_bridge",
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "military",
+          "veteran",
+          "marine",
+          "usmc",
+          "army",
+          "navy",
+          "air force",
+          "coast guard",
+          "space force",
+          "national guard",
+          "reservist",
+          "deployed",
+          "mos",
+          "afsc"
+        ],
+        "militaryBranches": [
+          {
+            "id": "mil_b_med",
+            "label": "Medical, Corpsman, Medic & Behavioral Health",
+            "signalId": "mil_medical_corpsman",
+            "keywords": [
+              "corpsman",
+              "combat medic",
+              "68w",
+              "field med"
+            ]
+          },
+          {
+            "id": "mil_b_log",
+            "label": "Logistics, Supply Chain, Motor-T & Quartermaster",
+            "signalId": "mil_logistics_supply_fleet",
+            "keywords": [
+              "logistics",
+              "supply",
+              "motor-t",
+              "motor transport",
+              "quartermaster",
+              "loadmaster",
+              "embark"
+            ]
+          },
+          {
+            "id": "mil_b_avi",
+            "label": "Aviation, Airframes, Marine & Heavy Maintenance",
+            "signalId": "mil_aviation_mech_maint",
+            "keywords": [
+              "aviation mechanic",
+              "airframe",
+              "avionics",
+              "ordnance",
+              "aircraft maintenance",
+              "hull tech",
+              "machinist mate"
+            ]
+          },
+          {
+            "id": "mil_b_eng",
+            "label": "Combat/Civil Engineering, Seabees, Power & Utilities",
+            "signalId": "mil_engineering_utilities",
+            "keywords": [
+              "seabee",
+              "combat engineer",
+              "civil engineer corps",
+              "prime beef",
+              "red horse",
+              "generator tech"
+            ]
+          },
+          {
+            "id": "mil_b_com",
+            "label": "Comms, Signals, Cyber, Radio & Intelligence",
+            "signalId": "shed_radio_comms_chief",
+            "keywords": [
+              "radio",
+              "comms",
+              "signal corps",
+              "communications",
+              "cyber",
+              "cryptologic",
+              "intel",
+              "ham radio",
+              "gmrs"
+            ]
+          },
+          {
+            "id": "mil_b_ldr",
+            "label": "Combat Arms, Security, Instruction & Administration",
+            "signalId": "mil_leadership_admin_combat",
+            "keywords": [
+              "infantry",
+              "artillery",
+              "armor",
+              "mp",
+              "security forces",
+              "drill instructor",
+              "gunnery",
+              "first sergeant",
+              "command",
+              "yeoman",
+              "adjutant"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sub_fire_le_cert",
+        "label": "Fire, Rescue, Law Enforcement & Disaster Coordination",
+        "signalId": "skill_fire_police_emergency_mgmt",
+        "defaultMastery": "certified",
+        "keywords": [
+          "firefighter",
+          "fire dept",
+          "police",
+          "sheriff",
+          "deputy",
+          "trooper",
+          "law enforcement",
+          "search and rescue",
+          "cert",
+          "emergency management",
+          "dispatcher"
+        ]
+      },
+      {
+        "id": "sub_cdl_trucking",
+        "label": "Commercial Driving (CDL), Trucking, Buses & Trailers",
+        "signalId": "veh_cdl_heavy_driver",
+        "extraSignalIds": [
+          "veh_pickup_truck"
+        ],
+        "defaultMastery": "certified",
+        "keywords": [
+          "truck driver",
+          "trucking",
+          "cdl",
+          "semi",
+          "freight",
+          "box truck",
+          "school bus",
+          "transit driver",
+          "heavy trailer",
+          "hauling",
+          "mover",
+          "delivery driver"
+        ]
+      },
+      {
+        "id": "sub_aviation_maritime",
+        "label": "Aviation, Maritime, Rail & Fleet Operations",
+        "signalId": "skill_aviation_maritime_rail",
+        "defaultMastery": "certified",
+        "keywords": [
+          "pilot",
+          "aviation",
+          "air traffic",
+          "flight attendant",
+          "railroad",
+          "locomotive",
+          "maritime",
+          "captain",
+          "coast",
+          "fleet manager"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dom_business_legal_finance",
+    "icon": "💼",
+    "label": "Business, Office, Legal & Finance",
+    "examples": "Accounting/tax, HR/recruiting, benefits/insurance, legal/notary, small business/retail",
+    "subAreas": [
+      {
+        "id": "sub_accounting_budget",
+        "label": "Accounting, Bookkeeping, Tax Prep & Household Budgeting",
+        "signalId": "work_vita_escrow_budget",
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "accountant",
+          "accounting",
+          "cpa",
+          "bookkeeper",
+          "bookkeeping",
+          "tax",
+          "auditor",
+          "finance",
+          "banker",
+          "banking",
+          "credit union",
+          "financial planner",
+          "budget",
+          "payroll"
+        ]
+      },
+      {
+        "id": "sub_hr_recruiting",
+        "label": "HR, Recruiting, Resume Review & Job-Search Coaching",
+        "signalId": "work_recruiter_resume_coach",
+        "extraSignalIds": [
+          "work_layoff_referral"
+        ],
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "recruiter",
+          "recruiting",
+          "human resources",
+          "hr",
+          "hiring manager",
+          "talent acquisition",
+          "career coach",
+          "resume",
+          "staffing",
+          "interview"
+        ]
+      },
+      {
+        "id": "sub_claims_benefits",
+        "label": "Insurance, Medical Billing, VA/Public Benefits & Forms",
+        "signalId": "work_claims_benefits_nav",
+        "extraSignalIds": [
+          "work_501r_charity_care"
+        ],
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "claims",
+          "rvsr",
+          "rater",
+          "vso",
+          "benefits",
+          "insurance",
+          "underwriter",
+          "adjuster",
+          "medicare",
+          "medicaid",
+          "social security",
+          "medical billing",
+          "coding"
+        ]
+      },
+      {
+        "id": "sub_legal_notary_housing",
+        "label": "Legal, Notary, Real Estate & Housing Navigation",
+        "signalId": "work_notary_legal_aid",
+        "defaultMastery": "certified",
+        "keywords": [
+          "attorney",
+          "lawyer",
+          "paralegal",
+          "legal",
+          "notary",
+          "real estate",
+          "realtor",
+          "title",
+          "escrow",
+          "mortgage",
+          "property manager",
+          "housing"
+        ]
+      },
+      {
+        "id": "sub_small_biz_office",
+        "label": "Small Business, Retail, Hospitality & Office Operations",
+        "signalId": "skill_small_biz_admin_ops",
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "small business",
+          "business owner",
+          "entrepreneur",
+          "retail",
+          "store manager",
+          "customer service",
+          "sales",
+          "office manager",
+          "executive assistant",
+          "administrative",
+          "receptionist",
+          "operations",
+          "project manager",
+          "purchasing"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dom_home_teaching_hospitality",
+    "icon": "📚",
+    "label": "Home, Teaching, Hospitality & Youth",
+    "examples": "Parenting/homemaking, teaching/tutoring, youth sports, cooking/baking, hosting",
+    "subAreas": [
+      {
+        "id": "sub_homemaking_parenting",
+        "label": "Raising Kids, Homemaking & Household Organization",
+        "signalId": "skill_parenting_homemaking",
+        "defaultMastery": "personal",
+        "keywords": [
+          "stay at home",
+          "stay-at-home",
+          "homemaker",
+          "homemaking",
+          "mom",
+          "dad",
+          "parenting",
+          "foster parent",
+          "adoption",
+          "homeschool",
+          "declutter",
+          "home organization"
+        ]
+      },
+      {
+        "id": "sub_teaching_tutoring",
+        "label": "Teaching, Tutoring, Reading, Special Ed (IEP) & ESL",
+        "signalId": "work_tutor_iep_sped",
+        "defaultMastery": "certified",
+        "keywords": [
+          "teacher",
+          "teaching",
+          "educator",
+          "principal",
+          "professor",
+          "tutor",
+          "tutoring",
+          "reading specialist",
+          "special ed",
+          "iep",
+          "paraprofessional",
+          "esl",
+          "librarian"
+        ]
+      },
+      {
+        "id": "sub_youth_sports",
+        "label": "Youth Mentoring, Childcare & Youth Sports Coaching",
+        "signalId": "skill_youth_mentoring_sports",
+        "extraSignalIds": [
+          "kid_friendly_serve"
+        ],
+        "defaultMastery": "personal",
+        "keywords": [
+          "youth",
+          "childcare",
+          "daycare",
+          "preschool",
+          "sunday school",
+          "scouts",
+          "4-h",
+          "baseball coach",
+          "soccer coach",
+          "basketball coach",
+          "hockey coach",
+          "youth coach",
+          "camp counselor"
+        ]
+      },
+      {
+        "id": "sub_cooking_food",
+        "label": "Cooking, Baking, Food Service & Allergy-Safe Meals",
+        "signalId": "kitchen_batch_meals",
+        "extraSignalIds": [
+          "kitchen_allergy_safe"
+        ],
+        "defaultMastery": "personal",
+        "keywords": [
+          "cook",
+          "cooking",
+          "chef",
+          "baker",
+          "baking",
+          "catering",
+          "restaurant",
+          "barista",
+          "food service",
+          "cafeteria",
+          "butcher",
+          "meal prep",
+          "soup"
+        ]
+      },
+      {
+        "id": "sub_hosting_welcome",
+        "label": "Event Hosting, Welcoming Guests & Community Dinners",
+        "signalId": "table_shared_host",
+        "extraSignalIds": [
+          "face_to_face_visits"
+        ],
+        "defaultMastery": "personal",
+        "keywords": [
+          "event planner",
+          "hospitality",
+          "welcoming",
+          "greeter",
+          "dinner host",
+          "wedding coordinator",
+          "community organizer",
+          "volunteer coordinator"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dom_tech_engineering_science",
+    "icon": "💻",
+    "label": "Tech, Engineering & Science",
+    "examples": "Phone/computer & scam help, software/IT/Wi-Fi, engineering/architecture, sciences",
+    "subAreas": [
+      {
+        "id": "sub_everyday_tech_scam",
+        "label": "Everyday Phone/Computer Help & Senior Scam Protection",
+        "signalId": "work_scam_portal_tech",
+        "defaultMastery": "personal",
+        "keywords": [
+          "tech help",
+          "help desk",
+          "iphone help",
+          "computer setup",
+          "printer",
+          "scam",
+          "fraud prevention",
+          "geek squad",
+          "digital literacy"
+        ]
+      },
+      {
+        "id": "sub_software_it_net",
+        "label": "Software, Web, Data, Wi-Fi Networking & Cybersecurity",
+        "signalId": "skill_software_it_networking",
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "software",
+          "developer",
+          "programmer",
+          "web",
+          "data analyst",
+          "it",
+          "sysadmin",
+          "network",
+          "wi-fi",
+          "cybersecurity",
+          "cloud",
+          "database",
+          "qa"
+        ]
+      },
+      {
+        "id": "sub_engineering_arch",
+        "label": "Civil, Mechanical or Electrical Engineering & Architecture",
+        "signalId": "skill_engineering_architecture",
+        "defaultMastery": "certified",
+        "keywords": [
+          "civil engineer",
+          "mechanical engineer",
+          "electrical engineer",
+          "industrial engineer",
+          "structural engineer",
+          "architect",
+          "architecture",
+          "drafting",
+          "cad",
+          "surveyor",
+          "urban planner"
+        ]
+      },
+      {
+        "id": "sub_science_env",
+        "label": "Lab Sciences, Water/Soil Testing & Environmental Work",
+        "signalId": "skill_science_lab_environment",
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "scientist",
+          "chemist",
+          "biologist",
+          "lab tech",
+          "laboratory",
+          "water quality",
+          "environmental",
+          "geologist",
+          "conservation",
+          "meteorology"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dom_arts_media_languages_crafts",
+    "icon": "🎨",
+    "label": "Music, Media, Languages & Crafts",
+    "examples": "ASL & spoken languages, music/choir, video/sound/photo, writing/design, sewing/woodwork",
+    "subAreas": [
+      {
+        "id": "sub_languages_asl",
+        "label": "Sign Language (ASL) & Spoken-Language Interpreting",
+        "signalId": "lang_asl_interpreter",
+        "defaultMastery": "certified",
+        "keywords": [
+          "asl",
+          "sign language",
+          "deaf",
+          "interpreter",
+          "interpreting",
+          "translator",
+          "translation",
+          "bilingual",
+          "spanish",
+          "hmong",
+          "somali",
+          "korean",
+          "arabic",
+          "mandarin",
+          "ukrainian"
+        ]
+      },
+      {
+        "id": "sub_music_worship",
+        "label": "Vocal & Instrumental Music, Piano, Guitar & Choir",
+        "signalId": "skill_music_vocal_worship",
+        "defaultMastery": "personal",
+        "keywords": [
+          "music",
+          "musician",
+          "piano",
+          "pianist",
+          "organist",
+          "guitar",
+          "violin",
+          "drums",
+          "choir",
+          "vocal",
+          "singer",
+          "worship",
+          "band director",
+          "song"
+        ]
+      },
+      {
+        "id": "sub_video_sound_photo",
+        "label": "Sound Desk, Livestream, Video Editing & Photography",
+        "signalId": "skill_video_audio_media",
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "video",
+          "editor",
+          "editing",
+          "filmmaker",
+          "videographer",
+          "photographer",
+          "photography",
+          "sound desk",
+          "audio engineer",
+          "av",
+          "livestream",
+          "broadcast",
+          "lighting"
+        ]
+      },
+      {
+        "id": "sub_writing_design",
+        "label": "Writing, Editing, Graphic Design & Communications",
+        "signalId": "skill_writing_design_comms",
+        "defaultMastery": "worked_it",
+        "keywords": [
+          "writer",
+          "writing",
+          "editor",
+          "journalist",
+          "copywriter",
+          "graphic design",
+          "designer",
+          "illustrator",
+          "marketing",
+          "public relations",
+          "communications"
+        ]
+      },
+      {
+        "id": "sub_sewing_wood_crafts",
+        "label": "Sewing, Quilting, Alterations, Woodworking & Crafts",
+        "signalId": "skill_sewing_woodwork_crafts",
+        "defaultMastery": "personal",
+        "keywords": [
+          "sewing",
+          "seamstress",
+          "tailor",
+          "quilting",
+          "quilter",
+          "knitting",
+          "crochet",
+          "alterations",
+          "upholstery",
+          "woodworking",
+          "woodworker",
+          "furniture",
+          "pottery",
+          "crafts"
+        ]
+      }
+    ]
+  }
+];
 export const WHOLE_LIFE_CHAPTERS = [
   {
-    "id": "chap_military_comms",
-    "icon": "🎖️",
-    "label": "Military, Veteran & Radio Comms",
-    "defaultMastery": "worked_it",
+    "id": "sub_nursing_medical",
+    "domainId": "dom_health_care",
+    "icon": "🩺",
+    "label": "Nursing, Medical, Dental & Pharmacy",
+    "defaultMastery": "certified",
     "keywords": [
-      "marine",
-      "usmc",
-      "army",
-      "navy",
-      "air force",
-      "coast guard",
-      "national guard",
-      "veteran",
-      "military",
-      "radio",
-      "comms",
-      "ham radio",
-      "gmrs",
-      "signal"
+      "nurse",
+      "rn",
+      "lpn",
+      "cna",
+      "doctor",
+      "physician",
+      "md",
+      "pa-c",
+      "np",
+      "dentist",
+      "dental",
+      "hygienist",
+      "pharmacist",
+      "pharmacy",
+      "physical therapist",
+      "pt",
+      "occupational therapist",
+      "clinic",
+      "pediatric",
+      "icu",
+      "surgical",
+      "hospital"
     ],
     "signalIds": [
-      "work_veteran_vso_bridge",
-      "shed_radio_comms_chief",
-      "shed_generator"
+      "work_rn_72h_discharge"
     ]
   },
   {
-    "id": "chap_recruiting_hr",
-    "icon": "🤝",
-    "label": "Recruiting, Hiring & Career Coaching",
-    "defaultMastery": "worked_it",
+    "id": "sub_ems_first_aid",
+    "domainId": "dom_health_care",
+    "icon": "🩺",
+    "label": "EMS, Paramedic, First Aid & Calm Urgent Response",
+    "defaultMastery": "certified",
     "keywords": [
-      "recruiter",
-      "recruiting",
-      "talent",
-      "hiring",
-      "hr",
-      "human resources",
-      "resume",
-      "headhunter",
-      "interview"
+      "emt",
+      "paramedic",
+      "ems",
+      "first aid",
+      "cpr",
+      "lifeguard",
+      "ski patrol",
+      "triage",
+      "ambulance"
     ],
     "signalIds": [
-      "work_recruiter_resume_coach",
-      "work_layoff_referral",
-      "work_fair_chance_shadow"
+      "skill_ems_first_aid_response"
     ]
   },
   {
-    "id": "chap_finance_claims",
-    "icon": "📊",
-    "label": "Finance, Accounting & Claims / Benefits",
-    "defaultMastery": "worked_it",
+    "id": "sub_counseling_social",
+    "domainId": "dom_health_care",
+    "icon": "🩺",
+    "label": "Counseling, Social Work & Recovery Support",
+    "defaultMastery": "certified",
     "keywords": [
-      "finance",
-      "accounting",
-      "accountant",
-      "cpa",
-      "bookkeeper",
-      "claims",
-      "rvsr",
-      "rater",
-      "benefits",
-      "va claims",
-      "budget",
-      "tax",
-      "audit",
-      "escrow"
+      "counselor",
+      "therapist",
+      "social worker",
+      "msw",
+      "psychologist",
+      "chaplain",
+      "case manager",
+      "recovery coach",
+      "mental health"
     ],
     "signalIds": [
-      "work_claims_benefits_nav",
-      "work_vita_escrow_budget",
-      "work_501r_charity_care"
+      "skill_counseling_social_recovery"
     ]
   },
   {
-    "id": "chap_fitness_wellness",
-    "icon": "💪",
-    "label": "Fitness, Strength & Wellness Coaching",
+    "id": "sub_fitness_wellness",
+    "domainId": "dom_health_care",
+    "icon": "🩺",
+    "label": "Fitness, Strength, Nutrition & Healthy-Habit Coaching",
     "defaultMastery": "certified",
     "keywords": [
       "fitness",
       "personal trainer",
       "strength",
-      "coach",
+      "conditioning",
       "gym",
-      "lifting",
       "workout",
       "wellness",
+      "dietitian",
       "nutrition",
-      "athletic",
-      "conditioning"
+      "pilates",
+      "crossfit",
+      "track coach",
+      "athletic trainer"
     ],
     "signalIds": [
       "coach_fitness_strength",
@@ -538,51 +1406,32 @@ export const WHOLE_LIFE_CHAPTERS = [
     ]
   },
   {
-    "id": "chap_asl_interpreting",
-    "icon": "🤟",
-    "label": "ASL & Language Interpreting",
-    "defaultMastery": "certified",
+    "id": "sub_family_elder_care",
+    "domainId": "dom_health_care",
+    "icon": "🩺",
+    "label": "Elder, Memory-Care, Disability & Respite Caregiving",
+    "defaultMastery": "personal",
     "keywords": [
-      "asl",
-      "sign language",
-      "deaf",
-      "interpreter",
-      "interpreting",
-      "bilingual",
-      "translator"
+      "caregiver",
+      "home health",
+      "hospice",
+      "dementia",
+      "alzheimer",
+      "respite",
+      "direct support",
+      "disability care",
+      "elder care"
     ],
     "signalIds": [
-      "lang_asl_interpreter",
-      "face_to_face_visits"
+      "skill_elder_special_needs_care",
+      "work_501r_charity_care"
     ]
   },
   {
-    "id": "chap_video_media",
-    "icon": "🎬",
-    "label": "Video Editing, Audio & Media",
-    "defaultMastery": "worked_it",
-    "keywords": [
-      "video",
-      "editor",
-      "editing",
-      "filmmaker",
-      "camera",
-      "audio",
-      "sound desk",
-      "media",
-      "podcast",
-      "production",
-      "photography"
-    ],
-    "signalIds": [
-      "skill_video_audio_media",
-      "work_scam_portal_tech"
-    ]
-  },
-  {
-    "id": "chap_construction_trades",
+    "id": "sub_carpentry_building",
+    "domainId": "dom_trades_outdoors",
     "icon": "🔨",
-    "label": "Construction, Carpentry & Skilled Trades",
+    "label": "Carpentry, Construction, Framing & Accessibility Ramps",
     "defaultMastery": "worked_it",
     "keywords": [
       "construction",
@@ -590,233 +1439,750 @@ export const WHOLE_LIFE_CHAPTERS = [
       "carpentry",
       "framing",
       "remodel",
+      "drywall",
       "roofer",
-      "plumber",
-      "plumbing",
-      "electrician",
-      "electrical",
-      "hvac",
-      "contractor",
+      "roofing",
+      "mason",
+      "concrete",
+      "deck",
+      "general contractor",
       "handyman",
-      "welder"
+      "cabinet"
     ],
     "signalIds": [
       "skill_construction_framing",
-      "skill_carpentry_grabbars",
-      "place_garage_workshop"
+      "skill_carpentry_grabbars"
     ]
   },
   {
-    "id": "chap_landscaping_outdoor",
-    "icon": "🌲",
-    "label": "Landscaping, Grounds & Snow / Storm Gear",
-    "defaultMastery": "worked_it",
-    "keywords": [
-      "landscaping",
-      "landscaper",
-      "grounds",
-      "lawn",
-      "tree",
-      "chainsaw",
-      "grading",
-      "snowblower",
-      "plow",
-      "yard",
-      "forestry",
-      "farm"
-    ],
-    "signalIds": [
-      "skill_landscaping_grading",
-      "heavy_outdoor_lifting",
-      "shed_generator"
-    ]
-  },
-  {
-    "id": "chap_cdl_driving",
-    "icon": "🚛",
-    "label": "CDL, Truck Driving & Heavy Hauling",
-    "defaultMastery": "worked_it",
-    "keywords": [
-      "truck driver",
-      "trucking",
-      "cdl",
-      "freight",
-      "trailer",
-      "hauling",
-      "delivery driver",
-      "bus driver",
-      "pickup truck",
-      "logistics"
-    ],
-    "signalIds": [
-      "veh_cdl_heavy_driver",
-      "veh_pickup_truck",
-      "escort_sedation_ride"
-    ]
-  },
-  {
-    "id": "chap_healthcare_ems",
-    "icon": "🩺",
-    "label": "Nursing, Medical, EMS & Caregiving",
+    "id": "sub_mep_appliance",
+    "domainId": "dom_trades_outdoors",
+    "icon": "🔨",
+    "label": "Electrical, Plumbing, HVAC & Appliance Repair",
     "defaultMastery": "certified",
     "keywords": [
-      "nurse",
-      "rn",
-      "lpn",
-      "cna",
-      "doctor",
-      "emt",
-      "paramedic",
-      "medic",
-      "clinic",
-      "hospital",
-      "physical therapy",
-      "healthcare",
-      "pharmacist"
+      "electrician",
+      "electrical",
+      "plumber",
+      "plumbing",
+      "pipefitter",
+      "hvac",
+      "furnace",
+      "boiler",
+      "air conditioning",
+      "appliance repair",
+      "lineman"
     ],
     "signalIds": [
-      "work_rn_72h_discharge",
-      "work_501r_charity_care",
-      "escort_sedation_ride"
+      "skill_electrical_plumbing_hvac"
     ]
   },
   {
-    "id": "chap_auto_mechanical",
-    "icon": "🔧",
-    "label": "Auto Repair, Engines & Diagnostics",
+    "id": "sub_auto_diesel",
+    "domainId": "dom_trades_outdoors",
+    "icon": "🔨",
+    "label": "Auto, Diesel, Small-Engine & Equipment Mechanics",
     "defaultMastery": "worked_it",
     "keywords": [
       "mechanic",
       "automotive",
+      "auto repair",
+      "diesel",
       "brakes",
       "alternator",
       "small engine",
-      "diesel",
-      "car repair",
-      "shop"
+      "tractor repair",
+      "body shop",
+      "tire"
     ],
     "signalIds": [
-      "skill_auto_brakes_battery",
+      "skill_auto_brakes_battery"
+    ]
+  },
+  {
+    "id": "sub_welding_mfg",
+    "domainId": "dom_trades_outdoors",
+    "icon": "🔨",
+    "label": "Manufacturing, Machining, Welding & Fabrication",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "welder",
+      "welding",
+      "machinist",
+      "cnc",
+      "millwright",
+      "tool and die",
+      "fabrication",
+      "factory",
+      "manufacturing",
+      "assembly",
+      "plant operator",
+      "industrial"
+    ],
+    "signalIds": [
+      "skill_welding_machining_mfg"
+    ]
+  },
+  {
+    "id": "sub_landscaping_grounds",
+    "domainId": "dom_trades_outdoors",
+    "icon": "🔨",
+    "label": "Landscaping, Tree Work, Grounds & Snow Equipment",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "landscaping",
+      "landscaper",
+      "arborist",
+      "tree work",
+      "chainsaw",
+      "grounds",
+      "lawn",
+      "irrigation",
+      "grading",
+      "snowplow",
+      "snowblower",
+      "excavation",
+      "forestry"
+    ],
+    "signalIds": [
+      "skill_landscaping_grading",
+      "heavy_outdoor_lifting"
+    ]
+  },
+  {
+    "id": "sub_farming_gardening",
+    "domainId": "dom_trades_outdoors",
+    "icon": "🔨",
+    "label": "Farming, Gardening, Produce & Livestock Care",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "farmer",
+      "farming",
+      "dairy",
+      "ranch",
+      "livestock",
+      "agriculture",
+      "agronomy",
+      "gardener",
+      "gardening",
+      "master gardener",
+      "orchard",
+      "homestead",
+      "canning",
+      "beekeeping"
+    ],
+    "signalIds": [
+      "skill_farming_gardening_ag"
+    ]
+  },
+  {
+    "id": "sub_military_service",
+    "domainId": "dom_military_responders_transport",
+    "icon": "🚒",
+    "label": "Military & Veteran Service (All Branches & Specialties)",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "military",
+      "veteran",
+      "marine",
+      "usmc",
+      "army",
+      "navy",
+      "air force",
+      "coast guard",
+      "space force",
+      "national guard",
+      "reservist",
+      "deployed",
+      "mos",
+      "afsc"
+    ],
+    "signalIds": [
+      "work_veteran_vso_bridge"
+    ]
+  },
+  {
+    "id": "sub_fire_le_cert",
+    "domainId": "dom_military_responders_transport",
+    "icon": "🚒",
+    "label": "Fire, Rescue, Law Enforcement & Disaster Coordination",
+    "defaultMastery": "certified",
+    "keywords": [
+      "firefighter",
+      "fire dept",
+      "police",
+      "sheriff",
+      "deputy",
+      "trooper",
+      "law enforcement",
+      "search and rescue",
+      "cert",
+      "emergency management",
+      "dispatcher"
+    ],
+    "signalIds": [
+      "skill_fire_police_emergency_mgmt"
+    ]
+  },
+  {
+    "id": "sub_cdl_trucking",
+    "domainId": "dom_military_responders_transport",
+    "icon": "🚒",
+    "label": "Commercial Driving (CDL), Trucking, Buses & Trailers",
+    "defaultMastery": "certified",
+    "keywords": [
+      "truck driver",
+      "trucking",
+      "cdl",
+      "semi",
+      "freight",
+      "box truck",
+      "school bus",
+      "transit driver",
+      "heavy trailer",
+      "hauling",
+      "mover",
+      "delivery driver"
+    ],
+    "signalIds": [
+      "veh_cdl_heavy_driver",
       "veh_pickup_truck"
     ]
   },
   {
-    "id": "chap_teaching_youth",
-    "icon": "📚",
-    "label": "Teaching, Tutoring & Youth Coaching",
-    "defaultMastery": "worked_it",
-    "keywords": [
-      "teacher",
-      "teaching",
-      "tutor",
-      "professor",
-      "coach",
-      "youth",
-      "baseball",
-      "lacrosse",
-      "special ed",
-      "iep",
-      "mentor",
-      "instructor"
-    ],
-    "signalIds": [
-      "work_tutor_iep_sped",
-      "kid_friendly_serve",
-      "table_wait_together_pact"
-    ]
-  },
-  {
-    "id": "chap_tech_cyber",
-    "icon": "💻",
-    "label": "IT, Software & Senior Scam Protection",
-    "defaultMastery": "worked_it",
-    "keywords": [
-      "software",
-      "developer",
-      "engineer",
-      "it support",
-      "cyber",
-      "tech",
-      "computer",
-      "network",
-      "wi-fi"
-    ],
-    "signalIds": [
-      "work_scam_portal_tech",
-      "skill_video_audio_media"
-    ]
-  },
-  {
-    "id": "chap_legal_notary",
-    "icon": "⚖️",
-    "label": "Legal, Notary, Real Estate & Housing",
+    "id": "sub_aviation_maritime",
+    "domainId": "dom_military_responders_transport",
+    "icon": "🚒",
+    "label": "Aviation, Maritime, Rail & Fleet Operations",
     "defaultMastery": "certified",
     "keywords": [
-      "notary",
-      "attorney",
-      "lawyer",
-      "paralegal",
-      "real estate",
-      "realtor",
-      "title",
-      "mortgage",
-      "housing"
+      "pilot",
+      "aviation",
+      "air traffic",
+      "flight attendant",
+      "railroad",
+      "locomotive",
+      "maritime",
+      "captain",
+      "coast",
+      "fleet manager"
     ],
     "signalIds": [
-      "work_notary_legal_aid",
+      "skill_aviation_maritime_rail"
+    ]
+  },
+  {
+    "id": "sub_accounting_budget",
+    "domainId": "dom_business_legal_finance",
+    "icon": "💼",
+    "label": "Accounting, Bookkeeping, Tax Prep & Household Budgeting",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "accountant",
+      "accounting",
+      "cpa",
+      "bookkeeper",
+      "bookkeeping",
+      "tax",
+      "auditor",
+      "finance",
+      "banker",
+      "banking",
+      "credit union",
+      "financial planner",
+      "budget",
+      "payroll"
+    ],
+    "signalIds": [
       "work_vita_escrow_budget"
     ]
   },
   {
-    "id": "chap_cooking_hospitality",
-    "icon": "🍲",
-    "label": "Cooking, Baking & Table Hospitality",
+    "id": "sub_hr_recruiting",
+    "domainId": "dom_business_legal_finance",
+    "icon": "💼",
+    "label": "HR, Recruiting, Resume Review & Job-Search Coaching",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "recruiter",
+      "recruiting",
+      "human resources",
+      "hr",
+      "hiring manager",
+      "talent acquisition",
+      "career coach",
+      "resume",
+      "staffing",
+      "interview"
+    ],
+    "signalIds": [
+      "work_recruiter_resume_coach",
+      "work_layoff_referral"
+    ]
+  },
+  {
+    "id": "sub_claims_benefits",
+    "domainId": "dom_business_legal_finance",
+    "icon": "💼",
+    "label": "Insurance, Medical Billing, VA/Public Benefits & Forms",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "claims",
+      "rvsr",
+      "rater",
+      "vso",
+      "benefits",
+      "insurance",
+      "underwriter",
+      "adjuster",
+      "medicare",
+      "medicaid",
+      "social security",
+      "medical billing",
+      "coding"
+    ],
+    "signalIds": [
+      "work_claims_benefits_nav",
+      "work_501r_charity_care"
+    ]
+  },
+  {
+    "id": "sub_legal_notary_housing",
+    "domainId": "dom_business_legal_finance",
+    "icon": "💼",
+    "label": "Legal, Notary, Real Estate & Housing Navigation",
+    "defaultMastery": "certified",
+    "keywords": [
+      "attorney",
+      "lawyer",
+      "paralegal",
+      "legal",
+      "notary",
+      "real estate",
+      "realtor",
+      "title",
+      "escrow",
+      "mortgage",
+      "property manager",
+      "housing"
+    ],
+    "signalIds": [
+      "work_notary_legal_aid"
+    ]
+  },
+  {
+    "id": "sub_small_biz_office",
+    "domainId": "dom_business_legal_finance",
+    "icon": "💼",
+    "label": "Small Business, Retail, Hospitality & Office Operations",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "small business",
+      "business owner",
+      "entrepreneur",
+      "retail",
+      "store manager",
+      "customer service",
+      "sales",
+      "office manager",
+      "executive assistant",
+      "administrative",
+      "receptionist",
+      "operations",
+      "project manager",
+      "purchasing"
+    ],
+    "signalIds": [
+      "skill_small_biz_admin_ops"
+    ]
+  },
+  {
+    "id": "sub_homemaking_parenting",
+    "domainId": "dom_home_teaching_hospitality",
+    "icon": "📚",
+    "label": "Raising Kids, Homemaking & Household Organization",
+    "defaultMastery": "personal",
+    "keywords": [
+      "stay at home",
+      "stay-at-home",
+      "homemaker",
+      "homemaking",
+      "mom",
+      "dad",
+      "parenting",
+      "foster parent",
+      "adoption",
+      "homeschool",
+      "declutter",
+      "home organization"
+    ],
+    "signalIds": [
+      "skill_parenting_homemaking"
+    ]
+  },
+  {
+    "id": "sub_teaching_tutoring",
+    "domainId": "dom_home_teaching_hospitality",
+    "icon": "📚",
+    "label": "Teaching, Tutoring, Reading, Special Ed (IEP) & ESL",
+    "defaultMastery": "certified",
+    "keywords": [
+      "teacher",
+      "teaching",
+      "educator",
+      "principal",
+      "professor",
+      "tutor",
+      "tutoring",
+      "reading specialist",
+      "special ed",
+      "iep",
+      "paraprofessional",
+      "esl",
+      "librarian"
+    ],
+    "signalIds": [
+      "work_tutor_iep_sped"
+    ]
+  },
+  {
+    "id": "sub_youth_sports",
+    "domainId": "dom_home_teaching_hospitality",
+    "icon": "📚",
+    "label": "Youth Mentoring, Childcare & Youth Sports Coaching",
+    "defaultMastery": "personal",
+    "keywords": [
+      "youth",
+      "childcare",
+      "daycare",
+      "preschool",
+      "sunday school",
+      "scouts",
+      "4-h",
+      "baseball coach",
+      "soccer coach",
+      "basketball coach",
+      "hockey coach",
+      "youth coach",
+      "camp counselor"
+    ],
+    "signalIds": [
+      "skill_youth_mentoring_sports",
+      "kid_friendly_serve"
+    ]
+  },
+  {
+    "id": "sub_cooking_food",
+    "domainId": "dom_home_teaching_hospitality",
+    "icon": "📚",
+    "label": "Cooking, Baking, Food Service & Allergy-Safe Meals",
     "defaultMastery": "personal",
     "keywords": [
       "cook",
+      "cooking",
       "chef",
       "baker",
       "baking",
-      "kitchen",
       "catering",
       "restaurant",
-      "hosting",
-      "meals",
-      "hospitality",
-      "food"
+      "barista",
+      "food service",
+      "cafeteria",
+      "butcher",
+      "meal prep",
+      "soup"
     ],
     "signalIds": [
       "kitchen_batch_meals",
-      "kitchen_allergy_safe",
+      "kitchen_allergy_safe"
+    ]
+  },
+  {
+    "id": "sub_hosting_welcome",
+    "domainId": "dom_home_teaching_hospitality",
+    "icon": "📚",
+    "label": "Event Hosting, Welcoming Guests & Community Dinners",
+    "defaultMastery": "personal",
+    "keywords": [
+      "event planner",
+      "hospitality",
+      "welcoming",
+      "greeter",
+      "dinner host",
+      "wedding coordinator",
+      "community organizer",
+      "volunteer coordinator"
+    ],
+    "signalIds": [
       "table_shared_host",
-      "coach_meal_prep_habits"
+      "face_to_face_visits"
+    ]
+  },
+  {
+    "id": "sub_everyday_tech_scam",
+    "domainId": "dom_tech_engineering_science",
+    "icon": "💻",
+    "label": "Everyday Phone/Computer Help & Senior Scam Protection",
+    "defaultMastery": "personal",
+    "keywords": [
+      "tech help",
+      "help desk",
+      "iphone help",
+      "computer setup",
+      "printer",
+      "scam",
+      "fraud prevention",
+      "geek squad",
+      "digital literacy"
+    ],
+    "signalIds": [
+      "work_scam_portal_tech"
+    ]
+  },
+  {
+    "id": "sub_software_it_net",
+    "domainId": "dom_tech_engineering_science",
+    "icon": "💻",
+    "label": "Software, Web, Data, Wi-Fi Networking & Cybersecurity",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "software",
+      "developer",
+      "programmer",
+      "web",
+      "data analyst",
+      "it",
+      "sysadmin",
+      "network",
+      "wi-fi",
+      "cybersecurity",
+      "cloud",
+      "database",
+      "qa"
+    ],
+    "signalIds": [
+      "skill_software_it_networking"
+    ]
+  },
+  {
+    "id": "sub_engineering_arch",
+    "domainId": "dom_tech_engineering_science",
+    "icon": "💻",
+    "label": "Civil, Mechanical or Electrical Engineering & Architecture",
+    "defaultMastery": "certified",
+    "keywords": [
+      "civil engineer",
+      "mechanical engineer",
+      "electrical engineer",
+      "industrial engineer",
+      "structural engineer",
+      "architect",
+      "architecture",
+      "drafting",
+      "cad",
+      "surveyor",
+      "urban planner"
+    ],
+    "signalIds": [
+      "skill_engineering_architecture"
+    ]
+  },
+  {
+    "id": "sub_science_env",
+    "domainId": "dom_tech_engineering_science",
+    "icon": "💻",
+    "label": "Lab Sciences, Water/Soil Testing & Environmental Work",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "scientist",
+      "chemist",
+      "biologist",
+      "lab tech",
+      "laboratory",
+      "water quality",
+      "environmental",
+      "geologist",
+      "conservation",
+      "meteorology"
+    ],
+    "signalIds": [
+      "skill_science_lab_environment"
+    ]
+  },
+  {
+    "id": "sub_languages_asl",
+    "domainId": "dom_arts_media_languages_crafts",
+    "icon": "🎨",
+    "label": "Sign Language (ASL) & Spoken-Language Interpreting",
+    "defaultMastery": "certified",
+    "keywords": [
+      "asl",
+      "sign language",
+      "deaf",
+      "interpreter",
+      "interpreting",
+      "translator",
+      "translation",
+      "bilingual",
+      "spanish",
+      "hmong",
+      "somali",
+      "korean",
+      "arabic",
+      "mandarin",
+      "ukrainian"
+    ],
+    "signalIds": [
+      "lang_asl_interpreter"
+    ]
+  },
+  {
+    "id": "sub_music_worship",
+    "domainId": "dom_arts_media_languages_crafts",
+    "icon": "🎨",
+    "label": "Vocal & Instrumental Music, Piano, Guitar & Choir",
+    "defaultMastery": "personal",
+    "keywords": [
+      "music",
+      "musician",
+      "piano",
+      "pianist",
+      "organist",
+      "guitar",
+      "violin",
+      "drums",
+      "choir",
+      "vocal",
+      "singer",
+      "worship",
+      "band director",
+      "song"
+    ],
+    "signalIds": [
+      "skill_music_vocal_worship"
+    ]
+  },
+  {
+    "id": "sub_video_sound_photo",
+    "domainId": "dom_arts_media_languages_crafts",
+    "icon": "🎨",
+    "label": "Sound Desk, Livestream, Video Editing & Photography",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "video",
+      "editor",
+      "editing",
+      "filmmaker",
+      "videographer",
+      "photographer",
+      "photography",
+      "sound desk",
+      "audio engineer",
+      "av",
+      "livestream",
+      "broadcast",
+      "lighting"
+    ],
+    "signalIds": [
+      "skill_video_audio_media"
+    ]
+  },
+  {
+    "id": "sub_writing_design",
+    "domainId": "dom_arts_media_languages_crafts",
+    "icon": "🎨",
+    "label": "Writing, Editing, Graphic Design & Communications",
+    "defaultMastery": "worked_it",
+    "keywords": [
+      "writer",
+      "writing",
+      "editor",
+      "journalist",
+      "copywriter",
+      "graphic design",
+      "designer",
+      "illustrator",
+      "marketing",
+      "public relations",
+      "communications"
+    ],
+    "signalIds": [
+      "skill_writing_design_comms"
+    ]
+  },
+  {
+    "id": "sub_sewing_wood_crafts",
+    "domainId": "dom_arts_media_languages_crafts",
+    "icon": "🎨",
+    "label": "Sewing, Quilting, Alterations, Woodworking & Crafts",
+    "defaultMastery": "personal",
+    "keywords": [
+      "sewing",
+      "seamstress",
+      "tailor",
+      "quilting",
+      "quilter",
+      "knitting",
+      "crochet",
+      "alterations",
+      "upholstery",
+      "woodworking",
+      "woodworker",
+      "furniture",
+      "pottery",
+      "crafts"
+    ],
+    "signalIds": [
+      "skill_sewing_woodwork_crafts"
     ]
   }
 ];
 
 export function unfoldWholeLifeStory(rawText = "", taxonomy = null) {
   const text = String(rawText || "").toLowerCase();
-  if (!text.trim()) return { matchedChapters: [], unpackedSignals: [] };
-  const hasCertWord = /\b(certified|licensed|credential|accredited|interpreter|rn|cpa|cdl|notary|trainer)\b/i.test(text);
+  if (!text.trim()) return { matchedDomains: [], matchedChapters: [], unpackedSignals: [] };
+  const hasCertWord = /\b(certified|licensed|credential|accredited|interpreter|rn|lpn|md|cpa|cdl|notary|emt|paramedic|pe|trainer|specialist)\b/i.test(text);
   const sigMap = new Map((taxonomy?.signals || []).map(s => [s.id, s]));
+  const matchedDomains = [];
   const matchedChapters = [];
   const unpackedById = new Map();
-  for (const ch of WHOLE_LIFE_CHAPTERS) {
-    const hit = ch.keywords.some(kw => text.includes(kw));
-    if (!hit) continue;
-    matchedChapters.push(ch);
-    for (const sid of ch.signalIds) {
-      if (unpackedById.has(sid)) continue;
-      const s = sigMap.get(sid);
-      const mastery = (ch.defaultMastery === "certified" && hasCertWord) ? "certified" : ch.defaultMastery;
-      unpackedById.set(sid, {
-        signalId: sid,
-        title: s?.title || s?.label || sid,
-        chapterLabel: ch.label,
-        mastery,
-        energy: "love"
-      });
+
+  const addSig = (sid, domainLabel, defaultMastery) => {
+    if (!sid || unpackedById.has(sid)) return;
+    const s = sigMap.get(sid);
+    const mastery = (defaultMastery === "certified" && hasCertWord) ? "certified" : (defaultMastery === "certified" ? "worked_it" : defaultMastery);
+    unpackedById.set(sid, {
+      signalId: sid,
+      title: s?.title || s?.label || sid,
+      chapterLabel: domainLabel,
+      mastery: hasCertWord && defaultMastery === "certified" ? "certified" : mastery,
+      energy: "love"
+    });
+  };
+
+  for (const dom of UNIVERSAL_LIFE_DOMAINS) {
+    let domHit = false;
+    for (const sub of dom.subAreas) {
+      const subHit = sub.keywords.some(kw => text.includes(kw));
+      let milBranchHit = false;
+      if (Array.isArray(sub.militaryBranches)) {
+        for (const mb of sub.militaryBranches) {
+          if (mb.keywords.some(kw => text.includes(kw))) {
+            milBranchHit = true;
+            addSig(mb.signalId, dom.label, "worked_it");
+          }
+        }
+      }
+      if (subHit || milBranchHit) {
+        domHit = true;
+        matchedChapters.push({ id: sub.id, label: sub.label, domainId: dom.id });
+        const certMatch = sub.defaultMastery === "certified" && (hasCertWord || /\b(rn|nurse|cpa|cdl|emt|paramedic|notary|attorney|electrician|plumber|interpreter)\b/i.test(text));
+        addSig(sub.signalId, dom.label, certMatch ? "certified" : sub.defaultMastery);
+        if (certMatch && unpackedById.has(sub.signalId)) unpackedById.get(sub.signalId).mastery = "certified";
+        for (const ex of (sub.extraSignalIds || [])) addSig(ex, dom.label, "personal");
+      }
     }
+    if (domHit) matchedDomains.push({ id: dom.id, label: dom.label, icon: dom.icon });
   }
-  return { matchedChapters, unpackedSignals: [...unpackedById.values()] };
+  return { matchedDomains, matchedChapters, unpackedSignals: [...unpackedById.values()] };
 }

@@ -3065,7 +3065,9 @@ function renderMyCare(container) {
     return;
   }
 
-  renderMyCareCardView(container);
+  const myCareCardMount = el('div', { id: 'l1-mycare-card-mount' });
+  container.appendChild(myCareCardMount);
+  renderMyCareCardView(myCareCardMount);
 
   const recentServes = (p.servedTimestamps || []).filter(ts => ts >= Date.now() - 14 * 86400000).length;
   container.appendChild(el('div', { class: 'card block-gap-md' }, [

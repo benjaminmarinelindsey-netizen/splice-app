@@ -3380,3 +3380,21 @@ body.shell-open,
   width: 100% !important;
   max-width: none !important;
 }
+
+/* 15. v22.1.5 Rule-of-7 Universal Domain Tiles & Anti-Bloat Summary Tags */
+.wp-domain-grid { display: flex; flex-direction: column; gap: 8px; }
+.wp-domain-wrapper { border: 1px solid var(--border-subtle, rgba(28, 59, 47, 0.14)); border-radius: 14px; overflow: hidden; background: var(--surface-card, #ffffff); }
+.wp-domain-tile { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; background: transparent; border: none; text-align: left; cursor: pointer; color: inherit; }
+.wp-domain-tile.is-open { background: rgba(28, 59, 47, 0.05); border-bottom: 1px solid var(--border-subtle, rgba(28, 59, 47, 0.12)); }
+.wp-domain-tile-main { display: flex; flex-direction: column; gap: 2px; }
+.wp-domain-examples { font-size: 0.86rem; line-height: 1.35; }
+.wp-domain-subpanel { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 14px; }
+.wp-subarea-item { padding: 8px 0; border-bottom: 1px solid rgba(0, 0, 0, 0.06); }
+.wp-subarea-item:last-child { border-bottom: none; }
+.wp-subarea-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wp-subarea-title { font-weight: 600; }
+.wp-inline-prefs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip-btn.chip-compact { min-height: 34px; padding: 4px 10px; font-size: 0.83rem; }
+.wp-mil-branches { margin-top: 10px; padding: 10px; border-radius: 10px; background: rgba(28, 59, 47, 0.04); }
+.wp-mil-caption { display: block; font-size: 0.82rem; margin-bottom: 6px; }
+.wp-compact-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

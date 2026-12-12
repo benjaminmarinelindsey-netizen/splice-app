@@ -2525,8 +2525,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "22.1.4") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "22.1.4");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "22.1.5") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "22.1.5");
       } catch {}
       window.location.reload();
     });

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Splice™ v22.0 — Idempotent Delta Op-Log, Active-Thumb Lock & Smart-Pruned Card Dealer
  * Pure zero-import ES module (runs identically in Browser, Cloudflare Workers & Node E2E).
  */
@@ -27,6 +27,7 @@ export function createInitialPorchJournal() {
     equipped: {},
     dismissedDealerIds: [],
     meta: { awayReturnDate: '' },
+    householdMeta: {},
     appliedOpIds: [],
     outbox: []
   };
@@ -111,6 +112,7 @@ export function applyPorchDeltaOp(journalInput, op, taxonomy = null) {
     ...(journalInput || {}),
     equipped: { ...(journalInput?.equipped || {}) },
     meta: { ...(journalInput?.meta || {}) },
+    householdMeta: { ...(journalInput?.householdMeta || {}) },
     appliedOpIds: [...(journalInput?.appliedOpIds || [])],
     outbox: [...(journalInput?.outbox || [])]
   };
@@ -155,7 +157,14 @@ export function applyPorchDeltaOp(journalInput, op, taxonomy = null) {
     const nextScene = VALID_LIFE_SCENES.includes(payload.scene) ? payload.scene : 'open_porch';
     j.lifeScene = nextScene;
   } else if (op.opVerb === 'SET_META') {
-    j.meta = { ...j.meta, ...payload };
+    if (op.metaKey) {
+      const val = Object.prototype.hasOwnProperty.call(payload, 'value') ? payload.value : op.metaValue;
+      j.meta = { ...j.meta, [op.metaKey]: val };
+      j.householdMeta = { ...j.householdMeta, [op.metaKey]: val };
+    } else {
+      j.meta = { ...j.meta, ...payload };
+      j.householdMeta = { ...j.householdMeta, ...payload };
+    }
   } else if (sigId) {
     const prev = j.equipped[sigId] || {
       status: 'active',
@@ -170,9 +179,11 @@ export function applyPorchDeltaOp(journalInput, op, taxonomy = null) {
       j.equipped[sigId] = {
         ...prev,
         status: 'active',
-        triad: payload.triad || prev.triad || 'know',
-        readiness: payload.readiness || prev.readiness || 'healing',
-        lock: payload.lock || prev.lock,
+        triad: payload.triad || op.triad || prev.triad || 'know',
+        readiness: payload.readiness || op.readiness || prev.readiness || 'healing',
+        lock: payload.lock || op.lock || prev.lock,
+        mastery: payload.mastery || prev.mastery || 'personal',
+        energy: payload.energy || prev.energy || 'love',
         updatedAt: ts
       };
     } else if (op.opVerb === 'PAUSE') {
@@ -201,14 +212,25 @@ export function applyPorchDeltaOp(journalInput, op, taxonomy = null) {
 /**
  * Appends a local user tap as a compact ~120-byte delta op and queues it in `outbox`.
  */
-function _baseAppendLocalPorchOp(journalInput, {
+export function appendLocalPorchOp(journalInput, {
   ownerHash = 'mbr',
   opVerb,
   signalId = '_pass',
   payload = {},
+  metaKey = "",
+  metaValue = undefined,
+  sceneId = "",
+  lock = "",
+  triad = "",
+  readiness = "",
   isHealthSignal = false,
   taxonomy = null
-}) {
+} = {}) {
+  const normalizedPayload = { ...(payload && typeof payload === "object" ? payload : {}) };
+  if (sceneId && !normalizedPayload.scene) normalizedPayload.scene = sceneId;
+  if (lock && !normalizedPayload.lock) normalizedPayload.lock = lock;
+  if (triad && !normalizedPayload.triad) normalizedPayload.triad = triad;
+  if (readiness && !normalizedPayload.readiness) normalizedPayload.readiness = readiness;
   const base = journalInput || createInitialPorchJournal();
   const isWipe = opVerb === 'WIPE_HEALTH_EPOCH';
   const nextEpoch = isWipe ? base.epoch + 1 : base.epoch;
@@ -219,7 +241,8 @@ function _baseAppendLocalPorchOp(journalInput, {
     seq: nextSeq,
     opVerb,
     signalId,
-    payload,
+    ...(metaKey ? { metaKey, metaValue } : {}),
+    payload: normalizedPayload,
     isHealthSignal: Boolean(isHealthSignal),
     clientTs: new Date().toISOString()
   };
@@ -352,6 +375,12 @@ export function projectJournalToLegacyProfile(journal, taxonomy, baseProfile = {
     }
   }
 
+  const hm = { ...(journal?.meta || {}), ...(journal?.householdMeta || {}) };
+  if (hm.seeds && typeof hm.seeds === "object") nextProfile.mosaicSignals.wholePersonSeeds = hm.seeds;
+  if (hm.corridor) nextProfile.corridor = String(hm.corridor);
+  if (hm.restDay) nextProfile.sabbathDay = String(hm.restDay);
+  if (hm.monthlyCap !== undefined) nextProfile.monthlyCap = Number(hm.monthlyCap);
+  if (hm.porchNote !== undefined) nextProfile.porchDropNote = String(hm.porchNote);
   return {
     profile: nextProfile,
     deckState: {
@@ -410,34 +439,4 @@ export function computeBranchingDealerQueue(taxonomy, journal, {
   });
 
   return filtered.sort((a, b) => (Number(a.dealerOrder) || 99) - (Number(b.dealerOrder) || 99));
-}
-
-// v2214MetaAndMasteryNormalized: guarantees SET_META, EQUIP mastery/energy, and UNEQUIP persistence
-export function appendLocalPorchOp(journal, params = {}) {
-  const res = _baseAppendLocalPorchOp(journal, params);
-  const j = res?.journal;
-  if (!j) return res;
-  const verb = String(params.opVerb || "").toUpperCase();
-  if (verb === "SET_META") {
-    const k = params.metaKey || params.payload?.key;
-    const val = (params.payload && "value" in params.payload) ? params.payload.value : params.metaValue;
-    if (k) j.householdMeta = { ...(j.householdMeta || {}), [k]: val };
-  } else if (verb === "EQUIP" && params.signalId) {
-    j.equipped = { ...(j.equipped || {}) };
-    const cur = j.equipped[params.signalId] || { status: "active" };
-    j.equipped[params.signalId] = {
-      ...cur,
-      status: "active",
-      ...(params.lock ? { lock: params.lock } : {}),
-      ...(params.triad ? { triad: params.triad } : {}),
-      ...(params.readiness ? { readiness: params.readiness } : {}),
-      ...(params.payload?.mastery ? { mastery: params.payload.mastery } : {}),
-      ...(params.payload?.energy ? { energy: params.payload.energy } : {})
-    };
-  } else if ((verb === "UNEQUIP" || verb === "REMOVE") && params.signalId && j.equipped) {
-    const nextEq = { ...j.equipped };
-    delete nextEq[params.signalId];
-    j.equipped = nextEq;
-  }
-  return res;
 }
