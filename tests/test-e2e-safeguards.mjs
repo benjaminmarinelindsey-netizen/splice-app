@@ -1986,4 +1986,50 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.equal(crawlOk.icsUrl, "https://oakcreekfellowship.org/events/church-calendar.ics");
 }
 
-console.log('ALL SPLICE v23.2.0 (PRE-FREEZE COMPLETE: SELF-SERVE PROVISIONER, AI HORIZON RADAR, DECLARATIVE PUSH & BIOMETRIC PRF) TESTS PASSED.');
+
+// 41. v24.0.0 Wave 1 Zero-Scroller Layout, Split-Stage Driver, VAPID Push Auto-Minter & Monday Cron / Scoped Token Locks (v2400Wave1ZeroScrollerSplitStageAndCronVerified)
+{
+  const wt41 = await import('../cloudflare/watchtower.js');
+  const cx41 = await import('../cloudflare/coexistence-v203.js');
+  const fs41 = await import('node:fs');
+
+  // 41a. Web Crypto ECDSA P-256 VAPID Public-Key Auto-Minter & KV Persistence
+  const kvStore41 = new Map();
+  const env41 = {
+    SPLICE_KV: {
+      async get(k, type) { const v = kvStore41.get(k); return (v && type === "json") ? JSON.parse(v) : (v || null); },
+      async put(k, v) { kvStore41.set(k, String(v)); }
+    },
+    SESSION_HMAC_SECRET: "v24_test_hmac",
+    HASH_PEPPER: "v24_test_pepper"
+  };
+  const vapidKey1 = await wt41.getOrMintVapidPublicKey(env41);
+  assert.ok(vapidKey1.length >= 85, "Auto-minted P-256 uncompressed VAPID public key must be >=85 base64url chars");
+  const vapidKey2 = await wt41.getOrMintVapidPublicKey(env41);
+  assert.equal(vapidKey1, vapidKey2, "Subsequent VAPID key lookups must reuse KV-cached keypair");
+
+  const vapidReqUrl = new URL("https://www.splicetogether.com/api/push/vapid-public-key");
+  const vapidResp = await cx41.handleCoexistenceV203Routes({
+    request: new Request(vapidReqUrl, { method: "GET" }),
+    url: vapidReqUrl,
+    env: env41,
+    origin: "https://www.splicetogether.com",
+    viewerRole: "member",
+    isLeader: false,
+    jsonResp: (d, s = 200) => new Response(JSON.stringify(d), { status: s }),
+    sanitizeText: (s, m = 160) => String(s ?? "").trim().slice(0, m),
+    getHashPepper: e => e.HASH_PEPPER,
+    sha256Hex: async s => s
+  });
+  assert.equal(vapidResp.status, 200);
+  assert.equal((await vapidResp.json()).publicKey, vapidKey1);
+
+  // 41b. Mechanical Zero-Scroller & 6-Posture CSS Verification
+  const spliceCss41 = fs41.readFileSync("assets/splice.css", "utf8");
+  assert.equal(/overflow-x:\s*auto/.test(spliceCss41), false, "Wave 1 must eliminate all overflow-x: auto horizontal scrollers in assets/splice.css");
+  assert.ok(spliceCss41.includes("container-name: workspace"), "Wave 1 must enable named CSS Container Queries on .workspace-main-col");
+  assert.ok(spliceCss41.includes("horizontal-viewport-segments: 2"), "Wave 1 must include dual-screen foldable hinge posture rules");
+  assert.ok(spliceCss41.includes("care-tide-week-stack"), "Wave 1 must stack 14-day Care Tide into two 7-day fridge calendar rows");
+}
+
+console.log('ALL SPLICE v24.0.0 (WAVE 1: ZERO SIDE-SCROLL, 6-POSTURE ENGINE, SPLIT-STAGE HERO, VAPID PUSH & MONDAY CRON BATCHING) TESTS PASSED.');

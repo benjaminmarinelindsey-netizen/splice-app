@@ -1301,11 +1301,11 @@
     margin-block-end: 14px;
   }
   .mosaic-mirror-sentence { font-family: var(--font-serif); font-size: 1.02rem; line-height: 1.45; color: var(--text); margin: 0; }
-  .mosaic-archetype-strip { display: flex; gap: 7px; overflow-x: auto; padding-block: 4px 8px; scrollbar-width: thin; }
+  .mosaic-archetype-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 7px; padding-block: 4px 8px; }
   .mosaic-archetype-pill {
-    flex: 0 0 auto; min-height: 38px; padding: 6px 12px; border-radius: 999px;
+    min-height: 40px; padding: 6px 10px; border-radius: 12px;
     border: 1px solid var(--border-strong); background: var(--bg-soft); color: var(--text);
-    font-size: 0.83rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    font-size: 0.82rem; font-weight: 600; cursor: pointer; text-align: center;
   }
   .mosaic-archetype-pill:hover, .mosaic-archetype-pill:focus-visible { border-color: var(--brand); background: var(--brand-soft); outline: 2px solid var(--brand); outline-offset: 1px; }
   .mosaic-grid-8 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-block-top: 12px; }
@@ -1459,16 +1459,12 @@
 
   /* Peek Horizontal Scroll-Snap Strip (Shared Tables / This Week) */
   .peek-strip {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 12px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
     padding-block: 4px 8px;
-    scrollbar-width: thin;
   }
   .peek-card {
-    flex: 0 0 min(82%, 310px);
-    scroll-snap-align: start;
     padding: 14px;
     border-radius: var(--radius);
     background: var(--bg-soft);
@@ -2220,17 +2216,10 @@
 
   /* Portrait & Tablet Horizontal Section Jump-Chip Strip (100% Parity With Desktop Rail) */
   .mobile-jump-strip {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    padding: 4px 2px 10px;
-    margin-block-end: 10px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+    position: relative;
+    padding: 2px 0 8px;
+    margin-block-end: 8px;
   }
-  .mobile-jump-strip::-webkit-scrollbar { display: none; }
 
   @media (min-width: 960px) {
     .mobile-jump-strip { display: none; }
@@ -3532,7 +3521,7 @@ body.shell-open,
 .ticket-stub-tier { font-size: 0.74rem; opacity: 0.85; }
 .ticket-stub-right { padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
 .care-tide-ribbon { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-@media (min-width: 840px) { .care-tide-ribbon { grid-template-columns: repeat(14, minmax(0, 1fr)); } }
+/* v24.0.0: 14-Day Care Tide renders as two stacked 7-day calendar rows across all postures */
 .care-tide-cell { appearance: none; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 62px; padding: 6px 2px; border-radius: 11px; border: 1px solid rgba(28, 59, 47, 0.16); background: var(--surface-card, var(--bg-elev)); color: inherit; cursor: pointer; gap: 2px; }
 .care-tide-cell.tide-covered { background: rgba(28, 107, 74, 0.11); border-color: rgba(28, 107, 74, 0.34); }
 .care-tide-cell.tide-open { background: rgba(212, 148, 58, 0.14); border-color: rgba(212, 148, 58, 0.52); }
@@ -3801,22 +3790,254 @@ body.shell-open,
   justify-content: center;
 }
 
-/* 22. v23.1.1 Mobile Single-Row Pilot Lens Scroll */
-@media (max-width: 820px) {
-  .pilot-lens-bar {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding-bottom: 2px;
+/* 22. v24.0.0 Wave 1: Zero-Scroller Controls, 6-Posture Multi-Device Engine & Asymmetric Porch */
+
+/* A. Anchored Pilot Lens Capsule & 2-Row Equal Control Grid (Zero Horizontal Scrollbars) */
+.pilot-lens-capsule-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.lens-capsule-card {
+  max-width: 1120px;
+  margin: 8px auto 4px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-card, var(--surface));
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
+}
+:root[data-theme="dark"] .lens-capsule-card {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+.lens-row-wrap {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.lens-row-lbl {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lens-seg-grid {
+  display: grid;
+  gap: 5px;
+}
+.lens-seg-5 { grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); }
+.lens-seg-7 { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.lens-seg-btn {
+  appearance: none;
+  min-height: 36px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-soft);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  text-align: center;
+}
+.lens-seg-btn.is-active {
+  background: var(--brand);
+  color: var(--brand-on-solid);
+  border-color: var(--brand);
+}
+@media (max-width: 640px) {
+  .lens-row-wrap { grid-template-columns: 1fr; gap: 4px; }
+  .lens-seg-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lens-seg-7 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) {
+  .lens-seg-5, .lens-seg-7 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* B. Zero-Scroll "3 Primary + More ▾" Mobile Section Bar & Equal-Width Sub-Bars */
+.mobile-jump-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  align-items: stretch;
+}
+@media (max-width: 380px) {
+  .mobile-jump-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.mobile-jump-grid .mobile-jump-chip {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 6px;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.18;
+  cursor: pointer;
+}
+.mobile-jump-chip.is-active,
+.mobile-jump-chip[aria-current="location"] {
+  background: var(--brand);
+  color: var(--brand-on-solid);
+  border-color: var(--brand);
+}
+.mobile-jump-more { position: relative; }
+.mobile-jump-more > summary { list-style: none; }
+.mobile-jump-more > summary::-webkit-details-marker { display: none; }
+.mobile-jump-popover {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 6px);
+  min-width: 210px;
+  z-index: 65;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-md, 0 12px 28px rgba(0, 0, 0, 0.16));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.space-subbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 6px;
+}
+
+/* C. Stacked Two-Week (2x7) Care Tide Calendar & Perforated Ticket-Stub Tear Physics */
+.care-tide-week-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.care-tide-week-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tide-week-heading {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+.ticket-stub-card {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+}
+.ticket-stub-card.is-claiming {
+  transform: translateX(4px) rotate(-0.8deg) scale(0.985);
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 3px rgba(28, 107, 74, 0.22);
+}
+
+/* D. Single-Viewport Asymmetric 1+1+2 Porch Grid & Container-Aware Workspaces */
+.workspace-main-col {
+  container-type: inline-size;
+  container-name: workspace;
+  min-width: 0;
+}
+@container workspace (min-width: 640px) {
+  #l1-core-doors.hero-doors {
+    display: grid;
+    grid-template-columns: 1.22fr 1fr;
+    gap: 12px;
+    align-items: stretch;
   }
-  .pilot-lens-bar::-webkit-scrollbar {
-    width: 0;
-    height: 0;
+  #l1-core-doors.hero-doors > .door-card:first-child {
+    grid-row: span 2;
+    justify-content: space-between;
+    padding: 18px 20px;
   }
-  .pilot-pill-group {
-    flex-wrap: nowrap;
-    flex: 0 0 auto;
+  #l1-core-doors.hero-doors > .door-card:first-child .door-title {
+    font-size: 1.24rem;
   }
+}
+.porch-more-drawer > summary { list-style: none; }
+.porch-more-drawer > summary::-webkit-details-marker { display: none; }
+.welcome-strip { padding-block: 8px; margin-block-end: 10px; }
+.purpose-header { padding: 13px 18px; margin-block-end: 12px; }
+
+/* E. 6-Posture Multi-Device Engine: Landscape Phone Left Dock, Unfolded Foldable Hinge Guard & Widescreen Measure */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 959px) {
+  .mobile-dock {
+    inset-inline: 0 auto;
+    top: var(--header-height, 56px);
+    bottom: 0;
+    width: 68px;
+    grid-template-columns: 1fr;
+    align-content: start;
+    border-block-start: 0;
+    border-inline-end: 1px solid var(--border);
+    padding: 8px 4px;
+  }
+  .main-view, .app-footer {
+    padding-inline-start: 76px;
+    padding-block-end: 16px;
+  }
+  .purpose-header { padding: 9px 14px; margin-block-end: 8px; }
+}
+@media (horizontal-viewport-segments: 2) {
+  .desktop-rail-active {
+    grid-template-columns: env(viewport-segment-width 0 0, 1fr) env(viewport-segment-width 1 0, 1fr);
+    column-gap: calc(env(viewport-segment-left 1 0, 24px) - env(viewport-segment-right 0 0, 0px) + 18px);
+  }
+}
+@media (min-width: 1440px) {
+  .desktop-rail-active {
+    max-width: 1380px;
+    margin-inline: auto;
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 26px;
+  }
+}
+@media (pointer: coarse) {
+  .btn, .lens-seg-btn, .mobile-jump-chip, .care-tide-cell { min-height: 44px; }
+}
+
+/* F. Baseline Dec 2026 Progressive Enhancements: Auto-Growing Textarea, Balanced Headings, GPU Scroll Progress & Iframe-Safe View Transitions */
+h1, h2, h3, .door-title, .seo-hero-title { text-wrap: balance; }
+p, .door-sub, .muted { text-wrap: pretty; }
+textarea, .textarea {
+  min-height: 5.25rem;
+}
+@supports (field-sizing: content) {
+  textarea, .textarea {
+    field-sizing: content;
+    min-height: 5.25rem;
+    max-height: 20rem;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  @keyframes spliceScrollBarGrow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .reading-progress {
+      transform-origin: 0 50%;
+      animation: spliceScrollBarGrow linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+body.embed-mode, :root[data-embed="1"] {
+  view-transition-name: none !important;
 }

@@ -9,7 +9,7 @@ import {
 } from '../core/state.js';
 import {
   apiProvisionChurchTenant, apiFetchPublicTenant,
-  apiUnlockWithLeaderKey, apiSubscribeDeclarativePush, apiCrawlChurchWebsite
+  apiUnlockWithLeaderKey, apiSubscribeDeclarativePush, apiCrawlChurchWebsite, apiFetchVapidPublicKey
 } from '../core/api.js';
 import { createQrCodeCardBlock } from '../core/qr-svg.js';
 import { openSheet, openQuickCard, closeShell } from '../core/shells.js';
@@ -342,13 +342,31 @@ export async function enableDeclarativeCarePushAlerts() {
     return { ok: false };
   }
   let endpoint = "https://www.splicetogether.com/local-notification-channel/" + tenant.id;
+  let p256dh = "";
+  let auth = "";
   try {
     const reg = await navigator.serviceWorker?.ready;
-    const existingSub = await reg?.pushManager?.getSubscription?.();
-    if (existingSub?.endpoint) endpoint = existingSub.endpoint;
+    let sub = await reg?.pushManager?.getSubscription?.();
+    if (!sub && reg?.pushManager?.subscribe) {
+      const vkRes = await apiFetchVapidPublicKey().catch(() => ({ ok: false }));
+      const rawKey = String(vkRes?.data?.publicKey || "").trim();
+      if (rawKey.length >= 80) {
+        const pad = "=".repeat((4 - (rawKey.length % 4)) % 4);
+        const bin = atob((rawKey + pad).replace(/-/g, "+").replace(/_/g, "/"));
+        const appKey = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) appKey[i] = bin.charCodeAt(i);
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey }).catch(() => null);
+      }
+    }
+    if (sub?.endpoint) {
+      endpoint = sub.endpoint;
+      const jsonSub = typeof sub.toJSON === "function" ? sub.toJSON() : {};
+      p256dh = String(jsonSub?.keys?.p256dh || "");
+      auth = String(jsonSub?.keys?.auth || "");
+    }
   } catch {}
   const roleScope = state.layer === "l3" ? "ordained_pastor" : (state.layer === "l2" ? "care_team" : "member");
-  await apiSubscribeDeclarativePush({ tenantId: tenant.id, endpoint, roleScope }).catch(() => {});
+  await apiSubscribeDeclarativePush({ tenantId: tenant.id, endpoint, p256dh, auth, roleScope }).catch(() => {});
   showToast("Instant zero-SMS browser alerts active (8 PM – 9 AM quiet hours protected) \u2713");
   return { ok: true };
 }

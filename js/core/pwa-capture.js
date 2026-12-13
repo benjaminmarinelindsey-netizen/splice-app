@@ -85,6 +85,12 @@
     if (counter) counter.textContent = "Step " + (wtIndex + 1) + " of " + panels.length;
   }
 
+  function dispatchLiveWalkthroughScene(stepIdx) {
+    try {
+      window.dispatchEvent(new CustomEvent("splice:walkthrough-scene", { detail: { step: Number(stepIdx) || 0 } }));
+    } catch (_e) {}
+  }
+
   function setWalkthroughPlaying(play) {
     wtPlaying = Boolean(play);
     if (wtTimer) { clearInterval(wtTimer); wtTimer = null; }
@@ -114,13 +120,23 @@
     try {
       dismissed = window.localStorage.getItem("splice_hide_overview_v231") === "1";
     } catch (_e) {}
-    if (isSandboxOrEmbed || isStandalone || dismissed) {
+    var hasVerifiedMember = false;
+    try {
+      hasVerifiedMember = Boolean(
+        window.localStorage.getItem("splice_verified_member") ||
+        window.sessionStorage.getItem("splice_verified_member") ||
+        params.has("church")
+      );
+    } catch (_e) {}
+    if (isSandboxOrEmbed || isStandalone || dismissed || hasVerifiedMember) {
       band.hidden = true;
+      if (document.body) document.body.classList.remove("cold-split-stage-active");
       if (showBtn && !isSandboxOrEmbed) showBtn.hidden = false;
       setWalkthroughPlaying(false);
       return;
     }
     band.hidden = false;
+    if (document.body) document.body.classList.add("cold-split-stage-active");
     if (showBtn) showBtn.hidden = true;
 
     var loomUrl = (band.getAttribute("data-loom-embed") || "").trim();
@@ -160,7 +176,9 @@
     var stepBtn = ev.target && ev.target.closest ? ev.target.closest("[data-wt-step]") : null;
     if (stepBtn) {
       setWalkthroughPlaying(false);
-      renderWalkthroughScene(Number(stepBtn.getAttribute("data-wt-step") || 0));
+      var chosenStep = Number(stepBtn.getAttribute("data-wt-step") || 0);
+      renderWalkthroughScene(chosenStep);
+      dispatchLiveWalkthroughScene(chosenStep);
       return;
     }
     var trg = ev.target && ev.target.closest ? ev.target.closest("[data-seo-action]") : null;
@@ -175,11 +193,13 @@
       renderWalkthroughScene(wtIndex + 1);
     } else if (act === "hide-overview" && band) {
       band.hidden = true;
+      if (document.body) document.body.classList.remove("cold-split-stage-active");
       setWalkthroughPlaying(false);
       if (showBtn) showBtn.hidden = false;
       try { window.localStorage.setItem("splice_hide_overview_v231", "1"); } catch (_e) {}
     } else if (act === "show-overview" && band) {
       band.hidden = false;
+      if (document.body) document.body.classList.add("cold-split-stage-active");
       if (showBtn) showBtn.hidden = true;
       try { window.localStorage.removeItem("splice_hide_overview_v231"); } catch (_e) {}
       renderWalkthroughScene(0);

@@ -15,7 +15,8 @@ import {
   dispatchOutboundEmail,
   dispatchFounderAlert,
   runWatchtowerHorizonRadarScan,
-  crawlPublicChurchWebsite
+  crawlPublicChurchWebsite,
+  getOrMintVapidPublicKey
 } from './watchtower.js';
 
 /**
@@ -1810,6 +1811,12 @@ export async function handleCoexistenceV203Routes({
     });
     if (!res.ok) return jsonResp({ error: res.error }, res.status, origin);
     return jsonResp({ ok: true, ...res.data }, 200, origin);
+  }
+
+  // 19G. v24.0.0 Public VAPID ApplicationServerKey Endpoint (GET /api/push/vapid-public-key)
+  if (url.pathname === '/api/push/vapid-public-key' && request.method === 'GET') {
+    const publicKey = await getOrMintVapidPublicKey(env);
+    return jsonResp({ ok: true, publicKey }, 200, origin);
   }
   return null;
 }

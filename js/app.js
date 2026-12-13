@@ -1043,6 +1043,30 @@ function renderAppearanceMenu() {
   if (!menu) return;
   clear(menu);
 
+  const calmEyesActive = Boolean(state.fontScale >= 120 && state.easyView && state.steadyTouch);
+  menu.appendChild(el('button', {
+    type: 'button',
+    class: 'menu-item',
+    role: 'menuitem',
+    onClick: () => {
+      if (!calmEyesActive) {
+        setFontScale(120);
+        if (!state.easyView) toggleEasyView();
+        if (!state.steadyTouch) toggleSteadyTouch();
+        if (!state.calmDisplay) toggleCalmDisplay();
+        setSteadyTouchEnabled(true);
+        showToast("Calm Eyes & Hands active (larger text, wider buttons & steady touch) \u2713");
+      } else {
+        setFontScale(100);
+        if (state.easyView) toggleEasyView();
+        if (state.steadyTouch) toggleSteadyTouch();
+        if (state.calmDisplay) toggleCalmDisplay();
+        setSteadyTouchEnabled(false);
+        showToast("Standard reading & button density restored.");
+      }
+    }
+  }, [el('span', { text: '\u{1F33F} Calm Eyes & Hands (1-Tap Comfort)' }), el('span', { class: calmEyesActive ? 'badge badge-emerald' : 'badge', text: calmEyesActive ? 'ON' : 'OFF' })]));
+  menu.appendChild(el('div', { class: 'menu-divider' }));
   menu.appendChild(el('div', { class: 'menu-section-label', text: 'Screen Lighting' }));
   menu.appendChild(el('div', { class: 'menu-control-row' }, [
     el('div', { class: 'seg-toggle', role: 'group', 'aria-label': 'Screen lighting theme' }, [
@@ -1842,7 +1866,7 @@ function renderPilotLensRibbon() {
   clear(ribbon);
 
   if (state.layer === 'guest' && state.entryMode === 'pew') {
-    ribbon.appendChild(el('div', { class: 'pilot-lens-bar' }, [
+    ribbon.appendChild(el('div', { class: 'pilot-lens-capsule-row' }, [
       el('span', { class: 'pilot-lens-status', text: '\u{1F4F1} Sunday Pew QR Preview (15-Sec Guest Card \u00B7 30-Day No-Ask Promise)' }),
       el('button', {
         type: 'button',
@@ -1858,23 +1882,47 @@ function renderPilotLensRibbon() {
     return;
   }
 
-  if (state.pilotLensCollapsed) {
-    ribbon.appendChild(el('div', { class: 'pilot-lens-bar' }, [
-      el('span', { class: 'pilot-lens-status', text: cfg.practiceMode ? 'Practice Mode \u00B7 Safe Demo' : 'Leader Preview' }),
-      el('button', {
-        type: 'button',
-        class: 'pilot-pill is-active',
-        text: '\u{1F52C} Pilot Lens \u25BE',
-        onClick: () => togglePilotLensCollapsed()
-      })
-    ]));
-    return;
-  }
+  const activePersonaId = state.layer === "guest" ? "pew_guest" : (
+    state.layer === "l3" ? "pastor" : (
+      state.layer === "l2" ? "care_lead" : (
+        state.layer === "l15" ? "helper" : state.pilotPersona
+      )
+    )
+  );
+  const activeRoleObj = PILOT_PERSONAS.find(r => r.id === activePersonaId) || PILOT_PERSONAS[0];
+  const activeScaleObj = PILOT_SCALE_PRESETS.find(p => p.id === state.pilotScale) || PILOT_SCALE_PRESETS[2];
 
-  const scaleGroup = el('div', { class: 'pilot-pill-group', role: 'group', 'aria-label': 'Church size preset' },
+  const summaryRow = el('div', { class: 'pilot-lens-capsule-row' }, [
+    el('span', { class: 'pilot-lens-status', text: (cfg.practiceMode ? 'Safe Demo \u00B7 ' : 'Preview \u00B7 ') + activeRoleObj.label + ' \u00B7 ' + activeScaleObj.badgeLabel }),
+    el('button', {
+      type: 'button',
+      class: 'pilot-pill is-active',
+      'aria-expanded': String(!state.pilotLensCollapsed),
+      text: state.pilotLensCollapsed ? '\u{1F52C} Switch Role or Church Size \u25BE' : 'Close Lens \u25B4',
+      onClick: () => togglePilotLensCollapsed()
+    })
+  ]);
+  ribbon.appendChild(summaryRow);
+
+  if (state.pilotLensCollapsed) return;
+
+  const personaRow = el('div', { class: 'lens-seg-grid lens-seg-5', role: 'group', 'aria-label': 'Preview role or Sunday pew scan' },
+    PILOT_PERSONAS.map(role => el("button", {
+      type: "button",
+      class: "lens-seg-btn" + (activePersonaId === role.id ? " is-active" : ""),
+      "aria-pressed": String(activePersonaId === role.id),
+      text: role.label,
+      onClick: () => {
+        activeForChurchesLanding = false;
+        setPilotPersona(role.id);
+      }
+    }))
+  );
+
+  const scaleRow = el('div', { class: 'lens-seg-grid lens-seg-7', role: 'group', 'aria-label': 'Church size preset' },
     PILOT_SCALE_PRESETS.map(p => el("button", {
       type: "button",
-      class: "pilot-pill" + (state.pilotScale === p.id ? " is-active" : ""),
+      class: "lens-seg-btn" + (state.pilotScale === p.id ? " is-active" : ""),
       "aria-pressed": String(state.pilotScale === p.id),
       title: p.badgeLabel,
       text: p.shortLabel,
@@ -1885,38 +1933,9 @@ function renderPilotLensRibbon() {
     }))
   );
 
-  const activePersonaId = state.layer === "guest" ? "pew_guest" : (
-    state.layer === "l3" ? "pastor" : (
-      state.layer === "l2" ? "care_lead" : (
-        state.layer === "l15" ? "helper" : state.pilotPersona
-      )
-    )
-  );
-
-  const personaGroup = el('div', { class: 'pilot-pill-group', role: 'group', 'aria-label': 'Preview role or Sunday pew scan' },
-    PILOT_PERSONAS.map(role => el("button", {
-      type: "button",
-      class: "pilot-pill" + (activePersonaId === role.id ? " is-active" : ""),
-      "aria-pressed": String(activePersonaId === role.id),
-      text: role.label,
-      onClick: () => {
-        activeForChurchesLanding = false;
-        setPilotPersona(role.id);
-      }
-    }))
-  );
-
-  ribbon.appendChild(el('div', { class: 'pilot-lens-bar' }, [
-    el('span', { class: 'pilot-lens-status', text: '\u{1F52C} Pilot:' }),
-    scaleGroup,
-    personaGroup,
-    el('button', {
-      type: 'button',
-      class: 'pilot-pill pilot-pill-muted',
-      title: 'Collapse Pilot Lens bar',
-      text: 'Hide \u25B4',
-      onClick: () => togglePilotLensCollapsed()
-    })
+  ribbon.appendChild(el('div', { class: 'lens-capsule-card' }, [
+    el('div', { class: 'lens-row-wrap' }, [el('span', { class: 'lens-row-lbl', text: '1. View As:' }), personaRow]),
+    el('div', { class: 'lens-row-wrap' }, [el('span', { class: 'lens-row-lbl', text: '2. Church Size:' }), scaleRow])
   ]));
 }
 
@@ -2074,57 +2093,74 @@ function buildMobileSectionJumpBar(activeTabId) {
   const sectionMeta = nestedSections.find(s => s.tabId === activeTabId);
   const anchors = sectionMeta?.anchors || [];
 
-  const strip = el('nav', {
+  const makeJumpAction = anchor => () => {
+    activeForChurchesLanding = false;
+    if (anchor.door) {
+      setLayer('l1', 'home');
+      openCoreDoor(anchor.door);
+      return;
+    }
+    if (anchor.sub && state.layer === 'l1') {
+      activeRailSubByTab[activeTabId] = anchor.sub;
+      activeRailAnchorId = '';
+      setTab(activeTabId);
+      setLayer1SubView(activeTabId, anchor.sub);
+      scrollToWorkspaceTop({ smooth: !prefersReducedMotion() });
+      return;
+    }
+    activeRailAnchorId = anchor.id || '';
+    requestAnimationFrame(() => scrollToSectionAnchor(anchor.id, anchor.matchText || anchor.label));
+  };
+
+  const primaryAnchors = anchors.slice(0, 3);
+  const overflowAnchors = anchors.slice(3);
+
+  const bar = el('nav', {
     class: 'mobile-jump-strip',
     'aria-label': 'Jump to section on this screen'
   });
 
-  for (const anchor of anchors) {
+  const row = el('div', { class: 'mobile-jump-grid' });
+  for (const anchor of primaryAnchors) {
     const isSubActive = anchor.sub
       ? activeRailSubByTab[activeTabId] === anchor.sub
       : Boolean(activeRailAnchorId && activeRailAnchorId === anchor.id);
-
-    strip.appendChild(el('button', {
+    row.appendChild(el('button', {
       type: 'button',
-      class: 'mobile-jump-chip',
+      class: 'mobile-jump-chip' + (isSubActive ? ' is-active' : ''),
       'aria-current': isSubActive ? 'location' : null,
       text: anchor.label,
-      onClick: () => {
-        activeForChurchesLanding = false;
-        if (anchor.door) {
-          setLayer('l1', 'home');
-          openCoreDoor(anchor.door);
-          return;
-        }
-        if (anchor.sub && state.layer === 'l1') {
-          activeRailSubByTab[activeTabId] = anchor.sub;
-          activeRailAnchorId = '';
-          setTab(activeTabId);
-          setLayer1SubView(activeTabId, anchor.sub);
-          scrollToWorkspaceTop({ smooth: !prefersReducedMotion() });
-          return;
-        }
-        activeRailAnchorId = anchor.id || '';
-        requestAnimationFrame(() => scrollToSectionAnchor(anchor.id, anchor.matchText || anchor.label));
-      }
+      onClick: makeJumpAction(anchor)
     }));
   }
 
-  strip.appendChild(el('button', {
+  const moreDetails = el('details', { class: 'mobile-jump-more' });
+  moreDetails.appendChild(el('summary', { class: 'mobile-jump-chip mobile-jump-chip-util', text: 'More \u25BE' }));
+  const moreMenu = el('div', { class: 'mobile-jump-popover' });
+  for (const anchor of overflowAnchors) {
+    moreMenu.appendChild(el('button', {
+      type: 'button',
+      class: 'menu-item',
+      text: anchor.label,
+      onClick: () => { moreDetails.open = false; makeJumpAction(anchor)(); }
+    }));
+  }
+  moreMenu.appendChild(el('button', {
     type: 'button',
-    class: 'mobile-jump-chip mobile-jump-chip-util',
-    text: '✨ Tour',
-    onClick: () => startRoleSpotlightTour(state.layer)
+    class: 'menu-item',
+    text: '\u2728 60-Sec Tour',
+    onClick: () => { moreDetails.open = false; startRoleSpotlightTour(state.layer); }
   }));
-
-  strip.appendChild(el('button', {
+  moreMenu.appendChild(el('button', {
     type: 'button',
-    class: 'mobile-jump-chip mobile-jump-chip-util',
-    text: '📘 Guides',
-    onClick: () => openFieldManualHub('All')
+    class: 'menu-item',
+    text: '\u{1F4D8} Field Guides',
+    onClick: () => { moreDetails.open = false; openFieldManualHub('All'); }
   }));
-
-  return strip;
+  moreDetails.appendChild(moreMenu);
+  row.appendChild(moreDetails);
+  bar.appendChild(row);
+  return bar;
 }
 
 function buildDesktopRail(layerDef, activeTabId) {
@@ -2321,7 +2357,7 @@ function paintActiveView({ preserveScroll = false } = {}) {
       el('h1', { text: headingTitle }),
       el('p', { text: headingPurpose })
     ]),
-    !activeForChurchesLanding ? renderColdVisitorDemoStrip(null || document.body, {
+    (!activeForChurchesLanding && document.getElementById('publicLandingOverview')?.hidden !== false) ? renderColdVisitorDemoStrip(null || document.body, {
       onOpenForPastors: () => { activeForChurchesLanding = true; paintActiveView({ preserveScroll: false }); scrollToWorkspaceTop({ smooth: false }); },
       onOpenDoor: d => openCoreDoor(d)
     }) : null,
@@ -2882,8 +2918,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "23.2.0") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "23.2.0");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.0.0") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "24.0.0");
       } catch {}
       window.location.reload();
     });
@@ -3107,3 +3143,47 @@ document.addEventListener('splice:map-focus', e => {
     scrollToSectionAnchor('l3-map-canvas', area || 'Community Map');
   });
 });
+
+// ===== v24.0.0 WAVE 1: LIVE SPLIT-STAGE SCENARIO DRIVER, TEXTAREA AUTO-GROW FALLBACK & NAVIGATION API MODAL GUARD =====
+if (typeof window !== "undefined") {
+  window.addEventListener("splice:walkthrough-scene", ev => {
+    const step = Number(ev?.detail?.step || 0);
+    const cfg = getConfig();
+    if (!cfg.practiceMode && !state.opsEnabled) return;
+    activeForChurchesLanding = false;
+    if (step === 0) {
+      setPilotPersona("member");
+      setSpace("porch");
+    } else if (step === 1) {
+      setPilotPersona("member");
+      setSpace("together");
+    } else if (step === 2) {
+      setPilotPersona("member");
+      setSpace("pitchin");
+    } else if (step === 3) {
+      setPilotPersona("pastor");
+      setSpace("desk", { deskLayer: "l3", deskTab: "overview" });
+    }
+  });
+
+  // Progressive auto-grow fallback for Samsung Internet & pre-26.2 iOS where CSS field-sizing: content is unsupported
+  const supportsFieldSizing = typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content");
+  if (!supportsFieldSizing && typeof document !== "undefined") {
+    document.addEventListener("input", ev => {
+      const ta = ev.target;
+      if (!ta || ta.tagName !== "TEXTAREA") return;
+      const rows = Math.min(10, Math.max(3, String(ta.value || "").split("\n").length + Math.floor(String(ta.value || "").length / 58)));
+      ta.setAttribute("rows", String(rows));
+    });
+  }
+
+  // Baseline 2026 Navigation API modal back-swipe guard (scoped strictly to open sheets so ?embed=1 parent history is untouched)
+  if (window.navigation && typeof window.navigation.addEventListener === "function") {
+    window.navigation.addEventListener("navigate", navEv => {
+      if (navEv.navigationType === "traverse" && navEv.cancelable && isShellOpen()) {
+        navEv.preventDefault();
+        closeShell(false);
+      }
+    });
+  }
+}

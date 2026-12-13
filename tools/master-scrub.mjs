@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 23-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 24-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -303,6 +303,31 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 24: Wave 1 Zero-Scroller UI Lock, Cloudflare Monday Cron Lock, Multi-Device Posture & Textarea Fallback Guard
+{
+  const cssRaw = fs.existsSync("assets/splice.css") ? fs.readFileSync("assets/splice.css", "utf8") : "";
+  const wrToml = fs.existsSync("wrangler.toml") ? fs.readFileSync("wrangler.toml", "utf8") : "";
+  const wkRaw = fs.existsSync("cloudflare/worker.js") ? fs.readFileSync("cloudflare/worker.js", "utf8") : "";
+  const swRaw = fs.existsSync("sw.js") ? fs.readFileSync("sw.js", "utf8") : "";
+  const appRaw = fs.existsSync("js/app.js") ? fs.readFileSync("js/app.js", "utf8") : "";
+  if (/\.(?:pilot-lens-bar|mobile-jump-strip|mosaic-archetype-strip|peek-strip)\s*\{[^}]*overflow-x\s*:\s*auto/s.test(cssRaw)) {
+    errors.push("[GATE 24 \u00B7 HORIZONTAL_SCROLLER_REGRESSION] assets/splice.css reintroduced overflow-x: auto on a pill/navigation strip");
+  }
+  if (wrToml.includes("0 13 * * 1") || wkRaw.includes("cron === '0 13 * * 1'")) {
+    errors.push("[GATE 24 \u00B7 SUNDAY_CRON_BUG] Cloudflare weekday 1 is Sunday — must use 0 13 * * MON");
+  }
+  if (!wkRaw.includes("appendAuditChainBatch")) {
+    errors.push("[GATE 24 \u00B7 UNBATCHED_CRON_AUDIT] cloudflare/worker.js scheduled() must batch multi-tenant audit_chain writes");
+  }
+  if (!swRaw.includes("addEventListener('push'")) {
+    errors.push("[GATE 24 \u00B7 MISSING_SW_PUSH_LISTENER] sw.js must handle push & notificationclick for Chrome/Android + iOS parity");
+  }
+  if (cssRaw.includes("field-sizing: content") && !appRaw.includes("supportsFieldSizing")) {
+    errors.push("[GATE 24 \u00B7 MISSING_TEXTAREA_FALLBACK] field-sizing: content requires JS auto-grow fallback for Samsung Internet & pre-26.2 iOS");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -321,6 +346,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 23 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 24 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

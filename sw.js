@@ -1,7 +1,7 @@
 /**
  * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
  */
-const CACHE_NAME = 'splice-v23.2.0';
+const CACHE_NAME = 'splice-v24.0.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -155,5 +155,32 @@ self.addEventListener('fetch', event => {
       if (shell) return shell;
     }
     return new Response('Offline', { status: 503, statusText: 'Offline' });
+  })());
+});
+
+self.addEventListener('push', event => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch {}
+  const note = payload.notification || payload;
+  const title = String(note.title || 'Splice Care Update').slice(0, 80);
+  const body = String(note.body || 'Open your church Care Porch to view details.').slice(0, 200);
+  const navigateUrl = String(note.navigate || 'https://www.splicetogether.com/');
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    icon: '/assets/icon-v202-icon-192.png',
+    badge: '/assets/icon-v202-icon-192.png',
+    data: { navigateUrl }
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const targetUrl = String(event.notification?.data?.navigateUrl || '/');
+  event.waitUntil((async () => {
+    const allClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of allClients) {
+      if ('focus' in c) { await c.focus(); return; }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(targetUrl);
   })());
 });

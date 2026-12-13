@@ -1028,3 +1028,29 @@ export async function crawlPublicChurchWebsite(rawUrl, {
   const data = extractPublicChurchMetadataFromHtml(html, pageResp.url || target.href);
   return { ok: true, status: 200, data };
 }
+
+// ============================================================================
+// 10. v24.0.0 Web Crypto ECDSA P-256 VAPID Public-Key Auto-Minter (Zero-Cost Push Subscription)
+// ============================================================================
+function bytesToBase64Url(bytes) {
+  let bin = "";
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+export async function getOrMintVapidPublicKey(env) {
+  if (env?.VAPID_PUBLIC_KEY) return String(env.VAPID_PUBLIC_KEY).trim();
+  if (env?.SPLICE_KV && typeof env.SPLICE_KV.get === "function") {
+    const cached = await env.SPLICE_KV.get("push:vapid_keypair_v24", "json").catch(() => null);
+    if (cached?.publicKeyB64Url) return cached.publicKeyB64Url;
+  }
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const rawPub = new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey));
+  const privJwk = await crypto.subtle.exportKey("jwk", kp.privateKey);
+  const publicKeyB64Url = bytesToBase64Url(rawPub);
+  if (env?.SPLICE_KV && typeof env.SPLICE_KV.put === "function") {
+    await env.SPLICE_KV.put("push:vapid_keypair_v24", JSON.stringify({ publicKeyB64Url, privJwk, createdAt: new Date().toISOString() })).catch(() => {});
+  }
+  return publicKeyB64Url;
+}

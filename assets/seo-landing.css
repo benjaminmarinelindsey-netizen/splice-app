@@ -238,3 +238,49 @@
   background: rgba(27, 94, 67, 0.08);
   border: 1px solid var(--border, rgba(25, 58, 46, 0.18));
 }
+
+/* v24.0.0 Wave 1: 100svh Widescreen Split-Screen Interactive Live Stage (>= 1080px) */
+@media (min-width: 1080px) {
+  body.cold-split-stage-active {
+    display: grid;
+    grid-template-columns: minmax(390px, 41%) minmax(0, 59%);
+    grid-template-areas:
+      "header header"
+      "ribbon ribbon"
+      "pitch  app"
+      "footer footer";
+    align-items: start;
+    column-gap: 1.25rem;
+  }
+  body.cold-split-stage-active .app-header { grid-area: header; width: 100%; }
+  body.cold-split-stage-active #practiceRibbon { grid-area: ribbon; width: 100%; }
+  body.cold-split-stage-active #publicLandingOverview {
+    grid-area: pitch;
+    position: sticky;
+    top: 72px;
+    max-height: calc(100svh - 86px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0.75rem 0 1rem 1rem;
+    padding: 0;
+  }
+  body.cold-split-stage-active #publicLandingOverview .seo-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+  body.cold-split-stage-active #publicLandingOverview .seo-pillar-grid {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+  }
+  body.cold-split-stage-active #mainView {
+    grid-area: app;
+    width: 100%;
+    padding-inline-end: 1rem;
+  }
+  body.cold-split-stage-active .app-footer { grid-area: footer; width: 100%; }
+}
+@media print {
+  #publicLandingOverview { display: none !important; }
+}

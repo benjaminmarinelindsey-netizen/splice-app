@@ -37,7 +37,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, crawlPublicChurchWebsite } from './watchtower.js';
 
-const BUILD_VERSION = 'v23.2.0';
+const BUILD_VERSION = 'v24.0.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -845,6 +845,49 @@ async function appendAuditChain(env, tenantId, eventType, actorRole, summary) {
   return entryHash;
 }
 
+async function appendAuditChainBatch(env, tenantIds, eventType, actorRole, summary) {
+  if (!env?.DB || !Array.isArray(tenantIds) || !tenantIds.length) return 0;
+  const prevByTenant = new Map();
+  try {
+    const { results } = await env.DB.prepare(
+      'SELECT a.tenant_id, a.entry_hash FROM audit_chain a INNER JOIN (SELECT tenant_id, MAX(seq) AS max_seq FROM audit_chain GROUP BY tenant_id) m ON a.tenant_id = m.tenant_id AND a.seq = m.max_seq LIMIT 200'
+    ).all();
+    for (const r of (results || [])) prevByTenant.set(r.tenant_id, r.entry_hash);
+  } catch {
+    for (const tid of tenantIds) {
+      await appendAuditChain(env, tid, eventType, actorRole, summary);
+    }
+    return tenantIds.length;
+  }
+  const ts = new Date().toISOString();
+  const stmts = [];
+  for (const tid of tenantIds) {
+    const prevHash = prevByTenant.get(tid) || 'GENESIS_00000000000000000000000000000000';
+    const entryHash = await sha256Hex(`${prevHash}|${tid}|${eventType}|${actorRole}|${summary}|${ts}`);
+    stmts.push(env.DB.prepare(
+      'INSERT INTO audit_chain (tenant_id, event_type, actor_role, payload_summary, prev_hash, entry_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).bind(tid, eventType, actorRole, summary, prevHash, entryHash, ts));
+  }
+  if (typeof env.DB.batch === "function" && stmts.length > 0) {
+    await env.DB.batch(stmts);
+  } else {
+    for (const st of stmts) await st.run();
+  }
+  return stmts.length;
+}
+
+async function resolveScopedLeaderTokenRole(request, env, expectedTenantId = "") {
+  const raw = request.headers.get("X-Member-Token") || "";
+  if (!raw) return "";
+  const tok = await verifySignedMemberToken(env, raw);
+  if (!tok) return "";
+  if (expectedTenantId && tok.tenantId !== expectedTenantId) return "";
+  const sub = String(tok.memberId || "").replace(/^mbr_/, "");
+  if (sub.startsWith("ldr_pastor_")) return "ordained_pastor";
+  if (sub.startsWith("ldr_care_")) return "care_team";
+  return "";
+}
+
 async function verifyAuditChainIntegrity(env, tenantId) {
   if (!env.DB) return { valid: true, checkedCount: 0, mode: 'mock' };
   const { results } = await env.DB.prepare(
@@ -1233,6 +1276,7 @@ export default {
         championQrFeedbackV231Ready: true,
         friendshipParentBridgeV2311Ready: true,
         selfServeRadarPrfV232Ready: true,
+        wave1ZeroScrollerSplitStageV240Ready: true,
         latencyMs: Date.now() - t0,
         checkedAt: new Date().toISOString()
       }, 200, origin);
@@ -1256,9 +1300,10 @@ export default {
     }
 
     if (url.pathname === '/api/auth/revoke' && request.method === 'POST') {
-      if (!isLeaderRole(viewerRole)) return jsonResp({ error: 'leader_session_required' }, 403, origin);
       const body = await request.json().catch(() => ({}));
       const tenantId = String(body.tenantId || session?.tenantId || 'westbridge').slice(0, 40);
+      const scopedRole = await resolveScopedLeaderTokenRole(request, env, tenantId);
+      if (!isLeaderRole(viewerRole) && scopedRole !== 'ordained_pastor') return jsonResp({ error: 'leader_session_required' }, 403, origin);
       const targetId = String(body.memberId || '').slice(0, 40);
       if (!targetId) return jsonResp({ error: 'member_id_required' }, 400, origin);
       const nextVer = (await getMemberSessionVersion(env, tenantId, targetId)) + 1;
@@ -1450,10 +1495,11 @@ export default {
 
     // 9. Acknowledge Crisis / Pastor Escalation Workflow
     if (url.pathname.match(/^\/api\/events\/[^/]+\/acknowledge$/) && request.method === 'POST') {
-      if (!isLeaderRole(viewerRole)) return jsonResp({ error: 'leader_session_required' }, 403, origin);
       const eventId = url.pathname.split('/')[3];
       const body = await request.json().catch(() => ({}));
       const tenantId = String(body.tenantId || session?.tenantId || 'westbridge').slice(0, 40);
+      const scopedRole = await resolveScopedLeaderTokenRole(request, env, tenantId);
+      if (!isLeaderRole(viewerRole) && !scopedRole) return jsonResp({ error: 'leader_session_required' }, 403, origin);
 
       if (env.DB) {
         const row = await env.DB.prepare(
@@ -1723,8 +1769,9 @@ export default {
     }
 
     if (url.pathname === '/api/connectors/test' && request.method === 'POST') {
-      if (!isLeaderRole(viewerRole)) return jsonResp({ error: 'leader_session_required' }, 403, origin);
       const body = await request.json().catch(() => ({}));
+      const scopedRole = await resolveScopedLeaderTokenRole(request, env, String(body.tenantId || "").slice(0, 40));
+      if (!isLeaderRole(viewerRole) && !scopedRole) return jsonResp({ error: 'leader_session_required' }, 403, origin);
       const providerId = String(body.providerId || 'pco').slice(0, 32);
       const icsUrl = body.icsUrl ? String(body.icsUrl).trim() : '';
       if (icsUrl) {
@@ -1743,8 +1790,9 @@ export default {
     }
 
     if (url.pathname === '/api/connectors/csv-preview' && request.method === 'POST') {
-      if (!isLeaderRole(viewerRole)) return jsonResp({ error: 'leader_session_required' }, 403, origin);
       const body = await request.json().catch(() => ({}));
+      const scopedRole = await resolveScopedLeaderTokenRole(request, env, String(body.tenantId || "").slice(0, 40));
+      if (!isLeaderRole(viewerRole) && !scopedRole) return jsonResp({ error: 'leader_session_required' }, 403, origin);
       const sanitized = sanitizeChurchCsvRows(body.rows || []);
       return jsonResp({
         ok: true,
@@ -2001,15 +2049,13 @@ export default {
       if (cron === '0 */6 * * *') {
         const spatial = await runPersonalBaselineDriftCheck(env);
         await checkUnclaimedSafetyNetEvents(env, queueAutomationTask).catch(() => {});
-        for (const tid of tenantIds) {
-          await appendAuditChain(
-            env,
-            tid,
-            'SPATIAL_DRIFT_CRON_COMPLETE',
-            'system',
-            `h3=${spatial.h3CellsUpdated || 0},drift=${spatial.driftFlagged || 0},muted=${spatial.mutedByRestOrBlockout || 0}`
-          );
-        }
+        await appendAuditChainBatch(
+          env,
+          tenantIds,
+          'SPATIAL_DRIFT_CRON_COMPLETE',
+          'system',
+          `h3=${spatial.h3CellsUpdated || 0},drift=${spatial.driftFlagged || 0},muted=${spatial.mutedByRestOrBlockout || 0}`
+        );
       }
 
       if (cron === '0 6 * * *' || !cron) {
@@ -2019,29 +2065,25 @@ export default {
         const promoted = await promoteDueAnchorsAndGuests(env);
         const stuck = await checkStuckClaimedEvents(env);
         const drift = await runPersonalBaselineDriftCheck(env);
-        for (const tid of tenantIds) {
-          await appendAuditChain(
-            env,
-            tid,
-            'DAILY_CRON_COMPLETE',
-            'system',
-            `addrPurge=${purge.purgedAddresses},quietClosed=${purge.closedQuietWeeks},pace14d=${pace.reset14d},paceMo=${pace.resetMonthly},anchors=${promoted.promotedAnchors},guests=${promoted.overdueGuests},stuckClaimed=${stuck.nudgedClaimed},unclaimed8h=${unclaimed.escalatedUnclaimed},h3=${drift.h3CellsUpdated || 0},drift=${drift.driftFlagged || 0}`
-          );
-        }
+        await appendAuditChainBatch(
+          env,
+          tenantIds,
+          'DAILY_CRON_COMPLETE',
+          'system',
+          `addrPurge=${purge.purgedAddresses},quietClosed=${purge.closedQuietWeeks},pace14d=${pace.reset14d},paceMo=${pace.resetMonthly},anchors=${promoted.promotedAnchors},guests=${promoted.overdueGuests},stuckClaimed=${stuck.nudgedClaimed},unclaimed8h=${unclaimed.escalatedUnclaimed},h3=${drift.h3CellsUpdated || 0},drift=${drift.driftFlagged || 0}`
+        );
       }
 
-      if (cron === '0 13 * * 1' || !cron) {
+      if (cron === '0 13 * * MON' || cron === '0 13 * * 2' || !cron) {
         const weekly = await runWeeklyNudgesAndWatchdog(env);
         const radar = await runWatchtowerHorizonRadarScan(env, { triggerSource: cron || "weekly_cron" }).catch(() => ({ signalsFound: 0, digestDispatched: false }));
-        for (const tid of tenantIds) {
-          await appendAuditChain(
-            env,
-            tid,
-            'WEEKLY_CRON_COMPLETE',
-            'system',
-            `screen=${weekly.screeningNudges},gear=${weekly.gearNudges},wdFail=${weekly.watchdogFailures},radar=${radar.signalsFound || 0},digest=${Boolean(radar.digestDispatched)}`
-          );
-        }
+        await appendAuditChainBatch(
+          env,
+          tenantIds,
+          'WEEKLY_CRON_COMPLETE',
+          'system',
+          `screen=${weekly.screeningNudges},gear=${weekly.gearNudges},wdFail=${weekly.watchdogFailures},radar=${radar.signalsFound || 0},digest=${Boolean(radar.digestDispatched)}`
+        );
       }
 
       if (env.SPLICE_KV && cron) {

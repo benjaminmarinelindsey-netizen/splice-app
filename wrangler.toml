@@ -46,7 +46,7 @@ class_name = "PostHelpFollowUpWorkflow"
 limit = 25
 
 [triggers]
-crons = ["0 */6 * * *", "0 6 * * *", "0 13 * * 1"]
+crons = ["0 */6 * * *", "0 6 * * *", "0 13 * * MON"]
 [vars]
 FOUNDER_ALERT_EMAIL = "ben@splicetogether.com"
 SUPPORT_FROM_EMAIL = "support@splicetogether.com"

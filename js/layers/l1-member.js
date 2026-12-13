@@ -2055,8 +2055,24 @@ function renderHome(container, tenant) {
     ]));
   }
 
-  // 4. This Week's Walk (2-Min Prayer Pause + Everyday Step + 3 Dinner Questions)
-  renderThisWeeksWalkCard(container, { neighborName: porchNeighbors[0] || '' });
+  // 4. Progressive Below-the-Fold Drawer (Keeps Primary Porch Within 1 Calm Single Viewport)
+  const activeUpcomingCount = state.myUpcoming.filter(u => u.status === "active" && u.daysOut <= state.horizonDays).length;
+  const moreSummaryText = activeUpcomingCount > 0
+    ? `My Week (${activeUpcomingCount} Scheduled) & Weekly Walk`
+    : 'This Week\u2019s Walk & Upcoming Church Calendar';
+  const moreDrawerBody = el("div", { class: "porch-more-body block-gap-sm" });
+  const moreDrawer = el("details", {
+    class: "card card-spaced porch-more-drawer",
+    ...(activeUpcomingCount > 0 ? { open: "" } : {})
+  }, [
+    el("summary", { class: "low-overwhelm-summary" }, [
+      el("span", { text: "\u{1F4C5} " + moreSummaryText }),
+      el("span", { class: "badge badge-harbor", text: activeUpcomingCount > 0 ? (activeUpcomingCount + " Active") : "Open \u25BE" })
+    ]),
+    moreDrawerBody
+  ]);
+  container.appendChild(moreDrawer);
+  renderThisWeeksWalkCard(moreDrawerBody, { neighborName: porchNeighbors[0] || '' });
 
   // 5. This Week & Your Next 7–14 Days
   const activeUpcoming = state.myUpcoming.filter(u => u.status === 'active' && u.daysOut <= state.horizonDays);
