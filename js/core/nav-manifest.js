@@ -69,7 +69,7 @@ export const NESTED_RAIL_SECTIONS = {
     {
       tabId: 'home',
       icon: '🏠',
-      label: 'Home Porch',
+      label: 'Porch',
       anchors: [
         { id: 'l1-core-doors', label: 'The 4 Care Doors', matchText: 'Ask for' },
         { id: 'l1-door-help', label: 'Ask for Practical Help', door: 'help' },
@@ -81,7 +81,7 @@ export const NESTED_RAIL_SECTIONS = {
     {
       tabId: 'serve',
       icon: '🤝',
-      label: 'Serve & Share',
+      label: 'Pitch In',
       anchors: [
         { id: 'l1-serve-needs', sub: 'needs', label: 'Open Neighbor Needs' },
         { id: 'l1-serve-gear', sub: 'gear', label: 'Tools & Neighbor Sharing' },
@@ -90,8 +90,8 @@ export const NESTED_RAIL_SECTIONS = {
     },
     {
       tabId: 'gather',
-      icon: '🍽',
-      label: 'People & Groups',
+      icon: '🍲',
+      label: 'Together',
       anchors: [
         { id: 'l1-gather-weekend', sub: 'weekend', label: 'This Weekend & Care Pages' },
         { id: 'l1-gather-groups', sub: 'groups', label: 'Shared Meals & Groups' },
@@ -101,7 +101,7 @@ export const NESTED_RAIL_SECTIONS = {
     {
       tabId: 'mycare',
       icon: '💛',
-      label: 'My Pass & Readiness',
+      label: 'My Pass',
       anchors: [
         { id: 'l1-mycare-card', sub: 'card', label: 'My Pass & Serve Card' },
         { id: 'l1-mycare-boundaries', sub: 'boundaries', label: 'Messages, Quiet Hours & Privacy' },
@@ -269,7 +269,7 @@ export const NAV_MANIFEST = [
     layer: 'l1',
     tab: 'home',
     path: 'L1 > Home & Help',
-    displayGroup: 'Member Porch · Home',
+    displayGroup: 'Porch',
     label: 'Home — Meals, Rides, Prayer & Good News',
     keywords: 'home help prayer good news answered pastor crisis care progress this week calendar',
     action: { type: 'layer', layer: 'l1', tab: 'home' }
@@ -281,7 +281,7 @@ export const NAV_MANIFEST = [
     tab: 'serve',
     sub: 'needs',
     path: 'L1 > Serve & Share > Needs & Favors',
-    displayGroup: 'Serve & Share',
+    displayGroup: 'Pitch In',
     label: 'Open Neighbor Needs — Pick Up a Practical Favor',
     keywords: 'serve favors 15 minute errands from home kid friendly saturday yard snow rides buddy',
     action: { type: 'layer', layer: 'l1', tab: 'serve', sub: 'needs' }
@@ -293,7 +293,7 @@ export const NAV_MANIFEST = [
     tab: 'serve',
     sub: 'gear',
     path: 'L1 > Serve & Share > Tools & Free Gear',
-    displayGroup: 'Serve & Share',
+    displayGroup: 'Pitch In',
     label: 'Tools & Neighbor Sharing — Shed, Free Items & Small Wishes',
     keywords: 'tool shed borrow snowblower ramp free items wishes bulk buy food rescue errand radar',
     action: { type: 'layer', layer: 'l1', tab: 'serve', sub: 'gear' }
@@ -305,7 +305,7 @@ export const NAV_MANIFEST = [
     tab: 'serve',
     sub: 'services',
     path: 'L1 > Serve & Share > Services & Ask-a-Pro',
-    displayGroup: 'Serve & Share',
+    displayGroup: 'Pitch In',
     label: 'Skills, Trades & Advice — Ask a Pro or Check a Contract',
     keywords: 'skills trusted trades ask a pro scam shield before you sign career shadowing babysitting',
     action: { type: 'layer', layer: 'l1', tab: 'serve', sub: 'services' }
@@ -317,7 +317,7 @@ export const NAV_MANIFEST = [
     tab: 'gather',
     sub: 'weekend',
     path: 'L1 > People & Groups > This Weekend',
-    displayGroup: 'People & Groups',
+    displayGroup: 'Together',
     label: 'This Weekend & Family Care Pages',
     keywords: 'sunday visit walk in with me open seat carpool family care pages meals surgery new baby',
     action: { type: 'layer', layer: 'l1', tab: 'gather', sub: 'weekend' }
@@ -329,7 +329,7 @@ export const NAV_MANIFEST = [
     tab: 'gather',
     sub: 'groups',
     path: 'L1 > People & Groups > Groups & Tables',
-    displayGroup: 'People & Groups',
+    displayGroup: 'Together',
     label: 'Shared Meals & Small Groups',
     keywords: 'shared dinner table small groups life groups drop in phone free analog evening',
     action: { type: 'layer', layer: 'l1', tab: 'gather', sub: 'groups' }
@@ -341,7 +341,7 @@ export const NAV_MANIFEST = [
     tab: 'gather',
     sub: 'bridges',
     path: 'L1 > People & Groups > Connections & Youth',
-    displayGroup: 'People & Groups',
+    displayGroup: 'Together',
     label: 'Circles, Family Back-Up Pods, Prayer Walks & Good News',
     keywords: 'family backup circle bonus grandparent living saints job transition young adults prayer walk good news',
     action: { type: 'layer', layer: 'l1', tab: 'gather', sub: 'bridges' }
@@ -353,7 +353,7 @@ export const NAV_MANIFEST = [
     tab: 'mycare',
     sub: 'card',
     path: 'L1 > My Care & Growth > My Care Card',
-    displayGroup: 'My Pass & Readiness',
+    displayGroup: 'My Pass',
     label: 'My Pass & Serve Card — Skills, Porch Preferences & Pace',
     keywords: 'my care card 7 decks skills tools languages hospitality hard roads how this week feels',
     action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'card' }
@@ -365,7 +365,7 @@ export const NAV_MANIFEST = [
     tab: 'mycare',
     sub: 'boundaries',
     path: 'L1 > My Care & Growth > Alerts & Boundaries',
-    displayGroup: 'My Pass & Readiness',
+    displayGroup: 'My Pass',
     label: 'Messages, Quiet Hours & Privacy Controls',
     keywords: 'messages how often quiet hours rest day sabbath quiet week privacy download delete leave cleanly',
     action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'boundaries' }
@@ -377,10 +377,23 @@ export const NAV_MANIFEST = [
     tab: 'mycare',
     sub: 'growth',
     path: 'L1 > My Care & Growth > Resiliency & Growth',
-    displayGroup: 'My Pass & Readiness',
+    displayGroup: 'My Pass',
     label: 'Faith Shelf, Mentoring & Household Peace-of-Mind Binder',
     keywords: 'faith shelf scripture prayer pause mentoring storm ready emergency fridge binder legacy wishes',
     action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'growth' }
+  },
+
+  {
+    id: 'nav_l1_gather_friendships',
+    ring: 1,
+    layer: 'l1',
+    tab: 'gather',
+    sub: 'weekend',
+    path: 'L1 > Together > Common Ground & Kids Parent Bridge',
+    displayGroup: 'Together',
+    label: 'Common-Ground Friendships, 30-Min Hangouts & Sunday School Parent Bridge',
+    keywords: 'friends friendship common ground compatible kids sunday school youth class mom dad parent coffee playground dog walk veteran',
+    action: { type: 'layer', layer: 'l1', tab: 'gather', sub: 'weekend', anchor: 'l1-gather-friendships' }
   },
 
   // Ring 1 — L1.5 / L2 / L3 Primary & Nested Destinations
@@ -390,7 +403,7 @@ export const NAV_MANIFEST = [
     layer: 'l15',
     tab: 'queue',
     path: 'L1.5 > My Care Queue',
-    displayGroup: 'Care Helper',
+    displayGroup: 'Pitch In \u00B7 Care Helper',
     label: 'My Assigned Households & Follow-Up Check-Ins',
     keywords: 'care helper assigned households continuity tender dates hospital check in visit card',
     action: { type: 'layer', layer: 'l15', tab: 'queue' }
@@ -401,7 +414,7 @@ export const NAV_MANIFEST = [
     layer: 'l15',
     tab: 'academy',
     path: 'L1.5 > Academy & Drills',
-    displayGroup: 'Care Helper',
+    displayGroup: 'Pitch In \u00B7 Care Helper',
     label: 'Ready Table — 5-Minute Real-Life Care Scenarios',
     keywords: 'ready table practice scenarios training huddle',
     action: { type: 'layer', layer: 'l15', tab: 'academy' }

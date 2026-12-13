@@ -116,7 +116,7 @@ export const LAYERS = {
       {
         id: 'serve',
         icon: '🤝',
-        label: 'Serve & Share',
+        label: 'Pitch In',
         purpose: 'Help a neighbor on your schedule, borrow from the church tool shed, or offer practical everyday advice.'
       },
       {
@@ -230,7 +230,7 @@ const TENANT_CATALOG = {
     id: 'westbridge',
     slug: 'westbridge',
     name: 'Meadowbrook Fellowship (Demo)',
-    city: 'St. Michael, MN',
+    city: 'Meadowbrook, MN (Sample)',
     stateCode: 'MN',
     zipCode: '55376',
     timezone: 'America/Chicago',
@@ -241,7 +241,7 @@ const TENANT_CATALOG = {
     id: 'grace',
     slug: 'grace',
     name: 'Harbor Community (Demo)',
-    city: 'Rogers, MN',
+    city: 'Harborview, MN (Sample)',
     stateCode: 'MN',
     zipCode: '55374',
     timezone: 'America/Chicago',
@@ -342,8 +342,8 @@ function defaultConfig() {
       disabledLadders: [],
       disabledOptionsByLadder: {},
       partnerRedirects: {
-        rides: 'Dial 211 or contact Wright County Trailblazer Transit (888-743-3828) for accessible local rides.',
-        finance: 'Dial 211 or reach Wright County Community Action (320-963-6500) for energy and housing bridges.',
+        rides: 'Dial 211 or contact County Mobility Transit for accessible local rides.',
+        finance: 'Dial 211 or reach County Community Action for local energy and housing bridges.',
         fixes: 'For licensed electrical, plumbing, or furnace emergencies, contact a licensed local tradesperson or call 211.'
       }
     }
@@ -524,7 +524,7 @@ export const state = {
   pitchInMode: 'serve',
   pilotScale: 'midsize_180',
   pilotPersona: 'member',
-  pilotLensCollapsed: false,
+  pilotLensCollapsed: true,
   lang: 'en',
   theme: 'daylight',
   fontScale: 100,
@@ -967,6 +967,7 @@ export function initState() {
   const practiceActive = Boolean((state.configByTenant[state.tenantId] || defaultConfig()).practiceMode);
   state.opsSession = Boolean((urlRequestedOps || sessionOps) && (practiceActive || leaderVerified));
   state.opsEnabled = state.opsSession;
+  if (urlRequestedOps || sessionOps) state.pilotLensCollapsed = false;
 
   const churchParam = params.get('church');
   if (churchParam && TENANT_CATALOG[churchParam] && state.opsSession) {
@@ -1901,7 +1902,7 @@ export function toggleSteadyTouch() {
 export function applyPilotScaleDemoCollections(scaleId = state.pilotScale, tenantId = state.tenantId) {
   if (!isPracticeMode()) return;
   const isGrace = tenantId === 'grace';
-  const town = isGrace ? 'Rogers' : 'St. Michael';
+  const town = isGrace ? 'Harborview' : 'Meadowbrook';
   if (scaleId === 'chapel_45') {
     demoCollections.myUpcoming = [
       { id: 'u1', type: 'serve', title: 'Warm Soup Drop — Mrs. Hanson (' + town + ')', when: 'Thu · 5:30 PM', daysOut: 2, status: 'active' },

@@ -1724,4 +1724,85 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.equal((await call38("/api/standalone-care-pages/care-miller-test/claim", "POST", { dayOffset: 2, helperLabel: "Tom K." })).status, 409, "Second concurrent claim on same day must return 409 Conflict");
 }
 
-console.log('ALL SPLICE v23.1.0 (OFFLINE QR, CHAMPION KIT, STANDALONE CARE PAGES, TWO-LANE FEEDBACK & 2027 IRS) TESTS PASSED.');
+
+// 39. v23.1.1 Phase-2 Forensic QC (QC-1..6), 5-Axis Common-Ground Friendship Matcher & COPPA-Safe Kids Class Parent Bridge Tests (v2311ForensicQcAndFriendshipBridgeVerified)
+{
+  const w8 = await import('../js/layers/w8-friendship-family-bridge.js');
+  const cx39 = await import('../cloudflare/coexistence-v203.js');
+  const st39 = await import('../js/core/state.js');
+  const l1m39 = await import('../js/layers/l1-member.js');
+
+  // 39a. QC-1 setLayer1SubView triggers state subscribers automatically when sub-view changes
+  let notifiedCount = 0;
+  const unsub = st39.subscribe(() => { notifiedCount += 1; });
+  l1m39.setLayer1SubView("gather", "bridges");
+  l1m39.setLayer1SubView("gather", "weekend");
+  unsub();
+  assert.ok(notifiedCount >= 1, "setLayer1SubView must notify subscribers so sub-view chips and rail anchors repaint immediately");
+
+  // 39b. 5-Axis Common-Ground Friendship Scorer rewards shared background + matching open days
+  const viewerVet = {
+    industry: "Military Veteran & Trades",
+    skills: ["Electrical Wiring", "Garage Projects"],
+    openDays: ["Sat", "Sun"],
+    workCorridor: "Local Meadowbrook / Oakridge / Riverview"
+  };
+  const highMatch = w8.computeFriendshipCompatibility(viewerVet, {
+    corridor: "Local Meadowbrook / Oakridge / Riverview",
+    openDays: ["Sat"],
+    tags: ["Military / Veteran Background", "Garage, Wiring & DIY Projects"],
+    isNewcomer: true
+  }, ["middle_school"]);
+  const lowMatch = w8.computeFriendshipCompatibility(viewerVet, {
+    corridor: "West River Corridor",
+    openDays: ["Tue"],
+    tags: ["Classical Choir"],
+    isNewcomer: false
+  }, []);
+  assert.ok(highMatch.score > lowMatch.score + 20, "Compatible background + matching Saturday window must outscore non-overlapping profile");
+
+  // 39c. "My Kid Met a Friend Today!" Parent Bridge blocks child full names/DOBs & completes double-blind D1 relay
+  assert.equal(w8.validateParentClassBridgeInput({ circleId: "elem_3_5", childFirstCue: "Caleb Anderson", senderParentLabel: "Ben L." }).error, "child_first_name_only", "Must reject child First+Last full name");
+  assert.equal(w8.validateParentClassBridgeInput({ circleId: "elem_3_5", childFirstCue: "Caleb - talked baseball at table 2", senderParentLabel: "Ben L." }).ok, true, "First name + classroom context must pass");
+
+  const relayStore = new Map();
+  const mockDb39 = {
+    withSession(mode) { assert.equal(mode, "first-primary"); return this; },
+    prepare(sql) {
+      return {
+        _a: [], bind(...a) { this._a = a; return this; },
+        async run() {
+          if (sql.includes("INSERT INTO family_class_bridge_relays")) {
+            const [id, tid, cid, clbl, cue, idea, sender] = this._a;
+            relayStore.set(tid + ":" + id, { relayId: id, circleId: cid, circleLabel: clbl, childFirstCue: cue, meetupIdea: idea, senderParentLabel: sender, status: "open" });
+          } else if (sql.includes("UPDATE family_class_bridge_relays SET status")) {
+            const [st, respLbl, note, tid, id] = this._a;
+            const cur = relayStore.get(tid + ":" + id);
+            if (cur) { cur.status = st; cur.responderParentLabel = respLbl; cur.responderContactNote = note; }
+          }
+          return { success: true };
+        },
+        async all() { return { results: [...relayStore.values()] }; }
+      };
+    }
+  };
+  const call39 = (pathname, method, body) => {
+    const u = new URL("https://www.splicetogether.com" + pathname);
+    const req = new Request(u, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    return cx39.handleCoexistenceV203Routes({
+      request: req, url: u, env: { DB: mockDb39 }, origin: "https://www.splicetogether.com",
+      viewerRole: "member", isLeader: false,
+      jsonResp: (d, s = 200) => new Response(JSON.stringify(d), { status: s }),
+      sanitizeText: (s, m = 160) => String(s ?? "").trim().slice(0, m),
+      getHashPepper: () => "pep", sha256Hex: async s => String(s)
+    });
+  };
+  assert.equal((await call39("/api/family-bridge/request", "POST", { circleId: "elem_3_5", childFirstCue: "Caleb Smith", senderParentLabel: "Ben L." })).status, 400, "Edge must block child full First+Last name");
+  const postRelay = await call39("/api/family-bridge/request", "POST", { relayId: "pbr_test1", tenantId: "westbridge", circleId: "middle_school", circleLabel: "Middle School Youth", childFirstCue: "Caleb - front table baseball", meetupIdea: "Swap parent texts", senderParentLabel: "Ben L." });
+  assert.equal(postRelay.status, 201);
+  const respRelay = await call39("/api/family-bridge/respond", "POST", { tenantId: "westbridge", relayId: "pbr_test1", decision: "connected", responderParentLabel: "Sarah M." });
+  assert.equal(respRelay.status, 200);
+  assert.equal(relayStore.get("westbridge:pbr_test1")?.status, "connected");
+}
+
+console.log('ALL SPLICE v23.1.1 (22-GATE FORENSIC QC, 5-AXIS FRIENDSHIP MATCHER & KIDS CLASS PARENT BRIDGE) TESTS PASSED.');

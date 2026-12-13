@@ -422,3 +422,7 @@ export function apiUpdateFeedbackStatus(feedbackId, status) { return requestJson
 export function apiCreateStandaloneCarePage(payload) { return requestJson('/api/standalone-care-pages', { method: 'POST', body: payload }); }
 export function apiGetStandaloneCarePage(shareToken) { return requestJson('/api/standalone-care-pages/' + encodeURIComponent(shareToken)); }
 export function apiClaimStandaloneCarePageDay(shareToken, payload) { return requestJson('/api/standalone-care-pages/' + encodeURIComponent(shareToken) + '/claim', { method: 'POST', body: payload }); }
+
+export function apiCreateParentClassBridge(payload) { return requestJson('/api/family-bridge/request', { method: 'POST', body: payload }); }
+export function apiFetchParentClassBridges(tenantId) { return requestJson('/api/family-bridge/inbox?tenant=' + encodeURIComponent(tenantId)); }
+export function apiRespondParentClassBridge(payload) { return requestJson('/api/family-bridge/respond', { method: 'POST', body: payload }); }

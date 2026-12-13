@@ -13,6 +13,7 @@ Disallow: /*?mode=
 Disallow: /*&mode=
 Disallow: /*?invite_role=
 Disallow: /*?carepage=
+Disallow: /*?care_tide=
 Disallow: /*?token=
 
 Sitemap: https://www.splicetogether.com/sitemap.xml

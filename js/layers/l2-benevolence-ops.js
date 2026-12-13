@@ -430,7 +430,7 @@ export function openBridgeRebuildPlanSheet(onSaved) {
   });
 }
 
-// ===== 3. F-071: ONE-WAY ACCOUNTING BATCH EXPORTS (2026 $2,000 IRS RULES + $600 BOX 6/10 GUARD + IRIS) =====
+// ===== 3. F-071: ONE-WAY ACCOUNTING BATCH EXPORTS (2026 $2,000 IRS RULES + Box 6 ($2,000/$2,100) Guard. Separate $600 Box 10 Attorney Guard + IRIS) =====
 export function exportAccountingBatchCsv(preset = 'iris') {
   const tenant = getTenant();
   const entries = getVaultEntries();
@@ -539,7 +539,7 @@ export function exportAccountingBatchCsv(preset = 'iris') {
     headers = ['TaxYear', 'FilingChannel', 'DueDate_2027', 'Date', 'PayeeVendor', 'PayeeStreet', 'PayeeCity', 'PayeeState', 'PayeeZip', 'StateRule_2026', 'Category', 'PaymentMethod', 'IRS_Form_Box_2026', 'AmountUSD', 'W9OnFile', 'DualApprovers', 'RecusalNote', 'CharitablePurpose'];
     rows = unified.map(u => [
       '2026',
-      'IRS IRIS ($2,000 federal 1099-NEC/MISC; $600 Box 6 Medical/Counseling & Box 10 Attorney W-9 guard; 10+ combined W-2/1099 e-file mandatory)',
+      'IRS IRIS ($2,000 federal 2026 / $2,100 federal 2027 1099-NEC & 1099-MISC incl. Box 6 Medical/Counseling (no corporate exemption). Separate $600 Box 10 Attorney W-9 guard; 10+ combined W-2/1099 e-file mandatory)',
       u.category === 'landlord_rent' || u.category === 'medical_provider' ? '2027-02-01 Recipient / 2027-03-31 IRIS' : '2027-02-01 (NEC Hard Deadline)',
       u.date,
       u.vendor,
@@ -636,7 +636,7 @@ function openRecordBenevolenceSheet(onSaved) {
   const box6GuardBanner = el('div', {
     class: 'notice-bar notice-amber',
     hidden: true,
-    text: '2026 Box 6 Medical & Counseling Rule ($2,000 Federal — No Corporate Exemption): Under 2026 IRS rules, Box 6 rose to $2,000 federally ($600 in strict states like WI/MA), but incorporated clinics and counseling centers are NOT exempt. Collect Form W-9 upfront (or by $600 in strict states / $1,500 YTD heads-up) and omit patient diagnoses.'
+    text: '2026\u20132027 Box 6 Medical & Counseling Rule ($2,000 in 2026 / $2,100 in 2027 Federal \u2014 No Corporate Exemption): Incorporated clinics and counseling centers are NOT exempt from Box 6 reporting. Collect Form W-9 upfront (and check strict-state thresholds) while omitting patient diagnoses.'
   });
 
   const propMgrCb = el('input', { type: 'checkbox' });
@@ -689,7 +689,7 @@ function openRecordBenevolenceSheet(onSaved) {
 
   openSheet({
     title: 'Record Direct-to-Vendor Benevolence Disbursement',
-    subtitle: '2026 IRS $2,000 Threshold + $600 Box 6/10 Guard · Zero SSN/TIN/Bank PII Stored',
+    subtitle: '2026/2027 IRS $2,000\u2013$2,100 Threshold + $600 Box 10 Attorney Guard \u00B7 Zero SSN/TIN/Bank PII Stored',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
@@ -718,7 +718,7 @@ function openRecordBenevolenceSheet(onSaved) {
         el('label', { class: 'check-tile' }, [empCb, el('span', { text: 'Recipient is a paid church employee/staff member (IRC § 102(c) W-2 Tax Block)' })]),
         el('label', { class: 'check-tile' }, [officerCb, el('span', { text: 'Recipient is a church officer, elder, or board member (IRC § 4958 Excess-Benefit Block)' })]),
         el('label', { class: 'check-tile' }, [dualCb, el('span', { text: 'Two unrelated Care Team/Elder leaders verified need and approved direct payment.' })]),
-        el('label', { class: 'check-tile' }, [w9Cb, el('span', { text: 'Form W-9 on file (Required at $600 for Box 6 Medical/Counseling, Box 10 Attorney & strict states; heads-up at $1,500 toward $2,000 federal)' })]),
+        el('label', { class: 'check-tile' }, [w9Cb, el('span', { text: 'Form W-9 on file (Required at $600 for Box 10 Attorney & strict states; collect upfront for Box 6 Medical/Counseling; heads-up at $1,500 toward $2,000/$2,100 federal)' })]),
         el('label', { class: 'check-tile' }, [startRebuildCb, el('span', { text: 'Also open a 30/60/90-Day "Bridge, Not Crutch" Rebuild Plan for follow-up support.' })])
       ])
     ],
@@ -868,7 +868,7 @@ export function renderBenevolenceVault(container) {
     if (box6Or10NeedsW9.length) {
       card.appendChild(el('div', {
         class: 'notice-bar notice-rose block-gap-sm',
-        text: `Box 10 Attorney ($600 Lock) & Box 6 Medical/Counseling (No Corporate Exemption — Early W-9 Check): Collect Form W-9 from ${box6Or10NeedsW9.map(w => `${w.vendorName} ($${(w.cents / 100).toFixed(0)})`).join(', ')} before issuing additional check/ACH payments.`
+        text: `Box 10 Attorney ($600 Lock) & Medical/Counseling Clinic W-9 Check (No Corporate Exemption): Collect Form W-9 from ${box6Or10NeedsW9.map(w => `${w.vendorName} ($${(w.cents / 100).toFixed(0)})`).join(', ')} before issuing additional check/ACH payments.`
       }));
     } else if (w9HeadsUp.length) {
       card.appendChild(el('div', {
@@ -1006,16 +1006,16 @@ function openFcraAdverseActionSheet(volunteerName, onComplete) {
   const step3Cb = el('input', { type: 'checkbox' });
 
   openSheet({
-    title: `FCRA 2-Step Adverse Action Checklist — ${volunteerName}`,
+    title: `2-Step Fair Screening Review Checklist \u2014 ${volunteerName}`,
     subtitle: 'Federal compliance required before declining or restricting any volunteer based on a consumer screening report',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-rose',
-          text: 'Never upload raw background check files into Splice. Complete all 3 federal FCRA steps through your screening provider before recording a Restricted status:'
+          text: 'Never upload raw background check files into Splice. Complete all 3 fair-screening steps through your screening provider before recording a Restricted status:'
         }),
         el('label', { class: 'check-tile' }, [step1Cb, el('span', { text: '1. Prior Written Disclosure & Authorization: Confirmed standalone written disclosure & signed volunteer authorization were obtained beforehand.' })]),
-        el('label', { class: 'check-tile' }, [step2Cb, el('span', { text: '2. Pre-Adverse Action Notice + 5-Business-Day Wait: Sent Pre-Adverse Notice, copy of the report, and CFPB FCRA Summary of Rights, and waited >= 5 business days for dispute.' })]),
+        el('label', { class: 'check-tile' }, [step2Cb, el('span', { text: '2. Pre-Adverse Action Notice + 5-Business-Day Wait: Sent Pre-Adverse Notice, copy of the report, and federal Summary of Consumer Rights, and waited >= 5 business days for dispute.' })]),
         el('label', { class: 'check-tile' }, [step3Cb, el('span', { text: '3. Final Adverse Action Notice: Issued Final Adverse Action Notice with screening agency contact details and dispute rights.' })])
       ])
     ],
@@ -1024,10 +1024,10 @@ function openFcraAdverseActionSheet(volunteerName, onComplete) {
       el('button', {
         type: 'button',
         class: 'btn btn-rose',
-        text: 'Confirm FCRA Steps & Restrict Role ✓',
+        text: 'Confirm Fair-Screening Steps & Restrict Role \u2713',
         onClick: () => {
           if (!step1Cb.checked || !step2Cb.checked || !step3Cb.checked) {
-            showToast('Complete all 3 federal FCRA steps before recording a restriction.');
+            showToast('Complete all 3 fair-screening steps before recording a restriction.');
             return;
           }
           closeShell(true);
@@ -1174,11 +1174,11 @@ export function renderScreeningExpiryRadar(container) {
           el('button', {
             type: 'button',
             class: 'btn btn-rose-outline btn-sm',
-            text: 'FCRA Restrict',
+            text: 'Screening Hold',
             onClick: () => openFcraAdverseActionSheet(r.name, () => {
-              r.status = 'Restricted (FCRA Logged)';
+              r.status = 'Restricted (2-Step Notice Logged)';
               saveJson(SCREENING_KEY, rawRows);
-              showToast(`FCRA 2-step compliance verified & ${r.name} restricted from youth/vulnerable roles.`);
+              showToast(`2-step fair-screening notice verified & ${r.name} restricted from youth/vulnerable roles.`);
               draw();
             })
           })

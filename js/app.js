@@ -2621,7 +2621,7 @@ document.addEventListener('splice:open-door', e => openCoreDoor(e.detail));
 document.addEventListener('splice:set-l1-subview', e => {
   if (e.detail?.tab && e.detail?.sub) {
     activeRailSubByTab[e.detail.tab] = e.detail.sub;
-    setLayer1SubView(e.detail.tab, e.detail.sub);
+    setLayer1SubView(e.detail.tab, e.detail.sub, { silent: true });
     if (state.layer !== 'l1' || state.tab !== e.detail.tab) {
       setLayer('l1', e.detail.tab);
     } else {
@@ -2851,8 +2851,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "23.1.0") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "23.1.0");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "23.1.1") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "23.1.1");
       } catch {}
       window.location.reload();
     });
@@ -3064,4 +3064,15 @@ document.addEventListener('splice:steady-touch-auto', () => {
 document.addEventListener('splice:rage-tap-detected', () => {
   if (state.calmMode || isShellOpen()) return;
   openCalmEscapeHatchSheet();
+});
+
+document.addEventListener('splice:undo-stack-changed', () => {
+  const m = document.getElementById('avatarMenu');
+  if (m && !m.hidden) renderAvatarMenu();
+});
+document.addEventListener('splice:map-focus', e => {
+  const area = e?.detail?.area || "";
+  requestAnimationFrame(() => {
+    scrollToSectionAnchor('l3-map-canvas', area || 'Community Map');
+  });
 });

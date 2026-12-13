@@ -36,6 +36,8 @@ export function renderColdVisitorDemoStrip(host, { onOpenForPastors = null, onOp
     if (sessionStorage.getItem(DEMO_BAR_DISMISSED_KEY) === "1") return null;
   } catch {}
   if (!getConfig().practiceMode || state.layer === "guest") return null;
+  const seoBand = typeof document !== 'undefined' ? document.getElementById('publicLandingOverview') : null;
+  if (seoBand && !seoBand.hidden) return null;
 
   const bar = el('section', { class: 'card card-amber card-spaced visitor-demo-strip', role: 'region', 'aria-label': 'Interactive sample church orientation' }, [
     el('div', { class: 'wp-hero-top' }, [
@@ -258,7 +260,7 @@ export function openStandaloneCarePageBuilderSheet() {
     el('option', { value: 'Grief & Bereavement Support', text: 'Grief & Bereavement Support' }),
     el('option', { value: 'Deployment / Family Transition', text: 'Deployment / Family Transition' })
   ]);
-  const areaIn = el('input', { class: 'input', maxlength: '45', placeholder: 'General area or town (e.g., Northside / St. Michael)' });
+  const areaIn = el('input', { class: 'input', maxlength: '45', placeholder: 'General area or town (e.g., Northside / Meadowbrook)' });
   const dropIn = el('input', { class: 'input', maxlength: '130', placeholder: 'Private drop-off note (only shown AFTER a friend claims a day \u2014 e.g., Blue cooler on porch)' });
   const pickedAllergens = new Set();
   const algGrid = el('div', { class: 'wp-chip-grid' });
@@ -404,7 +406,7 @@ export function openTwoLaneFeedbackSheet({ defaultLane = "church_desk", onOpenDo
             senderRole: roleMap[state.layer] || "member",
             senderLabel: nameIn.value.trim() || "Anonymous Member",
             messageText: text,
-            telemetry: { build: "v23.1.0", space: state.space, theme: state.theme, fontScale: state.fontScale, device: dev.formFactor || "web" },
+            telemetry: { build: "v23.1.1", space: state.space, theme: state.theme, fontScale: state.fontScale, device: dev.formFactor || "web" },
             status: "open",
             createdAt: "Just now"
           };

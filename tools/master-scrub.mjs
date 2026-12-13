@@ -1,5 +1,5 @@
 import { runExtendedWave0Gates } from './wave0-gates-11-18.mjs';
-﻿/**
+/**
  * Splice™ Continuous 10-Gate Master Scrub & QC Harness (tools/master-scrub.mjs)
  * Run anytime via: node tools/master-scrub.mjs
  * Exits non-zero until every layer, data file, CSS rule, route, and tone check is 100% clean.
@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 20-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 22-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -235,6 +235,50 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 21: 2026/2027 IRS Box 6 Accuracy & 5-Space Tab Label Parity
+{
+  const checkTaxAndNavFiles = ["index.html", ...walk("js", [".js"]), "data/locales/en.json"].filter(f => fs.existsSync(f));
+  for (const tf of checkTaxAndNavFiles) {
+    const rel = tf.replace(/\\/g, "/");
+    const raw = fs.readFileSync(tf, "utf8");
+    if (/\$600[^.\n]{0,45}Box 6|Box 6[^.\n]{0,45}\$600/i.test(raw)) {
+      errors.push(`[GATE 21 \u00B7 STALE_BOX6_600] ${rel} pairs $600 with Box 6 Medical/Counseling (2026/2027 federal threshold is $2,000/$2,100)`);
+    }
+    if (rel === "js/core/nav-manifest.js") {
+      const withoutCanonical = raw.replace(/export const LEGACY_CANONICAL_NAV_PATHS[\s\S]*?\]\);/, "").replace(/path:\s*'[^']+'/g, "");
+      if (/\b(Serve & Share|My Care & Growth|Home Porch)\b/.test(withoutCanonical)) {
+        errors.push(`[GATE 21 \u00B7 STALE_5SPACE_NAV] ${rel} exposes pre-Wave-1 tab label outside canonical path tokens`);
+      }
+    } else if (rel === "data/locales/en.json") {
+      if (/\b(Serve & Share|My Care & Growth)\b/.test(raw)) {
+        errors.push(`[GATE 21 \u00B7 STALE_LOCALE_TAB] ${rel} still contains pre-Wave-1 tab names`);
+      }
+    }
+  }
+}
+
+// GATE 22: Neutral Demo Geography Firewall & CustomEvent Listener Parity
+{
+  const demoUiFiles = ["js/core/state.js", "js/core/bus.js", ...walk("js/layers", [".js"]), "data/need_ladders.json", "data/reach_playbooks.json"].filter(f => fs.existsSync(f));
+  const realLocalLeakRe = /\b(Wright County|Trailblazer Transit|888-743-3828|320-963-6500|Great River Regional|Buffalo Hospital|Maple Grove Hospital|St\.\s*Michael-Albertville)\b/;
+  for (const df of demoUiFiles) {
+    const rel = df.replace(/\\/g, "/");
+    const hit = fs.readFileSync(df, "utf8").match(realLocalLeakRe);
+    if (hit) {
+      errors.push(`[GATE 22 \u00B7 DEMO_GEO_LEAK] ${rel} leaks real local place/agency "${hit[1]}" into neutral demo defaults`);
+    }
+  }
+  const allClientJs = walk("js", [".js"]).map(f => fs.readFileSync(f, "utf8")).join("\n");
+  const dispatched = [...allClientJs.matchAll(/CustomEvent\(\s*['"](splice:[a-z0-9_:-]+)['"]/gi)].map(m => m[1]);
+  const listened = new Set([...allClientJs.matchAll(/addEventListener\(\s*['"](splice:[a-z0-9_:-]+)['"]/gi)].map(m => m[1]));
+  for (const evName of new Set(dispatched)) {
+    if (!listened.has(evName)) {
+      errors.push(`[GATE 22 \u00B7 UNLISTENED_EVENT] CustomEvent "${evName}" has no matching addEventListener in js/`);
+    }
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -253,6 +297,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 20 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 22 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

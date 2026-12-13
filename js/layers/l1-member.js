@@ -1,3 +1,4 @@
+import { renderFriendshipAndFamilyBridgeCard } from './w8-friendship-family-bridge.js';
 import { idbGet } from '../core/storage-idb.js';
 import { renderGoodSamaritanMealShareCard } from './w4-meal-buddy-flows.js';
 import { renderPorchSignatureZone, renderPitchInSignatureZone, renderTogetherCareTideZone } from './w1-signature-cards.js';
@@ -119,7 +120,7 @@ const DEFAULT_CARE_PAGES = [
     shareToken: 'peterson-recovery',
     title: 'Post-Surgery Recovery — Peterson Family',
     seasonType: 'Medical Recovery',
-    neighborhoodLabel: 'Northside · St. Michael',
+    neighborhoodLabel: 'Northside · Meadowbrook',
     allergies: 'Nut-free · Mild spice',
     porchNotes: 'Leave in blue cooler by side garage door. Resting 2–4 PM.',
     freezerFull: false,
@@ -239,7 +240,7 @@ const l1Local = {
   openNeeds: [
     { id: 'n1', title: 'A household in Northside needs a warm dinner drop', revealTitle: 'Porch Meal Drop — Peterson Family (Blue cooler by side garage)', anonymousUntilClaimed: true, squadPriority: true, window_label: 'Thu 5:00–6:00 PM', dayTag: 'thu', quick15: true, fromHome: false, kidFriendly: true, sandwichGen: false, tier: 'Porch Drop (No Entry Needed)', category: 'meals', outdoor: false, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: false },
     { id: 'n2', title: 'A senior household in West Area needs snow clearing', revealTitle: 'Driveway & Front Walk Shovel — Mrs. Lindqvist', anonymousUntilClaimed: true, squadPriority: true, window_label: 'Tomorrow Morning', dayTag: 'tomorrow', quick15: false, fromHome: false, kidFriendly: false, sandwichGen: true, tier: 'Outdoor Helper', category: 'yard', outdoor: true, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: true },
-    { id: 'n3', title: 'A household near St. Michael needs prepaid grocery pickup', revealTitle: 'Prepaid Curbside Pickup & Porch Drop — Davis Household', anonymousUntilClaimed: true, squadPriority: false, requiresDriving: true, window_label: 'Sat 10:00 AM–12:00 PM', dayTag: 'sat', quick15: true, fromHome: false, kidFriendly: true, sandwichGen: false, tier: 'Porch Drop (No Entry Needed)', category: 'meals', outdoor: false, hazardous: false, shadowSpot: false, shadowTaken: false, status: 'open', simulateConflict: false },
+    { id: 'n3', title: 'A household near Meadowbrook needs prepaid grocery pickup', revealTitle: 'Prepaid Curbside Pickup & Porch Drop — Davis Household', anonymousUntilClaimed: true, squadPriority: false, requiresDriving: true, window_label: 'Sat 10:00 AM–12:00 PM', dayTag: 'sat', quick15: true, fromHome: false, kidFriendly: true, sandwichGen: false, tier: 'Porch Drop (No Entry Needed)', category: 'meals', outdoor: false, hazardous: false, shadowSpot: false, shadowTaken: false, status: 'open', simulateConflict: false },
     { id: 'n4', title: 'A neighbor in Rogers needs a clinic ride', revealTitle: 'Outpatient Follow-Up Ride — Mr. Alvarez', anonymousUntilClaimed: true, squadPriority: false, requiresDriving: true, window_label: 'Fri 9:30 AM', dayTag: 'fri', quick15: false, fromHome: false, kidFriendly: false, sandwichGen: false, tier: 'Vetted Church Driver', category: 'rides', outdoor: false, hazardous: true, requiresHnoa: true, shadowSpot: false, shadowTaken: false, status: 'open', simulateConflict: false },
     { id: 'n5', title: 'Handwritten Encouragement Card & Phone Check-In (Homebound)', revealTitle: 'Encouragement Card & Phone Hello — Homebound Care List', anonymousUntilClaimed: false, squadPriority: false, window_label: 'Today · From Home', dayTag: 'today', quick15: true, fromHome: true, kidFriendly: true, sandwichGen: false, tier: 'From Home / Card or Call', category: 'pets', outdoor: false, hazardous: false, shadowSpot: false, shadowTaken: false, status: 'open', simulateConflict: false },
     { id: 'n6', title: 'Evening Senior Companionship Visit (2 Hours)', revealTitle: 'Friendly Living-Room Visit — Thompson Family Caregiver Breather', anonymousUntilClaimed: true, squadPriority: true, window_label: 'Fri 6:00–8:00 PM', dayTag: 'fri', quick15: false, fromHome: false, kidFriendly: false, sandwichGen: true, tier: 'Evening / Weekend Swap', category: 'fixes', outdoor: false, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: false }
@@ -632,7 +633,7 @@ export function openNeighborBulletinPostSheet() {
   ]);
   const titleIn = el('input', { class: 'input', placeholder: 'e.g., Leaf Raking & Snow Shoveling, Dog Walking, or Friday Babysitting' });
   const whoIn = el('input', { class: 'input', placeholder: 'Your first name (or Parent/Household Name if posting for a teen)' });
-  const areaIn = el('input', { class: 'input', placeholder: `${areaLbl} (e.g., St. Michael / Northside)` });
+  const areaIn = el('input', { class: 'input', placeholder: `${areaLbl} (e.g., Meadowbrook / Northside)` });
   const exchangeSel = el('select', { class: 'select', 'aria-label': 'Exchange type' }, [
     el('option', { value: 'Free Favor', text: 'Free Favor (Gift to a Neighbor)' }),
     el('option', { value: 'Skill / Time Swap', text: 'Skill / Time Swap (Trade Help Ahead of Time)' }),
@@ -1038,7 +1039,7 @@ function openCreateCarePageSheet() {
 
   openSheet({
     title: 'Start a Family Care Page',
-    subtitle: 'Coordinates steady meals, hospital vigils, or foster drops—and auto-syncs open spots to Serve & Share.',
+    subtitle: 'Coordinates steady meals, hospital vigils, or foster drops—and auto-syncs open spots to Pitch In.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'field' }, [el('label', { text: 'Page Title' }), titleIn]),
@@ -1846,7 +1847,7 @@ export async function openCoreDoor(doorType) {
               seenBy: form.valve === 'deacon_first'
                 ? `${careTeamTerm} Leads only`
                 : (form.anonymousUntilClaimed ? `Anonymous area summary to helpers; ${careLeadTerm} backup watches at ${escHours}h` : `Verified ${tenant.name} members`),
-              replyChannel: '3-Step Progress Tracker on your Home Porch + personal follow-up',
+              replyChannel: '3-Step Progress Tracker on your Porch + personal follow-up',
               replyWindow: helpSla,
               cancelNote: 'Street address unlocks only for your matched helper and erases 7 days after completion.'
             })
@@ -1931,7 +1932,7 @@ export async function openCoreDoor(doorType) {
       showToast(
         unconsentedProxy
           ? `Routed privately to a ${careLeadTerm} for a gentle check-in.`
-          : `Request received (${active.label}) — track live status right on your Home Porch.`
+          : `Request received (${active.label}) — track live status right on your Porch.`
       );
       notify();
     }
@@ -2110,7 +2111,7 @@ function renderHome(container, tenant) {
             el('strong', { text: `Your Next ${state.horizonDays} Days Are Wide Open` }),
             el('p', {
               class: 'muted',
-              text: `${l1Local.openNeeds.filter(n => n.status === 'open').length} neighbor favors are open in Serve & Share whenever you have time to pitch in.`
+              text: `${l1Local.openNeeds.filter(n => n.status === 'open').length} neighbor favors are open in Pitch In whenever you have time to pitch in.`
             })
           ])
         ]
@@ -2663,6 +2664,7 @@ function renderServe(container) {
 function renderGather(container) {
   renderTogetherCareTideZone(container, { onOpenFullCarePage: tok => openCarePageByToken(tok) });
   renderGoodSamaritanMealShareCard(container);
+  renderFriendshipAndFamilyBridgeCard(container);
   const cfg = getConfig();
   const tenant = getTenant();
   const groupTerm = getTerm('smallGroup', 'Small Groups');
@@ -3135,10 +3137,12 @@ function renderMyCare(container) {
   ]));
 }
 
-export function setLayer1SubView(tab, sub) {
-  if (tab === 'serve' && sub) l1Local.serveSub = sub;
-  if (tab === 'gather' && sub) l1Local.gatherSub = sub;
-  if (tab === 'mycare' && sub) l1Local.mycareSub = sub;
+export function setLayer1SubView(tab, sub, { silent = false } = {}) {
+  let changed = false;
+  if (tab === 'serve' && sub && l1Local.serveSub !== sub) { l1Local.serveSub = sub; changed = true; }
+  if (tab === 'gather' && sub && l1Local.gatherSub !== sub) { l1Local.gatherSub = sub; changed = true; }
+  if (tab === 'mycare' && sub && l1Local.mycareSub !== sub) { l1Local.mycareSub = sub; changed = true; }
+  if (changed && !silent) notify();
 }
 
 export function renderLayer1(container, tabId) {

@@ -479,7 +479,7 @@ export function openEmergencyFridgeBinder() {
           el('div', { class: 'fridge-box' }, [
             el('strong', { text: '2. Critical Allergies, Meds & Preferred Hospital' }),
             makeField('allergiesMeds', 'Critical Allergies & Key Meds (Optional)', 'e.g., Penicillin allergy · EpiPen in kitchen drawer', true),
-            makeField('hospitalAndDoctor', 'Preferred Hospital / Clinic', 'e.g., Maple Grove Hospital · Primary Clinic')
+            makeField('hospitalAndDoctor', 'Preferred Hospital / Clinic', 'e.g., Northside Regional Hospital · Primary Clinic')
           ]),
           el('div', { class: 'fridge-box' }, [
             el('strong', { text: '3. Utility Shutoffs, Pets & Church Care Desk' }),

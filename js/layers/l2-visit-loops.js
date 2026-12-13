@@ -28,7 +28,7 @@ const CARE_STAGES = [
 const DEFAULT_LOOPS = [
   {
     id: 'vl_1',
-    groupName: 'Maple Grove Hospital & Rehab',
+    groupName: 'Northside Regional Hospital & Rehab',
     area: 'East Corridor',
     stops: [
       { id: 'st_1', household: 'Peterson Family (Post-Surgery)', lastVisited: '4 days ago · Sarah M.', porchCue: 'Afternoon visits best (2–4 PM quiet)', status: 'pending' },
@@ -41,7 +41,7 @@ const DEFAULT_LOOPS = [
   },
   {
     id: 'vl_2',
-    groupName: 'St. Michael Assisted Living & Homebound',
+    groupName: 'Meadowbrook Assisted Living & Homebound',
     area: 'Northside',
     stops: [
       { id: 'st_3', household: 'Evelyn R. (Legacy Assisted Living)', lastVisited: '9 days ago · Hannah T.', porchCue: 'Dementia-friendly: introduce yourself warmly, sing familiar hymns', status: 'pending' },
@@ -57,7 +57,7 @@ const DEFAULT_LOOPS = [
 const DEFAULT_STORIES = {
   'Peterson Family': {
     household: 'Peterson Family',
-    area: 'Northside · St. Michael',
+    area: 'Northside · Meadowbrook',
     stageId: 'steady_circle',
     stage: CARE_STAGES[1].label,
     nextFollowUp: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),

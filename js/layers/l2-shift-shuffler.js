@@ -32,7 +32,7 @@ const SQUADS_KEY = 'splice_v202_neighborhood_care_squads';
 const DEFAULT_SQUADS = [
   {
     id: 'sq_north',
-    name: 'Northside · St. Michael Squad',
+    name: 'Northside · Meadowbrook Squad',
     captain: 'Sarah M.',
     coCaptain: 'David P.',
     householdCount: 11,
@@ -43,7 +43,7 @@ const DEFAULT_SQUADS = [
   },
   {
     id: 'sq_west',
-    name: 'West Corridor & Hanover Squad',
+    name: 'West Corridor & Riverview Squad',
     captain: 'Mark D.',
     coCaptain: 'Claire P.',
     householdCount: 12,
@@ -54,7 +54,7 @@ const DEFAULT_SQUADS = [
   },
   {
     id: 'sq_nw',
-    name: 'Albertville & Outlet Corridor Squad',
+    name: 'Oakridge Corridor Squad',
     captain: 'Thomas W.',
     coCaptain: 'Open (Co-Captain Needed)',
     householdCount: 8,

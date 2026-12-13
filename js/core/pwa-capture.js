@@ -53,6 +53,7 @@
     params.has("embed") ||
     params.has("mode") ||
     params.has("carepage") ||
+    params.has("care_tide") ||
     params.has("token") ||
     params.has("invite_role");
 

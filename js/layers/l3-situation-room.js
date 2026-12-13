@@ -1,9 +1,9 @@
 import { createDoubleBlindWarmIntro } from './w1-signature-cards.js';
 function formatReadableAreaCode(raw) {
   const map = {
-    STMICHAEL_CORE: 'St. Michael / Albertville',
-    I94_EAST: 'I-94 East · Rogers / Maple Grove',
-    I94_WEST: 'I-94 West · Monticello',
+    STMICHAEL_CORE: 'Meadowbrook / Oakridge',
+    I94_EAST: 'East Highway Corridor',
+    I94_WEST: 'West River Corridor',
     HWY101_NORTH: 'Hwy 101 North · Elk River / Otsego',
     HWY55_SOUTH: 'Hwy 55 South · Buffalo / Rockford'
   };
@@ -144,9 +144,9 @@ function openAddOrTuneCareMemberSheet(onSaved) {
     el('option', { value: '30', text: '10 hrs / month (30 Care Points · Point Lead)' })
   ]);
   const h3Sel = el('select', { class: 'select', 'aria-label': 'Primary neighborhood corridor' }, [
-    el('option', { value: 'H3_STMICHAEL_CORE', text: 'St. Michael / Albertville / Hanover Core' }),
-    el('option', { value: 'H3_I94_EAST', text: 'I-94 East (Rogers / Maple Grove)' }),
-    el('option', { value: 'H3_I94_WEST', text: 'I-94 West (Monticello)' }),
+    el('option', { value: 'H3_STMICHAEL_CORE', text: 'Meadowbrook / Oakridge / Riverview Core' }),
+    el('option', { value: 'H3_I94_EAST', text: 'East Highway Corridor' }),
+    el('option', { value: 'H3_I94_WEST', text: 'West River Corridor' }),
     el('option', { value: 'H3_HWY101_NORTH', text: 'Hwy 101 North (Elk River / Otsego)' }),
     el('option', { value: 'H3_HWY55_SOUTH', text: 'Hwy 55 South (Buffalo / Rockford)' }),
     el('option', { value: 'H3_REMOTE_FLEX', text: 'Phone / Flexible Remote' })

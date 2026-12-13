@@ -79,9 +79,9 @@ export const GATE_OBSERVER_OPTIONS = [
 ];
 
 export const COMMUTE_CORRIDORS = [
-  'Local St. Michael / Albertville / Hanover',
-  'I-94 East Corridor (Rogers / Maple Grove / Twin Cities)',
-  'I-94 West Corridor (Monticello / St. Cloud)',
+  'Local Meadowbrook / Oakridge / Riverview',
+  'East Highway Corridor',
+  'West River Corridor',
   'Hwy 101 / Elk River / Otsego',
   'Hwy 55 / Buffalo / Rockford',
   'Remote / Work From Home (Flexible Daytime)'

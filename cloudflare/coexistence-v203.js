@@ -34,6 +34,7 @@ async function ensureWave2Tables(db) {
   try {
     await db.prepare("CREATE TABLE IF NOT EXISTS care_seat_claims (tenant_id TEXT NOT NULL, seat_id TEXT NOT NULL, surface_type TEXT NOT NULL DEFAULT 'favor', claimed_by_hash TEXT NOT NULL, claimed_by_label TEXT NOT NULL DEFAULT 'A Church Neighbor', buddy_apprentice INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'claimed', version INTEGER NOT NULL DEFAULT 1, claimed_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, seat_id))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS warm_intro_requests (intro_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, skill_signal_id TEXT NOT NULL, skill_label TEXT NOT NULL, target_member_hash TEXT NOT NULL, target_display_label TEXT NOT NULL, context_note TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_by_role TEXT NOT NULL DEFAULT 'pastor', created_at TEXT NOT NULL DEFAULT (datetime('now')), responded_at TEXT)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS family_class_bridge_relays (relay_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, circle_id TEXT NOT NULL, circle_label TEXT NOT NULL, child_first_cue TEXT NOT NULL, meetup_idea TEXT NOT NULL, sender_parent_label TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', responder_parent_label TEXT NOT NULL DEFAULT '', responder_contact_note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS feedback_suggestions (feedback_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, lane TEXT NOT NULL DEFAULT 'church_desk', category TEXT NOT NULL DEFAULT 'idea', sender_role TEXT NOT NULL DEFAULT 'member', sender_label TEXT NOT NULL DEFAULT 'Anonymous Member', message_text TEXT NOT NULL, telemetry_json TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS standalone_care_pages (share_token TEXT PRIMARY KEY, recipient_label TEXT NOT NULL, occasion_label TEXT NOT NULL, neighborhood_label TEXT NOT NULL, allergies_note TEXT NOT NULL DEFAULT '', porch_drop_note TEXT NOT NULL DEFAULT '', organizer_label TEXT NOT NULL DEFAULT 'A Friend', freezer_full INTEGER NOT NULL DEFAULT 0, days_json TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL DEFAULT (datetime('now', '+45 days')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS encrypted_binder_vaults (tenant_id TEXT NOT NULL, owner_hash TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 1, iv_b64 TEXT NOT NULL, ciphertext_b64 TEXT NOT NULL, slots_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, owner_hash))").run();
@@ -1520,6 +1521,62 @@ export async function handleCoexistenceV203Routes({
       await dbPrimary.prepare('UPDATE standalone_care_pages SET days_json = ? WHERE share_token = ?').bind(JSON.stringify(days), token).run();
       return jsonResp({ ok: true, dayOffset: dayIdx, porchDropNote: row.porchDropNote, days }, 200, origin);
     }
+  }
+
+  // 18A. v23.1.1 COPPA-Safe Sunday School & Youth Parent-to-Parent Class Friend Bridge (/api/family-bridge/*)
+  if (url.pathname === '/api/family-bridge/request' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const childFirstCue = clean(body.childFirstCue || '', 90);
+    const senderParentLabel = clean(body.senderParentLabel || '', 40);
+    if (!childFirstCue || !senderParentLabel) return jsonResp({ error: 'missing_fields' }, 400, origin);
+    // Strict Child-Privacy Wall: block full First+Last child names, DOBs, SSNs, or street addresses
+    if (containsUnder13PayloadOrText(body, [childFirstCue, senderParentLabel, body.meetupIdea]) || /^[A-Z][a-z]+\s+[A-Z][a-z]+$/.test(childFirstCue.split(/[\u2014,-]/)[0].trim())) {
+      return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+    }
+    const ctia = validateCtia10dlcText(childFirstCue + " " + senderParentLabel + " " + (body.meetupIdea || ""));
+    if (!ctia.ok) return jsonResp({ error: ctia.error }, 400, origin);
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const circleId = clean(body.circleId || 'elem_3_5', 32);
+    const circleLabel = clean(body.circleLabel || 'Kids & Youth Class Circle', 56);
+    const meetupIdea = clean(body.meetupIdea || 'Park / Playground Meetup or Parent Text Swap', 80);
+    const relayId = clean(body.relayId || ("pbr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)), 48);
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare(
+        'INSERT INTO family_class_bridge_relays (relay_id, tenant_id, circle_id, circle_label, child_first_cue, meetup_idea, sender_parent_label, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, \'open\', datetime(\'now\'))'
+      ).bind(relayId, tenantId, circleId, circleLabel, childFirstCue, meetupIdea, senderParentLabel).run();
+    }
+    return jsonResp({ ok: true, relayId, tenantId, circleId, status: "open" }, 201, origin);
+  }
+
+  if (url.pathname === '/api/family-bridge/inbox' && request.method === 'GET') {
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    if (!env.DB) return jsonResp({ ok: true, tenantId, relays: [] }, 200, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const { results } = await dbPrimary.prepare(
+      'SELECT relay_id AS relayId, circle_id AS circleId, circle_label AS circleLabel, child_first_cue AS childFirstCue, meetup_idea AS meetupIdea, sender_parent_label AS senderParentLabel, status, responder_parent_label AS responderParentLabel, created_at AS createdAt FROM family_class_bridge_relays WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 30'
+    ).bind(tenantId).all().catch(() => ({ results: [] }));
+    return jsonResp({ ok: true, tenantId, relays: results || [] }, 200, origin);
+  }
+
+  if (url.pathname === '/api/family-bridge/respond' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const relayId = clean(body.relayId || '', 48);
+    if (!relayId) return jsonResp({ error: 'missing_id' }, 400, origin);
+    const decision = body.decision === 'connected' ? 'connected' : 'closed';
+    const responderParentLabel = clean(body.responderParentLabel || 'Classmate Parent', 40);
+    const responderContactNote = clean(body.responderContactNote || '', 80);
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare(
+        'UPDATE family_class_bridge_relays SET status = ?, responder_parent_label = ?, responder_contact_note = ? WHERE tenant_id = ? AND relay_id = ?'
+      ).bind(decision, responderParentLabel, responderContactNote, tenantId, relayId).run();
+    }
+    return jsonResp({ ok: true, relayId, status: decision }, 200, origin);
   }
   return null;
 }

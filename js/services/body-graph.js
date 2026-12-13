@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Splice™ v21.0 — Living-Body Property Graph Compiler & Statutory Privacy Firewall
  * Pure zero-import ES module (runs identically in Browser, Cloudflare Workers & Node E2E).
  * Enforces Tier-0 self_device isolation, WA MHMDA health-signal gating, MN CDPA smart-match
@@ -6,6 +6,9 @@
  */
 
 const CORRIDOR_TO_H3 = Object.freeze({
+  'Local Meadowbrook / Oakridge / Riverview': 'H3_STMICHAEL_CORE',
+  'East Highway Corridor': 'H3_I94_EAST',
+  'West River Corridor': 'H3_I94_WEST',
   'Local St. Michael / Albertville / Hanover': 'H3_STMICHAEL_CORE',
   'I-94 East Corridor (Rogers / Maple Grove / Twin Cities)': 'H3_I94_EAST',
   'I-94 West Corridor (Monticello / St. Cloud)': 'H3_I94_WEST',

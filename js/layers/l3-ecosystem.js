@@ -73,9 +73,9 @@ const DEFAULT_MESH = {
   surgeMode: false,
   surgeReason: 'Regional Winter Storm / Outage Standby',
   sisterChurches: [
-    { id: 'sc_a', name: 'St. Michael / Albertville Sister Church', sector: 'NW Albertville Corridor', status: 'Ready', sharedAsset: '2 Snowblowers + Warming Gym' },
+    { id: 'sc_a', name: 'Oakridge Partner Church', sector: 'NW Oakridge Corridor', status: 'Ready', sharedAsset: '2 Snowblowers + Warming Gym' },
     { id: 'sc_b', name: 'Rogers / Dayton Partner Church', sector: 'East I-94 Corridor', status: 'Ready', sharedAsset: 'Commercial Kitchen + 12 Cots' },
-    { id: 'sc_c', name: 'Hanover / Buffalo Community Church', sector: 'SW Crow River Corridor', status: 'Standby', sharedAsset: 'Food Shelf Van + Ground Crew' }
+    { id: 'sc_c', name: 'Riverview Partner Church', sector: 'SW Crow River Corridor', status: 'Standby', sharedAsset: 'Food Shelf Van + Ground Crew' }
   ],
   openSpaces: [
     { id: 'os_1', name: 'Fellowship Hall — Weekday Co-Working & Warming Room', hours: 'Mon–Thu · 9 AM – 3 PM', status: 'Open' },
@@ -123,7 +123,7 @@ export function renderCrossCulturalBlindSpotCard(container) {
 
   const rows = [
     {
-      corridor: 'NW Albertville & Central Corridors',
+      corridor: 'NW Oakridge & Central Corridors',
       localLanguages: 'Spanish, Hmong & Deaf / Hard of Hearing neighbors',
       advisorBand: formatKBandCount(bridges.length),
       nextStep: 'Invite Cultural Advisors to review QR welcome cards & Shared Table menus.'

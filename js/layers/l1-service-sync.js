@@ -44,28 +44,28 @@ const CHARLESTON_DONATION_BLOCK_RE =
 const HOSPITAL_CHEAT_SHEETS = [
   {
     id: 'hosp_maple_grove',
-    name: 'Maple Grove Hospital (North Memorial)',
+    name: 'Northside Regional Hospital',
     parking: 'Free surface lot & Main Ramp P1–P2 (closest to Surgery & Birth Center).',
     entrance: 'Main Lobby Entrance (6 AM–8 PM); Emergency Entrance after 8 PM with visitor badge.',
     tips: 'Coffee & quiet family lounge on Level 2 near Surgical Waiting; ask charge nurse for pastoral care badge.'
   },
   {
     id: 'hosp_buffalo',
-    name: 'Allina Health Buffalo Hospital',
+    name: 'Westview Community Hospital',
     parking: 'Free East Main Entrance lot right outside patient registration.',
     entrance: 'East Main Doors; Birth Center & Inpatient check-in straight ahead.',
     tips: 'Cafeteria open until 6:30 PM; bring a light sweater for waiting rooms.'
   },
   {
     id: 'hosp_monticello',
-    name: 'CentraCare — Monticello Hospital & Birth Center',
+    name: 'Riverview Hospital & Birth Center',
     parking: 'Free main surface lot off East Broadway & 11th Street.',
     entrance: 'Main East Entrance for inpatient & surgical family waiting; West ER entrance overnight.',
     tips: 'Quiet chapel & coffee nook just past main registration desk.'
   },
   {
     id: 'hosp_st_cloud',
-    name: 'CentraCare — St. Cloud Hospital',
+    name: 'Central Regional Hospital',
     parking: 'South Ramp (connected by climate-controlled skyway to Main Lobby).',
     entrance: 'Skyway Level 2 to Central Registration Desk.',
     tips: 'Large campus — text family which elevator bank (North/South) before arriving.'
@@ -136,7 +136,7 @@ const FALLBACK_SHARED_CARE_PAGES = [
     shareToken: 'peterson-recovery',
     title: 'Post-Surgery Recovery — Peterson Family',
     seasonType: 'Medical Recovery',
-    neighborhoodLabel: 'Northside · St. Michael',
+    neighborhoodLabel: 'Northside · Meadowbrook',
     allergies: 'Nut-free · Mild spice',
     porchNotes: 'Leave in blue cooler by side garage door. Resting 2–4 PM.',
     freezerFull: false,
@@ -520,7 +520,7 @@ export function openCarePage20HubSheet(initialPageId = '') {
         el('strong', { text: 'Helper Pinboard & Hospital Vigil Mode' }),
         meta.vigilMode
           ? el('span', { class: 'badge badge-rose', text: 'Hospital Vigil Active' })
-          : el('span', { class: 'badge badge-harbor', text: 'Home Porch Mode' })
+          : el('span', { class: 'badge badge-harbor', text: 'Porch Recovery Mode' })
       ]),
       el('p', {
         class: 'muted block-gap-sm',
@@ -570,7 +570,7 @@ export function openCarePage20HubSheet(initialPageId = '') {
             draw();
             showToast(meta.vigilMode
               ? 'Hospital Vigil Mode active — waiting-room shift added & hospital parking guide linked.'
-              : 'Returned to Home Porch recovery mode.');
+              : 'Returned to Porch recovery mode.');
             notify();
           }
         }),
@@ -748,7 +748,7 @@ export function renderWeekendConnectionCard(container) {
   ]), { idField: 'hostName' });
 
   const carpools = filterSafePairs(me, getActiveItems(CARPOOLS_KEY, [
-    { id: 'cp_r1', driverName: 'Thomas W.', corridor: 'NW Albertville / Outlet Area', service: 'Sunday 9:30 AM', seatsOpen: 2, claimed: false, expiresAt: twoHoursFromNow }
+    { id: 'cp_r1', driverName: 'Thomas W.', corridor: 'NW Oakridge Area', service: 'Sunday 9:30 AM', seatsOpen: 2, claimed: false, expiresAt: twoHoursFromNow }
   ]), { idField: 'driverName' });
 
   const postSeatSheet = () => {
@@ -808,7 +808,7 @@ export function renderWeekendConnectionCard(container) {
       const routeIn = el('input', {
         class: 'input',
         value: state.profile?.workCorridor ? state.profile.workCorridor.split(' (')[0] : '',
-        placeholder: 'General pickup area (e.g., St. Michael / Albertville — no street address)'
+        placeholder: 'General pickup area (e.g., Meadowbrook / Oakridge — no street address)'
       });
       const seatsSel = el('select', { class: 'select', 'aria-label': 'Seats available' }, [
         el('option', { value: '1', text: '1 passenger seat' }),
@@ -985,12 +985,12 @@ export function renderErrandRadarAndFreeGear(container) {
   const areaLbl = getAreaLabel();
 
   const errands = filterSafePairs(me, getActiveItems(ERRANDS_KEY, [
-    { id: 'er1', runner: 'Rachel M.', store: 'Target / Coborn’s St. Michael', window: 'Next 2 Hours', note: 'Glad to pick up 1–2 porch-drop items for a recovering or homebound neighbor.', claimed: false, expiresAt: Date.now() + 3 * 3600000 }
+    { id: 'er1', runner: 'Rachel M.', store: 'Meadowbrook Local Grocery', window: 'Next 2 Hours', note: 'Glad to pick up 1–2 porch-drop items for a recovering or homebound neighbor.', claimed: false, expiresAt: Date.now() + 3 * 3600000 }
   ]), { idField: 'runner' });
 
   const freeGear = filterSafePairs(me, idbGet(FREE_GEAR_KEY, [
-    { id: 'fg1', item: 'Solid Oak Dining Table + 4 Chairs', area: 'St. Michael', note: 'Clean condition — happy to help load into a pickup.', claimed: false },
-    { id: 'fg2', item: 'Kids Winter Coat & Snow Boots (Size 8)', area: 'Albertville', note: 'Clean, smoke-free home.', claimed: false }
+    { id: 'fg1', item: 'Solid Oak Dining Table + 4 Chairs', area: 'Meadowbrook', note: 'Clean condition — happy to help load into a pickup.', claimed: false },
+    { id: 'fg2', item: 'Kids Winter Coat & Snow Boots (Size 8)', area: 'Oakridge', note: 'Clean, smoke-free home.', claimed: false }
   ]), { idField: 'item' });
 
   const smallWishes = filterSafePairs(me, idbGet(SMALL_WISHES_KEY, [
@@ -1613,8 +1613,8 @@ export function renderLifeStageBridgesCard(container) {
   ], { idField: 'title' });
 
   const newInTownLinks = idbGet(NEW_IN_TOWN_KEY, [
-    { id: 'nit1', label: 'Great River Regional Library — St. Michael', note: 'Free library cards, kids storytime & community meeting rooms', url: 'https://griver.org' },
-    { id: 'nit2', label: 'Wright County 211 & Local Resources', note: 'Local transit, parks, utility bridges & family services', url: 'https://www.211unitedway.org' }
+    { id: 'nit1', label: 'Meadowbrook Public Library', note: 'Free library cards, kids storytime & community meeting rooms', url: 'https://griver.org' },
+    { id: 'nit2', label: 'Local 211 & County Community Resources', note: 'Local transit, parks, utility bridges & family services', url: 'https://www.211unitedway.org' }
   ]);
 
   container.appendChild(el('div', { class: 'card card-harbor card-spaced' }, [

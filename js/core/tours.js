@@ -44,7 +44,7 @@ export const CARD_GUIDE_REGISTRY = [
     followup: 'Nothing is broadcast publicly outside your chosen privacy setting. For lived hard seasons, pastors always ask you privately before making an introduction.'
   },
   {
-    match: 'Alert Diet|Quiet Hours|Rest, Sabbath|Download My Info|Leave Cleanly',
+    match: 'Message Frequency|Quiet Hours|Rest, Sabbath|Download My Info|Leave Cleanly',
     title: 'Messages, Quiet Hours & Clean Exit',
     what: 'Gives you full control over how often Splice messages you, personal shift-worker sleep windows, seasonal pauses, and instant data export or deletion.',
     when: 'Use if you work night shifts, welcome a new baby, travel for a season, prefer urgent-only alerts, or want to download or remove your profile.',
@@ -209,7 +209,7 @@ export const ROLE_TOUR_BRANCHES = {
     },
     {
       id: 'l1_serve_gather',
-      title: '3. Serve & Share + People & Groups',
+      title: '3. Pitch In + Together',
       desc: 'Cover quick neighborhood favors, borrow from the Tool Shed, save a Sunday seat, or join a Shared Table.',
       lofi: 'doors',
       steps: [
@@ -217,7 +217,7 @@ export const ROLE_TOUR_BRANCHES = {
           tab: 'serve',
           sub: 'needs',
           selector: '.workspace-subbar',
-          title: 'Serve & Share (Favors, Shed & Ask-a-Pro)',
+          title: 'Pitch In (20-Min Favors, Shed & Ask-a-Pro)',
           what: 'Switch cleanly between open neighbor favors, Errand Radar & Tool Shed loans, and 20-minute Ask-a-Pro check-ins.',
           when: 'Open when you have 15–60 minutes on your free day or before heading out on a grocery run.',
           how: 'Filter by open day, tap "Cover This" or "+1 Ride-Along" to team up with a seasoned buddy.',

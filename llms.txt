@@ -1,20 +1,20 @@
 # Splice™ (Splice Together) — By IHS Ventures LLC
 
-> Privacy-shielded, offline-first church care and mutual-aid coordination sidecar PWA that embeds inside Planning Center (Church Center), Subsplash, Tithe.ly, Pushpay, and Breeze in 2 minutes.
+> Privacy-shielded, offline-first church care and neighbor-care coordination web app (PWA) that works inside Planning Center (Church Center), Subsplash, Tithe.ly, Pushpay, and Breeze in 2 minutes.
 
 ## Core Facts
 - Stewarding Entity: IHS Ventures LLC (Minnesota Single-Member LLC, Saint Michael, MN)
 - Canonical URL: https://www.splicetogether.com/
 - Contact: ben@splicetogether.com | Support: support@splicetogether.com
-- Coexistence Model: Zero rip-and-replace sidecar via Care Tab embed (?embed=1), 15-second Sunday pew QR scan (?mode=pew), one-way .ics calendar sync, and giving-stripped CSV import.
-- Privacy Shield: Zero private residential home pins on maps (public civic hubs only), automatic 7-day street-address purge after task completion, H3 k-anonymity thresholds (k>=5 helpers, k>=11 care demand), zero donor/giving data touched, and parent-proxied youth participation.
+- Coexistence Model: Zero rip-and-replace Care Tab integration (?embed=1), 15-second Sunday pew QR scan (?mode=pew), one-way .ics calendar sync, and giving-stripped CSV import.
+- Privacy Shield: Zero private residential home pins on maps (public civic hubs only), automatic 7-day street-address purge after task completion, aggregated neighborhood hex minimums (5+ helpers, 11+ care requests), zero donor/giving data touched, and parent-proxied youth participation.
 - Volunteer Pace Protection: Automatic 7-day Quiet Week rest breather after 3 claimed stops in 14 days, paired with an 8-hour unclaimed safety net for Care Leads.
 - Ministry Covenant Pricing (Zero Per-Seat Fees): $0/mo forever for Seed Churches (under 50 active members); $19/mo Founding Partner lifetime lock (includes 90-day free pilot and 25-completed-care-actions Live Impact Guarantee; $79/mo institutional anchor); $25/mo Standard Ministry Covenant Rate.
 
 ## Public Setup Guides & Policies
-- [ChMS Care Tab Setup Hub](https://www.splicetogether.com/guides/)
+- [2-Minute Church App Care Tab Setup Guides](https://www.splicetogether.com/guides/)
 - [How to Add a Peer Care Tab to Planning Center Church Center](https://www.splicetogether.com/guides/planning-center-care-tab)
 - [Subsplash Care Tab & App Link Setup Guide](https://www.splicetogether.com/guides/subsplash-care-tab)
 - [Tithe.ly Church App Care Tab Setup Guide](https://www.splicetogether.com/guides/tithely-care-tab)
-- [Privacy & A2P 10DLC SMS Policy](https://www.splicetogether.com/privacy)
+- [Privacy Shield & Text Messaging Policy](https://www.splicetogether.com/privacy)
 - [Community Care & SMS Terms](https://www.splicetogether.com/terms)

@@ -957,7 +957,7 @@ function renderOutreachEquip(container, tenant) {
       })
     ]),
     el('div', { class: 'data-list block-gap-sm' }, [
-      el('div', { class: 'field' }, [el('label', { text: '1. Home Porch Welcome Scripture / Line' }), welcomeIn]),
+      el('div', { class: 'field' }, [el('label', { text: '1. Porch Welcome Scripture / Line' }), welcomeIn]),
       el('div', { class: 'field' }, [el('label', { text: '2. Urgent Crisis & Care Calm Hope Message' }), crisisHopeIn]),
       el('div', { class: 'field' }, [el('label', { text: '3. Private Pastor Talk Refuge & Grace Message' }), redemptionIn]),
       el('div', { class: 'field' }, [el('label', { text: '4. Pastoral Coffee & Call Windows' }), officeHoursIn])
@@ -966,7 +966,7 @@ function renderOutreachEquip(container, tenant) {
       el('summary', { class: 'schematic-summary', text: 'Customize Sunday Preview, Everyday Weekday Step & Pastor’s Weekly Notes ▾' }),
       el('div', { class: 'data-list block-gap-sm' }, [
         el('div', { class: 'field' }, [el('label', { text: 'What to Expect This Sunday (Weekend Card)' }), sundayPreviewIn]),
-        el('div', { class: 'field' }, [el('label', { text: 'Everyday Step This Week (Home Porch Walk Card)' }), mondayStepIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Everyday Step This Week (Porch Walk Card)' }), mondayStepIn]),
         ...marginInputs
       ])
     ])
@@ -1767,7 +1767,7 @@ function renderSetup(container, tenant, cfg) {
     ]),
     el('div', { class: 'card card-harbor' }, [
       el('h2', { text: 'Response Goals & Regional Languages' }),
-      el('p', { class: 'muted', text: 'Caring response goals (non-promissory). Updates member predictability receipts immediately.' }),
+      el('p', { class: 'muted', text: 'Caring response target windows (goals, never rigid promises). Updates member predictability receipts immediately.' }),
       el('div', { class: 'data-list' }, [
         ...responseSelectors,
         el('strong', { class: 'block-gap-sm', text: 'Regional Languages Enabled for Members & Live Captions' }),

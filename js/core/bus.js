@@ -89,7 +89,7 @@ const DEFAULT_VAULT = [
   {
     id: 'ben_1',
     date: '2026-10-18',
-    vendorName: 'Wright County Rentals LLC',
+    vendorName: 'Valley View Rentals LLC',
     vendorType: 'landlord_rent',
     paymentMethod: 'check_ach',
     payeeState: 'MN',
@@ -106,7 +106,7 @@ const DEFAULT_VAULT = [
   {
     id: 'ben_2',
     date: '2026-11-12',
-    vendorName: 'St. Michael Auto & Tire',
+    vendorName: 'Meadowbrook Auto & Tire',
     vendorType: 'auto_service',
     paymentMethod: 'check_ach',
     payeeState: 'MN',
@@ -123,8 +123,8 @@ const DEFAULT_VAULT = [
 ];
 
 const DEFAULT_AID_PARTNERS = [
-  { id: 'aid_1', name: 'Hanover Area Food Shelf', category: 'Food', status: 'Open', note: 'Tue/Thu/Sat walk-in hours', lastOutcome: 'Connected ✓' },
-  { id: 'aid_2', name: 'Wright County Community Action (EAP)', category: 'Utilities / Energy', status: 'Thin', note: 'Peak winter heating backlog — apply early', lastOutcome: 'Waitlisted' },
+  { id: 'aid_1', name: 'Riverview Area Food Shelf', category: 'Food', status: 'Open', note: 'Tue/Thu/Sat walk-in hours', lastOutcome: 'Connected ✓' },
+  { id: 'aid_2', name: 'County Community Action (EAP)', category: 'Utilities / Energy', status: 'Thin', note: 'Peak winter heating backlog — apply early', lastOutcome: 'Waitlisted' },
   { id: 'aid_3', name: 'Local Emergency Rent Prevention (211)', category: 'Housing', status: 'Open', note: 'Requires landlord W-9 + lease copy', lastOutcome: 'Connected ✓' }
 ];
 
@@ -134,7 +134,7 @@ const DEFAULT_BULLETIN = [
     lane: 'chores',
     title: 'Snow Shoveling, Lawn Mowing & Dog Walking',
     offeredBy: 'Lindsey Family (Parent-Managed Teen)',
-    area: 'St. Michael / Northside',
+    area: 'Meadowbrook / Northside',
     exchange: 'Paid Side-Job / Teen Work',
     leadTime: '3+ Days Notice',
     notes: 'Happy to help neighbors ahead of storms or weekend trips. All inquiries go through parents.',
@@ -162,7 +162,7 @@ const DEFAULT_BULLETIN = [
     lane: 'babysitting',
     title: 'Friday Evening Date-Night Babysitting',
     offeredBy: 'Hannah K. (Parent-Managed Teen)',
-    area: 'Albertville / St. Michael',
+    area: 'Oakridge / Meadowbrook',
     exchange: 'Paid Side-Job / Teen Work',
     leadTime: '1+ Week Notice',
     notes: 'Private family arrangement only. References available from church parents on request.',
@@ -871,7 +871,7 @@ export function getReconReports() {
     {
       id: 'rr_seed_1',
       corridorId: 'nw_albertville',
-      corridorName: 'NW Albertville / Outlet Corridor',
+      corridorName: 'NW Oakridge Corridor',
       status: 'WATCH',
       condition: 'Snow / Access',
       note: 'County Rd 19 drifting near senior apartments; 0 snowblowers staged locally.',

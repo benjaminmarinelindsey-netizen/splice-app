@@ -215,7 +215,7 @@ export function openHouseholdPeaceOfMindBinder(initialSection = 'fridge') {
         el('div', { class: 'fridge-box' }, [
           el('strong', { text: 'Critical Allergies, Meds & Preferred Hospital' }),
           makeBoundInput(fridgeData, FRIDGE_KEY, 'allergiesMeds', 'Critical Allergies & Key Meds (Optional)', 'e.g., Penicillin allergy · EpiPen in kitchen drawer', true),
-          makeBoundInput(fridgeData, FRIDGE_KEY, 'hospitalAndDoctor', 'Preferred Hospital / Clinic', 'e.g., Maple Grove Hospital · Primary Clinic')
+          makeBoundInput(fridgeData, FRIDGE_KEY, 'hospitalAndDoctor', 'Preferred Hospital / Clinic', 'e.g., Northside Regional Hospital · Primary Clinic')
         ]),
         el('div', { class: 'fridge-box' }, [
           el('strong', { text: 'Utility Shutoffs, Pets & Key-Holder Reminder' }),

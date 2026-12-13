@@ -32,10 +32,10 @@
     "wheelhouseTier": "Tier 2 · Equipped Lead / Cleared Helper",
     "howGuideId": "fm_basics",
     "requiresHnoa": true,
-    "partnerFallback": "Dial 211 or contact local county transit (e.g., Trailblazer Transit) — a Care Team leader can also help arrange a ride card.",
+    "partnerFallback": "Dial 211 or contact local county transit (via 211 County Mobility) — a Care Team leader can also help arrange a ride card.",
     "logisticsFields": [
       { "key": "rideDay", "label": "Appointment Day & Pickup Time", "type": "text", "placeholder": "e.g., Thursday 8:45 AM pickup" },
-      { "key": "destination", "label": "Clinic / Destination Area", "type": "text", "placeholder": "e.g., Buffalo Clinic or Maple Grove Hospital" },
+      { "key": "destination", "label": "Clinic / Destination Area", "type": "text", "placeholder": "e.g., Westview Clinic or Northside Regional Hospital" },
       { "key": "mobility", "label": "Vehicle Space / Mobility Note", "type": "select", "options": ["Standard car seat", "Room for folding walker/cane", "Low step-in SUV/sedan preferred"] },
       { "key": "waitStyle", "label": "Return Trip", "type": "select", "options": ["One-way drop-off only", "Short wait (under 45 min)", "Separate pickup window later"] }
     ],

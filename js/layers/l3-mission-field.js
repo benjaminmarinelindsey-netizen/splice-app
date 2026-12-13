@@ -16,39 +16,39 @@ const LANDMARK_CACHE_PREFIX = 'splice_v201_landmarks_';
 
 // Instant first-paint regional civic landmarks (zero residential addresses)
 const DEFAULT_LOCAL_LANDMARKS = [
-  { id: 'seed_01', name: 'St. Michael-Albertville High School', category: 'School', icon: '🏫', lat: 45.2219, lng: -93.6862, approxDist: '1.6 mi' },
-  { id: 'seed_02', name: 'Middle School West — St. Michael', category: 'School', icon: '🏫', lat: 45.2064, lng: -93.6748, approxDist: '0.8 mi' },
-  { id: 'seed_03', name: 'Middle School East — Albertville', category: 'School', icon: '🏫', lat: 45.2368, lng: -93.6494, approxDist: '2.1 mi' },
-  { id: 'seed_04', name: 'St. Michael Elementary School', category: 'School', icon: '🏫', lat: 45.2108, lng: -93.6584, approxDist: '0.5 mi' },
+  { id: 'seed_01', name: 'Meadowbrook-Oakridge High School', category: 'School', icon: '🏫', lat: 45.2219, lng: -93.6862, approxDist: '1.6 mi' },
+  { id: 'seed_02', name: 'Westside Middle School', category: 'School', icon: '🏫', lat: 45.2064, lng: -93.6748, approxDist: '0.8 mi' },
+  { id: 'seed_03', name: 'Oakridge Middle School', category: 'School', icon: '🏫', lat: 45.2368, lng: -93.6494, approxDist: '2.1 mi' },
+  { id: 'seed_04', name: 'Meadowbrook Elementary School', category: 'School', icon: '🏫', lat: 45.2108, lng: -93.6584, approxDist: '0.5 mi' },
   { id: 'seed_05', name: 'Fieldstone Elementary School', category: 'School', icon: '🏫', lat: 45.1972, lng: -93.6381, approxDist: '1.7 mi' },
   { id: 'seed_06', name: 'Big Woods Elementary School', category: 'School', icon: '🏫', lat: 45.2241, lng: -93.6552, approxDist: '1.1 mi' },
-  { id: 'seed_07', name: 'Albertville Primary School', category: 'School', icon: '🏫', lat: 45.2384, lng: -93.6579, approxDist: '2.0 mi' },
+  { id: 'seed_07', name: 'Oakridge Primary School', category: 'School', icon: '🏫', lat: 45.2384, lng: -93.6579, approxDist: '2.0 mi' },
   { id: 'seed_08', name: 'Rogers Senior High School', category: 'School', icon: '🏫', lat: 45.1862, lng: -93.5681, approxDist: '4.9 mi' },
-  { id: 'seed_09', name: 'Hanover Elementary School', category: 'School', icon: '🏫', lat: 45.1564, lng: -93.6621, approxDist: '3.7 mi' },
+  { id: 'seed_09', name: 'Riverview Elementary School', category: 'School', icon: '🏫', lat: 45.1564, lng: -93.6621, approxDist: '3.7 mi' },
   { id: 'seed_10', name: 'Otsego Elementary School', category: 'School', icon: '🏫', lat: 45.2745, lng: -93.6114, approxDist: '5.1 mi' },
-  { id: 'seed_11', name: 'The Legacy of St. Michael Assisted Living & Memory Care', category: 'Senior & Memory Care', icon: '🏡', lat: 45.2124, lng: -93.6512, approxDist: '0.9 mi' },
-  { id: 'seed_12', name: 'Engel Haus Senior Living — Albertville', category: 'Senior & Memory Care', icon: '🏡', lat: 45.2342, lng: -93.6528, approxDist: '1.9 mi' },
+  { id: 'seed_11', name: 'Meadowbrook Gardens Assisted Living & Memory Care', category: 'Senior & Memory Care', icon: '🏡', lat: 45.2124, lng: -93.6512, approxDist: '0.9 mi' },
+  { id: 'seed_12', name: 'Oakridge Senior Living', category: 'Senior & Memory Care', icon: '🏡', lat: 45.2342, lng: -93.6528, approxDist: '1.9 mi' },
   { id: 'seed_13', name: 'Guardian Angels Senior Community — Elk River', category: 'Senior & Memory Care', icon: '🏡', lat: 45.3031, lng: -93.5750, approxDist: '7.6 mi' },
   { id: 'seed_14', name: 'Diamondcrest Senior Living — Rogers', category: 'Senior & Memory Care', icon: '🏡', lat: 45.1912, lng: -93.5562, approxDist: '5.3 mi' },
   { id: 'seed_15', name: 'Wellstead of Rogers Memory Care', category: 'Senior & Memory Care', icon: '🏡', lat: 45.1934, lng: -93.5534, approxDist: '5.4 mi' },
   { id: 'seed_16', name: 'Park View Care Center — Buffalo', category: 'Senior & Memory Care', icon: '🏡', lat: 45.1764, lng: -93.8682, approxDist: '10.1 mi' },
   { id: 'seed_17', name: 'Lake Ridge Care Center — Buffalo', category: 'Senior & Memory Care', icon: '🏡', lat: 45.1815, lng: -93.8614, approxDist: '9.8 mi' },
-  { id: 'seed_18', name: 'CentraCare — Monticello Hospital & Birth Center', category: 'Hospital / Clinic', icon: '🏥', lat: 45.2994, lng: -93.7942, approxDist: '8.8 mi' },
-  { id: 'seed_19', name: 'Allina Health Buffalo Hospital', category: 'Hospital / Clinic', icon: '🏥', lat: 45.1852, lng: -93.8647, approxDist: '9.9 mi' },
-  { id: 'seed_20', name: 'Maple Grove Hospital', category: 'Hospital / Clinic', icon: '🏥', lat: 45.1328, lng: -93.4556, approxDist: '11.2 mi' },
-  { id: 'seed_21', name: 'Allina Health Clinic — St. Michael', category: 'Hospital / Clinic', icon: '🏥', lat: 45.2116, lng: -93.6541, approxDist: '0.7 mi' },
+  { id: 'seed_18', name: 'Riverview Hospital & Birth Center', category: 'Hospital / Clinic', icon: '🏥', lat: 45.2994, lng: -93.7942, approxDist: '8.8 mi' },
+  { id: 'seed_19', name: 'Westview Community Hospital', category: 'Hospital / Clinic', icon: '🏥', lat: 45.1852, lng: -93.8647, approxDist: '9.9 mi' },
+  { id: 'seed_20', name: 'Northside Regional Hospital', category: 'Hospital / Clinic', icon: '🏥', lat: 45.1328, lng: -93.4556, approxDist: '11.2 mi' },
+  { id: 'seed_21', name: 'Meadowbrook Family Clinic', category: 'Hospital / Clinic', icon: '🏥', lat: 45.2116, lng: -93.6541, approxDist: '0.7 mi' },
   { id: 'seed_22', name: 'M Health Fairview Clinic — Rogers', category: 'Hospital / Clinic', icon: '🏥', lat: 45.1951, lng: -93.5548, approxDist: '5.3 mi' },
   { id: 'seed_23', name: 'Central MN Mental Health Center — Buffalo', category: 'Hospital / Clinic', icon: '🏥', lat: 45.1759, lng: -93.8711, approxDist: '10.2 mi' },
-  { id: 'seed_24', name: 'St. Michael Fire & Rescue Station', category: 'Fire / EMS', icon: '🚒', lat: 45.2091, lng: -93.6615, approxDist: '0.3 mi' },
-  { id: 'seed_25', name: 'Albertville Fire & Rescue Department', category: 'Fire / EMS', icon: '🚒', lat: 45.2379, lng: -93.6648, approxDist: '1.9 mi' },
-  { id: 'seed_26', name: 'Hanover Fire & Rescue Station', category: 'Fire / EMS', icon: '🚒', lat: 45.1548, lng: -93.6664, approxDist: '3.8 mi' },
+  { id: 'seed_24', name: 'Meadowbrook Fire & Rescue Station', category: 'Fire / EMS', icon: '🚒', lat: 45.2091, lng: -93.6615, approxDist: '0.3 mi' },
+  { id: 'seed_25', name: 'Oakridge Fire & Rescue Station', category: 'Fire / EMS', icon: '🚒', lat: 45.2379, lng: -93.6648, approxDist: '1.9 mi' },
+  { id: 'seed_26', name: 'Riverview Fire & Rescue Station', category: 'Fire / EMS', icon: '🚒', lat: 45.1548, lng: -93.6664, approxDist: '3.8 mi' },
   { id: 'seed_27', name: 'Rogers Fire Department Station 1', category: 'Fire / EMS', icon: '🚒', lat: 45.1958, lng: -93.5621, approxDist: '5.0 mi' },
-  { id: 'seed_28', name: 'Wright County Emergency Management', category: 'Civic & Emergency', icon: '🏛️', lat: 45.2015, lng: -93.8824, approxDist: '10.6 mi' },
-  { id: 'seed_29', name: 'Great River Regional Library — St. Michael', category: 'Public Library', icon: '📚', lat: 45.2104, lng: -93.6468, approxDist: '0.9 mi' },
-  { id: 'seed_30', name: 'St. Michael City Hall & Senior Center', category: 'Civic & Emergency', icon: '🏛️', lat: 45.2101, lng: -93.6471, approxDist: '0.9 mi' },
-  { id: 'seed_31', name: 'Hanover Area Food Shelf', category: 'Food & Relief', icon: '🥫', lat: 45.1554, lng: -93.6672, approxDist: '3.8 mi' },
+  { id: 'seed_28', name: 'County Emergency Management', category: 'Civic & Emergency', icon: '🏛️', lat: 45.2015, lng: -93.8824, approxDist: '10.6 mi' },
+  { id: 'seed_29', name: 'Meadowbrook Public Library', category: 'Public Library', icon: '📚', lat: 45.2104, lng: -93.6468, approxDist: '0.9 mi' },
+  { id: 'seed_30', name: 'Meadowbrook Civic & Senior Center', category: 'Civic & Emergency', icon: '🏛️', lat: 45.2101, lng: -93.6471, approxDist: '0.9 mi' },
+  { id: 'seed_31', name: 'Riverview Area Food Shelf', category: 'Food & Relief', icon: '🥫', lat: 45.1554, lng: -93.6672, approxDist: '3.8 mi' },
   { id: 'seed_32', name: 'CROSS Services Food & Family Pantry — Rogers', category: 'Food & Relief', icon: '🥫', lat: 45.1941, lng: -93.5718, approxDist: '4.6 mi' },
-  { id: 'seed_33', name: 'Wright County Community Action (WCCA)', category: 'Food & Relief', icon: '🥫', lat: 45.0752, lng: -93.9984, approxDist: '18.2 mi' }
+  { id: 'seed_33', name: 'County Community Action Partner', category: 'Food & Relief', icon: '🥫', lat: 45.0752, lng: -93.9984, approxDist: '18.2 mi' }
 ];
 
 const LANDMARK_FILTER_GROUPS = [
@@ -285,7 +285,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
   };
 
   const getCensusMetrics = () => gisEnvCache?.c || {
-    countyName: 'Wright County, Minnesota',
+    countyName: 'Meadowbrook County (Sample)',
     soloSeniors65Plus: 4620,
     zeroVehicleHouseholds: 1480,
     veteransCount: 8140
