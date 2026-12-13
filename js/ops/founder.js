@@ -1,12 +1,13 @@
 /**
- * Splice™ v21.1.0 — Founder / Ops Console & Watchtower Monthly Command Brief (Idea #70)
+ * Splice™ v23.1.0 — Founder / Ops Console & Watchtower Monthly Command Brief
  * Strictly imports Tier-1 ../core/* modules only (100% acyclic, zero inline styles).
  * The machine senses, correlates, and backtests — the Founder signs the release key.
  */
 
 import { el, clear, showToast } from '../core/dom.js';
 import {
-  SPLICE_VERSION, getTenant, getConfig, getAllTenants,
+  state, getTenant, getConfig, getAllTenants,
+  PILOT_SCALE_PRESETS, setPilotScale,
   setTenant, setLayer, setPilotPersona, resetTenantConfig
 } from '../core/state.js';
 import {
@@ -94,6 +95,18 @@ export function openFounderOps() {
     showToast(`Switched workspace to ${getTenant().name}.`);
   });
 
+  const scaleSel = el('select', { class: 'select', 'aria-label': 'Congregation size tier' },
+    PILOT_SCALE_PRESETS.map(p => el('option', {
+      value: p.id,
+      text: `${p.shortLabel} — ${p.badgeLabel}`,
+      selected: state.pilotScale === p.id
+    }))
+  );
+  scaleSel.addEventListener('change', () => {
+    const applied = setPilotScale(scaleSel.value);
+    if (applied) showToast(applied.toast);
+  });
+
   const jumpTo = (layerId, tabId, personaId = "") => {
     const resolvedPersona = personaId || (layerId === "guest" ? "pew_guest" : (layerId === "l3" ? "pastor" : (layerId === "l2" ? "care_lead" : (layerId === "l15" ? "helper" : "member"))));
     setPilotPersona(resolvedPersona);
@@ -110,6 +123,41 @@ export function openFounderOps() {
         class: info ? 'badge badge-emerald' : 'badge',
         text: info ? `${label}: Signed v${info.version} (${info.signaturePrefix}…)` : `${label}: Bundled v${verLabel}`
       }));
+    }
+  };
+
+  const drawFounderFeedback = (remoteItems = []) => {
+    clear(founderFeedbackHost);
+    const localItems = idbGet("splice_v231_founder_feedback", []) || [];
+    const byId = new Map();
+    for (const it of [...remoteItems, ...localItems]) {
+      if (it?.feedbackId && !byId.has(it.feedbackId)) byId.set(it.feedbackId, it);
+    }
+    const openList = [...byId.values()].filter(x => x.status !== "archived").slice(0, 10);
+    if (!openList.length) {
+      founderFeedbackHost.appendChild(el('p', { class: 'muted', text: 'No open user or pastor product notes yet — submissions from Suggest Idea / Report Snag land right here.' }));
+      return;
+    }
+    for (const fb of openList) {
+      founderFeedbackHost.appendChild(el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: '[' + (fb.senderRole || 'member').toUpperCase() + '] ' + fb.messageText }),
+          el('p', { class: 'muted', text: (fb.tenantId || tenant.id) + ' · ' + (fb.category || 'idea') + ' · ' + (fb.senderLabel || 'Anonymous') })
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-emerald btn-sm',
+          text: 'Archive ✓',
+          onClick: () => {
+            const cur = idbGet("splice_v231_founder_feedback", []) || [];
+            const hit = cur.find(x => x.feedbackId === fb.feedbackId);
+            if (hit) hit.status = "archived";
+            idbSet("splice_v231_founder_feedback", cur);
+            apiUpdateFeedbackStatus(fb.feedbackId, "archived").catch(() => {});
+            drawFounderFeedback(remoteItems.filter(x => x.feedbackId !== fb.feedbackId));
+          }
+        })
+      ]));
     }
   };
 
@@ -137,7 +185,7 @@ export function openFounderOps() {
           version: verLabel,
           releaseMode: 'LIVE',
           issuedAt: res.data?.issuedAt || new Date().toISOString(),
-          signature: res.data?.signature || 'hmac_live_verified',
+          signature: res.data?.signature || 'live_verified',
           payload
         };
         idbSet(`splice_wt_pack_${packType}`, envObj);
@@ -149,57 +197,16 @@ export function openFounderOps() {
         version: verLabel,
         releaseMode: 'LIVE',
         issuedAt: new Date().toISOString(),
-        signature: 'practice_hmac_sha256_preview',
+        signature: 'practice_sha256_preview',
         payload
       };
       idbSet(`splice_wt_pack_${packType}`, demoEnv);
       applySignedWatchtowerEnvelope(demoEnv);
     }
-
-    const drawFounderFeedback = (remoteItems = []) => {
-    clear(founderFeedbackHost);
-    const localItems = idbGet("splice_v231_founder_feedback", []) || [];
-    const byId = new Map();
-    for (const it of [...remoteItems, ...localItems]) {
-      if (it?.feedbackId && !byId.has(it.feedbackId)) byId.set(it.feedbackId, it);
-    }
-    const openList = [...byId.values()].filter(x => x.status !== "archived").slice(0, 10);
-    if (!openList.length) {
-      founderFeedbackHost.appendChild(el('p', { class: 'muted', text: 'No open user or pastor product notes yet \u2014 submissions from Me -> Suggest an Idea land right here.' }));
-      return;
-    }
-    for (const fb of openList) {
-      founderFeedbackHost.appendChild(el('div', { class: 'data-row' }, [
-        el('div', {}, [
-          el('strong', { text: '[' + (fb.senderRole || 'member').toUpperCase() + '] ' + fb.messageText }),
-          el('p', { class: 'muted', text: (fb.tenantId || tenant.id) + ' \u00B7 ' + (fb.category || 'idea') + ' \u00B7 ' + (fb.senderLabel || 'Anonymous') })
-        ]),
-        el('button', {
-          type: 'button',
-          class: 'btn btn-emerald btn-sm',
-          text: 'Archive \u2713',
-          onClick: () => {
-            const cur = idbGet("splice_v231_founder_feedback", []) || [];
-            const hit = cur.find(x => x.feedbackId === fb.feedbackId);
-            if (hit) hit.status = "archived";
-            idbSet("splice_v231_founder_feedback", cur);
-            apiUpdateFeedbackStatus(fb.feedbackId, "archived").catch(() => {});
-            drawFounderFeedback(remoteItems.filter(x => x.feedbackId !== fb.feedbackId));
-          }
-        })
-      ]));
-    }
-  };
-  drawFounderFeedback();
-  if (!cfg.practiceMode && navigator.onLine !== false) {
-    apiFetchFeedbackInbox(tenant.id, "founder_product").then(r => {
-      if (r.ok && Array.isArray(r.data?.items) && founderFeedbackHost.isConnected) drawFounderFeedback(r.data.items);
-    }).catch(() => {});
-  }
-  drawPackStatus();
+    drawPackStatus();
     showToast(releaseMode === 'SHADOW_14D'
       ? `Staged "${item.title}" in 14-Day Silent Shadow Mode ✓`
-      : `HMAC-Signed & Published "${item.title}" (${packType} v${verLabel}) ✓`);
+      : `Verified & Published "${item.title}" (${packType} v${verLabel}) ✓`);
   };
 
   const renderDecisionCards = (decisions = [], sourceLabel = 'Practice Preview', pruningFlags = []) => {
@@ -280,7 +287,7 @@ export function openFounderOps() {
     if (!pruningFlags.length) {
       governorHost.appendChild(el('div', {
         class: 'data-row',
-        text: 'Self-Pruning & Override Governor: All 16 v21 Action Recipes operating below 30% Care Lead override ceiling ✓'
+        text: 'Self-Pruning & Override Governor: All 16 Action Recipes operating below 30% Care Lead override ceiling ✓'
       }));
     } else {
       for (const fl of pruningFlags) {
@@ -290,6 +297,7 @@ export function openFounderOps() {
   };
 
   drawPackStatus();
+  drawFounderFeedback();
   renderDecisionCards([...DEFAULT_PRACTICE_WATCHTOWER_DECISIONS], cfg.practiceMode ? 'Practice Preview' : 'Baseline Scan', []);
 
   openSheet({
@@ -297,7 +305,10 @@ export function openFounderOps() {
     subtitle: `Active API Base: ${API_BASE || 'Same-Origin (/api/*)'} · Human-Signed Pack Governance`,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
-        el('div', { class: 'field' }, [el('label', { text: 'Switch Church Workspace (?ops=1 only)' }), churchSel]),
+        el('div', { class: 'cols-2 card-grid' }, [
+          el('div', { class: 'field' }, [el('label', { text: 'Switch Church Workspace (?ops=1 only)' }), churchSel]),
+          el('div', { class: 'field' }, [el('label', { text: 'Congregation Size Tier (7-Size Spectrum)' }), scaleSel])
+        ]),
         el('div', { class: 'cols-2 card-grid' }, [
           el('div', { class: 'data-row' }, [el('span', { text: 'Live API Health (/api/health)' }), statusBadge]),
           el('div', { class: 'data-row' }, [el('span', { text: 'Rollcall Diagnostics (/api/rollcall)' }), rollcallBadge])
@@ -315,14 +326,14 @@ export function openFounderOps() {
         el('div', { class: 'card-head' }, [
           el('div', {}, [
             el('strong', { text: 'Watchtower · 15-Minute Monthly Command Brief (Top 5 Decisions)' }),
-            el('p', { class: 'muted', text: 'Regulatory diffs, k-anonymous search misses (>=3 churches), and cascade discoveries await your signature.' })
+            el('p', { class: 'muted', text: 'Regulatory diffs, anonymized search misses (>=3 churches), and cascade discoveries await your signature.' })
           ]),
           el('button', {
             type: 'button',
             class: 'btn btn-harbor btn-sm',
-            text: 'Sign Master v23.0 Recipe Pack',
+            text: `Sign Master v${verLabel} Recipe Pack`,
             onClick: () => publishProposalPack({
-              proposalId: 'manual_v211_recipes_sync',
+              proposalId: 'manual_v231_recipes_sync',
               title: 'Master 16-Playbook Action-Recipe Catalog',
               packType: 'recipes'
             }, 'LIVE')
@@ -332,7 +343,7 @@ export function openFounderOps() {
         briefHost,
         governorHost,
         el('div', { class: 'menu-divider block-gap-sm' }),
-        el('strong', { text: '\u{1F4A1} User & Pastor Product Feedback Inbox (For Splice Builder)' }),
+        el('strong', { text: '💡 User & Pastor Product Feedback Inbox (For Splice Builder)' }),
         founderFeedbackHost
       ])
     ],
@@ -360,6 +371,10 @@ export function openFounderOps() {
   });
 
   if (!cfg.practiceMode && navigator.onLine !== false) {
+    apiFetchFeedbackInbox(tenant.id, "founder_product").then(r => {
+      if (r.ok && Array.isArray(r.data?.items) && founderFeedbackHost.isConnected) drawFounderFeedback(r.data.items);
+    }).catch(() => {});
+
     apiFetchWatchtowerBrief().then(res => {
       if (!briefHost.isConnected || !res.ok || !res.data?.brief) return;
       const liveTop = res.data.brief.top5Decisions || [];

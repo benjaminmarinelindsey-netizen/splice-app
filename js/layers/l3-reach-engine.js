@@ -497,7 +497,7 @@ export function openOutreachMissionControl(template, reachData, corridor = null)
           });
           saveJson(LAUNCHED_MISSIONS_KEY, launched.slice(0, 12));
           pushCareQueueItem({
-            label: `Outreach Scheduled (${preset.label}): ${template.title} · ${dateIn.value.trim() || 'TBD'}${stagingIn.value.trim() ? ` @ ${stagingIn.value.trim()}` : ''}`,
+            label: `Outreach Scheduled (${preset.label}): ${template.title} · ${dateIn.value.trim() || 'Date Flexible'}${stagingIn.value.trim() ? ` @ ${stagingIn.value.trim()}` : ''}`,
             tier: `Site Captain: ${leadIn.value.trim() || careTeamTerm}`,
             category: 'outreach'
           });

@@ -30,11 +30,13 @@ const KEYS = {
 };
 
 export const CHURCH_SIZE_BANDS = [
-  { id: 'micro', label: 'Under 75 (Micro / House / Plant)', flockTip: 'Keep it ultra-lean: 1–2 core lanes + 211 partners so nobody burns out.' },
-  { id: 'small', label: '75–150 (Small Church)', flockTip: 'Lean Care Team: prioritize Meals, Porch Drops, and Member Services.' },
-  { id: 'mid', label: '150–400 (Midsize Church)', flockTip: 'Sweet spot for full 4-Door Care, Care Helpers, and 6 Civic Hubs.' },
-  { id: 'large', label: '400–1,000 (Large Church)', flockTip: 'Use corridor leads, Shepherd’s Watch stages, and rotating role terms.' },
-  { id: 'xl', label: '1,000+ (Multi-Team / Mega)', flockTip: 'Deploy full multi-zone Care Teams, Regional Mesh, and ChMS rhythm sync.' }
+  { id: 'micro', label: 'Under 50 (Seed / House / Plant)', flockTip: 'Keep it simple: peer favors, 14-day meal Care Tides, and local 211 partners ($0 forever Seed tier).' },
+  { id: 'small', label: '50–125 (Small Church)', flockTip: 'Lean Care Team: prioritize Meals, Porch Drops, and Rides so the pastor never carries care alone.' },
+  { id: 'mid', label: '126–250 (Mid-Size Church)', flockTip: 'Sweet spot for 12-home Care Squads, Care Helpers, and 6 public neighborhood hubs.' },
+  { id: 'large', label: '251–600 (Large Church)', flockTip: 'Route practical needs to Small Groups first, backed by Care Leads and two-signer Care Fund checks.' },
+  { id: 'larger', label: '601–1,500 (Larger Church)', flockTip: 'Use Neighborhood Care Leads, 8-hour unclaimed safety nets, and rotating helper rest weeks.' },
+  { id: 'xl', label: '1,500+ (Very Large / Regional)', flockTip: 'Deploy parish Care Desks, partner church coordination, and one-way church calendar sync.' },
+  { id: 'multicampus', label: 'Multi-Campus (2+ Locations)', flockTip: 'Empower campus-level Care Teams with shared elder oversight and automatic volunteer pace caps.' }
 ];
 
 export const CAMPUS_MODELS = [

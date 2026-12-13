@@ -128,8 +128,8 @@ export const LAYERS = {
       {
         id: 'mycare',
         icon: '💛',
-        label: 'My Care',
-        purpose: 'Update your Care & Serve Card, choose how often we message you, and keep your private household binders ready.'
+        label: 'My Pass',
+        purpose: 'Update your Care & Serve Pass, choose how often we message you, and keep your private household binders ready.'
       }
     ]
   },
@@ -229,24 +229,24 @@ const TENANT_CATALOG = {
   westbridge: {
     id: 'westbridge',
     slug: 'westbridge',
-    name: 'Westbridge Church',
+    name: 'Meadowbrook Fellowship (Demo)',
     city: 'St. Michael, MN',
     stateCode: 'MN',
     zipCode: '55376',
     timezone: 'America/Chicago',
     carePhone: '(763) 555-0190',
-    inviteCode: 'WESTBRIDGE-CARE'
+    inviteCode: 'MEADOWBROOK-CARE'
   },
   grace: {
     id: 'grace',
     slug: 'grace',
-    name: 'Grace Community (Demo)',
+    name: 'Harbor Community (Demo)',
     city: 'Rogers, MN',
     stateCode: 'MN',
     zipCode: '55374',
     timezone: 'America/Chicago',
     carePhone: '(763) 555-0142',
-    inviteCode: 'GRACE-CARE'
+    inviteCode: 'HARBOR-CARE'
   }
 };
 
@@ -291,7 +291,7 @@ function defaultConfig() {
     mediaEdgeCaptionsEnabled: false,
     calendarIcsUrl: '',
     externalGivingUrl: '',
-    inviteCode: 'WESTBRIDGE-CARE',
+    inviteCode: 'MEADOWBROOK-CARE',
     welcomeTableLabel: 'Lobby Welcome Table',
     welcomeKitOptions: { digitalDevotional: true, studyBible: true, kidsBible: true, devotionalJournal: true, welcomeTote: true, charityHonorGift: true },
     mondayStepPrompt: 'Reach out to one neighbor or coworker you haven’t spoken with lately and ask how their week is truly going.',
@@ -1616,39 +1616,94 @@ export const LEGACY_ROUTE_MAP = Object.freeze({
 export const PILOT_SCALE_PRESETS = Object.freeze([
   {
     id: 'chapel_45',
-    shortLabel: '45 Chapel',
-    badgeLabel: '45-Person Chapel \u00B7 Bivocational',
+    tierKey: 'seed',
+    shortLabel: 'Seed (<50)',
+    badgeLabel: 'Seed / Chapel (<50) · Bivocational',
     campusId: 'main',
     configPatch: {
       bivocationalMode: true,
       areaLabel: 'Local Area',
       pastorDelegations: { careQueue: false, careFund: false, driftWatch: false, teamCoverage: false, prayerWall: false, outreach: false }
     },
-    toast: 'Pilot Lens: 45-Person Chapel \u2014 bivocational pace active ($0 Seed tier).'
+    toast: 'Pilot Lens: Seed / Chapel (<50) — bivocational pace active ($0 forever Seed tier).'
+  },
+  {
+    id: 'small_95',
+    tierKey: 'small',
+    shortLabel: 'Small (50–125)',
+    badgeLabel: 'Small Church (50–125) · Single-Pastor Relief',
+    campusId: 'main',
+    configPatch: {
+      bivocationalMode: false,
+      areaLabel: 'Local Area',
+      pastorDelegations: { careQueue: true, careFund: false, driftWatch: false, teamCoverage: true, prayerWall: true, outreach: false }
+    },
+    toast: 'Pilot Lens: Small Church (50–125) — deacon peer favors relieve solo-pastor overload.'
   },
   {
     id: 'midsize_180',
-    shortLabel: '180 Mid-Size',
-    badgeLabel: '180-Person Church \u00B7 Care Squads',
+    tierKey: 'midsize',
+    shortLabel: 'Mid-Size (126–250)',
+    badgeLabel: 'Mid-Size (126–250) · 12-Home Care Squads',
     campusId: 'main',
     configPatch: {
       bivocationalMode: false,
       areaLabel: 'Neighborhood',
       pastorDelegations: { careQueue: true, careFund: false, driftWatch: true, teamCoverage: true, prayerWall: true, outreach: false }
     },
-    toast: 'Pilot Lens: 180-Person Church \u2014 12-home Care Squads & Care Lead rotation active.'
+    toast: 'Pilot Lens: Mid-Size Church (126–250) — 12-home Care Squads & Care Lead rotation active.'
+  },
+  {
+    id: 'large_420',
+    tierKey: 'large',
+    shortLabel: 'Large (251–600)',
+    badgeLabel: 'Large Church (251–600) · Care Team & Groups',
+    campusId: 'main',
+    configPatch: {
+      bivocationalMode: false,
+      areaLabel: 'Neighborhood',
+      pastorDelegations: { careQueue: true, careFund: true, driftWatch: true, teamCoverage: true, prayerWall: true, outreach: false }
+    },
+    toast: 'Pilot Lens: Large Church (251–600) — Small-Group-first care & Care Fund guardrails active.'
+  },
+  {
+    id: 'larger_850',
+    tierKey: 'larger',
+    shortLabel: 'Larger (601–1.5k)',
+    badgeLabel: 'Larger Church (601–1,500) · Zone Care Leads',
+    campusId: 'main',
+    configPatch: {
+      bivocationalMode: false,
+      areaLabel: 'Neighborhood',
+      pastorDelegations: { careQueue: true, careFund: true, driftWatch: true, teamCoverage: true, prayerWall: true, outreach: true }
+    },
+    toast: 'Pilot Lens: Larger Church (601–1,500) — Neighborhood Care Leads & 8-hr escalation active.'
+  },
+  {
+    id: 'regional_1800',
+    tierKey: 'very_large',
+    shortLabel: 'Very Large (1.5k+)',
+    badgeLabel: 'Very Large (1,500+) · Parish Care Desks',
+    campusId: 'main',
+    configPatch: {
+      bivocationalMode: false,
+      areaLabel: 'Neighborhood',
+      pastorDelegations: { careQueue: true, careFund: true, driftWatch: true, teamCoverage: true, prayerWall: true, outreach: true }
+    },
+    toast: 'Pilot Lens: Very Large Church (1,500+) — Parish Care Desks & Regional Church Mesh active.'
   },
   {
     id: 'multicampus_900',
-    shortLabel: '900+ Multi-Site',
-    badgeLabel: '900+ Multi-Campus \u00B7 Delegated Desk',
+    tierKey: 'multicampus',
+    shortLabel: 'Multi-Campus',
+    badgeLabel: 'Multi-Campus (2+ Sites) · Campus Desks',
     campusId: 'north_campus',
     configPatch: {
       bivocationalMode: false,
       areaLabel: 'Campus',
       pastorDelegations: { careQueue: true, careFund: true, driftWatch: true, teamCoverage: true, prayerWall: true, outreach: true }
     },
-    toast: 'Pilot Lens: 900+ Multi-Campus \u2014 delegated Care Desk & multi-site routing active.'
+    toast: 'Pilot Lens: Multi-Campus (2+ Sites) — delegated Campus Desks & cross-site routing active.'
   }
 ]);
 
@@ -1744,9 +1799,20 @@ export function setSpace(spaceId, opts = {}) {
   return true;
 }
 
+const PILOT_SCALE_ALIASES = Object.freeze({
+  seed: 'chapel_45', micro: 'chapel_45',
+  small: 'small_95',
+  mid: 'midsize_180', midsize: 'midsize_180',
+  large: 'large_420',
+  larger: 'larger_850',
+  xl: 'regional_1800', mega: 'regional_1800', very_large: 'regional_1800',
+  multicampus: 'multicampus_900', multi_campus: 'multicampus_900'
+});
+
 export function setPilotScale(scaleId) {
   if (!isPracticeMode() && !state.opsEnabled) return null;
-  const preset = PILOT_SCALE_PRESETS.find(p => p.id === scaleId);
+  const resolvedId = PILOT_SCALE_ALIASES[scaleId] || scaleId;
+  const preset = PILOT_SCALE_PRESETS.find(p => p.id === resolvedId);
   if (!preset) return null;
   state.pilotScale = preset.id;
   state.campusId = preset.campusId;
@@ -1838,24 +1904,70 @@ export function applyPilotScaleDemoCollections(scaleId = state.pilotScale, tenan
   const town = isGrace ? 'Rogers' : 'St. Michael';
   if (scaleId === 'chapel_45') {
     demoCollections.myUpcoming = [
-      { id: 'u1', type: 'serve', title: 'Warm Soup Drop \u2014 Mrs. Hanson (' + town + ')', when: 'Thu \u00B7 5:30 PM', daysOut: 2, status: 'active' },
-      { id: 'u2', type: 'table', title: 'After-Service Fellowship Potluck', when: 'Sun \u00B7 11:15 AM', daysOut: 4, status: 'active' }
+      { id: 'u1', type: 'serve', title: 'Warm Soup Drop — Mrs. Hanson (' + town + ')', when: 'Thu · 5:30 PM', daysOut: 2, status: 'active' },
+      { id: 'u2', type: 'table', title: 'After-Service Fellowship Potluck', when: 'Sun · 11:15 AM', daysOut: 4, status: 'active' }
     ];
     demoCollections.careQueue = [
-      { id: 'q1', label: 'Porch Soup & Check-In \u2014 Post-Clinic Rest (' + town + ')', tier: 'Bivocational Deacon Touch', category: 'meals', status: 'open', waitingMins: 9, isProxy: false, proxyConsented: true, careStage: 'stabilize' }
+      { id: 'q1', label: 'Porch Soup & Check-In — Post-Clinic Rest (' + town + ')', tier: 'Bivocational Deacon Touch', category: 'meals', status: 'open', waitingMins: 9, isProxy: false, proxyConsented: true, careStage: 'stabilize' }
+    ];
+  } else if (scaleId === 'small_95') {
+    demoCollections.myUpcoming = [
+      { id: 'u1', type: 'serve', title: 'Clinic Ride & Pharmacy Stop — Mr. Lind (' + town + ')', when: 'Wed · 9:15 AM', daysOut: 1, status: 'active' },
+      { id: 'u2', type: 'table', title: 'Sunday Coffee & Newcomer Welcome Table', when: 'Sun · 10:30 AM', daysOut: 4, status: 'active' }
+    ];
+    demoCollections.careQueue = [
+      { id: 'q1', label: 'Morning Clinic Ride — Knee Rehab (' + town + ')', tier: 'Deacon Peer Favor', category: 'rides', status: 'open', waitingMins: 14, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
+      { id: 'q2', label: '3-Night Dinner Drop — New Baby Home (' + town + ')', tier: 'Sunday Group Helpers', category: 'meals', status: 'open', waitingMins: 22, isProxy: false, proxyConsented: true, careStage: 'steady_circle' }
+    ];
+  } else if (scaleId === 'large_420') {
+    demoCollections.myUpcoming = [
+      { id: 'u1', type: 'serve', title: '14-Day Care Tide — Sorenson Recovery (' + town + ')', when: 'Thu · 5:15 PM', daysOut: 1, status: 'active' },
+      { id: 'u2', type: 'table', title: 'Young Families Friday Soup Night', when: 'Fri · 6:00 PM', daysOut: 2, status: 'active' },
+      { id: 'u3', type: 'serve', title: 'Saturday Widow Yard & Gutter Cleanup', when: 'Sat · 9:00 AM', daysOut: 3, status: 'active' }
+    ];
+    demoCollections.careQueue = [
+      { id: 'q1', label: 'Group-First Meal Tide — Outpatient Recovery (' + town + ')', tier: 'Life Group Care Lead', category: 'meals', status: 'open', waitingMins: 12, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
+      { id: 'q2', label: '20-Min Porch Grocery Pick-Up — Flu Week', tier: 'Twin-Seat Neighbor Favor', category: 'help', status: 'open', waitingMins: 18, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
+      { id: 'q3', label: 'Direct Utility Bridge Review — Winter Heating', tier: 'Care Fund Two-Signer', category: 'help', status: 'open', waitingMins: 31, isProxy: false, proxyConsented: true, careStage: 'steady_circle' }
+    ];
+  } else if (scaleId === 'larger_850') {
+    demoCollections.myUpcoming = [
+      { id: 'u1', type: 'serve', title: 'North Zone Meal Tide — Keller Household', when: 'Today · 5:30 PM', daysOut: 1, status: 'active' },
+      { id: 'u2', type: 'serve', title: 'Twin-Seat Ramp & Handrail Check', when: 'Fri · 4:30 PM', daysOut: 2, status: 'active' },
+      { id: 'u3', type: 'table', title: 'Newcomer 90-Day Porch Lunch', when: 'Sun · 12:15 PM', daysOut: 4, status: 'active' }
+    ];
+    demoCollections.careQueue = [
+      { id: 'q1', label: 'North Zone · 14-Day Post-Hospital Care Tide', tier: 'Zone Care Lead', category: 'meals', status: 'open', waitingMins: 10, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
+      { id: 'q2', label: 'West Zone · Senior Winter Driveway & Salt Crew', tier: 'Neighborhood Squad', category: 'help', status: 'open', waitingMins: 17, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
+      { id: 'q3', label: 'Caregiver Saturday 2-Hour Errand Breather', tier: 'Screened Care Helper', category: 'rides', status: 'open', waitingMins: 24, isProxy: false, proxyConsented: true, careStage: 'steady_circle' },
+      { id: 'q4', label: 'Hospital Family Waiting-Room Visit', tier: 'Pastor On-Call', category: 'crisis', status: 'open', waitingMins: 8, isProxy: false, proxyConsented: true, careStage: 'stabilize' }
+    ];
+  } else if (scaleId === 'regional_1800') {
+    demoCollections.myUpcoming = [
+      { id: 'u1', type: 'serve', title: 'Parish B Meal Tide — Post-NICU Homecoming', when: 'Today · 5:00 PM', daysOut: 1, status: 'active' },
+      { id: 'u2', type: 'serve', title: 'County Storm Generator & Senior Wellness Check', when: 'Sat · 8:00 AM', daysOut: 3, status: 'active' },
+      { id: 'u3', type: 'table', title: 'Parish C Shared Sunday Dinner Table', when: 'Sun · 5:00 PM', daysOut: 4, status: 'active' },
+      { id: 'u4', type: 'serve', title: '9:00 AM Sensory & Mobility Welcome Buddy', when: 'Sun · 8:40 AM', daysOut: 4, status: 'active' }
+    ];
+    demoCollections.careQueue = [
+      { id: 'q1', label: 'Parish A · 14-Day Oncology Meal & Ride Tide', tier: 'Parish Care Desk', category: 'meals', status: 'open', waitingMins: 9, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
+      { id: 'q2', label: 'Parish B · Twin Newborn Sibling School Drop-Off', tier: 'Screened Family Squad', category: 'rides', status: 'open', waitingMins: 15, isProxy: false, proxyConsented: true, careStage: 'steady_circle' },
+      { id: 'q3', label: 'Parish C · Veteran Career & Benefits Warm Intro', tier: 'Ask-First Mentor Bridge', category: 'help', status: 'open', waitingMins: 21, isProxy: false, proxyConsented: true, careStage: 'steady_circle' },
+      { id: 'q4', label: 'Parish D · Direct-to-Landlord Housing Bridge', tier: 'Benevolence Two-Signer', category: 'help', status: 'open', waitingMins: 28, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
+      { id: 'q5', label: 'Regional Hospital ICU Pastoral Visit (Spanish)', tier: 'Ordained Pastor On-Call', category: 'crisis', status: 'open', waitingMins: 6, isProxy: false, proxyConsented: true, careStage: 'stabilize' }
     ];
   } else if (scaleId === 'multicampus_900') {
     demoCollections.myUpcoming = [
-      { id: 'u1', type: 'serve', title: 'North Campus Meal Tide \u2014 Alvarez Recovery', when: 'Today \u00B7 5:00\u20136:00 PM', daysOut: 1, status: 'active' },
-      { id: 'u2', type: 'table', title: 'West Campus Newcomer Friday Chili Table', when: 'Fri \u00B7 6:00 PM', daysOut: 3, status: 'active' },
-      { id: 'u3', type: 'serve', title: 'South Corridor Storm Limb & Chainsaw Crew', when: 'Sat \u00B7 8:30 AM', daysOut: 4, status: 'active' },
-      { id: 'u4', type: 'serve', title: 'Sunday 9:00 AM ASL & Sensory Welcome Buddy', when: 'Sun \u00B7 8:45 AM', daysOut: 5, status: 'active' }
+      { id: 'u1', type: 'serve', title: 'North Campus Meal Tide — Alvarez Recovery', when: 'Today · 5:00–6:00 PM', daysOut: 1, status: 'active' },
+      { id: 'u2', type: 'table', title: 'West Campus Newcomer Friday Chili Table', when: 'Fri · 6:00 PM', daysOut: 3, status: 'active' },
+      { id: 'u3', type: 'serve', title: 'South Corridor Storm Limb & Chainsaw Crew', when: 'Sat · 8:30 AM', daysOut: 4, status: 'active' },
+      { id: 'u4', type: 'serve', title: 'Sunday 9:00 AM ASL & Sensory Welcome Buddy', when: 'Sun · 8:45 AM', daysOut: 5, status: 'active' }
     ];
     demoCollections.careQueue = [
-      { id: 'q1', label: 'North Campus \u00B7 Post-Surgery Meal Tide (14 Days)', tier: 'Delegated Care Lead', category: 'meals', status: 'open', waitingMins: 11, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
-      { id: 'q2', label: 'West Campus \u00B7 Newborn Twin Respite & Sibling Ride', tier: 'Screened Family Squad', category: 'rides', status: 'open', waitingMins: 19, isProxy: false, proxyConsented: true, careStage: 'steady_circle' },
-      { id: 'q3', label: 'Quiet Check-In \u00B7 Layoff & Career Transition Mentor', tier: 'Care Lead Warm Intro', category: 'help', status: 'open', waitingMins: 26, isProxy: true, proxyConsented: false, careStage: 'stabilize' },
-      { id: 'q4', label: 'East Corridor \u00B7 Bilingual Spanish Hospital Visit', tier: 'Ordained Pastor On-Call', category: 'crisis', status: 'open', waitingMins: 7, isProxy: false, proxyConsented: true, careStage: 'stabilize' }
+      { id: 'q1', label: 'North Campus · Post-Surgery Meal Tide (14 Days)', tier: 'Delegated Care Lead', category: 'meals', status: 'open', waitingMins: 11, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
+      { id: 'q2', label: 'West Campus · Newborn Twin Respite & Sibling Ride', tier: 'Screened Family Squad', category: 'rides', status: 'open', waitingMins: 19, isProxy: false, proxyConsented: true, careStage: 'steady_circle' },
+      { id: 'q3', label: 'Quiet Check-In · Layoff & Career Transition Mentor', tier: 'Care Lead Warm Intro', category: 'help', status: 'open', waitingMins: 26, isProxy: true, proxyConsented: false, careStage: 'stabilize' },
+      { id: 'q4', label: 'East Corridor · Bilingual Spanish Hospital Visit', tier: 'Ordained Pastor On-Call', category: 'crisis', status: 'open', waitingMins: 7, isProxy: false, proxyConsented: true, careStage: 'stabilize' }
     ];
   } else {
     const fresh = createDemoCollections();

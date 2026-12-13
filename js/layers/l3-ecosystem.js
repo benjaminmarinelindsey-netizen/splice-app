@@ -64,7 +64,7 @@ const CHMS_PROVIDERS = [
     id: 'rock',
     name: 'Rock RMS',
     scope: 'Read-Only Adult DataView REST Connector',
-    note: 'Connects strictly to an adult-only DataView (age >= 18, zero financial accounts) plus signed HMAC-SHA-256 group webhooks.',
+    note: 'Connects strictly to an adult-only DataView (age >= 18, zero financial accounts) plus verified group roster updates.',
     embedSteps: 'Rock Mobile / Website → External Care Link or Iframe Block → Point to your ?embed=1 URL.'
   }
 ];
@@ -218,7 +218,7 @@ function openAppCoexistenceGuideSheet(tenant) {
 
   openSheet({
     title: `5-Minute Church App Coexistence Guide — ${tenant.name}`,
-    subtitle: 'Zero rip-and-replace: keep your ChMS, online giving & kids check-in right where they are',
+    subtitle: 'Zero rip-and-replace: keep your church database, online giving & kids check-in right where they are',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', {
@@ -417,7 +417,7 @@ export function renderChmsConnectors(container) {
 
     card.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: 'Sidecar Church App Connections & One-Way Calendar Sync' }),
+        el('h2', { text: 'Existing Church App Connections & One-Way Calendar Sync' }),
         el('p', {
           class: 'muted',
           text: 'Built to coexist alongside Planning Center, Subsplash, Tithe.ly, Breeze, Pushpay & Rock RMS — zero duplicate data entry, zero giving access.'
@@ -572,7 +572,7 @@ export function renderChmsConnectors(container) {
     ]));
 
     // Layer 4: Read-Only Church App Connectors
-    card.appendChild(el('strong', { class: 'block-gap-md', text: 'Layer 4 · Read-Only ChMS & Church App Connectors' }));
+    card.appendChild(el('strong', { class: 'block-gap-md', text: 'Layer 4 · Read-Only Church App & Directory Connectors' }));
     card.appendChild(el('div', { class: 'data-list block-gap-sm' }, CHMS_PROVIDERS.map(prov => {
       const st = statusMap[prov.id] || { connected: false, lastSync: null };
       return el('div', { class: 'data-row' }, [

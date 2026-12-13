@@ -905,7 +905,7 @@ export function openJoinChurchSheet(prefillCode = '') {
   const codeIn = el('input', {
     class: 'input',
     value: prefillCode || (tenant.inviteCode || `${(tenant.id || 'WESTBRIDGE').toUpperCase()}-CARE`),
-    placeholder: 'e.g. WESTBRIDGE-CARE',
+    placeholder: 'e.g. MEADOWBROOK-CARE',
     autocomplete: 'off'
   });
   const nameIn = el('input', { class: 'input', placeholder: 'Your first name', autocomplete: 'given-name' });
@@ -1471,7 +1471,7 @@ export function openConsumerHealthDataNotice() {
         el('div', { class: 'data-row' }, [el('span', { text: '1. Only What Helps Neighbors Serve Safely: Food allergies, step-free porch notes, and recovery preferences you explicitly confirm.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: '2. Unbundled Opt-In Consent: Saving notes on your Care Pass and sharing them with an assigned Care Helper are separate switches you control.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: '3. Never Sold, Never Profiled for Ads: Zero advertising pixels, zero data brokers, and zero home GPS pins.' })]),
-        el('div', { class: 'data-row' }, [el('span', { text: '4. Clear Anytime: Remove your health or allergy notes anytime in My Care → Messages, Quiet Hours & Privacy.' })])
+        el('div', { class: 'data-row' }, [el('span', { text: '4. Clear Anytime: Remove your health or allergy notes anytime in My Pass → Messages, Quiet Hours & Privacy.' })])
       ])
     ],
     footerNodes: [
@@ -1849,6 +1849,7 @@ function renderPilotLensRibbon() {
       type: "button",
       class: "pilot-pill" + (state.pilotScale === p.id ? " is-active" : ""),
       "aria-pressed": String(state.pilotScale === p.id),
+      title: p.badgeLabel,
       text: p.shortLabel,
       onClick: () => {
         const applied = setPilotScale(p.id);

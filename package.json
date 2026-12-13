@@ -3,7 +3,7 @@
   "version": "23.1.0",
   "private": true,
   "type": "module",
-  "description": "Splice™ v20.1 — Warm Front Porch Church Care, Coexistence Tab & Mutual-Aid PWA",
+  "description": "Splice™ v23.1 — Warm Front Porch Church Care & Neighbor Hospitality PWA",
   "scripts": {
     "build:locales": "node tools/build-locales.mjs",
     "stage:pages": "node tools/generate-icons.mjs && node tools/stage-pages.mjs",

@@ -144,7 +144,7 @@ export function openPastorChampionKitSheet({ onOpenForPastors = null } = {}) {
                 items: [
                   { label: "1. Replaces Ad-Cluttered Meal Trains & Chaotic Group Texts", detail: "14-Day Family Care Tide ribbons, Top-9 FDA allergen badges, 20-minute anonymous-until-claimed stops, and automatic 7-day address erasure." },
                   { label: "2. Unlocks Hidden Congregation Skills Without Burnout", detail: "Members share whole-life skills (nursing, trades, veterans, teaching, ASL) with Pinch-Only day-job shields, double-blind Ask-First checks, and automatic rest breathers." },
-                  { label: "3. Drops Into Planning Center, Subsplash or Tithe.ly in 2 Minutes", detail: "Keep your ChMS, check-in, and giving untouched. $0/mo for Seed churches (<50 active), $19/mo Founding Partner lock ($25/mo standard covenant)." }
+                  { label: "3. Drops Into Planning Center, Subsplash or Tithe.ly in 2 Minutes", detail: "Keep your church database, check-in, and giving untouched. $0/mo for Seed churches (<50 active), $19/mo Founding Partner lock ($25/mo standard covenant)." }
                 ]
               });
             }

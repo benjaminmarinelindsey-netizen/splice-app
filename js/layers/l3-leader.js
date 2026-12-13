@@ -85,7 +85,7 @@ function openPublicCovenantSheet(tenant) {
       { label: '2. Zero Giving or Donor Profiling', detail: 'Splice never connects to giving records, tithe history, or wealth scores. Care is offered strictly on real household need.' },
       { label: '3. Anonymous-Until-Claimed & 7-Day Address Auto-Delete', detail: 'Practical requests stay anonymous by default until a neighbor commits, and street addresses erase automatically 7 days after completion.' },
       { label: '4. Pastors-Only Private Conversations', detail: 'Private Pastor Talk routes solely to Ordained Pastors and is permanently excluded from lay Care Team queues, administrative exports, and Break-Glass emergency grants.' },
-      { label: '5. Coexistence & Data Ownership', detail: 'Works alongside your existing church app or ChMS without moving giving or check-in. Download or delete your personal info anytime in My Care → Messages, Quiet Hours & Privacy.' }
+      { label: '5. Coexistence & Data Ownership', detail: 'Works alongside your existing church app or directory without moving giving or check-in. Download or delete your personal info anytime in My Pass → Messages, Quiet Hours & Privacy.' }
     ]
   });
 }
@@ -1329,7 +1329,7 @@ function renderCoexistenceAndTerminologyCard(tenant, cfg) {
         el('h2', { text: 'Church App Coexistence Tab, 14-Day Quiet Launch & Custom Vocabulary' }),
         el('p', {
           class: 'muted',
-          text: 'Drop Splice into your existing Subsplash, Church Center, Pushpay, or Tithe.ly app as a "Care & Community" tab — zero ChMS migration required.'
+          text: 'Drop Splice into your existing Subsplash, Church Center, Pushpay, or Tithe.ly app as a "Care & Community" tab — zero database migration required.'
         })
       ]),
       el('span', { class: 'badge badge-emerald', text: 'Zero Rip-and-Replace' })
@@ -1465,7 +1465,7 @@ function renderSetup(container, tenant, cfg) {
 
   const churchNameIn = el('input', {
     class: 'input',
-    placeholder: 'e.g., Grace Fellowship or Trinity Lutheran',
+    placeholder: 'e.g., Meadowbrook Fellowship or Trinity Lutheran',
     value: cfg.churchNameOverride || tenant.name || ''
   });
 

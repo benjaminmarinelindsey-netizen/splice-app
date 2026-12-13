@@ -16,13 +16,18 @@ const ALLOWLIST_FILES = [
   'sw.js',
   '_headers',
   '_redirects',
-  'robots.txt'
+  'robots.txt',
+  'terms.html',
+  'privacy.html',
+  'llms.txt',
+  'sitemap.xml'
 ];
 
 const ALLOWLIST_DIRS = [
   'assets',
   'js',
-  'data'
+  'data',
+  'guides'
 ];
 
 function copyRecursiveFiltered(src, dest) {

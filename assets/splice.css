@@ -3794,3 +3794,9 @@ body.shell-open,
     border: 1.5px solid #111111 !important;
   }
 }
+
+/* v23.1.0 7-tier pilot pill wrap */
+.pilot-pill-group {
+  border-radius: 16px;
+  justify-content: center;
+}

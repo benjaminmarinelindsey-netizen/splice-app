@@ -26,7 +26,7 @@ const LAUNCH_ROLLOUT_STEPS = [
   {
     id: 'kb_1',
     phase: 'Step 1 · Coexist Without Disruption',
-    text: 'Keep online giving, kids check-in, and your ChMS right where they are; link your one-way .ics calendar and copy your ?embed=1 Care tab URL.'
+    text: 'Keep online giving, kids check-in, and your church database right where they are; link your one-way .ics calendar and copy your ?embed=1 Care tab URL.'
   },
   {
     id: 'kb_2',
@@ -280,7 +280,7 @@ export function renderLaunchStudio(container, tenant, cfg) {
 
     card.appendChild(el('strong', {
       class: 'block-gap-md',
-      text: `6-Step Sidecar & Quiet Launch Path (${changeDone}/${LAUNCH_ROLLOUT_STEPS.length} Ready)`
+      text: `6-Step Church App & Quiet Launch Path (${changeDone}/${LAUNCH_ROLLOUT_STEPS.length} Ready)`
     }));
     card.appendChild(el('div', { class: 'check-grid block-gap-sm' }, LAUNCH_ROLLOUT_STEPS.map(step => {
       const cb = el('input', { type: 'checkbox', checked: Boolean(changeMap[step.id]) });

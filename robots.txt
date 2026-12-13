@@ -1,9 +1,18 @@
 User-agent: *
-Allow: /$
+Allow: /
+Allow: /guides/
+Allow: /privacy
+Allow: /terms
+Allow: /llms.txt
 Disallow: /api/
 Disallow: /*?ops=
 Disallow: /*&ops=
+Disallow: /*?embed=
+Disallow: /*&embed=
+Disallow: /*?mode=
+Disallow: /*&mode=
 Disallow: /*?invite_role=
 Disallow: /*?carepage=
 Disallow: /*?token=
-Disallow: /*?embed=1
+
+Sitemap: https://www.splicetogether.com/sitemap.xml

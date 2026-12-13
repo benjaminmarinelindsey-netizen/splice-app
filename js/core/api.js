@@ -23,7 +23,7 @@ export const FRIENDLY_API_MESSAGES = Object.freeze({
   invalid_encrypted_envelope: 'Could not verify the encrypted backup lock \u2014 please save again.',
   turnstile_failed: 'Please complete the quick human check just above the button before sending.',
   rate_limited: 'Moving a little fast — pause a few seconds and try again.',
-  quiet_week_active: 'Your Quiet Week rest shield is active right now. Turn it off anytime in My Care if you want to jump in.',
+  quiet_week_active: 'Your Quiet Week rest shield is active right now. Turn it off anytime in My Pass if you want to jump in.',
   sabbath_protected: 'Today is your protected weekly rest day. Thank you for honoring a healthy pace.',
   monthly_cap_reached: 'You have already reached your monthly serving pace goal — thank you for your steady care!',
   monthly_150_cap_exceeded: 'This helper has reached the $150 rolling 30-day Micro-Blessing limit — please issue a Direct-to-Vendor Voucher instead.',

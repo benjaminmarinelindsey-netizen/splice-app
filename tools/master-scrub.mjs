@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 18-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 20-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -162,7 +162,7 @@ const queryParsers =
   (fs.existsSync('js/app.js') ? fs.readFileSync('js/app.js', 'utf8') : '') + '\n' +
   (fs.existsSync('js/core/api.js') ? fs.readFileSync('js/core/api.js', 'utf8') : '');
 
-const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code']);
+const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code', 'lane']);
 for (const file of ['index.html', ...walk('js', ['.js'])].filter(f => fs.existsSync(f))) {
   const src = fs.readFileSync(file, 'utf8');
   for (const m of src.matchAll(/[?&]([a-zA-Z_][a-zA-Z0-9_]*)=/g)) {
@@ -196,6 +196,45 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+// GATE 19: Permanent 7-Tier Congregation Size Spectrum Lock (state.js + bus.js)
+{
+  const stRaw = fs.existsSync("js/core/state.js") ? fs.readFileSync("js/core/state.js", "utf8") : "";
+  const requiredScaleIds = ["chapel_45", "small_95", "midsize_180", "large_420", "larger_850", "regional_1800", "multicampus_900"];
+  for (const sid of requiredScaleIds) {
+    if (!stRaw.includes("id: '" + sid + "'")) {
+      errors.push(`[GATE 19 · 7_SIZE_LOCK] js/core/state.js PILOT_SCALE_PRESETS is missing required church size tier: ${sid}`);
+    }
+  }
+  const busRaw = fs.existsSync("js/core/bus.js") ? fs.readFileSync("js/core/bus.js", "utf8") : "";
+  const bandMatches = (busRaw.match(/flockTip:/g) || []).length;
+  if (bandMatches < 7) {
+    errors.push(`[GATE 19 · 7_SIZE_LOCK] js/core/bus.js CHURCH_SIZE_BANDS has ${bandMatches} bands (must be >= 7)`);
+  }
+}
+
+// GATE 20: Plain Pastoral English, "My Pass" Tab Parity & ?ops=1 Founder Inbox Integrity
+{
+  const founderRaw = fs.existsSync("js/ops/founder.js") ? fs.readFileSync("js/ops/founder.js", "utf8") : "";
+  const pubIdx = founderRaw.indexOf("const publishProposalPack");
+  const drawFbIdx = founderRaw.indexOf("const drawFounderFeedback");
+  if (drawFbIdx === -1 || (pubIdx !== -1 && drawFbIdx > pubIdx)) {
+    errors.push("[GATE 20 · OPS_INBOX_SCOPE] drawFounderFeedback in js/ops/founder.js must be hoisted above publishProposalPack inside openFounderOps()");
+  }
+  const publicHtmlCheck = ["index.html", "privacy.html", "terms.html", ...walk("guides", [".html"])].filter(f => fs.existsSync(f));
+  for (const hf of publicHtmlCheck) {
+    const stripped = fs.readFileSync(hf, "utf8").replace(/<script type="application\/ld\+json"[\s\S]*?<\/script>/gi, "");
+    if (/\b(ChMS|Sidecar|k-anonymity|burnout-protected|10DLC|AES-GCM)\b/i.test(stripped)) {
+      errors.push(`[GATE 20 · PUBLIC_JARGON] ${hf.replace(/\\/g, "/")} exposes technical jargon in visible HTML copy`);
+    }
+  }
+  for (const jf of [...walk("js", [".js"]), "cloudflare/coexistence-v203.js"].filter(f => fs.existsSync(f))) {
+    const jsrc = fs.readFileSync(jf, "utf8");
+    if (/\b(in My Care|inside My Care|on My Care Card|Open My Care Card)\b/.test(jsrc)) {
+      errors.push(`[GATE 20 · STALE_MY_CARE_TAB] ${jf.replace(/\\/g, "/")} still references pre-Wave-1 "My Care" navigation`);
+    }
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -206,6 +245,7 @@ if (warnings.length) {
   console.log(`\n⚠️  SCRUB ITEMS TO RESOLVE (${warnings.length}):`);
   warnings.forEach(w => console.log('  ' + w));
 }
+if (errors.length) process.exit(1);
 if (!errors.length && !warnings.length) {
   // --- Wave 0 Extended Gates 11 through 18 ---
 const wave0GateRes = runExtendedWave0Gates(process.cwd());
@@ -213,6 +253,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 18 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 20 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

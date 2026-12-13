@@ -36,8 +36,8 @@ export const CARD_GUIDE_REGISTRY = [
     followup: 'Handing off a shift notifies the Care Team quietly with no explanation needed. Completing 3 favors in 14 days turns on an automatic 7-day rest week.'
   },
   {
-    match: 'My Care Card|My Care & Serve|Pace, Comfort|Garage Tools|Languages, ASL|Hospitality, Shared Meals',
-    title: 'My Care & Serve Pass',
+    match: 'My Pass|My Care Card|My Care & Serve|Pace, Comfort|Garage Tools|Languages, ASL|Hospitality, Shared Meals',
+    title: 'My Pass & Serve Card',
     what: 'A calm way to share your household’s care preferences alongside the skills, tools, languages, and lived wisdom you enjoy offering.',
     when: 'Update anytime your season changes—so your church only invites you when a neighbor need truly fits your schedule, route, and comfort.',
     how: 'Set how this week feels in one tap, add allergy or porch notes once, and select any practical skills or tools you enjoy sharing.',
@@ -181,7 +181,7 @@ export const ROLE_TOUR_BRANCHES = {
     },
     {
       id: 'l1_mycare',
-      title: '2. My Care Pass, Quiet Hours & Binders',
+      title: '2. My Pass, Quiet Hours & Binders',
       desc: 'Set how this week feels, share skills at your own pace, and keep your offline Peace-of-Mind Binder ready.',
       lofi: 'stack',
       steps: [
@@ -189,7 +189,7 @@ export const ROLE_TOUR_BRANCHES = {
           tab: 'mycare',
           sub: 'card',
           selector: '#layerContent .card-emerald',
-          title: 'My Care & Serve Card',
+          title: 'My Pass & Serve Card',
           what: 'Shares your household allergies, porch drop notes, and practical skills or tools so matches fit your real life.',
           when: 'Set up in 60 seconds when joining—or adjust your weekly margin anytime life feels full.',
           how: 'Tap how this week feels at the top, then tap any skill, tool, or language chips you enjoy offering.',
@@ -339,7 +339,7 @@ export const ROLE_TOUR_BRANCHES = {
           what: 'Generates your ready-to-paste ?embed=1 Care Tab link for Church Center, Subsplash, Tithe.ly, or Pushpay.',
           when: 'Use during initial setup alongside your 1-way .ics church calendar link and custom church vocabulary.',
           how: 'Copy your embed URL, test the Sound-Desk Live Caption Broadcaster, and walk through the 14-Day Quiet Launch checklist.',
-          followup: 'Keeps online giving, kids check-in, and your ChMS untouched with zero double data entry.'
+          followup: 'Keeps online giving, kids check-in, and your church database untouched with zero double data entry.'
         }
       ]
     }

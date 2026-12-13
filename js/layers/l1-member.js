@@ -356,7 +356,7 @@ export function downloadIcsFile(title, whenLabel, daysOut = 2, startIso = '') {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Splice Church Care//v20.2//EN',
+    'PRODID:-//Splice Church Care//v23.1//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
@@ -874,7 +874,7 @@ export function openLivingProfileTile(tileId) {
   syncProfileToBus(state.profile);
   state.tab = 'mycare';
   l1Local.mycareSub = 'card';
-  showToast(`Opened My Care & Serve Card (${tileId}).`);
+  showToast(`Opened My Pass & Serve Card (${tileId}).`);
   notify();
 }
 
@@ -1798,7 +1798,7 @@ export async function openCoreDoor(doorType) {
             ]),
             el('label', { class: 'check-tile' }, [
               syncBackCb,
-              el('span', { text: 'Save these drop-off notes to My Care Card so they pre-fill automatically next time.' })
+              el('span', { text: 'Save these drop-off notes to My Pass so they pre-fill automatically next time.' })
             ])
           ]);
         }
@@ -2036,7 +2036,7 @@ function renderHome(container, tenant) {
           el('button', {
             type: 'button',
             class: 'btn btn-amber btn-sm',
-            text: 'Open My Care Card →',
+            text: 'Open My Pass →',
             onClick: () => {
               state.tab = 'mycare';
               l1Local.mycareSub = 'card';
@@ -3003,7 +3003,7 @@ function renderMyCare(container) {
     : (l1Local.mycareSub === 'shelf' || l1Local.mycareSub === 'grow' ? 'growth' : l1Local.mycareSub);
 
   container.appendChild(buildSubBar([
-    { key: 'card', label: '💛 My Care & Serve Card' },
+    { key: 'card', label: '💛 My Pass & Serve Card' },
     { key: 'boundaries', label: '🛡️ Messages, Quiet Hours & Privacy' },
     { key: 'growth', label: '📖 Faith & Household Readiness' }
   ], normalizedSub, k => { l1Local.mycareSub = k; notify(); }));

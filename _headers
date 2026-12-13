@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://www.splicetogether.com https://splice-care-api.splicetogether.com https://challenges.cloudflare.com https://tiles.openfreemap.org https://protomaps.github.io; worker-src 'self' blob:; child-src 'self' blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://*.churchcenter.com https://*.planningcenteronline.com https://*.subsplash.com https://*.subsplash.io https://*.tithely.com https://*.getbreeze.com https://*.pushpay.com https://*.ccbchurch.com; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: blob: https://tiles.openfreemap.org https://cdn.loom.com; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://www.splicetogether.com https://splice-care-api.splicetogether.com https://challenges.cloudflare.com https://tiles.openfreemap.org https://protomaps.github.io; worker-src 'self' blob:; child-src 'self' blob:; frame-src https://challenges.cloudflare.com https://www.loom.com https://*.loom.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://*.churchcenter.com https://*.planningcenteronline.com https://*.subsplash.com https://*.subsplash.io https://*.tithely.com https://*.getbreeze.com https://*.pushpay.com https://*.ccbchurch.com; form-action 'self'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -34,3 +34,18 @@
 
 /assets/fonts/*
   Cache-Control: public, max-age=31536000, immutable
+
+/assets/seo-landing.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/robots.txt
+  Cache-Control: public, max-age=3600
+
+/sitemap.xml
+  Cache-Control: public, max-age=3600
+
+/llms.txt
+  Cache-Control: public, max-age=3600
+
+/guides/*
+  Cache-Control: public, max-age=3600

@@ -1479,7 +1479,7 @@ export function openShedPoliciesAndBorrowSheet(gearItem) {
   const asIsCb = el('input', { type: 'checkbox' });
   const operatorSel = el('select', { class: 'select', 'aria-label': 'Operator option' }, [
     el('option', { value: 'steward', text: 'Have a Screened Shed Steward operate it for our household (Recommended)' }),
-    el('option', { value: 'self', text: 'I am 18+ with verified operator experience on My Care Card' })
+    el('option', { value: 'self', text: 'I am 18+ with verified operator experience on My Pass' })
   ]);
 
   openSheet({

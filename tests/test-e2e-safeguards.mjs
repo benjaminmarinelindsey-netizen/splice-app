@@ -1149,7 +1149,7 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
     await myCareMod.renderMyCareCardView(mountHost);
     await new Promise(r => setTimeout(r, 25));
     assert.ok(mountHost.children.length >= 2, "My Care view must mount header + active card children (got " + mountHost.children.length + ")");
-    assert.ok(mountHost.textContent.includes("My Care & Whole-Life Skills"), "My Care view must render Whole-Life header");
+    assert.ok(mountHost.textContent.includes("My Pass & Whole-Life Skills"), "My Pass view must render Whole-Life header");
   } finally {
     globalThis.document = prevDoc;
     globalThis.fetch = prevFetch;
@@ -1651,7 +1651,16 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.equal(st38.state.careQueue.length, 1, "45-Person Chapel preset must load lean 1-item bivocational demo queue");
   st38.setPilotScale("multicampus_900");
   assert.equal(st38.state.careQueue.length, 4, "900+ Multi-Site preset must load 4-item multi-campus delegated demo queue");
-  st38.setPilotScale("midsize_180");
+  st38.setPilotScale("small_95");
+    assert.equal(st38.state.careQueue.length, 2, "Small (50-125) preset must load 2-item solo-pastor relief queue");
+    st38.setPilotScale("large_420");
+    assert.equal(st38.state.careQueue.length, 3, "Large (251-600) preset must load 3-item group-first queue");
+    st38.setPilotScale("larger_850");
+    assert.equal(st38.state.careQueue.length, 4, "Larger (601-1500) preset must load 4-item zone-lead queue");
+    st38.setPilotScale("regional_1800");
+    assert.equal(st38.state.careQueue.length, 5, "Very Large (1500+) preset must load 5-item parish queue");
+    assert.ok(st38.PILOT_SCALE_PRESETS.length >= 7, "Pilot Lens must permanently expose all 7 congregation size tiers");
+    st38.setPilotScale("midsize_180");
   assert.equal(fs.existsSync(path.join(root, "assets/splice-og-preview.png")), true, "1200x630 OpenGraph preview PNG must exist");
   const css38 = fs.readFileSync(path.join(root, "assets/splice.css"), "utf8");
   assert.ok(css38.includes("body.shell-open #mainView"), "Print stylesheet must isolate open card sheets to a single printed page");
