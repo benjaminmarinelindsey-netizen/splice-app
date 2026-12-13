@@ -10,7 +10,12 @@ import {
   auditSelfPruningAndOverrides,
   compileMonthlyFounderBrief,
   signWatchtowerPack,
-  verifySignedWatchtowerPack
+  verifySignedWatchtowerPack,
+  buildDeclarativeWebPushPayload,
+  dispatchOutboundEmail,
+  dispatchFounderAlert,
+  runWatchtowerHorizonRadarScan,
+  crawlPublicChurchWebsite
 } from './watchtower.js';
 
 /**
@@ -34,6 +39,9 @@ async function ensureWave2Tables(db) {
   try {
     await db.prepare("CREATE TABLE IF NOT EXISTS care_seat_claims (tenant_id TEXT NOT NULL, seat_id TEXT NOT NULL, surface_type TEXT NOT NULL DEFAULT 'favor', claimed_by_hash TEXT NOT NULL, claimed_by_label TEXT NOT NULL DEFAULT 'A Church Neighbor', buddy_apprentice INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'claimed', version INTEGER NOT NULL DEFAULT 1, claimed_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, seat_id))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS warm_intro_requests (intro_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, skill_signal_id TEXT NOT NULL, skill_label TEXT NOT NULL, target_member_hash TEXT NOT NULL, target_display_label TEXT NOT NULL, context_note TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_by_role TEXT NOT NULL DEFAULT 'pastor', created_at TEXT NOT NULL DEFAULT (datetime('now')), responded_at TEXT)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS tenant_auth_secrets (tenant_id TEXT PRIMARY KEY, member_invite_code TEXT NOT NULL, pastor_key_hash TEXT NOT NULL, care_lead_key_hash TEXT NOT NULL, admin_email_hash TEXT NOT NULL DEFAULT '', plan_tier TEXT NOT NULL DEFAULT 'founding_pilot_90d', brand_accent TEXT NOT NULL DEFAULT 'evergreen', pilot_ends_at TEXT NOT NULL DEFAULT (datetime('now', '+90 days')), created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS declarative_push_subscriptions (sub_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, member_hash TEXT NOT NULL, role_scope TEXT NOT NULL DEFAULT 'member', endpoint_url TEXT NOT NULL, p256dh_key TEXT NOT NULL DEFAULT '', auth_key TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now')) )").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS watchtower_radar_runs (run_id TEXT PRIMARY KEY, trigger_source TEXT NOT NULL DEFAULT 'weekly_cron', signals_found INTEGER NOT NULL DEFAULT 0, new_churches_count INTEGER NOT NULL DEFAULT 0, open_feedback_count INTEGER NOT NULL DEFAULT 0, ai_summary TEXT NOT NULL, proposals_json TEXT NOT NULL DEFAULT '[]', digest_dispatched INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS family_class_bridge_relays (relay_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, circle_id TEXT NOT NULL, circle_label TEXT NOT NULL, child_first_cue TEXT NOT NULL, meetup_idea TEXT NOT NULL, sender_parent_label TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', responder_parent_label TEXT NOT NULL DEFAULT '', responder_contact_note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS feedback_suggestions (feedback_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, lane TEXT NOT NULL DEFAULT 'church_desk', category TEXT NOT NULL DEFAULT 'idea', sender_role TEXT NOT NULL DEFAULT 'member', sender_label TEXT NOT NULL DEFAULT 'Anonymous Member', message_text TEXT NOT NULL, telemetry_json TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS standalone_care_pages (share_token TEXT PRIMARY KEY, recipient_label TEXT NOT NULL, occasion_label TEXT NOT NULL, neighborhood_label TEXT NOT NULL, allergies_note TEXT NOT NULL DEFAULT '', porch_drop_note TEXT NOT NULL DEFAULT '', organizer_label TEXT NOT NULL DEFAULT 'A Friend', freezer_full INTEGER NOT NULL DEFAULT 0, days_json TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL DEFAULT (datetime('now', '+45 days')))").run();
@@ -184,6 +192,16 @@ export async function handleCoexistenceV203Routes({
   queueTask
 }) {
   const clean = (s, max = 160) => sanitizeText(s, max);
+  const isPlatformLeader = Boolean(isLeader);
+  const hdrTok = await verifySignedMemberToken(env, request.headers.get("X-Member-Token") || "");
+  const rawLeaderSub = String(hdrTok?.memberId || "").replace(/^mbr_/, "");
+  if (!isLeader && hdrTok && (rawLeaderSub.startsWith("ldr_pastor_") || rawLeaderSub.startsWith("ldr_care_"))) {
+    const reqTenant = clean(url.searchParams.get("tenant") || "", 40);
+    if (!reqTenant || reqTenant === hdrTok.tenantId) {
+      isLeader = true;
+      viewerRole = rawLeaderSub.startsWith("ldr_pastor_") ? "ordained_pastor" : "care_team";
+    }
+  }
 
   // 1. Live Sanctuary Captions & Sound-Desk Broadcaster
   if (url.pathname === '/api/sanctuary/captions' || url.pathname === '/api/captions/live' || url.pathname === '/api/sanctuary/caption-chunk') {
@@ -692,7 +710,16 @@ export async function handleCoexistenceV203Routes({
         { expirationTtl: 600 }
       );
     }
-    return jsonResp({ ok: true, tenantId, expiresInSec: 600, deliveryQueued: true }, 200, origin);
+    let deliveryChannel = "code_ready";
+    if (contact.includes("@")) {
+      const mailRes = await dispatchOutboundEmail(env, {
+        to: contact,
+        subject: "Your 6-Digit Splice Church Care Porch Verification Code",
+        textBody: `Your 6-digit verification code to open your church Care Porch is: ${sixDigit}\n\nThis code expires in 10 minutes. Zero passwords or marketing lists.`
+      }).catch(() => ({ ok: false }));
+      if (mailRes.ok) deliveryChannel = mailRes.channel;
+    }
+    return jsonResp({ ok: true, tenantId, expiresInSec: 600, deliveryQueued: true, deliveryChannel }, 200, origin);
   }
 
   if (url.pathname === '/api/auth/invite-verify' && request.method === 'POST') {
@@ -702,6 +729,14 @@ export async function handleCoexistenceV203Routes({
     const code = String(body.code || '').trim().replace(/\D/g, '').slice(0, 6);
     const churchCode = clean(body.inviteCode || '', 40);
 
+    if (env.DB && churchCode) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      const secRow = await dbPrimary.prepare('SELECT member_invite_code FROM tenant_auth_secrets WHERE tenant_id = ?').bind(tenantId).first().catch(() => null);
+      if (secRow && secRow.member_invite_code && secRow.member_invite_code.toUpperCase() !== churchCode.toUpperCase()) {
+        return jsonResp({ error: 'invalid_invite_code' }, 401, origin);
+      }
+    }
     if (churchCode && !code) {
       const memberTok = (await sha256Hex(`${getHashPepper(env)}|${tenantId}|${churchCode}|${Date.now()}`)).slice(0, 32);
       return jsonResp({
@@ -1005,7 +1040,7 @@ export async function handleCoexistenceV203Routes({
 
   // 13B. Idea #70 15-Minute Monthly Founder Command Brief (/api/watchtower/brief)
   if (url.pathname === '/api/watchtower/brief' && request.method === 'GET') {
-    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
+    if (!isPlatformLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
     const residuals = env.SPLICE_KV ? (await env.SPLICE_KV.get('watchtower:residuals', 'json').catch(() => [])) : [];
     const unknownClusters = clusterUnknownUnknownTokens(Array.isArray(residuals) ? residuals : []);
     const telemetryItems = [];
@@ -1019,8 +1054,9 @@ export async function handleCoexistenceV203Routes({
       for (const [itemId, runs] of byRec.entries()) telemetryItems.push({ itemId, runs });
     }
     const pruningFlags = auditSelfPruningAndOverrides(telemetryItems);
-    const brief = compileMonthlyFounderBrief({ unknownClusters, pruningFlags });
-    return jsonResp({ ok: true, brief }, 200, origin);
+    const latestRadar = env.SPLICE_KV ? await env.SPLICE_KV.get("watchtower:latest_radar_digest", "json").catch(() => null) : null;
+    const brief = compileMonthlyFounderBrief({ regulatoryProposals: latestRadar?.top5Decisions || [], unknownClusters, pruningFlags });
+    return jsonResp({ ok: true, brief, latestRadar }, 200, origin);
   }
 
   // 13C. Idea #67 90-Day Historical Replay Backtester (/api/watchtower/replay)
@@ -1034,7 +1070,7 @@ export async function handleCoexistenceV203Routes({
 
   // 13D. Idea #70 HMAC-Signed Pack Publisher & Public Live Pack Loader (/api/watchtower/packs)
   if (url.pathname === '/api/watchtower/packs' && request.method === 'POST') {
-    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
+    if (!isPlatformLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
     const body = await request.json().catch(() => ({}));
     const packType = ['recipes', 'compliance', 'onet', 'taxonomy'].includes(body.packType) ? body.packType : 'recipes';
     const releaseMode = body.releaseMode === 'SHADOW_14D' ? 'SHADOW_14D' : 'LIVE';
@@ -1416,14 +1452,20 @@ export async function handleCoexistenceV203Routes({
         'INSERT INTO feedback_suggestions (feedback_id, tenant_id, lane, category, sender_role, sender_label, message_text, telemetry_json, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'open\', datetime(\'now\'))'
       ).bind(feedbackId, tenantId, lane, category, senderRole, senderLabel, messageText, safeTelemetry).run();
     }
+    if (lane === 'founder_product') {
+      await dispatchFounderAlert(env, {
+        subject: `[Splice Feedback] ${senderRole.toUpperCase()} @ ${tenantId} (${category})`,
+        textBody: `From: ${senderLabel} (${senderRole})\nChurch: ${tenantId}\nCategory: ${category}\n\nMessage:\n${messageText}`
+      }).catch(() => {});
+    }
     return jsonResp({ ok: true, feedbackId, lane, tenantId, status: "open" }, 200, origin);
   }
 
   // 17B. v23.1 Two-Lane Feedback Inbox Read & Status Update (GET /api/feedback/inbox & PATCH /api/feedback/status)
   if (url.pathname === '/api/feedback/inbox' && request.method === 'GET') {
-    if (!isLeader) return jsonResp({ error: 'leader_session_required' }, 401, origin);
     const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
     const lane = url.searchParams.get('lane') === 'founder_product' ? 'founder_product' : 'church_desk';
+    if (lane === 'founder_product' ? !isPlatformLeader : !isLeader) return jsonResp({ error: 'leader_session_required' }, 401, origin);
     if (!env.DB) return jsonResp({ ok: true, lane, items: [] }, 200, origin);
     const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
     await ensureWave2Tables(dbPrimary);
@@ -1577,6 +1619,197 @@ export async function handleCoexistenceV203Routes({
       ).bind(decision, responderParentLabel, responderContactNote, tenantId, relayId).run();
     }
     return jsonResp({ ok: true, relayId, status: decision }, 200, origin);
+  }
+
+  // 19A. v23.2.0 60-Second Self-Serve Church Porch Provisioner (POST /api/tenants/provision)
+  if (url.pathname === '/api/tenants/provision' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const churchName = clean(body.churchName || '', 72);
+    const city = clean(body.city || '', 48);
+    const stateCode = String(body.stateCode || 'MN').trim().toUpperCase().slice(0, 2);
+    const adminEmail = String(body.adminEmail || '').trim().slice(0, 120);
+    if (churchName.length < 3 || !city || !/^[A-Z]{2}$/.test(stateCode) || !adminEmail.includes('@')) {
+      return jsonResp({ error: 'missing_church_details' }, 400, origin);
+    }
+    if (containsUnder13PayloadOrText(body, [churchName, city])) return jsonResp({ error: 'coppa_under13_prohibited' }, 400, origin);
+    const ctia = validateCtia10dlcText(churchName + " " + city);
+    if (!ctia.ok) return jsonResp({ error: ctia.error }, 400, origin);
+
+    let baseSlug = String(body.desiredSlug || churchName).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+    if (baseSlug.length < 3) baseSlug = 'church-' + baseSlug;
+    const RESERVED_SLUGS = new Set(['westbridge', 'grace', 'admin', 'api', 'guides', 'privacy', 'terms']);
+    if (RESERVED_SLUGS.has(baseSlug)) baseSlug = baseSlug + "-porch";
+
+    const VALID_SCALES = new Set(['chapel_45', 'small_95', 'midsize_180', 'large_420', 'larger_850', 'regional_1800', 'multicampus_900']);
+    const sizeTier = VALID_SCALES.has(body.sizeTier) ? body.sizeTier : 'midsize_180';
+    const VALID_ACCENTS = new Set(['evergreen', 'navy', 'amber', 'terracotta', 'sage']);
+    const brandAccent = VALID_ACCENTS.has(body.brandAccent) ? body.brandAccent : 'evergreen';
+    const carePhone = clean(body.carePhone || '', 28);
+    const timezone = clean(body.timezone || 'America/Chicago', 40);
+    const planTier = sizeTier === 'chapel_45' ? 'seed_free_forever' : 'founding_pilot_90d_19mo';
+
+    const randWords = new Uint32Array(4); crypto.getRandomValues(randWords);
+    const hexSeg = n => (n >>> 0).toString(16).toUpperCase().padStart(8, "0").slice(0, 4);
+    let finalSlug = baseSlug;
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      const existing = await dbPrimary.prepare('SELECT id FROM tenants WHERE id = ?').bind(finalSlug).first().catch(() => null);
+      if (existing) finalSlug = baseSlug.slice(0, 25) + "-" + hexSeg(randWords[0]).toLowerCase();
+    }
+
+    const codePrefix = finalSlug.split("-")[0].toUpperCase().slice(0, 12) || "PORCH";
+    const memberInviteCode = `${codePrefix}-${hexSeg(randWords[1])}`;
+    const pastorKey = `PK-${codePrefix}-${hexSeg(randWords[2])}-${hexSeg(randWords[3])}`;
+    const careBytes = new Uint32Array(2); crypto.getRandomValues(careBytes);
+    const careLeadKey = `CK-${codePrefix}-${hexSeg(careBytes[0])}-${hexSeg(careBytes[1])}`;
+
+    const pastorKeyHash = await sha256Hex(`${getHashPepper(env)}|pastor|${finalSlug}|${pastorKey}`);
+    const careLeadKeyHash = await sha256Hex(`${getHashPepper(env)}|care|${finalSlug}|${careLeadKey}`);
+    const adminEmailHash = (await sha256Hex(`${getHashPepper(env)}|mail|${adminEmail.toLowerCase()}`)).slice(0, 32);
+
+    const initialConfig = {
+      practiceMode: false,
+      quietLaunchMode: true,
+      bivocationalMode: sizeTier === "chapel_45",
+      brandAccent,
+      stateCode,
+      carePhoneOverride: carePhone,
+      inviteCode: memberInviteCode,
+      pilotScale: sizeTier,
+      planTier,
+      websiteUrl: clean(body.websiteUrl || "", 180),
+      serviceTimesNote: clean(body.serviceTimes || "", 90),
+      detectedPlatformId: clean(body.detectedPlatformId || "", 24),
+      calendarIcsUrl: clean(body.icsUrl || "", 240)
+    };
+
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare(
+        'INSERT INTO tenants (id, name, city, state_code, timezone, size_tier, care_phone, brand_color, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime(\'now\'), datetime(\'now\'))'
+      ).bind(finalSlug, churchName, `${city}, ${stateCode}`, stateCode, timezone, sizeTier, carePhone, brandAccent).run();
+      await dbPrimary.prepare(
+        'INSERT OR REPLACE INTO tenant_configs (tenant_id, config_json, updated_by, updated_at) VALUES (?, ?, \'self_serve_provisioner\', datetime(\'now\'))'
+      ).bind(finalSlug, JSON.stringify(initialConfig)).run();
+      await dbPrimary.prepare(
+        'INSERT OR REPLACE INTO tenant_auth_secrets (tenant_id, member_invite_code, pastor_key_hash, care_lead_key_hash, admin_email_hash, plan_tier, brand_accent, pilot_ends_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, datetime(\'now\', \'+90 days\'), datetime(\'now\'))'
+      ).bind(finalSlug, memberInviteCode, pastorKeyHash, careLeadKeyHash, adminEmailHash, planTier, brandAccent).run();
+    }
+
+    const porchUrl = `https://www.splicetogether.com/?church=${encodeURIComponent(finalSlug)}`;
+    const embedUrl = `https://www.splicetogether.com/?embed=1&church=${encodeURIComponent(finalSlug)}`;
+    const pewUrl = `https://www.splicetogether.com/?mode=pew&church=${encodeURIComponent(finalSlug)}`;
+
+    await dispatchOutboundEmail(env, {
+      to: adminEmail,
+      subject: `Welcome to Splice — ${churchName} Care Porch & Keys Ready`,
+      textBody: `${churchName} is live on Splice!\n\nChurch Porch Link: ${porchUrl}\n2-Min App Care Tab Link: ${embedUrl}\nSunday Pew QR Link: ${pewUrl}\n\nMember Invite Code: ${memberInviteCode}\nPastor Master Key (Save in Safe): ${pastorKey}\nCare Lead Key: ${careLeadKey}\n\nQuestions anytime: support@splicetogether.com`
+    }).catch(() => {});
+
+    await dispatchFounderAlert(env, {
+      subject: `[New Splice Church!] ${churchName} (${city}, ${stateCode} · ${sizeTier})`,
+      textBody: `New church provisioned!\nName: ${churchName}\nLocation: ${city}, ${stateCode}\nTier: ${sizeTier} (${planTier})\nSlug: ?church=${finalSlug}`
+    }).catch(() => {});
+
+    const pastorLeaderToken = await createSignedMemberToken(env, finalSlug, "ldr_pastor_" + pastorKeyHash.slice(0, 16));
+    return jsonResp({
+      ok: true,
+      tenant: { id: finalSlug, slug: finalSlug, name: churchName, city: `${city}, ${stateCode}`, stateCode, timezone, sizeTier, carePhone, brandAccent, inviteCode: memberInviteCode },
+      config: initialConfig,
+      memberInviteCode,
+      pastorKey,
+      careLeadKey,
+      pastorLeaderToken,
+      porchUrl,
+      embedUrl,
+      pewUrl,
+      planTier
+    }, 201, origin);
+  }
+
+  // 19B. v23.2.0 Public Zero-PII Dynamic Tenant Hydrator (GET /api/tenants/public?tenant=...)
+  if (url.pathname === '/api/tenants/public' && request.method === 'GET') {
+    const slug = clean(url.searchParams.get('tenant') || '', 40).toLowerCase();
+    if (!slug || !env.DB) return jsonResp({ error: 'tenant_not_found' }, 404, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const row = await dbPrimary.prepare('SELECT id, name, city, state_code AS stateCode, timezone, size_tier AS sizeTier, care_phone AS carePhone, brand_color AS brandAccent FROM tenants WHERE id = ?').bind(slug).first().catch(() => null);
+    if (!row) return jsonResp({ error: 'tenant_not_found' }, 404, origin);
+    const cfgRow = await dbPrimary.prepare('SELECT config_json FROM tenant_configs WHERE tenant_id = ?').bind(slug).first().catch(() => null);
+    let parsedCfg = { practiceMode: false };
+    try { if (cfgRow?.config_json) parsedCfg = { ...JSON.parse(cfgRow.config_json), practiceMode: false }; } catch {}
+    delete parsedCfg.inviteCode;
+    return jsonResp({ ok: true, tenant: { ...row, slug: row.id }, config: parsedCfg }, 200, origin);
+  }
+
+  // 19C. v23.2.0 Pastor & Care Lead Key Unlock (POST /api/auth/pastor-key)
+  if (url.pathname === '/api/auth/pastor-key' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || '', 40).toLowerCase();
+    const rawKey = String(body.leaderKey || '').trim().toUpperCase();
+    if (!tenantId || rawKey.length < 8 || !env.DB) return jsonResp({ error: 'invalid_leader_key' }, 401, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const sec = await dbPrimary.prepare('SELECT pastor_key_hash, care_lead_key_hash, member_invite_code FROM tenant_auth_secrets WHERE tenant_id = ?').bind(tenantId).first().catch(() => null);
+    if (!sec) return jsonResp({ error: 'invalid_leader_key' }, 401, origin);
+    const tryPastor = await sha256Hex(`${getHashPepper(env)}|pastor|${tenantId}|${rawKey}`);
+    const tryCare = await sha256Hex(`${getHashPepper(env)}|care|${tenantId}|${rawKey}`);
+    let grantedRole = "";
+    let prefix = "";
+    if (tryPastor === sec.pastor_key_hash) { grantedRole = "ordained_pastor"; prefix = "ldr_pastor_" + tryPastor.slice(0, 16); }
+    else if (tryCare === sec.care_lead_key_hash) { grantedRole = "care_team"; prefix = "ldr_care_" + tryCare.slice(0, 16); }
+    else return jsonResp({ error: 'invalid_leader_key' }, 401, origin);
+
+    const leaderToken = await createSignedMemberToken(env, tenantId, prefix);
+    return jsonResp({ ok: true, tenantId, role: grantedRole, memberToken: leaderToken, memberInviteCode: sec.member_invite_code }, 200, origin);
+  }
+
+  // 19D. v23.2.0 W3C Declarative Web Push Zero-SMS Subscription (POST /api/push/declarative-subscribe)
+  if (url.pathname === '/api/push/declarative-subscribe' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const endpointUrl = String(body.endpoint || '').trim().slice(0, 512);
+    if (!endpointUrl.startsWith('https://')) return jsonResp({ error: 'invalid_push_endpoint' }, 400, origin);
+    const roleScope = ['member', 'care_team', 'ordained_pastor'].includes(body.roleScope) ? body.roleScope : 'member';
+    const memberHash = clean(hdrTok?.memberId || body.memberHash || 'anon_push', 40);
+    const subId = (await sha256Hex(`${tenantId}|${endpointUrl}`)).slice(0, 32);
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare(
+        'INSERT OR REPLACE INTO declarative_push_subscriptions (sub_id, tenant_id, member_hash, role_scope, endpoint_url, p256dh_key, auth_key, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, datetime(\'now\'))'
+      ).bind(subId, tenantId, memberHash, roleScope, endpointUrl, clean(body.p256dh || "", 160), clean(body.auth || "", 80)).run();
+    }
+    const welcomePayload = buildDeclarativeWebPushPayload({
+      title: "Splice Instant Care Alerts Ready",
+      body: "Quiet hours (8 PM – 9 AM) are protected automatically.",
+      navigateUrl: `https://www.splicetogether.com/?church=${encodeURIComponent(tenantId)}`,
+      badgeCount: 0
+    });
+    return jsonResp({ ok: true, subId, tenantId, sampleDeclarativePayload: welcomePayload }, 201, origin);
+  }
+
+  // 19E. v23.2.0 Founder On-Demand Watchtower AI Horizon Radar Trigger (POST /api/watchtower/radar-scan)
+  if (url.pathname === '/api/watchtower/radar-scan' && request.method === 'POST') {
+    if (!isPlatformLeader) return jsonResp({ error: 'leader_session_required' }, 403, origin);
+    const radarRun = await runWatchtowerHorizonRadarScan(env, { triggerSource: "founder_manual" });
+    return jsonResp({ ok: true, radar: radarRun }, 200, origin);
+  }
+
+  // 19F. v23.2.0 Self-Serve & Desk Public Church Website Auto-Fill (POST /api/onboarding/crawl)
+  if (url.pathname === '/api/onboarding/crawl' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const ipHdr = request.headers.get("CF-Connecting-IP") || "anon";
+    const res = await crawlPublicChurchWebsite(body.url, {
+      env,
+      ip: ipHdr,
+      isLeader,
+      fetchImpl: env?.MOCK_CRAWL_FETCH || globalThis.fetch
+    });
+    if (!res.ok) return jsonResp({ error: res.error }, res.status, origin);
+    return jsonResp({ ok: true, ...res.data }, 200, origin);
   }
   return null;
 }

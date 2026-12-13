@@ -28,6 +28,12 @@ import {
   openStandaloneCarePageByToken,
   openTwoLaneFeedbackSheet
 } from './layers/w7-champion-feedback.js';
+import {
+  hydrateDynamicTenantFromEdge,
+  openSelfServeChurchProvisionerSheet,
+  openPastorKeyUnlockSheet,
+  enableDeclarativeCarePushAlerts
+} from './layers/w9-provision-radar-prf.js';
 import { onBus } from './core/bus.js';
 import {
   getSearchableManifestEntries, resolveLegacyAlias, getNestedSectionsForLayer
@@ -1399,6 +1405,27 @@ function renderAvatarMenu() {
       type: 'button',
       class: 'menu-item',
       role: 'menuitem',
+      onClick: () => { closeMenus(); openSelfServeChurchProvisionerSheet(); }
+    }, [el('span', { text: '\u{1F680} Launch Your Church\u2019s Care Porch (60 Sec)' }), el('span', { class: 'badge badge-emerald', text: 'Free Pilot' })]));
+
+    menu.appendChild(el('button', {
+      type: 'button',
+      class: 'menu-item',
+      role: 'menuitem',
+      onClick: () => { closeMenus(); openPastorKeyUnlockSheet(); }
+    }, [el('span', { text: '\u{1F511} Enter Pastor or Care Lead Key' }), el('span', { class: 'dir-arrow', text: '\u2192' })]));
+
+    menu.appendChild(el('button', {
+      type: 'button',
+      class: 'menu-item',
+      role: 'menuitem',
+      onClick: () => { closeMenus(); enableDeclarativeCarePushAlerts(); }
+    }, [el('span', { text: '\u{1F514} Turn On Instant Zero-SMS Care Alerts' }), el('span', { class: 'dir-arrow', text: '\u2192' })]));
+
+    menu.appendChild(el('button', {
+      type: 'button',
+      class: 'menu-item',
+      role: 'menuitem',
       onClick: () => { closeMenus(); openStandaloneCarePageBuilderSheet(); }
     }, [el('span', { text: '\u{1F372} Create Free 14-Day Family Meal Page' }), el('span', { class: 'dir-arrow', text: '\u2192' })]));
 
@@ -2461,6 +2488,9 @@ document.addEventListener('click', e => {
   } else if (action === 'open-privacy-notice') {
     closeMenus();
     openPrivacySheet();
+  } else if (action === 'open-church-provisioner') {
+    closeMenus();
+    openSelfServeChurchProvisionerSheet();
   } else if (action === 'open-champion-kit') {
     closeMenus();
     openPastorChampionKitSheet({ onOpenForPastors: () => { activeForChurchesLanding = true; paintActiveView({ preserveScroll: false }); scrollToWorkspaceTop({ smooth: false }); } });
@@ -2678,6 +2708,7 @@ initGlobalTactileHaptics();
 initTouchRowSwipeAccelerator();
 initBiologicalTouchPhysics();
 initWave0MobileMeAndSafeSwReload();
+hydrateDynamicTenantFromEdge(state.tenantId);
 subscribeDeviceProfile(() => paintActiveView({ preserveScroll: true }));
 initLongPressCardGuides();
 initOfflineQueueSync();
@@ -2851,8 +2882,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "23.1.1") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "23.1.1");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "23.2.0") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "23.2.0");
       } catch {}
       window.location.reload();
     });

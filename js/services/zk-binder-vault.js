@@ -199,3 +199,109 @@ export async function revokeTrustedShareSlots(envelope, ownerRecoveryPhrase, pas
   });
   return { ok: true, envelope: rebuilt.envelope, epoch: nextEpoch };
 }
+
+// ===== v23.2.0 OPTIONAL HARDWARE BIOMETRIC (FACEID / FINGERPRINT / WINDOWS HELLO) SLOT =====
+function bytesToHex(u8) {
+  return Array.from(u8 instanceof Uint8Array ? u8 : new Uint8Array(u8))
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export function isBiometricPasskeyUnlockSupported() {
+  return Boolean(
+    typeof globalThis.PublicKeyCredential === "function" &&
+    globalThis.navigator?.credentials &&
+    typeof globalThis.navigator.credentials.create === "function" &&
+    typeof globalThis.navigator.credentials.get === "function"
+  );
+}
+
+export async function requestDeviceBiometricPrfSecret(credentialIdB64, prfSaltB64) {
+  if (!isBiometricPasskeyUnlockSupported()) return { ok: false, error: "biometrics_unavailable" };
+  const credId = fromB64(credentialIdB64);
+  const saltBytes = fromB64(prfSaltB64);
+  const challenge = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(challenge);
+  try {
+    const assertion = await globalThis.navigator.credentials.get({
+      publicKey: {
+        challenge,
+        allowCredentials: [{ type: "public-key", id: credId }],
+        userVerification: "required",
+        extensions: { prf: { eval: { first: saltBytes } } }
+      }
+    });
+    const prfFirst = assertion?.getClientExtensionResults?.()?.prf?.results?.first;
+    if (!prfFirst) return { ok: false, error: "device_passkey_prf_unsupported" };
+    return { ok: true, prfSecretHex: bytesToHex(new Uint8Array(prfFirst)) };
+  } catch {
+    return { ok: false, error: "biometric_cancelled" };
+  }
+}
+
+export async function enrollDeviceBiometricPrfSecret(householdLabel = "Household Emergency Binder") {
+  if (!isBiometricPasskeyUnlockSupported()) return { ok: false, error: "biometrics_unavailable" };
+  const challenge = new Uint8Array(32);
+  const userId = new Uint8Array(16);
+  const prfSalt = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(challenge);
+  globalThis.crypto.getRandomValues(userId);
+  globalThis.crypto.getRandomValues(prfSalt);
+  try {
+    const cred = await globalThis.navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: "Splice Household Binder" },
+        user: { id: userId, name: "household-emergency-binder", displayName: householdLabel },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" },
+        extensions: { prf: { eval: { first: prfSalt } } }
+      }
+    });
+    if (!cred?.rawId) return { ok: false, error: "credential_not_created" };
+    const credentialIdB64 = toB64(new Uint8Array(cred.rawId));
+    const prfSaltB64 = toB64(prfSalt);
+    const ext = cred.getClientExtensionResults?.()?.prf;
+    if (ext?.results?.first) {
+      return { ok: true, credentialIdB64, prfSaltB64, prfSecretHex: bytesToHex(new Uint8Array(ext.results.first)) };
+    }
+    if (ext?.enabled) {
+      const evalRes = await requestDeviceBiometricPrfSecret(credentialIdB64, prfSaltB64);
+      if (evalRes.ok) return { ok: true, credentialIdB64, prfSaltB64, prfSecretHex: evalRes.prfSecretHex };
+    }
+    return { ok: false, error: "device_passkey_prf_unsupported" };
+  } catch {
+    return { ok: false, error: "biometric_cancelled" };
+  }
+}
+
+export async function addBiometricQuickUnlockSlot(envelope, ownerSecret, prfSecretHex, {
+  credentialIdB64 = "",
+  prfSaltB64 = "",
+  deviceLabel = "FaceID / Fingerprint Quick Unlock"
+} = {}) {
+  const hasPrimary12Word = Array.isArray(envelope?.slots) && envelope.slots.some(s => s.slotType === "recovery_phrase");
+  if (!hasPrimary12Word) return { ok: false, error: "recovery_sheet_required_first" };
+  if (!prfSecretHex || String(prfSecretHex).length < 32) return { ok: false, error: "invalid_biometric_secret" };
+  const unwrapped = await unwrapRawDekFromEnvelope(envelope, ownerSecret);
+  if (!unwrapped) return { ok: false, error: "invalid_owner_key" };
+  const bioSlot = await wrapRawDekSlot({
+    rawDekBytes: unwrapped.rawDekBytes,
+    secret: String(prfSecretHex).trim(),
+    slotType: "biometric_prf",
+    label: deviceLabel,
+    slotId: "slot_biometric_device"
+  });
+  bioSlot.credentialIdB64 = String(credentialIdB64 || "");
+  bioSlot.prfSaltB64 = String(prfSaltB64 || "");
+  const keptSlots = (envelope.slots || []).filter(s => s.slotType !== "biometric_prf");
+  return {
+    ok: true,
+    slotId: bioSlot.slotId,
+    envelope: {
+      ...envelope,
+      slots: [...keptSlots, bioSlot],
+      updatedAt: new Date().toISOString()
+    }
+  };
+}

@@ -47,3 +47,11 @@ limit = 25
 
 [triggers]
 crons = ["0 */6 * * *", "0 6 * * *", "0 13 * * 1"]
+[vars]
+FOUNDER_ALERT_EMAIL = "ben@splicetogether.com"
+SUPPORT_FROM_EMAIL = "support@splicetogether.com"
+
+# Optional $0 Native Cloudflare Worker Email Binding (uncomment once Email Routing is enabled on splicetogether.com):
+# [[send_email]]
+# name = "FOUNDER_EMAIL"
+# destination_address = "ben@splicetogether.com"

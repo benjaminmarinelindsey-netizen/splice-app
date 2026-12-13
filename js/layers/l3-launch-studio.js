@@ -1,3 +1,4 @@
+import { apiCrawlChurchWebsite } from '../core/api.js';
 import { renderPrintablePewAndFridgeKitCard } from './w6-storm-print-kit.js';
 /**
  * Splice™ v20.3 — About Our Church, 14-Day Quiet Launch Path, Core Care Start Preset,
@@ -107,26 +108,24 @@ function openOnboardingCrawlerSheet(onApplied) {
           clear(statusBox);
           statusBox.appendChild(el('p', { class: 'muted', text: 'Checking robots.txt and scanning public church identity…' }));
 
-          try {
-            const res = await fetch('/api/onboarding/crawl', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ url: validUrl })
+          const crawlRes = await apiCrawlChurchWebsite(validUrl);
+          if (crawlRes.ok && crawlRes.data) {
+            const data = crawlRes.data;
+            updateTenantConfig({
+              churchNameOverride: data.churchName || '',
+              stateCodeOverride: data.stateCode || getConfig().stateCodeOverride || 'MN',
+              carePhoneOverride: data.phone || getConfig().carePhoneOverride || '',
+              brandAccent: data.brandAccent || getConfig().brandAccent || 'evergreen',
+              serviceTimesNote: data.serviceTimes || getConfig().serviceTimesNote || '',
+              calendarIcsUrl: data.icsUrl || getConfig().calendarIcsUrl || ''
             });
-            if (res.ok) {
-              const data = await res.json();
-              updateTenantConfig({
-                churchNameOverride: data.churchName || '',
-                stateCodeOverride: data.stateCode || getConfig().stateCodeOverride || 'MN',
-                carePhoneOverride: data.phone || getConfig().carePhoneOverride || ''
-              });
-              addAuditEntry('Senior Pastor', `Imported public church identity from ${validUrl}`);
-              closeShell(true);
-              showToast(`Imported ${data.churchName || 'church profile'} cleanly!`);
-              if (onApplied) onApplied();
-              return;
-            }
-          } catch { /* offline / static preview fallback below */ }
+            addAuditEntry("Senior Pastor", `Imported public church identity from ${validUrl}`);
+            closeShell(true);
+            const extra = [data.city && data.stateCode ? `${data.city}, ${data.stateCode}` : data.stateCode, data.detectedPlatform?.label].filter(Boolean).join(" · ");
+            showToast(`Imported ${data.churchName || "church profile"}${extra ? " (" + extra + ")" : ""} \u2713`);
+            if (onApplied) onApplied();
+            return;
+          }
 
           const host = new URL(validUrl).hostname.replace(/^www\./, '');
           const guessedName = host

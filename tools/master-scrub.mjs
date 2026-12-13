@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 22-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 23-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -279,6 +279,30 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 23: Pre-Freeze Self-Serve Provisioning, Watchtower Cron Radar & 5-Way Version Lock
+{
+  const cxRaw = fs.existsSync("cloudflare/coexistence-v203.js") ? fs.readFileSync("cloudflare/coexistence-v203.js", "utf8") : "";
+  const wkRaw = fs.existsSync("cloudflare/worker.js") ? fs.readFileSync("cloudflare/worker.js", "utf8") : "";
+  const stRaw = fs.existsSync("js/core/state.js") ? fs.readFileSync("js/core/state.js", "utf8") : "";
+  const swRaw = fs.existsSync("sw.js") ? fs.readFileSync("sw.js", "utf8") : "";
+  const pkgVer = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+  for (const ep of ["/api/tenants/provision", "/api/tenants/public", "/api/auth/pastor-key", "/api/push/declarative-subscribe", "/api/watchtower/radar-scan"]) {
+    if (!cxRaw.includes(ep)) errors.push(`[GATE 23 \u00B7 MISSING_V232_ROUTE] cloudflare/coexistence-v203.js missing ${ep}`);
+  }
+  if (!wkRaw.includes("runWatchtowerHorizonRadarScan")) {
+    errors.push("[GATE 23 \u00B7 MISSING_CRON_RADAR] cloudflare/worker.js scheduled() cron must run runWatchtowerHorizonRadarScan");
+  }
+  const wkVer = (wkRaw.match(/const BUILD_VERSION = 'v([^']+)'/) || [])[1];
+  const swVer = (swRaw.match(/const CACHE_NAME = 'splice-v([^']+)'/) || [])[1];
+  if (wkVer !== pkgVer || swVer !== pkgVer) {
+    errors.push(`[GATE 23 \u00B7 VERSION_DRIFT] package.json (${pkgVer}), worker.js (${wkVer}), and sw.js (${swVer}) must match 100%`);
+  }
+  if (!stRaw.includes("registerDynamicTenant")) {
+    errors.push("[GATE 23 \u00B7 DYNAMIC_TENANT_LOCK] js/core/state.js must export registerDynamicTenant for self-serve churches");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -297,6 +321,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 22 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 23 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

@@ -19,6 +19,13 @@ export const FRIENDLY_API_MESSAGES = Object.freeze({
   intro_not_found: 'That introduction check has already been closed or answered.',
   plaintext_rejected_zero_knowledge_only: 'Your private binder must be locked on your device before saving an encrypted backup.',
   urgent_crisis_redirect: 'If someone is in immediate danger or medical distress, please use 911, 988, or Private Pastor Talk right away rather than the suggestion box.',
+  invalid_public_https_url: 'Please enter a public https:// church website address.',
+  disallowed_by_robots_txt: 'That website blocks automated previews in robots.txt — please type your church details below.',
+  homepage_unreachable: 'Could not reach that website right now — you can fill in the fields below directly.',
+  missing_church_details: 'Please enter your church name, city, 2-letter state, and email address.',
+  invalid_leader_key: 'That Pastor or Care Lead key did not match this church workspace.',
+  invalid_invite_code: 'That church invite code did not match — check with your Care Lead or bulletin.',
+  tenant_not_found: 'That church Care Porch link was not found.',
   care_page_not_found: 'That Family Care Page link was not found or has finished its 45-day recovery season.',
   invalid_encrypted_envelope: 'Could not verify the encrypted backup lock \u2014 please save again.',
   turnstile_failed: 'Please complete the quick human check just above the button before sending.',
@@ -426,3 +433,11 @@ export function apiClaimStandaloneCarePageDay(shareToken, payload) { return requ
 export function apiCreateParentClassBridge(payload) { return requestJson('/api/family-bridge/request', { method: 'POST', body: payload }); }
 export function apiFetchParentClassBridges(tenantId) { return requestJson('/api/family-bridge/inbox?tenant=' + encodeURIComponent(tenantId)); }
 export function apiRespondParentClassBridge(payload) { return requestJson('/api/family-bridge/respond', { method: 'POST', body: payload }); }
+
+export function apiProvisionChurchTenant(payload) { return requestJson('/api/tenants/provision', { method: 'POST', body: payload }); }
+export function apiFetchPublicTenant(tenantId) { return requestJson('/api/tenants/public?tenant=' + encodeURIComponent(tenantId)); }
+export function apiUnlockWithLeaderKey(payload) { return requestJson('/api/auth/pastor-key', { method: 'POST', body: payload }); }
+export function apiSubscribeDeclarativePush(payload) { return requestJson('/api/push/declarative-subscribe', { method: 'POST', body: payload }); }
+export function apiTriggerWatchtowerRadarScan() { return requestJson('/api/watchtower/radar-scan', { method: 'POST', body: {} }); }
+
+export function apiCrawlChurchWebsite(url) { return requestJson('/api/onboarding/crawl', { method: 'POST', body: { url } }); }

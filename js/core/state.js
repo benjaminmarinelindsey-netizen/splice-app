@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 23.1;
+export const SPLICE_VERSION = 23.2;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -969,13 +969,35 @@ export function initState() {
   state.opsEnabled = state.opsSession;
   if (urlRequestedOps || sessionOps) state.pilotLensCollapsed = false;
 
-  const churchParam = params.get('church');
-  if (churchParam && TENANT_CATALOG[churchParam] && state.opsSession) {
-    state.tenantId = churchParam;
-    migrateStorageToV198();
-    const targetPractice = Boolean((state.configByTenant[state.tenantId] || defaultConfig()).practiceMode);
-    state.opsSession = Boolean((urlRequestedOps || sessionOps) && (targetPractice || leaderVerified));
-    state.opsEnabled = state.opsSession;
+  loadCachedDynamicTenants();
+  const rawChurchParam = String(params.get('church') || '').trim().toLowerCase();
+  if (rawChurchParam && /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(rawChurchParam)) {
+    const isDemoSlug = rawChurchParam === "westbridge" || rawChurchParam === "grace";
+    if (!TENANT_CATALOG[rawChurchParam]) {
+      const pretty = rawChurchParam.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+      TENANT_CATALOG[rawChurchParam] = {
+        id: rawChurchParam, slug: rawChurchParam, name: pretty, city: "", stateCode: "MN", zipCode: "", timezone: detectLocalTimezone(), carePhone: "", inviteCode: ""
+      };
+    }
+    if (!isDemoSlug || state.opsSession) {
+      state.tenantId = rawChurchParam;
+      if (!isDemoSlug && !state.configByTenant[rawChurchParam]) {
+        state.configByTenant[rawChurchParam] = { ...defaultConfig(), practiceMode: false, quietLaunchMode: true };
+      }
+      migrateStorageToV198();
+      if (!isDemoSlug) state.configByTenant[rawChurchParam].practiceMode = false;
+      let verifiedLeaderTenant = "";
+      try { verifiedLeaderTenant = sessionStorage?.getItem("splice_leader_tenant") || localStorage?.getItem("splice_leader_tenant") || ""; } catch {}
+      const scopedLeaderOk = Boolean(leaderVerified && (!verifiedLeaderTenant || verifiedLeaderTenant === rawChurchParam));
+      const targetPractice = Boolean(isDemoSlug && (state.configByTenant[state.tenantId] || defaultConfig()).practiceMode);
+      state.opsSession = Boolean((urlRequestedOps || sessionOps) && (targetPractice || scopedLeaderOk));
+      state.opsEnabled = Boolean(targetPractice ? state.opsSession : scopedLeaderOk);
+      if (scopedLeaderOk) {
+        let savedRole = "pastor";
+        try { savedRole = sessionStorage?.getItem("splice_leader_role") || localStorage?.getItem("splice_leader_role") || "pastor"; } catch {}
+        state.pilotPersona = savedRole === "care_team" ? "care_lead" : "pastor";
+      }
+    }
   }
 
   const campusParam = params.get('campus');
@@ -1976,4 +1998,81 @@ export function applyPilotScaleDemoCollections(scaleId = state.pilotScale, tenan
     demoCollections.careQueue = fresh.careQueue;
   }
   syncActiveCollections();
+}
+
+// ===== v23.2.0 DYNAMIC SELF-SERVE CHURCH TENANT REGISTRY =====
+const DYN_TENANTS_STORAGE_KEY = 'splice_dyn_tenants_v232';
+
+export function isBuiltInDemoTenant(tenantId = state.tenantId) {
+  return tenantId === 'westbridge' || tenantId === 'grace';
+}
+
+function loadCachedDynamicTenants() {
+  try {
+    const raw = typeof localStorage !== "undefined" ? localStorage.getItem(DYN_TENANTS_STORAGE_KEY) : null;
+    if (!raw) return;
+    const map = JSON.parse(raw);
+    if (!map || typeof map !== "object") return;
+    for (const [slug, meta] of Object.entries(map)) {
+      if (!isBuiltInDemoTenant(slug) && meta?.id) TENANT_CATALOG[slug] = meta;
+    }
+  } catch {}
+}
+
+export function registerDynamicTenant(tenantMeta = {}, remoteConfig = null, { activate = true, grantLeaderRole = "" } = {}) {
+  const slug = String(tenantMeta.id || tenantMeta.slug || "").trim().toLowerCase();
+  if (!slug || !/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug) || isBuiltInDemoTenant(slug)) return false;
+  const entry = {
+    id: slug,
+    slug,
+    name: String(tenantMeta.name || slug).slice(0, 72),
+    city: String(tenantMeta.city || "").slice(0, 64),
+    stateCode: String(tenantMeta.stateCode || "MN").toUpperCase().slice(0, 2),
+    zipCode: String(tenantMeta.zipCode || "").slice(0, 12),
+    timezone: String(tenantMeta.timezone || detectLocalTimezone()),
+    carePhone: String(tenantMeta.carePhone || "").slice(0, 28),
+    inviteCode: String(tenantMeta.inviteCode || "").slice(0, 40)
+  };
+  TENANT_CATALOG[slug] = entry;
+  try {
+    const existing = JSON.parse(localStorage.getItem(DYN_TENANTS_STORAGE_KEY) || "{}");
+    existing[slug] = entry;
+    localStorage.setItem(DYN_TENANTS_STORAGE_KEY, JSON.stringify(existing));
+  } catch {}
+
+  const baseCfg = state.configByTenant[slug] || defaultConfig();
+  state.configByTenant[slug] = {
+    ...baseCfg,
+    ...(remoteConfig && typeof remoteConfig === "object" ? remoteConfig : {}),
+    practiceMode: false,
+    brandAccent: remoteConfig?.brandAccent || tenantMeta.brandAccent || baseCfg.brandAccent || "evergreen"
+  };
+
+  if (grantLeaderRole) {
+    state.opsEnabled = true;
+    state.opsSession = true;
+    state.pilotPersona = grantLeaderRole === "care_team" ? "care_lead" : "pastor";
+    try {
+      sessionStorage?.setItem("splice_leader_verified", "1");
+      sessionStorage?.setItem("splice_leader_tenant", slug);
+      sessionStorage?.setItem("splice_leader_role", grantLeaderRole);
+    } catch {}
+  }
+  if (activate) {
+    state.tenantId = slug;
+    if (!grantLeaderRole) {
+      let verifiedTenant = "";
+      try { verifiedTenant = sessionStorage?.getItem("splice_leader_tenant") || localStorage?.getItem("splice_leader_tenant") || ""; } catch {}
+      if (verifiedTenant !== slug) {
+        state.opsEnabled = false;
+        state.opsSession = false;
+        state.pilotPersona = "member";
+      }
+    }
+    setStorageScope(getStorageScope());
+    syncActiveCollections();
+    applyDocumentFlags();
+    notify();
+  }
+  return true;
 }

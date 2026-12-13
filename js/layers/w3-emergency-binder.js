@@ -11,7 +11,11 @@ import {
   createEncryptedBinderEnvelope,
   unlockEncryptedBinderEnvelope,
   addTrustedShareSlot,
-  revokeTrustedShareSlots
+  revokeTrustedShareSlots,
+  isBiometricPasskeyUnlockSupported,
+  enrollDeviceBiometricPrfSecret,
+  requestDeviceBiometricPrfSecret,
+  addBiometricQuickUnlockSlot
 } from '../services/zk-binder-vault.js';
 
 export const ZK_BINDER_STORAGE_KEY = 'splice_v230_zk_binder_envelope';
@@ -99,6 +103,25 @@ export function openZeroKnowledgeBinderSheet({ onSaved = null } = {}) {
             }
           })
         }),
+        ((existingEnv.slots || []).some(s => s.slotType === "biometric_prf" && s.credentialIdB64) && isBiometricPasskeyUnlockSupported())
+          ? el('button', {
+              type: 'button',
+              class: 'btn btn-harbor btn-sm',
+              text: '\u{1F510} FaceID / Fingerprint',
+              onClick: async () => {
+                const bSlot = (existingEnv.slots || []).find(s => s.slotType === "biometric_prf" && s.credentialIdB64);
+                if (!bSlot) return;
+                const bio = await requestDeviceBiometricPrfSecret(bSlot.credentialIdB64, bSlot.prfSaltB64);
+                if (!bio.ok) { showToast("Biometric unlock unavailable — enter your passcode or 12-word sheet."); return; }
+                const res = await unlockEncryptedBinderEnvelope(existingEnv, bio.prfSecretHex);
+                if (!res.ok) { showToast("Device key rotated — please unlock with your 12-word recovery sheet."); return; }
+                unlockedSessionCache = res.data || {};
+                activeSessionSecret = bio.prfSecretHex;
+                closeShell(true);
+                openZeroKnowledgeBinderSheet({ onSaved });
+              }
+            })
+          : null,
         el('button', {
           type: 'button',
           class: 'btn btn-amber btn-sm',
@@ -163,6 +186,27 @@ export function openZeroKnowledgeBinderSheet({ onSaved = null } = {}) {
             });
           }
         }),
+        isBiometricPasskeyUnlockSupported() ? el("button", {
+          type: "button",
+          class: (curEnv.slots || []).some(s => s.slotType === "biometric_prf") ? "btn btn-emerald btn-sm" : "btn btn-neutral btn-sm",
+          text: (curEnv.slots || []).some(s => s.slotType === "biometric_prf") ? "\u{1F510} FaceID / Fingerprint Active \u2713" : "\u{1F510} + FaceID / Fingerprint Unlock",
+          onClick: async () => {
+            const enrolled = await enrollDeviceBiometricPrfSecret(getTenant().name + " Household Binder");
+            if (!enrolled.ok) {
+              showToast("This browser or device does not support hardware biometric key wrapping yet — your passcode & 12-word sheet remain active.");
+              return;
+            }
+            const wrapped = await addBiometricQuickUnlockSlot(curEnv, activeSessionSecret, enrolled.prfSecretHex, {
+              credentialIdB64: enrolled.credentialIdB64,
+              prfSaltB64: enrolled.prfSaltB64
+            });
+            if (!wrapped.ok) { showToast("Save your binder once first before adding FaceID / Fingerprint."); return; }
+            idbSet(ZK_BINDER_STORAGE_KEY, wrapped.envelope);
+            if (!getConfig().practiceMode) apiPushEncryptedBinder({ tenantId: getTenant().id, envelope: wrapped.envelope }).catch(() => {});
+            paintShares();
+            showToast("FaceID / Fingerprint quick unlock added alongside your 12-word recovery sheet \u2713");
+          }
+        }) : null,
         shares.length > 0 ? el("button", {
           type: "button",
           class: "btn btn-rose-outline btn-sm",

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Splice™ v21.1 — Watchtower Horizon Scanner, Shadow-Mode Backtester & HMAC Pack Signer
  * Covers Ideas 61–70 · Zero generative hot-path dependencies; human-signed release authority.
  */
@@ -497,4 +497,534 @@ export async function verifySignedWatchtowerPack(env, envelope) {
   });
   const expected = await hmacSignHex(secret, canonicalBody);
   return timingSafeHexEqual(envelope.signature, expected);
+}
+
+// ============================================================================
+// 8. v23.2.0 Automated Watchtower AI Horizon Radar, Declarative Web Push & Founder Email Digest
+// ============================================================================
+export const WATCHED_TECH_FEEDS = Object.freeze([
+  { id: 'cf_changelog', label: 'Cloudflare Workers / D1 / Workflows Changelog', url: 'https://developers.cloudflare.com/changelog/rss/index.xml' },
+  { id: 'webkit_blog', label: 'WebKit / Safari PWA & WebAuthn Updates', url: 'https://webkit.org/feed/' }
+]);
+
+const TECH_RELEVANCE_RE =
+  /\b(d1|sqlite|workers\s+ai|workflows|webauthn|passkey|prf|declarative\s+web\s+push|web\s+push|service\s+worker|indexeddb|turnstile|1099|tcpa|coppa|accessibility|wcag)\b/i;
+
+export function parseRssItemsBounded(xmlText = "", sourceLabel = "Tech Feed", maxItems = 6) {
+  const items = [];
+  const raw = String(xmlText || "").slice(0, 120000);
+  const blocks = raw.match(/<(?:item|entry)[\s>][\s\S]*?<\/(?:item|entry)>/gi) || [];
+  for (const blk of blocks) {
+    const titleMatch = blk.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const linkMatch = blk.match(/<link[^>]*href=["']([^"']+)["']/i) || blk.match(/<link[^>]*>([\s\S]*?)<\/link>/i);
+    const cleanTitle = String(titleMatch?.[1] || "")
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+      .replace(/<[^>]+>/g, "")
+      .trim();
+    if (!cleanTitle || !TECH_RELEVANCE_RE.test(cleanTitle)) continue;
+    const cleanUrl = String(linkMatch?.[1] || "https://developers.cloudflare.com/changelog/").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").trim();
+    items.push({
+      proposalId: "tech_" + cleanTitle.toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 34),
+      kind: 'platform_capability_upgrade',
+      jurisdiction: sourceLabel,
+      title: cleanTitle.slice(0, 140),
+      effectiveOn: new Date().toISOString().slice(0, 10),
+      primarySourceUrl: cleanUrl.slice(0, 180),
+      packType: "recipes",
+      operationalNote: sourceLabel + " advancement matched Splice edge/PWA stack — review for potential upgrade.",
+      leverageScore: 85
+    });
+    if (items.length >= maxItems) break;
+  }
+  return items;
+}
+
+export function buildDeclarativeWebPushPayload({
+  title = "Splice Care Update",
+  body = "Open your church Care Porch to view details.",
+  navigateUrl = "https://www.splicetogether.com/",
+  badgeCount = 1
+} = {}) {
+  return {
+    web_push: 8030,
+    notification: {
+      title: String(title || "Splice Care Update").slice(0, 72),
+      body: String(body || "").slice(0, 180),
+      navigate: String(navigateUrl || "https://www.splicetogether.com/"),
+      lang: "en",
+      dir: "ltr",
+      app_badge: Math.max(0, Number(badgeCount) || 0),
+      mutable: false
+    }
+  };
+}
+
+function buildRfc5322Mime({ from, to, subject, textBody }) {
+  const cleanSubj = String(subject || "Splice Update").replace(/[\r\n]+/g, " ").slice(0, 160);
+  return [
+    `From: Splice Watchtower <${from}>`,
+    `To: <${to}>`,
+    `Subject: ${cleanSubj}`,
+    `Date: ${new Date().toUTCString()}`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "",
+    String(textBody || "")
+  ].join("\r\n");
+}
+
+export async function dispatchOutboundEmail(env, { to, subject, textBody, fetchImpl = globalThis.fetch } = {}) {
+  const recipient = String(to || "").trim();
+  if (!recipient || !recipient.includes("@")) return { ok: false, channel: "invalid_recipient" };
+  const fromAddr = env?.SUPPORT_FROM_EMAIL || "support@splicetogether.com";
+
+  // 1. Cloudflare Native Email Binding (env.OUTBOUND_EMAIL or env.FOUNDER_EMAIL when recipient matches)
+  const cfBinding = env?.OUTBOUND_EMAIL || (recipient.toLowerCase() === String(env?.FOUNDER_ALERT_EMAIL || "ben@splicetogether.com").toLowerCase() ? env?.FOUNDER_EMAIL : null);
+  if (cfBinding && typeof cfBinding.send === "function") {
+    try {
+      const rawMime = buildRfc5322Mime({ from: fromAddr, to: recipient, subject, textBody });
+      await cfBinding.send({ from: fromAddr, to: recipient, raw: rawMime });
+      return { ok: true, channel: "cloudflare_send_email" };
+    } catch { /* fall through to HTTP relay */ }
+  }
+
+  // 2. Resend / Purelymail HTTP Bridge / Custom Webhook Relay
+  if (env?.RESEND_API_KEY && typeof fetchImpl === "function") {
+    try {
+      const r = await fetchImpl("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: `Splice <${fromAddr}>`, to: [recipient], subject, text: textBody })
+      });
+      if (r.ok) return { ok: true, channel: "resend_https" };
+    } catch {}
+  }
+  if (env?.EMAIL_RELAY_URL && typeof fetchImpl === "function") {
+    try {
+      const r = await fetchImpl(env.EMAIL_RELAY_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from: fromAddr, to: recipient, subject, text: textBody })
+      });
+      if (r.ok) return { ok: true, channel: "email_relay_webhook" };
+    } catch {}
+  }
+  return { ok: false, channel: "queued_in_console" };
+}
+
+export async function dispatchFounderAlert(env, { subject, textBody, fetchImpl = globalThis.fetch } = {}) {
+  const founderEmail = env?.FOUNDER_ALERT_EMAIL || "ben@splicetogether.com";
+  const emailRes = await dispatchOutboundEmail(env, { to: founderEmail, subject, textBody, fetchImpl });
+  let webhookSent = false;
+  if (env?.FOUNDER_WEBHOOK_URL && typeof fetchImpl === "function") {
+    try {
+      const wr = await fetchImpl(env.FOUNDER_WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: `${subject}\n\n${textBody}` })
+      });
+      webhookSent = Boolean(wr?.ok);
+    } catch {}
+  }
+  return { ok: Boolean(emailRes.ok || webhookSent), channel: emailRes.ok ? emailRes.channel : (webhookSent ? "founder_webhook" : "d1_founder_console") };
+}
+
+export async function runWatchtowerHorizonRadarScan(env, {
+  fetchImpl = globalThis.fetch,
+  triggerSource = "weekly_cron",
+  mockFederalDocs = null,
+  mockTechProposals = null
+} = {}) {
+  // 1. Regulatory & Statutory Horizon (IRS, FCC, FTC, VA)
+  const regulatoryProposals = await scanFederalRegisterAndStateDiffs({ fetchImpl, mockFederalDocs }).catch(() => []);
+
+  // 2. Platform, Cloudflare & Browser Standards Horizon
+  let techProposals = Array.isArray(mockTechProposals) ? [...mockTechProposals] : [];
+  if (!mockTechProposals && typeof fetchImpl === "function") {
+    for (const feed of WATCHED_TECH_FEEDS) {
+      const canary = await verifyUpstreamCanaryWithVault({
+        env,
+        feedKey: feed.id,
+        fetchLiveFn: async () => {
+          const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(() => ctrl.abort(), 4200) : null;
+          try {
+            const resp = await fetchImpl(feed.url, ctrl ? { signal: ctrl.signal } : {});
+            if (!resp.ok) throw new Error("http_" + resp.status);
+            return await resp.text();
+          } finally {
+            if (timer) clearTimeout(timer);
+          }
+        },
+        validateSchemaFn: txt => typeof txt === "string" && txt.length > 60
+      });
+      if (canary.ok && typeof canary.data === "string") {
+        techProposals.push(...parseRssItemsBounded(canary.data, feed.label, 3));
+      }
+    }
+  }
+
+  // 3. Internal k-Anonymous Search Misses, Builder Feedback & New Self-Serve Churches
+  const residuals = env?.SPLICE_KV ? (await env.SPLICE_KV.get("watchtower:residuals", "json").catch(() => [])) : [];
+  const unknownClusters = clusterUnknownUnknownTokens(Array.isArray(residuals) ? residuals : []);
+
+  let openFeedback = [];
+  let newChurches = [];
+  if (env?.DB && typeof env.DB.prepare === "function") {
+    const dbPrimary = typeof env.DB.withSession === "function" ? env.DB.withSession("first-primary") : env.DB;
+    const fbRes = await dbPrimary.prepare(
+      "SELECT feedback_id AS feedbackId, tenant_id AS tenantId, sender_role AS senderRole, message_text AS messageText FROM feedback_suggestions WHERE lane = 'founder_product' AND status = 'open' ORDER BY created_at DESC LIMIT 10"
+    ).all().catch(() => ({ results: [] }));
+    openFeedback = fbRes.results || [];
+
+    const chRes = await dbPrimary.prepare(
+      "SELECT id, name, state_code AS stateCode, size_tier AS sizeTier, created_at AS createdAt FROM tenants WHERE id NOT IN ('westbridge', 'grace') ORDER BY created_at DESC LIMIT 10"
+    ).all().catch(() => ({ results: [] }));
+    newChurches = chRes.results || [];
+  }
+
+  const brief = compileMonthlyFounderBrief({
+    regulatoryProposals: [...regulatoryProposals, ...techProposals],
+    unknownClusters
+  });
+
+  // 4. Workers AI (env.AI) Executive Upgrade Synthesis (with 100% deterministic fallback)
+  const headlineList = brief.top5Decisions.map(d => `- [${d.kind}] ${d.title}`).join("\n");
+  const fbList = openFeedback.slice(0, 4).map(f => `- [${f.senderRole}] ${f.messageText}`).join("\n");
+  let aiSummary = [
+    `Scanned ${brief.totalSignalsScanned} external regulatory/platform signals, ${openFeedback.length} open builder note(s), and ${newChurches.length} live provisioned church(es).`,
+    brief.top5Decisions[0] ? `Top Horizon Item: ${brief.top5Decisions[0].title}.` : "No urgent statutory or platform breaking changes detected this week.",
+    openFeedback[0] ? `Latest Pastor/User Note: "${openFeedback[0].messageText}".` : "Builder feedback inbox is clear."
+  ].join(" ");
+
+  if (env?.AI && typeof env.AI.run === "function" && (brief.top5Decisions.length > 0 || openFeedback.length > 0)) {
+    try {
+      const aiResp = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", {
+        max_tokens: 220,
+        messages: [
+          { role: "system", content: "You are the Splice Church Care CTO Horizon Scout. Summarize in 3 crisp plain-English sentences which platform, tax/regulatory, or pastor feedback item deserves founder attention this week. Zero hype." },
+          { role: "user", content: `Horizon Signals:\n${headlineList || "None"}\n\nOpen User/Pastor Notes:\n${fbList || "None"}\n\nProvisioned Churches: ${newChurches.length}` }
+        ]
+      });
+      const candidateText = String(aiResp?.response || "").trim();
+      if (candidateText.length >= 25) aiSummary = candidateText.slice(0, 700);
+    } catch { /* deterministic fallback preserved */ }
+  }
+
+  // 5. Dispatch Monday / On-Demand Digest to ben@splicetogether.com & Persist in D1 + KV
+  const dateStr = new Date().toISOString().slice(0, 10);
+  const digestBody = [
+    `SPLICE WATCHTOWER HORIZON DIGEST (${dateStr} · ${triggerSource})`,
+    "==========================================================",
+    "",
+    "EXECUTIVE SUMMARY:",
+    aiSummary,
+    "",
+    `LIVE SELF-SERVE CHURCHES (${newChurches.length}):`,
+    newChurches.length ? newChurches.map(c => `  - ${c.name} (?church=${c.id} · ${c.stateCode} · ${c.sizeTier})`).join("\n") : "  - None yet beyond demo sandboxes.",
+    "",
+    `OPEN BUILDER FEEDBACK (${openFeedback.length}):`,
+    openFeedback.length ? openFeedback.map(f => `  - [${f.senderRole} @ ${f.tenantId}] ${f.messageText}`).join("\n") : "  - Zero unarchived notes.",
+    "",
+    `TOP HORIZON PROPOSALS (${brief.top5Decisions.length}):`,
+    brief.top5Decisions.length ? brief.top5Decisions.map(d => `  - (${d.leverageScore}) ${d.title} -> ${d.primarySourceUrl || ""}`).join("\n") : "  - All watched federal & platform feeds steady.",
+    "",
+    "Review & sign packs at: https://www.splicetogether.com/?ops=1"
+  ].join("\n");
+
+  const alertRes = await dispatchFounderAlert(env, {
+    subject: `[Splice Watchtower] Weekly Horizon & Feedback Brief (${brief.top5Decisions.length} signals, ${openFeedback.length} notes)`,
+    textBody: digestBody,
+    fetchImpl
+  });
+
+  const runId = "wtr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+  const record = {
+    runId,
+    triggerSource,
+    signalsFound: brief.totalSignalsScanned,
+    newChurchesCount: newChurches.length,
+    openFeedbackCount: openFeedback.length,
+    aiSummary,
+    top5Decisions: brief.top5Decisions,
+    digestDispatched: Boolean(alertRes.ok),
+    deliveryChannel: alertRes.channel,
+    createdAt: new Date().toISOString()
+  };
+
+  if (env?.DB && typeof env.DB.prepare === "function") {
+    const dbPrimary = typeof env.DB.withSession === "function" ? env.DB.withSession("first-primary") : env.DB;
+    await dbPrimary.prepare(
+      "CREATE TABLE IF NOT EXISTS watchtower_radar_runs (run_id TEXT PRIMARY KEY, trigger_source TEXT NOT NULL DEFAULT 'weekly_cron', signals_found INTEGER NOT NULL DEFAULT 0, new_churches_count INTEGER NOT NULL DEFAULT 0, open_feedback_count INTEGER NOT NULL DEFAULT 0, ai_summary TEXT NOT NULL, proposals_json TEXT NOT NULL DEFAULT '[]', digest_dispatched INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')))"
+    ).run().catch(() => {});
+    await dbPrimary.prepare(
+      "INSERT INTO watchtower_radar_runs (run_id, trigger_source, signals_found, new_churches_count, open_feedback_count, ai_summary, proposals_json, digest_dispatched, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))"
+    ).bind(runId, triggerSource, record.signalsFound, record.newChurchesCount, record.openFeedbackCount, aiSummary, JSON.stringify(brief.top5Decisions), record.digestDispatched ? 1 : 0).run().catch(() => {});
+  }
+  if (env?.SPLICE_KV && typeof env.SPLICE_KV.put === "function") {
+    await env.SPLICE_KV.put("watchtower:latest_radar_digest", JSON.stringify(record), { expirationTtl: 2592000 }).catch(() => {});
+  }
+
+  return record;
+}
+
+// ============================================================================
+// 9. v23.2.0 Deep Public Church Website Auto-Fill Crawler (RFC 9309 + JSON-LD + OpenGraph + App/ICS Discovery)
+// ============================================================================
+const VALID_US_STATES_SET = new Set([
+  'AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME',
+  'MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI',
+  'SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'
+]);
+
+export function isSafePublicHttpsChurchUrl(rawUrl) {
+  try {
+    const trimmed = String(rawUrl || "").trim();
+    if (!trimmed) return null;
+    const u = new URL(trimmed);
+    if (u.protocol !== "https:") return null;
+    if (u.username || u.password) return null;
+    if (u.port && u.port !== "443") return null;
+    const host = u.hostname.toLowerCase();
+    if (!host || !host.includes(".") || host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".arpa") || host.startsWith("[")) {
+      return null;
+    }
+    const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (ipv4) {
+      const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+      if (a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 100 && b >= 64 && b <= 127) || a >= 224) {
+        return null;
+      }
+    }
+    return u;
+  } catch {
+    return null;
+  }
+}
+
+function decodeBasicEntities(str = "") {
+  return String(str || "")
+    .replace(/&amp;/gi, "&")
+    .replace(/&apos;|&#39;|&#x27;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&ndash;|&#8211;/gi, "-")
+    .replace(/&mdash;|&#8212;/gi, " - ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function cleanChurchTitle(raw = "") {
+  return decodeBasicEntities(raw)
+    .replace(/\s*[-|\u2013\u2014\u00B7]\s*(?:Home|Welcome|Official[^|]*|Main|Index).*$/i, "")
+    .replace(/^Welcome\s+to\s+/i, "")
+    .trim()
+    .slice(0, 72);
+}
+
+function mapHexToBrandAccent(hexStr = "") {
+  const m = String(hexStr || "").trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return "";
+  const raw = m[1].length === 3 ? m[1].split("").map(c => c + c).join("") : m[1];
+  const r = parseInt(raw.slice(0, 2), 16);
+  const g = parseInt(raw.slice(2, 4), 16);
+  const b = parseInt(raw.slice(4, 6), 16);
+  const palettes = [
+    { id: "evergreen", r: 35, g: 83, b: 71 },
+    { id: "navy", r: 39, g: 66, b: 99 },
+    { id: "sage", r: 68, g: 98, b: 74 },
+    { id: "amber", r: 142, g: 82, b: 34 },
+    { id: "terracotta", r: 163, g: 77, b: 44 }
+  ];
+  let best = "evergreen";
+  let bestDist = Infinity;
+  for (const p of palettes) {
+    const d = (r - p.r) ** 2 + (g - p.g) ** 2 + (b - p.b) ** 2;
+    if (d < bestDist) { bestDist = d; best = p.id; }
+  }
+  return best;
+}
+
+export function extractPublicChurchMetadataFromHtml(rawHtml = "", pageUrl = "https://example.org") {
+  const html = String(rawHtml || "").slice(0, 85000);
+  let targetHost = "church";
+  try { targetHost = new URL(pageUrl).hostname.replace(/^www\./i, ""); } catch {}
+
+  let churchName = "";
+  let city = "";
+  let stateCode = "";
+  let zipCode = "";
+  let phone = "";
+  let publicEmail = "";
+  let serviceTimes = "";
+
+  // 1. Parse Schema.org JSON-LD blocks (Church, PlaceOfWorship, Organization, LocalBusiness, Event)
+  const ldBlocks = html.match(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi) || [];
+  const inspectLdNode = node => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) { node.forEach(inspectLdNode); return; }
+    if (Array.isArray(node["@graph"])) inspectLdNode(node["@graph"]);
+    const t = String(Array.isArray(node["@type"]) ? node["@type"].join(" ") : (node["@type"] || ""));
+    if (/Church|PlaceOfWorship|Organization|LocalBusiness|CivicStructure/i.test(t)) {
+      if (!churchName && typeof node.name === "string") churchName = cleanChurchTitle(node.name);
+      if (!phone && typeof node.telephone === "string") phone = decodeBasicEntities(node.telephone).slice(0, 28);
+      if (!publicEmail && typeof node.email === "string") publicEmail = node.email.replace(/^mailto:/i, "").trim().slice(0, 110);
+      const addr = Array.isArray(node.address) ? node.address[0] : node.address;
+      if (addr && typeof addr === "object") {
+        if (!city && typeof addr.addressLocality === "string") city = decodeBasicEntities(addr.addressLocality).slice(0, 45);
+        const st = String(addr.addressRegion || "").trim().toUpperCase().slice(0, 2);
+        if (!stateCode && VALID_US_STATES_SET.has(st)) stateCode = st;
+        if (!zipCode && typeof addr.postalCode === "string") zipCode = String(addr.postalCode).trim().slice(0, 10);
+      }
+      if (!serviceTimes && typeof node.openingHours === "string") serviceTimes = decodeBasicEntities(node.openingHours).slice(0, 90);
+      if (!serviceTimes && Array.isArray(node.openingHours)) serviceTimes = decodeBasicEntities(node.openingHours.join(" · ")).slice(0, 90);
+    }
+  };
+  for (const blk of ldBlocks.slice(0, 8)) {
+    const inner = blk.replace(/^<script[^>]*>/i, "").replace(/<\/script>$/i, "").trim();
+    try { inspectLdNode(JSON.parse(inner)); } catch {}
+  }
+
+  // 2. OpenGraph, theme-color & <title> fallbacks
+  const metaTag = (attrName, attrVal) => {
+    const re1 = new RegExp(`<meta[^>]*${attrName}=["']${attrVal}["'][^>]*content=["']([^"']+)["']`, "i");
+    const re2 = new RegExp(`<meta[^>]*content=["']([^"']+)["'][^>]*${attrName}=["']${attrVal}["']`, "i");
+    return (html.match(re1)?.[1] || html.match(re2)?.[1] || "").trim();
+  };
+  if (!churchName) churchName = cleanChurchTitle(metaTag("property", "og:site_name") || metaTag("property", "og:title"));
+  if (!churchName) {
+    const tMatch = html.match(/<title[^>]*>([^<]{2,110})<\/title>/i);
+    if (tMatch) churchName = cleanChurchTitle(tMatch[1]);
+  }
+  if (!churchName) {
+    churchName = targetHost.split(".")[0].replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase()).slice(0, 64);
+  }
+  const brandAccent = mapHexToBrandAccent(metaTag("name", "theme-color")) || "evergreen";
+
+  // 3. Tel / Mailto / Visible Address & Service-Times Extraction
+  if (!phone) {
+    const telHref = html.match(/href=["']tel:([^"'?#]+)["']/i);
+    if (telHref) {
+      const digits = decodeURIComponent(telHref[1]).replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+      if (digits.length === 10) phone = `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+    }
+  }
+  const plainText = decodeBasicEntities(
+    html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")
+  );
+  if (!phone) {
+    const pm = plainText.match(/(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}/);
+    if (pm) phone = pm[0].trim();
+  }
+  if (!publicEmail) {
+    const mailMatch = html.match(/href=["']mailto:([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i);
+    if (mailMatch && !/example\.com|sentry|wixpress|squarespace|wordpress/i.test(mailMatch[1])) {
+      publicEmail = mailMatch[1].trim().slice(0, 110);
+    }
+  }
+  if (!city || !stateCode) {
+    const addrRe = /\b([A-Z][a-zA-Z .'-]{1,30}),\s*(AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)\s+(\d{5})(?:-\d{4})?\b/;
+    const am = plainText.match(addrRe);
+    if (am) {
+      const rawCity = am[1].trim().split(/\s+/).slice(-3).join(" ");
+      if (!city) city = rawCity.slice(0, 45);
+      if (!stateCode) stateCode = am[2];
+      if (!zipCode) zipCode = am[3];
+    }
+  }
+  if (!serviceTimes) {
+    const svcRe = /\b((?:Sunday|Sundays|Worship|Service\s+Times?)(?:\s+[A-Za-z:&,-]{1,22})?\s+\d{1,2}(?::\d{2})?\s*(?:AM|PM|a\.m\.|p\.m\.)(?:\s*(?:&|and|,|\/)\s*\d{1,2}(?::\d{2})?\s*(?:AM|PM|a\.m\.|p\.m\.))?)/i;
+    const sm = plainText.match(svcRe);
+    if (sm) serviceTimes = sm[1].trim().slice(0, 90);
+  }
+
+  // 4. Existing Church App Platform & Public .ics Calendar Discovery
+  let detectedPlatform = null;
+  if (/churchcenter\.com|planningcenteronline\.com/i.test(html)) {
+    detectedPlatform = { id: "pco", label: "Planning Center (Church Center)", guideUrl: "/guides/planning-center-care-tab" };
+  } else if (/subsplash\.com|subsplash\.io/i.test(html)) {
+    detectedPlatform = { id: "subsplash", label: "Subsplash Mobile App", guideUrl: "/guides/subsplash-care-tab" };
+  } else if (/tithe\.ly|tithely\.com|breezechms\.com|getbreeze\.com/i.test(html)) {
+    detectedPlatform = { id: "tithely", label: "Tithe.ly / Breeze", guideUrl: "/guides/tithely-care-tab" };
+  } else if (/pushpay\.com|ccbchurch\.com/i.test(html)) {
+    detectedPlatform = { id: "pushpay", label: "Pushpay / Church App", guideUrl: "/guides/" };
+  }
+
+  let icsUrl = "";
+  const icsMatch = html.match(/href=["']((?:https?|webcal):\/\/[^"'\s>]+\.ics(?:\?[^"'\s>]*)?)["']/i);
+  if (icsMatch) {
+    const normalizedIcs = icsMatch[1].replace(/^webcal:\/\//i, "https://");
+    if (isSafePublicHttpsChurchUrl(normalizedIcs)) icsUrl = normalizedIcs.slice(0, 260);
+  }
+
+  const suggestedSizeTier = /\b(?:our\s+campuses|all\s+campuses|select\s+a\s+campus|multiple\s+locations)\b/i.test(plainText)
+    ? "multicampus_900"
+    : "";
+
+  return {
+    churchName,
+    city,
+    stateCode,
+    zipCode,
+    phone,
+    publicEmail,
+    serviceTimes,
+    brandAccent,
+    detectedPlatform,
+    icsUrl,
+    suggestedSizeTier,
+    websiteUrl: pageUrl
+  };
+}
+
+export async function crawlPublicChurchWebsite(rawUrl, {
+  env = null,
+  ip = "anon",
+  isLeader = false,
+  fetchImpl = globalThis.fetch
+} = {}) {
+  const target = isSafePublicHttpsChurchUrl(rawUrl);
+  if (!target) return { ok: false, status: 400, error: "invalid_public_https_url" };
+
+  // Per-IP 10-minute rate limit for unauthenticated self-serve lookups (prevents proxy abuse)
+  if (!isLeader && env?.SPLICE_KV && typeof env.SPLICE_KV.get === "function") {
+    const rlKey = `crawl_rl:${String(ip || "anon").slice(0, 48)}`;
+    const curCount = Number(await env.SPLICE_KV.get(rlKey).catch(() => "0")) || 0;
+    if (curCount >= 12) return { ok: false, status: 429, error: "rate_limited" };
+    await env.SPLICE_KV.put(rlKey, String(curCount + 1), { expirationTtl: 600 }).catch(() => {});
+  }
+
+  const ua = "SpliceBot/23.2 (+https://www.splicetogether.com; RFC9309 public church onboarding)";
+  try {
+    const robotsResp = await fetchImpl(`${target.origin}/robots.txt`, {
+      headers: { "User-Agent": ua },
+      redirect: "follow",
+      signal: typeof AbortSignal?.timeout === "function" ? AbortSignal.timeout(3500) : undefined
+    });
+    if (robotsResp?.ok) {
+      const robotsTxt = (await robotsResp.text()).toLowerCase();
+      if (/user-agent:\s*(\*|splicebot)[\s\S]{0,120}disallow:\s*\/\s*$/m.test(robotsTxt)) {
+        return { ok: false, status: 403, error: "disallowed_by_robots_txt" };
+      }
+    }
+  } catch { /* proceed if robots.txt unreachable */ }
+
+  let pageResp;
+  try {
+    pageResp = await fetchImpl(target.href, {
+      headers: { "User-Agent": ua, Accept: "text/html,application/xhtml+xml" },
+      redirect: "follow",
+      signal: typeof AbortSignal?.timeout === "function" ? AbortSignal.timeout(5000) : undefined
+    });
+  } catch {
+    return { ok: false, status: 502, error: "homepage_unreachable" };
+  }
+  if (!pageResp?.ok) return { ok: false, status: 502, error: "homepage_unreachable" };
+  if (pageResp.url && !isSafePublicHttpsChurchUrl(pageResp.url)) {
+    return { ok: false, status: 400, error: "invalid_public_https_url" };
+  }
+
+  const html = (await pageResp.text()).slice(0, 85000);
+  const data = extractPublicChurchMetadataFromHtml(html, pageResp.url || target.href);
+  return { ok: true, status: 200, data };
 }

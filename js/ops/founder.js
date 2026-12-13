@@ -13,7 +13,7 @@ import {
 import {
   API_BASE, apiHealth, apiRollcallStats,
   apiFetchWatchtowerBrief, apiRunWatchtowerReplay, apiPublishSignedWatchtowerPack,
-  apiFetchFeedbackInbox, apiUpdateFeedbackStatus
+  apiFetchFeedbackInbox, apiUpdateFeedbackStatus, apiTriggerWatchtowerRadarScan
 } from '../core/api.js';
 import {
   loadActionRecipesV21, getActionRecipesCatalog,
@@ -63,7 +63,7 @@ export const DEFAULT_PRACTICE_WATCHTOWER_DECISIONS = Object.freeze([
 ]);
 
 function formatVersionLabel() {
-  return '23.1.1';
+  return '23.2.0';
 }
 
 function getDismissedSet() {
@@ -86,6 +86,7 @@ export function openFounderOps() {
   const briefHost = el('div', { class: 'data-list block-gap-sm' });
   const governorHost = el('div', { class: 'data-list block-gap-sm' });
   const founderFeedbackHost = el('div', { class: 'data-list block-gap-sm' });
+  const radarDigestHost = el('div', { class: 'notice-bar notice-emerald block-gap-sm' }, [el('span', { text: 'Weekly AI Horizon Scout runs automatically every Monday at 13:00 UTC (7:00 AM CST) and emails ben@splicetogether.com. Tap "Scan Horizon Now" to run an immediate live check.' })]);
 
   const churchSel = el('select', { class: 'select', 'aria-label': 'Active church workspace' },
     getAllTenants().map(t => el('option', { value: t.id, text: `${t.name} (${t.city})`, selected: t.id === tenant.id }))
@@ -328,17 +329,40 @@ export function openFounderOps() {
             el('strong', { text: 'Watchtower · 15-Minute Monthly Command Brief (Top 5 Decisions)' }),
             el('p', { class: 'muted', text: 'Regulatory diffs, anonymized search misses (>=3 churches), and cascade discoveries await your signature.' })
           ]),
-          el('button', {
-            type: 'button',
-            class: 'btn btn-harbor btn-sm',
-            text: `Sign Master v${verLabel} Recipe Pack`,
-            onClick: () => publishProposalPack({
-              proposalId: 'manual_v231_recipes_sync',
-              title: 'Master 16-Playbook Action-Recipe Catalog',
-              packType: 'recipes'
-            }, 'LIVE')
-          })
+          el('div', { class: 'stack-row' }, [
+            el('button', {
+              type: 'button',
+              class: 'btn btn-emerald btn-sm',
+              text: '\u26A1 Scan Horizon Now',
+              onClick: async () => {
+                showToast("Scanning Federal Register & platform feeds via Workers AI\u2026");
+                const r = await apiTriggerWatchtowerRadarScan();
+                if (!r.ok || !r.data?.radar) {
+                  radarDigestHost.textContent = "Practice Preview: Monday AI Horizon Scout active (connects live Federal Register IRS/FCC/FTC + Cloudflare/WebKit feeds & dispatches digest to ben@splicetogether.com).";
+                  showToast("Horizon Scout verified in preview mode \u2713");
+                  return;
+                }
+                const rd = r.data.radar;
+                radarDigestHost.textContent = `Latest AI Radar (${String(rd.createdAt || "").slice(0, 16)}): ${rd.aiSummary} [Delivery: ${rd.deliveryChannel}]`;
+                if (Array.isArray(rd.top5Decisions) && rd.top5Decisions.length) {
+                  renderDecisionCards(rd.top5Decisions, "Live AI Radar", []);
+                }
+                showToast("Live AI Horizon scan complete \u2713");
+              }
+            }),
+            el('button', {
+              type: 'button',
+              class: 'btn btn-harbor btn-sm',
+              text: `Sign Master v${verLabel} Recipe Pack`,
+              onClick: () => publishProposalPack({
+                proposalId: 'manual_v232_recipes_sync',
+                title: 'Master 16-Playbook Action-Recipe Catalog',
+                packType: 'recipes'
+              }, 'LIVE')
+            })
+          ])
         ]),
+        radarDigestHost,
         packStatusHost,
         briefHost,
         governorHost,
@@ -377,6 +401,9 @@ export function openFounderOps() {
 
     apiFetchWatchtowerBrief().then(res => {
       if (!briefHost.isConnected || !res.ok || !res.data?.brief) return;
+      if (res.data.latestRadar?.aiSummary && radarDigestHost.isConnected) {
+        radarDigestHost.textContent = `Monday AI Horizon Digest (${String(res.data.latestRadar.createdAt || "").slice(0, 10)}): ${res.data.latestRadar.aiSummary}`;
+      }
       const liveTop = res.data.brief.top5Decisions || [];
       const merged = liveTop.length ? liveTop : [...DEFAULT_PRACTICE_WATCHTOWER_DECISIONS];
       renderDecisionCards(

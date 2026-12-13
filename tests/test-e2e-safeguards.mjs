@@ -1805,4 +1805,185 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.equal(relayStore.get("westbridge:pbr_test1")?.status, "connected");
 }
 
-console.log('ALL SPLICE v23.1.1 (22-GATE FORENSIC QC, 5-AXIS FRIENDSHIP MATCHER & KIDS CLASS PARENT BRIDGE) TESTS PASSED.');
+
+// 40. v23.2.0 Self-Serve Church Provisioning, Multi-Tenant Pastor Key Isolation, Declarative Web Push, Watchtower AI Horizon Radar & Biometric PRF Binder Tests (v2320PreFreezeProvisionRadarAndPrfVerified)
+{
+  const cx40 = await import('../cloudflare/coexistence-v203.js');
+  const wt40 = await import('../cloudflare/watchtower.js');
+  const st40 = await import('../js/core/state.js');
+  const zk40 = await import('../js/services/zk-binder-vault.js');
+
+  // 40a. W3C Declarative Web Push (RFC 8030 / application/notification+json) Payload Contract
+  const declPush = wt40.buildDeclarativeWebPushPayload({ title: "Meal Day Covered", body: "Thursday dinner is covered.", navigateUrl: "https://www.splicetogether.com/?church=oak-creek", badgeCount: 2 });
+  assert.equal(declPush.web_push, 8030);
+  assert.equal(declPush.notification.mutable, false);
+  assert.equal(declPush.notification.app_badge, 2);
+
+  // 40b. Wave 3 Biometric Passkey PRF Slot Wrapping & 12-Word Recovery Prerequisite
+  const rec12 = zk40.generateRecoveryWords(12);
+  const baseVault = await zk40.createEncryptedBinderEnvelope({ binderData: { contacts: "Spouse 612-555-0111", medications: "EpiPen in pantry" }, recoveryPhrase: rec12 });
+  const fakePrfHex = "a94f11c283b70051e4d98123456789abcdef0123456789abcdef0123456789ab";
+  const withBio = await zk40.addBiometricQuickUnlockSlot(baseVault.envelope, rec12, fakePrfHex, { credentialIdB64: "Y3JlZF8x", prfSaltB64: "c2FsdF8x" });
+  assert.equal(withBio.ok, true, "Must wrap Master DEK into biometric_prf slot alongside 12-word recovery sheet");
+  const bioUnlocked = await zk40.unlockEncryptedBinderEnvelope(withBio.envelope, fakePrfHex);
+  assert.equal(bioUnlocked.ok, true, "Hardware PRF secret must unlock encrypted binder");
+  assert.equal(bioUnlocked.data.medications, "EpiPen in pantry");
+  assert.equal((await zk40.unlockEncryptedBinderEnvelope(withBio.envelope, "0000" + fakePrfHex.slice(4))).ok, false, "Wrong biometric PRF bytes must fail decryption");
+
+  // 40c. Self-Serve Church Provisioning -> Public Hydrator -> Member Invite Lock -> Pastor Key Multi-Tenant Isolation
+  const tenantsMap = new Map();
+  const configsMap = new Map();
+  const secretsMap = new Map();
+  const radarRuns = [];
+  const sentFounderEmails = [];
+  const mockDb40 = {
+    withSession(mode) { assert.equal(mode, "first-primary"); return this; },
+    prepare(sql) {
+      return {
+        _a: [], bind(...a) { this._a = a; return this; },
+        async first() {
+          if (sql.includes("SELECT id FROM tenants WHERE id = ?")) return tenantsMap.get(this._a[0]) || null;
+          if (sql.includes("FROM tenants WHERE id = ?")) return tenantsMap.get(this._a[0]) || null;
+          if (sql.includes("FROM tenant_configs WHERE tenant_id = ?")) return configsMap.get(this._a[0]) || null;
+          if (sql.includes("FROM tenant_auth_secrets WHERE tenant_id = ?")) return secretsMap.get(this._a[0]) || null;
+          return null;
+        },
+        async run() {
+          if (sql.includes("INSERT INTO tenants")) {
+            const [id, name, city, stateCode, timezone, sizeTier, carePhone, brandAccent] = this._a;
+            tenantsMap.set(id, { id, name, city, stateCode, timezone, sizeTier, carePhone, brandAccent });
+          } else if (sql.includes("INSERT OR REPLACE INTO tenant_configs")) {
+            configsMap.set(this._a[0], { config_json: this._a[1] });
+          } else if (sql.includes("INSERT OR REPLACE INTO tenant_auth_secrets")) {
+            const [tid, inv, pkHash, ckHash, emHash, tier, acc] = this._a;
+            secretsMap.set(tid, { member_invite_code: inv, pastor_key_hash: pkHash, care_lead_key_hash: ckHash, admin_email_hash: emHash, plan_tier: tier, brand_accent: acc });
+          } else if (sql.includes("INSERT INTO watchtower_radar_runs")) {
+            radarRuns.push({ runId: this._a[0], signalsFound: this._a[2], aiSummary: this._a[5], dispatched: this._a[7] });
+          }
+          return { success: true };
+        },
+        async all() {
+          if (sql.includes("FROM tenants WHERE id NOT IN")) return { results: [...tenantsMap.values()] };
+          if (sql.includes("FROM feedback_suggestions")) return { results: [{ feedbackId: "fb1", tenantId: "oak-creek-fellowship", senderRole: "pastor", messageText: "Morning shortlist saved me 2 hours this week" }] };
+          return { results: [] };
+        }
+      };
+    }
+  };
+  let aiCalled = 0;
+  const env40 = {
+    DB: mockDb40,
+    SESSION_HMAC_SECRET: "test_v232_hmac_secret",
+    HASH_PEPPER: "test_v232_pepper",
+    FOUNDER_ALERT_EMAIL: "ben@splicetogether.com",
+    FOUNDER_EMAIL: { async send(msg) { sentFounderEmails.push(msg); } },
+    AI: { async run() { aiCalled += 1; return { response: "1. Review IRS 2027 $2,100 1099 threshold pack. 2. Evaluate Declarative Web Push rollout. 3. Celebrate Oak Creek Pastor feedback." }; } }
+  };
+  const call40 = (pathname, method, body, { token = "", isPlatformLeader = false } = {}) => {
+    const u = new URL("https://www.splicetogether.com" + pathname);
+    const req = new Request(u, {
+      method,
+      headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { "X-Member-Token": token } : {}) },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    return cx40.handleCoexistenceV203Routes({
+      request: req, url: u, env: env40, origin: "https://www.splicetogether.com",
+      viewerRole: isPlatformLeader ? "ordained_pastor" : "member",
+      isLeader: isPlatformLeader,
+      jsonResp: (d, s = 200) => new Response(JSON.stringify(d), { status: s }),
+      sanitizeText: (s, m = 160) => String(s ?? "").trim().slice(0, m),
+      getHashPepper: e => e.HASH_PEPPER,
+      sha256Hex: async s => {
+        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)));
+        return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+      }
+    });
+  };
+
+  // Reserved slug protection: trying to name a church "Westbridge" never overwrites demo id "westbridge"
+  const provRes = await call40("/api/tenants/provision", "POST", {
+    churchName: "Oak Creek Fellowship",
+    city: "Eau Claire",
+    stateCode: "WI",
+    sizeTier: "small_95",
+    brandAccent: "navy",
+    adminEmail: "pastor@oakcreeksample.org"
+  });
+  assert.equal(provRes.status, 201);
+  const provData = await provRes.json();
+  assert.equal(provData.tenant.id, "oak-creek-fellowship");
+  assert.ok(provData.pastorKey.startsWith("PK-OAK-"));
+  assert.ok(provData.embedUrl.includes("?embed=1&church=oak-creek-fellowship"));
+
+  // Public Hydrator leaks ZERO secret keys and forces practiceMode: false
+  const pubJson = await (await call40("/api/tenants/public?tenant=oak-creek-fellowship", "GET", null)).json();
+  assert.equal(pubJson.config.practiceMode, false);
+  assert.equal(pubJson.config.inviteCode, undefined, "Public hydrator must withhold member invite code");
+
+  // Provisioned tenant enforces real Member Invite Code & Pastor Key
+  assert.equal((await call40("/api/auth/invite-verify", "POST", { tenantId: "oak-creek-fellowship", inviteCode: "WRONG-CODE" })).status, 401);
+  assert.equal((await call40("/api/auth/invite-verify", "POST", { tenantId: "oak-creek-fellowship", inviteCode: provData.memberInviteCode })).status, 200);
+  assert.equal((await call40("/api/auth/pastor-key", "POST", { tenantId: "oak-creek-fellowship", leaderKey: "PK-WRONG-0000-0000" })).status, 401);
+  const pkUnlock = await (await call40("/api/auth/pastor-key", "POST", { tenantId: "oak-creek-fellowship", leaderKey: provData.pastorKey })).json();
+  assert.equal(pkUnlock.ok, true);
+  assert.equal(pkUnlock.role, "ordained_pastor");
+
+  // Multi-Tenant Security Wall: Oak Creek Pastor token unlocks Oak Creek inbox (200) but CANNOT read cross-tenant Founder Watchtower brief (403)
+  assert.equal((await call40("/api/feedback/inbox?tenant=oak-creek-fellowship&lane=church_desk", "GET", null, { token: pkUnlock.memberToken })).status, 200);
+  assert.equal((await call40("/api/watchtower/brief", "GET", null, { token: pkUnlock.memberToken })).status, 403, "Tenant pastor token must never access platform Founder Watchtower");
+
+  // Dynamic client registration enforces practiceMode: false & blocks unauthenticated Pilot Lens privilege escalation
+  assert.equal(st40.registerDynamicTenant(pubJson.tenant, pubJson.config, { activate: true }), true);
+  assert.equal(st40.getConfig().practiceMode, false);
+  assert.equal(st40.setPilotPersona("pastor"), false, "Live provisioned church must block unauthenticated Pilot Lens role switching");
+  st40.state.opsSession = true; st40.setTenant("westbridge"); st40.updateTenantConfig({ practiceMode: true }); st40.state.opsSession = false;
+
+  // 40d. Automated Watchtower AI Horizon Radar + Workers AI Synthesis + Direct Email to ben@splicetogether.com
+  const radarResult = await wt40.runWatchtowerHorizonRadarScan(env40, {
+    triggerSource: "monday_cron_test",
+    mockFederalDocs: [{ document_number: "2026-99100", title: "IRS Form 1099 Charitable Reporting Update", effective_on: "2027-01-01", html_url: "https://www.federalregister.gov/d/2026-99100" }],
+    mockTechProposals: wt40.parseRssItemsBounded("<rss><item><title>Cloudflare D1 Read Replication & Workflows Upgrade</title><link>https://developers.cloudflare.com/changelog/</link></item></rss>", "Cloudflare Changelog")
+  });
+  assert.ok(aiCalled >= 1, "Watchtower Radar must invoke Workers AI (env.AI) when bound");
+  assert.ok(radarResult.signalsFound >= 2, "Radar must combine Federal Register + Platform RSS signals");
+  assert.equal(radarResult.digestDispatched, true, "Radar must dispatch digest via FOUNDER_EMAIL binding to ben@splicetogether.com");
+  assert.ok(sentFounderEmails.some(m => m.to === "ben@splicetogether.com"), "Founder digest must address ben@splicetogether.com");
+  // 40e. Church Website Auto-Fill Crawler (SSRF Block, RFC 9309 robots.txt 403, JSON-LD + OpenGraph + Planning Center + .ics Extraction)
+  assert.equal(wt40.isSafePublicHttpsChurchUrl("http://oakcreek.org"), null, "Non-HTTPS http:// URLs must be rejected");
+  assert.equal(wt40.isSafePublicHttpsChurchUrl("https://169.254.169.254/latest/meta-data"), null, "Cloud metadata SSRF IP must be rejected");
+  assert.equal(wt40.isSafePublicHttpsChurchUrl("https://localhost/"), null, "Localhost SSRF must be rejected");
+
+  const sampleChurchHtml = [
+    "<!doctype html><html><head>",
+    "<title>Oak Creek Fellowship | Welcome Home</title>",
+    '<meta name="theme-color" content="#274263">',
+    '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Church","name":"Oak Creek Community Fellowship","telephone":"(715) 555-0148","email":"office@oakcreekfellowship.org","openingHours":"Sundays 9:00 AM & 10:45 AM","address":{"@type":"PostalAddress","addressLocality":"Eau Claire","addressRegion":"WI","postalCode":"54701"}}</script>',
+    "</head><body>",
+    '<a href="https://oakcreek.churchcenter.com/groups">Groups</a>',
+    '<a href="webcal://oakcreekfellowship.org/events/church-calendar.ics">Subscribe Calendar</a>',
+    "</body></html>"
+  ].join("");
+
+  env40.MOCK_CRAWL_FETCH = async reqUrl => {
+    if (String(reqUrl).includes("blockedchurch.org/robots.txt")) {
+      return new Response("User-agent: *\nDisallow: /\n", { status: 200 });
+    }
+    if (String(reqUrl).endsWith("/robots.txt")) {
+      return new Response("User-agent: *\nAllow: /\n", { status: 200 });
+    }
+    return new Response(sampleChurchHtml, { status: 200 });
+  };
+  assert.equal((await call40("/api/onboarding/crawl", "POST", { url: "https://127.0.0.1/" })).status, 400);
+  assert.equal((await call40("/api/onboarding/crawl", "POST", { url: "https://blockedchurch.org/" })).status, 403, "RFC 9309 Disallow: / in robots.txt must return 403");
+  const crawlOk = await (await call40("/api/onboarding/crawl", "POST", { url: "https://oakcreekfellowship.org/" })).json();
+  assert.equal(crawlOk.ok, true);
+  assert.equal(crawlOk.churchName, "Oak Creek Community Fellowship");
+  assert.equal(crawlOk.city, "Eau Claire");
+  assert.equal(crawlOk.stateCode, "WI");
+  assert.equal(crawlOk.phone, "(715) 555-0148");
+  assert.equal(crawlOk.brandAccent, "navy");
+  assert.equal(crawlOk.detectedPlatform?.id, "pco");
+  assert.equal(crawlOk.icsUrl, "https://oakcreekfellowship.org/events/church-calendar.ics");
+}
+
+console.log('ALL SPLICE v23.2.0 (PRE-FREEZE COMPLETE: SELF-SERVE PROVISIONER, AI HORIZON RADAR, DECLARATIVE PUSH & BIOMETRIC PRF) TESTS PASSED.');

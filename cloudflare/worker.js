@@ -35,8 +35,9 @@ import {
   handleGisHexes,
   runPersonalBaselineDriftCheck
 } from './spatial-drift.js';
+import { runWatchtowerHorizonRadarScan, crawlPublicChurchWebsite } from './watchtower.js';
 
-const BUILD_VERSION = 'v23.1.1';
+const BUILD_VERSION = 'v23.2.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1231,6 +1232,7 @@ export default {
         onePorchV230Complete: true,
         championQrFeedbackV231Ready: true,
         friendshipParentBridgeV2311Ready: true,
+        selfServeRadarPrfV232Ready: true,
         latencyMs: Date.now() - t0,
         checkedAt: new Date().toISOString()
       }, 200, origin);
@@ -1281,9 +1283,11 @@ export default {
     }
 
     if (url.pathname === '/api/config' && request.method === 'POST') {
-      if (!isLeaderRole(viewerRole)) return jsonResp({ error: 'pastor_session_required' }, 403, origin);
       const body = await request.json().catch(() => ({}));
       const tenantId = String(body.tenantId || session?.tenantId || 'westbridge').slice(0, 40);
+      const ldrTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+      const hasScopedPastorTok = Boolean(ldrTok && ldrTok.tenantId === tenantId && String(ldrTok.memberId || '').replace(/^mbr_/, '').startsWith('ldr_pastor_'));
+      if (!isLeaderRole(viewerRole) && !hasScopedPastorTok) return jsonResp({ error: 'pastor_session_required' }, 403, origin);
       if (!body.config || typeof body.config !== 'object') return jsonResp({ error: 'invalid_config' }, 400, origin);
       if (env.DB) {
         await env.DB.prepare(
@@ -1679,13 +1683,12 @@ export default {
       return jsonResp({ ok: true, requestHash: reqHash.slice(0, 24), actionType, retainUntil }, 201, origin);
     }
 
-    // 15. RFC 9309 Multi-Church Public Onboarding Crawler
+    // 15. RFC 9309 Multi-Church Public Onboarding Crawler (Rate-Limited & SSRF-Safe for Self-Serve Provisioning + Desk)
     if (url.pathname === '/api/onboarding/crawl' && request.method === 'POST') {
-      if (!isLeaderRole(viewerRole)) return jsonResp({ error: 'leader_session_required' }, 403, origin);
       const body = await request.json().catch(() => ({}));
-      const result = await handlePublicChurchCrawl(body.url);
+      const result = await crawlPublicChurchWebsite(body.url, { env, ip, isLeader: isLeaderRole(viewerRole) });
       if (!result.ok) return jsonResp({ error: result.error }, result.status, origin);
-      return jsonResp(result.data, 200, origin);
+      return jsonResp({ ok: true, ...result.data }, 200, origin);
     }
 
     // 16. Chunk 2A — Hardened .ics Church Calendar Sync & Read-Only Connectors
@@ -1709,9 +1712,11 @@ export default {
     }
 
     if (url.pathname === '/api/calendar/sync' && request.method === 'POST') {
-      if (!isLeaderRole(viewerRole)) return jsonResp({ error: 'leader_session_required' }, 403, origin);
       const body = await request.json().catch(() => ({}));
       const tenantId = String(body.tenantId || session?.tenantId || 'westbridge').slice(0, 40);
+      const calTok = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
+      const hasScopedCalPastor = Boolean(calTok && calTok.tenantId === tenantId && String(calTok.memberId || '').replace(/^mbr_/, '').startsWith('ldr_pastor_'));
+      if (!isLeaderRole(viewerRole) && !hasScopedCalPastor) return jsonResp({ error: 'leader_session_required' }, 403, origin);
       const res = await fetchAndSyncIcsCalendar(env, tenantId, body.icsUrl);
       if (!res.ok) return jsonResp({ error: res.error }, res.status, origin);
       return jsonResp({ ok: true, tenantId, count: res.events.length, events: res.events, syncedAt: res.syncedAt }, 200, origin);
@@ -2027,13 +2032,14 @@ export default {
 
       if (cron === '0 13 * * 1' || !cron) {
         const weekly = await runWeeklyNudgesAndWatchdog(env);
+        const radar = await runWatchtowerHorizonRadarScan(env, { triggerSource: cron || "weekly_cron" }).catch(() => ({ signalsFound: 0, digestDispatched: false }));
         for (const tid of tenantIds) {
           await appendAuditChain(
             env,
             tid,
             'WEEKLY_CRON_COMPLETE',
             'system',
-            `screen=${weekly.screeningNudges},gear=${weekly.gearNudges},wdFail=${weekly.watchdogFailures}`
+            `screen=${weekly.screeningNudges},gear=${weekly.gearNudges},wdFail=${weekly.watchdogFailures},radar=${radar.signalsFound || 0},digest=${Boolean(radar.digestDispatched)}`
           );
         }
       }
