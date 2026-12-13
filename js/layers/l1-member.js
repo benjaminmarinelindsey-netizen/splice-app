@@ -1,3 +1,4 @@
+import { renderHospitalBedsideView, renderJustSayItIntentBar, openPrivatePastorSanctuarySheet } from './w10-wave2-caregiving.js';
 import { renderFriendshipAndFamilyBridgeCard } from './w8-friendship-family-bridge.js';
 import { idbGet } from '../core/storage-idb.js';
 import { renderGoodSamaritanMealShareCard } from './w4-meal-buddy-flows.js';
@@ -1471,7 +1472,14 @@ export async function openCoreDoor(doorType) {
     return;
   }
 
+  if (doorType === 'pastor_classic') {
+    doorType = "pastor_wizard";
+  }
   if (doorType === 'pastor') {
+    await openPrivatePastorSanctuarySheet({ onOpenClassicWizard: () => openCoreDoor('pastor_classic') });
+    return;
+  }
+  if (doorType === 'pastor_wizard') {
     const [playbooks] = await Promise.all([loadSafeHarbor(), loadStateComplianceData()]);
     const redemptionCopy = cfg.redemptionMessage || 'God is our Refuge, Defender, and Redeemer (Psalm 46:1) — you are welcome to speak honestly in confidence and grace.';
     const clergyLaw = getActiveClergyDisclosure();
@@ -1945,6 +1953,11 @@ function renderHome(container, tenant) {
   const crisisSla = getResponseWindow('crisis');
   const porchNeighbors = loadPorchCircle();
 
+  if (state.bedsideMode) {
+    renderHospitalBedsideView(container, { onOpenPastorSanctuary: () => openPrivatePastorSanctuarySheet() });
+    return;
+  }
+  renderJustSayItIntentBar(container, { openCoreDoor });
   container.appendChild(botanicalDivider());
 
   const quoteText = el('p', {

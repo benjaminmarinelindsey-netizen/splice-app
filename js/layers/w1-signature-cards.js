@@ -1,5 +1,7 @@
 import { el, clear, showToast, recordReversibleAction } from '../core/dom.js';
-import { state, getTenant, getConfig, getTerm, recordCompletedServe, updateCareQueueStatus, pushCareQueueItem, setSpace, notify } from '../core/state.js';
+import { state, getTenant, getConfig, getTerm, recordCompletedServe, updateCareQueueStatus, pushCareQueueItem, setSpace, notify, resolveLaneInvolvement } from '../core/state.js';
+import { renderMultiSeasonCareTideControls } from './w10-wave2-caregiving.js';
+import { FIVE_CARE_TIDE_SEASONS } from '../services/pastor-sanctuary-crypto.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import { apiClaimCareSeat, apiReleaseCareSeat, apiFetchCareSeats, apiCreateWarmIntro, apiRespondWarmIntro, apiSendPrayerGlow } from '../core/api.js';
 import { openConflictRedirect } from '../core/shells.js';
@@ -266,7 +268,7 @@ export function renderTogetherCareTideZone(container, { onOpenFullCarePage = nul
     ribbonWrap.append(
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
-          el('h2', { text: '14-Day Care Tide \u2014 Peterson Family Recovery' }),
+          el('h2', { text: ((FIVE_CARE_TIDE_SEASONS.find(s => s.id === idbGet('splice_v2401_care_tide_season', 'recovery_14d')) || FIVE_CARE_TIDE_SEASONS[0]).badge) + ' \u2014 Peterson Family Care Tide' }),
           el('p', { class: 'muted', text: 'Tap any amber \u25CB Open day to cover a nut-free porch meal (\u2713 Covered \u00B7 \u25CB Open \u00B7 \u{1F372} Freezer Stocked).' })
         ]),
         week2OpenCount > 0 ? el('span', { class: 'badge badge-amber', text: 'Week-2 Dip: ' + week2OpenCount + ' Open Days' }) : el('span', { class: 'badge badge-emerald', text: 'All 14 Days Covered \u2713' })
@@ -282,6 +284,9 @@ export function renderTogetherCareTideZone(container, { onOpenFullCarePage = nul
         ])
       ])
     );
+    const multiSeasonHost = el("div", { class: "block-gap-sm" });
+    renderMultiSeasonCareTideControls(multiSeasonHost, { onSeasonChanged: () => drawRibbon() });
+    ribbonWrap.appendChild(multiSeasonHost);
     if (typeof onOpenFullCarePage === 'function') ribbonWrap.appendChild(el('div', { class: 'stack-row block-gap-sm' }, [el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Open Full Family Care Page \u2192', onClick: () => onOpenFullCarePage('peterson-recovery') })]));
   };
   drawRibbon(); container.appendChild(ribbonWrap);
@@ -335,7 +340,9 @@ export function renderCareDeskInboxZeroCard(container) {
 
 export function renderPastorMorningCoffeeBrief(container, { onThankQuietHero = null } = {}) {
   if (!container) return;
-  const pastorTerm = getTerm("pastor", "Pastor"), openQueue = (state.careQueue || []).filter(q => q.status === "open");
+  const pastorTerm = getTerm("pastor", "Pastor");
+  const favorsDelegated = resolveLaneInvolvement("practicalFavors") === "delegated_off_desk";
+  const openQueue = (state.careQueue || []).filter(q => q.status === "open" && (!favorsDelegated || q.category === "crisis"));
   const urgentTouch = openQueue.find(q => q.category === "crisis" || q.isProxy) || openQueue[0] || null;
   container.appendChild(el('section', { class: 'card card-amber card-spaced' }, [
     el('div', { class: 'wp-hero-top' }, [

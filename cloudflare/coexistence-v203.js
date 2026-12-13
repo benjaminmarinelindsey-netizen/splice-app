@@ -47,6 +47,9 @@ async function ensureWave2Tables(db) {
     await db.prepare("CREATE TABLE IF NOT EXISTS feedback_suggestions (feedback_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, lane TEXT NOT NULL DEFAULT 'church_desk', category TEXT NOT NULL DEFAULT 'idea', sender_role TEXT NOT NULL DEFAULT 'member', sender_label TEXT NOT NULL DEFAULT 'Anonymous Member', message_text TEXT NOT NULL, telemetry_json TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS standalone_care_pages (share_token TEXT PRIMARY KEY, recipient_label TEXT NOT NULL, occasion_label TEXT NOT NULL, neighborhood_label TEXT NOT NULL, allergies_note TEXT NOT NULL DEFAULT '', porch_drop_note TEXT NOT NULL DEFAULT '', organizer_label TEXT NOT NULL DEFAULT 'A Friend', freezer_full INTEGER NOT NULL DEFAULT 0, days_json TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL DEFAULT (datetime('now', '+45 days')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS encrypted_binder_vaults (tenant_id TEXT NOT NULL, owner_hash TEXT NOT NULL, epoch INTEGER NOT NULL DEFAULT 1, iv_b64 TEXT NOT NULL, ciphertext_b64 TEXT NOT NULL, slots_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, owner_hash))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS pastor_sanctuary_keys (tenant_id TEXT PRIMARY KEY, public_jwk_json TEXT NOT NULL, wrapped_priv_slots_json TEXT NOT NULL, posture_line TEXT NOT NULL DEFAULT '', sabbatical_banner TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS pastor_sanctuary_notes (claim_hash TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, topic_code TEXT NOT NULL DEFAULT 'general_pastoral', listener_pref TEXT NOT NULL DEFAULT 'any_pastor', peer_walked_opt_in INTEGER NOT NULL DEFAULT 0, eph_pub_jwk_json TEXT NOT NULL, iv_b64 TEXT NOT NULL, ciphertext_b64 TEXT NOT NULL, reply_iv_b64 TEXT NOT NULL DEFAULT '', reply_ciphertext_b64 TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'unread', created_at TEXT NOT NULL DEFAULT (datetime('now')), replied_at TEXT)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS care_tide_date_sync (sync_token TEXT PRIMARY KEY, tenant_id TEXT NOT NULL DEFAULT 'westbridge', season_template TEXT NOT NULL DEFAULT 'recovery_14d', dates_boolean_json TEXT NOT NULL DEFAULT '{}', journal_public_json TEXT NOT NULL DEFAULT '[]', chime_last_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS porch_prayer_glows (tenant_id TEXT NOT NULL, prayer_id TEXT NOT NULL, pray_count INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, prayer_id))").run();
     wave2TablesEnsured = true;
   } catch {}
@@ -1817,6 +1820,163 @@ export async function handleCoexistenceV203Routes({
   if (url.pathname === '/api/push/vapid-public-key' && request.method === 'GET') {
     const publicKey = await getOrMintVapidPublicKey(env);
     return jsonResp({ ok: true, publicKey }, 200, origin);
+  }
+
+  // 20A. v24.0.1 Ordained-Pastor E2EE Sanctuary Keypair & Posture Publish/Fetch (/api/pastor-sanctuary/key)
+  if (url.pathname === '/api/pastor-sanctuary/key' && (request.method === 'GET' || request.method === 'POST')) {
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    if (request.method === 'GET') {
+      const row = await dbPrimary.prepare('SELECT public_jwk_json AS publicJwkJson, posture_line AS postureLine, sabbatical_banner AS sabbaticalBanner FROM pastor_sanctuary_keys WHERE tenant_id = ?').bind(tenantId).first().catch(() => null);
+      return jsonResp({
+        ok: true,
+        tenantId,
+        hasKey: Boolean(row?.publicJwkJson),
+        publicJwk: row?.publicJwkJson ? JSON.parse(row.publicJwkJson) : null,
+        postureLine: row?.postureLine || "",
+        sabbaticalBanner: row?.sabbaticalBanner || ""
+      }, 200, origin);
+    }
+    if (viewerRole !== 'ordained_pastor' && !isPlatformLeader) {
+      return jsonResp({ error: 'ordained_pastor_required' }, 403, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    const targetTenant = clean(body.tenantId || tenantId, 40);
+    if (!isPlatformLeader && hdrTok && hdrTok.tenantId !== targetTenant) {
+      return jsonResp({ error: 'cross_tenant_forbidden' }, 403, origin);
+    }
+    if (!body.publicJwk || typeof body.publicJwk !== "object" || !Array.isArray(body.wrappedSlots) || !body.wrappedSlots.length) {
+      return jsonResp({ error: 'invalid_clergy_key_envelope' }, 400, origin);
+    }
+    const pubJson = safeJsonSerializeBounded(body.publicJwk, 2048, "");
+    const slotsJson = safeJsonSerializeBounded(body.wrappedSlots, 4096, "[]");
+    if (!pubJson || slotsJson === "[]") return jsonResp({ error: "envelope_too_large" }, 400, origin);
+    await dbPrimary.prepare('INSERT OR REPLACE INTO pastor_sanctuary_keys (tenant_id, public_jwk_json, wrapped_priv_slots_json, posture_line, sabbatical_banner, updated_at) VALUES (?, ?, ?, ?, ?, datetime(\'now\'))').bind(targetTenant, pubJson, slotsJson, clean(body.postureLine || '', 260), clean(body.sabbaticalBanner || '', 220)).run();
+    return jsonResp({ ok: true, tenantId: targetTenant }, 200, origin);
+  }
+
+  // 20B. v24.0.1 Zero-Account Encrypted Private Pastor Note Submit, Clergy Inbox & 4-Word Claim Reply (/api/pastor-sanctuary/*)
+  if (url.pathname === '/api/pastor-sanctuary/submit' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    if (body.plaintext || body.messageText || body.phone || body.email) {
+      return jsonResp({ error: 'plaintext_rejected_e2ee_required' }, 400, origin);
+    }
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const claimHash = String(body.claimHash || "").trim().toLowerCase();
+    const ivB64 = String(body.ivB64 || "").trim();
+    const ciphertextB64 = String(body.ciphertextB64 || "").trim();
+    if (!/^[a-f0-9]{64}$/.test(claimHash) || ivB64.length < 12 || ciphertextB64.length < 24 || !body.ephPubJwk?.kty) {
+      return jsonResp({ error: 'invalid_e2ee_payload' }, 400, origin);
+    }
+    const ephJson = safeJsonSerializeBounded(body.ephPubJwk, 1024, "");
+    if (!ephJson) return jsonResp({ error: "invalid_ephemeral_key" }, 400, origin);
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare('INSERT OR REPLACE INTO pastor_sanctuary_notes (claim_hash, tenant_id, topic_code, listener_pref, peer_walked_opt_in, eph_pub_jwk_json, iv_b64, ciphertext_b64, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'unread\', datetime(\'now\'))').bind(claimHash, tenantId, clean(body.topicCode || 'general_pastoral', 48), clean(body.listenerPref || 'any_pastor', 24), body.peerWalkedOptIn ? 1 : 0, ephJson, ivB64.slice(0, 64), ciphertextB64.slice(0, 4096)).run();
+    }
+    return jsonResp({ ok: true, tenantId, claimHash }, 201, origin);
+  }
+
+  if (url.pathname === '/api/pastor-sanctuary/inbox' && request.method === 'GET') {
+    if (viewerRole !== 'ordained_pastor' && !isPlatformLeader) {
+      return jsonResp({ error: 'clergy_eyes_only_forbidden' }, 403, origin);
+    }
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    if (!isPlatformLeader && hdrTok && hdrTok.tenantId !== tenantId) {
+      return jsonResp({ error: 'cross_tenant_forbidden' }, 403, origin);
+    }
+    if (!env.DB) return jsonResp({ ok: true, wrappedSlots: [], notes: [] }, 200, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const keyRow = await dbPrimary.prepare('SELECT wrapped_priv_slots_json AS slotsJson FROM pastor_sanctuary_keys WHERE tenant_id = ?').bind(tenantId).first().catch(() => null);
+    const { results } = await dbPrimary.prepare('SELECT claim_hash AS claimHash, topic_code AS topicCode, listener_pref AS listenerPref, peer_walked_opt_in AS peerWalkedOptIn, eph_pub_jwk_json AS ephPubJwkJson, iv_b64 AS ivB64, ciphertext_b64 AS ciphertextB64, status, created_at AS createdAt, replied_at AS repliedAt FROM pastor_sanctuary_notes WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 40').bind(tenantId).all().catch(() => ({ results: [] }));
+    return jsonResp({
+      ok: true,
+      tenantId,
+      wrappedSlots: keyRow?.slotsJson ? JSON.parse(keyRow.slotsJson) : [],
+      notes: (results || []).map(r => ({
+        claimHash: r.claimHash,
+        topicCode: r.topicCode,
+        listenerPref: r.listenerPref,
+        peerWalkedOptIn: Number(r.peerWalkedOptIn) === 1,
+        ephPubJwk: JSON.parse(r.ephPubJwkJson || "{}"),
+        ivB64: r.ivB64,
+        ciphertextB64: r.ciphertextB64,
+        status: r.status,
+        createdAt: r.createdAt,
+        repliedAt: r.repliedAt
+      }))
+    }, 200, origin);
+  }
+
+  if (url.pathname === '/api/pastor-sanctuary/reply' && request.method === 'POST') {
+    if (viewerRole !== 'ordained_pastor' && !isPlatformLeader) {
+      return jsonResp({ error: 'clergy_eyes_only_forbidden' }, 403, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    if (body.plaintext || body.replyText) return jsonResp({ error: "plaintext_reply_rejected" }, 400, origin);
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    if (!isPlatformLeader && hdrTok && hdrTok.tenantId !== tenantId) return jsonResp({ error: "cross_tenant_forbidden" }, 403, origin);
+    const claimHash = String(body.claimHash || "").trim().toLowerCase();
+    const replyIvB64 = String(body.replyIvB64 || "").trim();
+    const replyCiphertextB64 = String(body.replyCiphertextB64 || "").trim();
+    if (!/^[a-f0-9]{64}$/.test(claimHash) || !replyIvB64 || !replyCiphertextB64) return jsonResp({ error: "invalid_reply_ciphertext" }, 400, origin);
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare('UPDATE pastor_sanctuary_notes SET reply_iv_b64 = ?, reply_ciphertext_b64 = ?, status = \'replied\', replied_at = datetime(\'now\') WHERE claim_hash = ? AND tenant_id = ?').bind(replyIvB64.slice(0, 64), replyCiphertextB64.slice(0, 4096), claimHash, tenantId).run();
+    }
+    return jsonResp({ ok: true, claimHash, status: "replied" }, 200, origin);
+  }
+
+  if (url.pathname === '/api/pastor-sanctuary/claim-status' && request.method === 'GET') {
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    const claimHash = String(url.searchParams.get('claimHash') || '').trim().toLowerCase();
+    if (!/^[a-f0-9]{64}$/.test(claimHash) || !env.DB) return jsonResp({ error: "claim_not_found" }, 404, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const row = await dbPrimary.prepare('SELECT status, reply_iv_b64 AS replyIvB64, reply_ciphertext_b64 AS replyCiphertextB64, replied_at AS repliedAt FROM pastor_sanctuary_notes WHERE claim_hash = ? AND tenant_id = ?').bind(claimHash, tenantId).first().catch(() => null);
+    if (!row) return jsonResp({ error: "claim_not_found" }, 404, origin);
+    const keyRow = await dbPrimary.prepare('SELECT sabbatical_banner AS sabbaticalBanner FROM pastor_sanctuary_keys WHERE tenant_id = ?').bind(tenantId).first().catch(() => null);
+    return jsonResp({
+      ok: true,
+      status: row.status,
+      hasEncryptedReply: Boolean(row.replyIvB64 && row.replyCiphertextB64),
+      replyIvB64: row.replyIvB64 || "",
+      replyCiphertextB64: row.replyCiphertextB64 || "",
+      repliedAt: row.repliedAt || "",
+      sabbaticalBanner: keyRow?.sabbaticalBanner || ""
+    }, 200, origin);
+  }
+
+  // 20C. v24.0.1 Zero-PII Multi-Circle Care Tide Date-Boolean Sync & Porch-Drop Chime (/api/care-tide/date-sync)
+  if (url.pathname === '/api/care-tide/date-sync' && (request.method === 'GET' || request.method === 'POST')) {
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    if (request.method === 'GET') {
+      const syncToken = clean(url.searchParams.get('syncToken') || '', 48);
+      if (!syncToken) return jsonResp({ error: "missing_sync_token" }, 400, origin);
+      const row = await dbPrimary.prepare('SELECT sync_token AS syncToken, season_template AS seasonTemplate, dates_boolean_json AS datesJson, chime_last_at AS chimeLastAt FROM care_tide_date_sync WHERE sync_token = ?').bind(syncToken).first().catch(() => null);
+      if (!row) return jsonResp({ error: "sync_not_found" }, 404, origin);
+      return jsonResp({ ok: true, syncToken: row.syncToken, seasonTemplate: row.seasonTemplate, datesMap: JSON.parse(row.datesJson || "{}"), chimeLastAt: row.chimeLastAt }, 200, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    const syncToken = clean(body.syncToken || ("sync-" + Date.now().toString(36)), 48);
+    const rawDates = (body.datesMap && typeof body.datesMap === "object") ? body.datesMap : {};
+    const cleanDates = {};
+    for (const [k, v] of Object.entries(rawDates)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && (v === "covered" || v === "open" || v === "freezer_full")) {
+        cleanDates[k] = v;
+      }
+    }
+    const seasonTemplate = clean(body.seasonTemplate || "recovery_14d", 32);
+    const chimeAt = body.porchChime ? new Date().toISOString() : "";
+    await dbPrimary.prepare('INSERT OR REPLACE INTO care_tide_date_sync (sync_token, tenant_id, season_template, dates_boolean_json, chime_last_at, updated_at) VALUES (?, ?, ?, ?, COALESCE(NULLIF(?, \'\'), (SELECT chime_last_at FROM care_tide_date_sync WHERE sync_token = ?), \'\'), datetime(\'now\'))').bind(syncToken, clean(body.tenantId || 'westbridge', 40), seasonTemplate, JSON.stringify(cleanDates), chimeAt, syncToken).run();
+    return jsonResp({ ok: true, syncToken, datesMap: cleanDates, chimeLastAt: chimeAt || undefined }, 200, origin);
   }
   return null;
 }

@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 24-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 25-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -162,7 +162,7 @@ const queryParsers =
   (fs.existsSync('js/app.js') ? fs.readFileSync('js/app.js', 'utf8') : '') + '\n' +
   (fs.existsSync('js/core/api.js') ? fs.readFileSync('js/core/api.js', 'utf8') : '');
 
-const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code', 'lane']);
+const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code', 'lane', 'claimHash', 'syncToken']);
 for (const file of ['index.html', ...walk('js', ['.js'])].filter(f => fs.existsSync(f))) {
   const src = fs.readFileSync(file, 'utf8');
   for (const m of src.matchAll(/[?&]([a-zA-Z_][a-zA-Z0-9_]*)=/g)) {
@@ -328,6 +328,26 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 25: Wave 2 Clergy E2EE Plaintext Rejection, Shepherd 4-Hr Safety Valve, 12 Private Struggle Lanes & Zero-Barter Lock
+{
+  const cxRaw = fs.existsSync("cloudflare/coexistence-v203.js") ? fs.readFileSync("cloudflare/coexistence-v203.js", "utf8") : "";
+  const scRaw = fs.existsSync("js/services/pastor-sanctuary-crypto.js") ? fs.readFileSync("js/services/pastor-sanctuary-crypto.js", "utf8") : "";
+  const stRaw = fs.existsSync("js/core/state.js") ? fs.readFileSync("js/core/state.js", "utf8") : "";
+  for (const ep of ["/api/pastor-sanctuary/key", "/api/pastor-sanctuary/submit", "/api/pastor-sanctuary/inbox", "/api/pastor-sanctuary/reply", "/api/pastor-sanctuary/claim-status", "/api/care-tide/date-sync"]) {
+    if (!cxRaw.includes(ep)) errors.push(`[GATE 25 \u00B7 MISSING_WAVE2_ROUTE] cloudflare/coexistence-v203.js missing ${ep}`);
+  }
+  if (!cxRaw.includes("plaintext_rejected_e2ee_required") || !cxRaw.includes("clergy_eyes_only_forbidden")) {
+    errors.push("[GATE 25 \u00B7 CLERGY_E2EE_GUARD] /api/pastor-sanctuary/* must reject plaintext and enforce clergy_eyes_only_forbidden");
+  }
+  if (!stRaw.includes("releaseStaleHeldQueueItems") || !stRaw.includes("SHEPHERD_INVOLVEMENT_STOPS")) {
+    errors.push("[GATE 25 \u00B7 MISSING_SAFETY_VALVE] js/core/state.js must enforce Shepherd Involvement 4-hour safety valve");
+  }
+  if (!scRaw.includes("identity_dysphoria") || !scRaw.includes("homegoing_96h")) {
+    errors.push("[GATE 25 \u00B7 MISSING_STRUGGLE_OR_SEASON] pastor-sanctuary-crypto.js must define all 12 private struggles and 5 Care Tide seasons");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -346,6 +366,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 24 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 25 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

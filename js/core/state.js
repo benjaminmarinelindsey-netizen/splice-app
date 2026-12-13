@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 24.0;
+export const SPLICE_VERSION = 24.01;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -312,6 +312,19 @@ function defaultConfig() {
     turnstileSiteKey: '',
     enabledLanguages: ['en', 'es', 'so', 'hmn', 'vi', 'ar', 'ru', 'zh'],
     terminologyOverrides: {},
+    shepherdPreset: 'exceptions_recommended',
+    shepherdInvolvement: {
+      practicalFavors: 'exceptions_100ft',
+      careTides: 'exceptions_100ft',
+      tablesHangouts: 'weekly_1000ft',
+      prayerWall: 'play_by_play',
+      guestPew: 'play_by_play',
+      careFund: 'hold_green_light'
+    },
+    shepherdOverrideMode: 'normal',
+    shepherdSabbaticalBanner: '',
+    pastorSanctuaryPosture: 'We listen first over unhurried coffee without shock, gossip, or pressure — walking with you in full biblical conviction and personal grace.',
+    approvedStreakCount: 15,
     pastorDelegations: {
       careQueue: false,
       careFund: false,
@@ -533,6 +546,8 @@ export const state = {
   lowSignal: false,
   lowOverwhelm: false,
   steadyTouch: false,
+  bedsideMode: false,
+  recoveryShieldActive: false,
   vigilOverride: 'auto',
   quietWeek: false,
   responderQr: false,
@@ -2075,4 +2090,103 @@ export function registerDynamicTenant(tenantMeta = {}, remoteConfig = null, { ac
     notify();
   }
   return true;
+}
+
+// ===== v24.0.1 WAVE 2: SHEPHERD INVOLVEMENT DIAL, 4-HR SAFETY VALVE, BEDSIDE VIEW & RECOVERY SHIELD =====
+export const SHEPHERD_INVOLVEMENT_STOPS = Object.freeze([
+  { id: 'hold_green_light', shortLabel: '\u270B Green Light First', summary: 'Holds for leader review (auto-releases after 4 hrs so urgent needs never stall).' },
+  { id: 'play_by_play', shortLabel: '\u{1F4FB} Play-by-Play', summary: 'Flows neighbor-to-neighbor immediately while showing every update live.' },
+  { id: 'exceptions_100ft', shortLabel: '\u26A1 100-Ft Exceptions', summary: 'Quiet when healthy; alerts only if unclaimed past 8 hrs or Week-2 dip.' },
+  { id: 'weekly_1000ft', shortLabel: '\u{1F985} 1,000-Ft Weekly', summary: 'Zero daily pings; rolls into Monday morning totals and celebration slide.' },
+  { id: 'delegated_off_desk', shortLabel: '\u{1F54A}\uFE0F Delegated', summary: 'Handled by Care Leads / Deacons and hidden from the Pastor morning shortlist.' }
+]);
+
+export const SHEPHERD_ROLE_PRESETS = Object.freeze({
+  first_30_days: { label: '\u{1F331} First 30 Days (See All)', map: { practicalFavors: 'play_by_play', careTides: 'play_by_play', tablesHangouts: 'play_by_play', prayerWall: 'hold_green_light', guestPew: 'play_by_play', careFund: 'hold_green_light' } },
+  hands_on: { label: '\u{1F3E1} Hands-On Shepherd', map: { practicalFavors: 'hold_green_light', careTides: 'play_by_play', tablesHangouts: 'exceptions_100ft', prayerWall: 'hold_green_light', guestPew: 'play_by_play', careFund: 'hold_green_light' } },
+  exceptions_recommended: { label: '\u26A1 Exceptions Only (Recommended)', map: { practicalFavors: 'exceptions_100ft', careTides: 'exceptions_100ft', tablesHangouts: 'weekly_1000ft', prayerWall: 'play_by_play', guestPew: 'play_by_play', careFund: 'hold_green_light' } },
+  elder_1000ft: { label: '\u{1F985} Elder / Board 1,000-Ft', map: { practicalFavors: 'delegated_off_desk', careTides: 'weekly_1000ft', tablesHangouts: 'weekly_1000ft', prayerWall: 'weekly_1000ft', guestPew: 'delegated_off_desk', careFund: 'exceptions_100ft' } }
+});
+
+export function resolveLaneInvolvement(laneKey = "practicalFavors", cfg = getConfig()) {
+  if (cfg?.shepherdOverrideMode === "storm_ground_48h") return "play_by_play";
+  const map = cfg?.shepherdInvolvement || {};
+  return map[laneKey] || "exceptions_100ft";
+}
+
+export function getInvolvementPredictability(laneKey = "practicalFavors", cfg = getConfig()) {
+  const mode = resolveLaneInvolvement(laneKey, cfg);
+  if (mode === "hold_green_light") {
+    return {
+      initialStatus: "triage_hold",
+      seenBy: "Reviewed privately by your Care Lead first (with a 4-hour safety-valve release so you are never left waiting)",
+      replyWindow: "Within 4 hours"
+    };
+  }
+  return {
+    initialStatus: "open",
+    seenBy: "Shared with verified church neighbors (street address stays hidden until a helper claims your stop)",
+    replyWindow: getResponseWindow("help")
+  };
+}
+
+export function applyShepherdPreset(presetId) {
+  const preset = SHEPHERD_ROLE_PRESETS[presetId];
+  if (!preset) return false;
+  updateTenantConfig({
+    shepherdPreset: presetId,
+    shepherdInvolvement: { ...preset.map },
+    pastorDelegations: {
+      ...(getConfig().pastorDelegations || {}),
+      careQueue: preset.map.practicalFavors === "delegated_off_desk",
+      outreach: preset.map.guestPew === "delegated_off_desk"
+    }
+  });
+  return true;
+}
+
+export function setLaneInvolvement(laneKey, stopId) {
+  if (!SHEPHERD_INVOLVEMENT_STOPS.some(s => s.id === stopId)) return false;
+  const cur = { ...(getConfig().shepherdInvolvement || {}) };
+  cur[laneKey] = stopId;
+  updateTenantConfig({
+    shepherdPreset: "custom",
+    shepherdInvolvement: cur,
+    pastorDelegations: {
+      ...(getConfig().pastorDelegations || {}),
+      careQueue: cur.practicalFavors === "delegated_off_desk",
+      outreach: cur.guestPew === "delegated_off_desk"
+    }
+  });
+  return true;
+}
+
+export function releaseStaleHeldQueueItems(maxHoldMins = 240) {
+  let released = 0;
+  for (const item of (state.careQueue || [])) {
+    if (item.status === "triage_hold" && Number(item.waitingMins || 0) >= maxHoldMins) {
+      item.status = "open";
+      item.releasedBySafetyValve = true;
+      released += 1;
+    }
+  }
+  if (released > 0) notify();
+  return released;
+}
+
+export function setBedsideMode(flag) {
+  state.bedsideMode = Boolean(flag);
+  if (typeof document !== "undefined") {
+    if (state.bedsideMode) document.documentElement.dataset.bedside = "true";
+    else delete document.documentElement.dataset.bedside;
+  }
+  notify();
+  return state.bedsideMode;
+}
+
+export function setProtectedRecoveryShield(flag) {
+  state.recoveryShieldActive = Boolean(flag);
+  if (flag && !state.quietWeek) state.quietWeek = true;
+  notify();
+  return state.recoveryShieldActive;
 }

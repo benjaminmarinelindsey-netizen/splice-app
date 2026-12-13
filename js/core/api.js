@@ -443,3 +443,12 @@ export function apiTriggerWatchtowerRadarScan() { return requestJson('/api/watch
 export function apiCrawlChurchWebsite(url) { return requestJson('/api/onboarding/crawl', { method: 'POST', body: { url } }); }
 
 export function apiFetchVapidPublicKey() { return requestJson('/api/push/vapid-public-key'); }
+
+export function apiFetchPastorSanctuaryKey(tenantId) { return requestJson('/api/pastor-sanctuary/key?tenant=' + encodeURIComponent(tenantId)); }
+export function apiPublishPastorSanctuaryKey(payload) { return requestJson('/api/pastor-sanctuary/key', { method: 'POST', body: payload }); }
+export function apiSubmitPastorSanctuaryNote(payload) { return requestJson('/api/pastor-sanctuary/submit', { method: 'POST', body: payload }); }
+export function apiFetchPastorSanctuaryInbox(tenantId) { return requestJson('/api/pastor-sanctuary/inbox?tenant=' + encodeURIComponent(tenantId)); }
+export function apiReplyPastorSanctuaryNote(payload) { return requestJson('/api/pastor-sanctuary/reply', { method: 'POST', body: payload }); }
+export function apiCheckPastorSanctuaryClaim(tenantId, claimHash) { return requestJson('/api/pastor-sanctuary/claim-status?tenant=' + encodeURIComponent(tenantId) + '&claimHash=' + encodeURIComponent(claimHash)); }
+export function apiSyncCareTideDates(payload) { return requestJson('/api/care-tide/date-sync', { method: 'POST', body: payload }); }
+export function apiFetchCareTideDateSync(syncToken) { return requestJson('/api/care-tide/date-sync?syncToken=' + encodeURIComponent(syncToken)); }

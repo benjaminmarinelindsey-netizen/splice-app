@@ -2032,4 +2032,113 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.ok(spliceCss41.includes("care-tide-week-stack"), "Wave 1 must stack 14-day Care Tide into two 7-day fridge calendar rows");
 }
 
-console.log('ALL SPLICE v24.0.0 (WAVE 1: ZERO SIDE-SCROLL, 6-POSTURE ENGINE, SPLIT-STAGE HERO, VAPID PUSH & MONDAY CRON BATCHING) TESTS PASSED.');
+
+// 42. v24.0.1 Wave 2 Shepherd Involvement Dial, Ordained-Clergy E2EE Sanctuary, Plain-Words Intent Parser & Zero-PII Care Tide Sync (v2401Wave2AltitudeSanctuaryAndMultiSeasonVerified)
+{
+  const sc42 = await import('../js/services/pastor-sanctuary-crypto.js');
+  const st42 = await import('../js/core/state.js');
+  const cx42 = await import('../cloudflare/coexistence-v203.js');
+
+  // 42a. Plain-Words Care Intent Parser: Allergy Detection, Overshare Guard & Crisis Intercept
+  const parsedMeal = sc42.parsePlainWordsCareIntent("Having rotator cuff surgery Tuesday, need meals for two weeks, peanut free and gluten free");
+  assert.equal(parsedMeal.recommendedAction, "care_tide");
+  assert.equal(parsedMeal.seasonTemplate, "recovery_14d");
+  assert.ok(parsedMeal.detectedAllergies.includes("Peanut / Tree-Nut Free") && parsedMeal.detectedAllergies.includes("Gluten / Celiac Safe"));
+  const parsedGate = sc42.parsePlainWordsCareIntent("Need soup dropped off, gate code 4491");
+  assert.equal(parsedGate.overshareFlagged, true, "Gate codes in public plain-words bar must trigger overshare privacy warning");
+  const parsedCrisis = sc42.parsePlainWordsCareIntent("Chest pain and not safe at home right now");
+  assert.equal(parsedCrisis.immediateCrisis, true, "Crisis phrases must immediately surface 911/988 & Hospital Bedside View");
+
+  // 42b. Shepherd Involvement Dial + 4-Hour Dead-Man Safety Valve Release
+  st42.setLaneInvolvement("practicalFavors", "hold_green_light");
+  assert.equal(st42.getInvolvementPredictability("practicalFavors").initialStatus, "triage_hold");
+  const heldId = st42.pushCareQueueItem({ label: "Held Senior Pharmacy Pickup", status: "triage_hold", waitingMins: 245, category: "help" });
+  const releasedCount = st42.releaseStaleHeldQueueItems(240);
+  assert.ok(releasedCount >= 1, "4-hour safety valve must auto-release unreviewed held items");
+  assert.equal(st42.state.careQueue.find(q => q.id === heldId)?.status, "open");
+  st42.applyShepherdPreset("exceptions_recommended");
+
+  // 42c. End-to-End Ordained-Pastor Sanctuary Encryption, Plaintext 400 Block, Care-Lead 403 Block & 4-Word Claim Reply
+  assert.equal(sc42.TWELVE_PRIVATE_STRUGGLE_LANES.length, 12);
+  assert.equal(sc42.FIVE_CARE_TIDE_SEASONS.length, 5);
+  const keyEnv = await sc42.mintClergySanctuaryKeyEnvelope("PK-OAK-9988-7766", "PK-BACKUP-1122-3344");
+  const claimPass = sc42.generateFourWordClaimPass();
+  assert.equal(claimPass.split("-").length, 4);
+  const claimHash = await sc42.hashClaimPassHex(claimPass, "oak-creek");
+  const encNote = await sc42.encryptNoteForOrdainedPastor({
+    publicJwk: keyEnv.publicJwk,
+    claimPass,
+    messageText: "New to church and wrestling quietly with gender questions — hoping for quiet coffee.",
+    firstNameOrAlias: "Jordan"
+  });
+
+  const notesTable = new Map();
+  let storedKeyRow = null;
+  const syncTable = new Map();
+  const db42 = {
+    withSession() { return this; },
+    prepare(sql) {
+      return {
+        _args: [],
+        bind(...a) { this._args = a; return this; },
+        async run() {
+          if (sql.includes("INSERT OR REPLACE INTO pastor_sanctuary_keys")) storedKeyRow = { publicJwkJson: this._args[1], slotsJson: this._args[2], postureLine: this._args[3], sabbaticalBanner: this._args[4] };
+          else if (sql.includes("INSERT OR REPLACE INTO pastor_sanctuary_notes")) notesTable.set(this._args[0], { claimHash: this._args[0], tenantId: this._args[1], topicCode: this._args[2], listenerPref: this._args[3], peerWalkedOptIn: this._args[4], ephPubJwkJson: this._args[5], ivB64: this._args[6], ciphertextB64: this._args[7], status: "unread", createdAt: "2026-12-13" });
+          else if (sql.includes("UPDATE pastor_sanctuary_notes")) { const hit = notesTable.get(this._args[2]); if (hit) { hit.replyIvB64 = this._args[0]; hit.replyCiphertextB64 = this._args[1]; hit.status = "replied"; hit.repliedAt = "2026-12-13"; } }
+          else if (sql.includes("INSERT OR REPLACE INTO care_tide_date_sync")) syncTable.set(this._args[0], { syncToken: this._args[0], seasonTemplate: this._args[2], datesJson: this._args[3], chimeLastAt: this._args[4] });
+          return { success: true };
+        },
+        async first() {
+          if (sql.includes("FROM pastor_sanctuary_keys")) return storedKeyRow;
+          if (sql.includes("FROM pastor_sanctuary_notes")) return notesTable.get(this._args[0]) || null;
+          if (sql.includes("FROM care_tide_date_sync")) return syncTable.get(this._args[0]) || null;
+          return null;
+        },
+        async all() {
+          if (sql.includes("FROM pastor_sanctuary_notes")) return { results: [...notesTable.values()] };
+          return { results: [] };
+        }
+      };
+    }
+  };
+  const env42 = { DB: db42, SESSION_HMAC_SECRET: "w2_hmac", HASH_PEPPER: "w2_pepper" };
+  const call42 = (path, method, body, role = "member") => {
+    const u = new URL("https://www.splicetogether.com" + path);
+    return cx42.handleCoexistenceV203Routes({
+      request: new Request(u, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined }),
+      url: u, env: env42, origin: "https://www.splicetogether.com",
+      viewerRole: role, isLeader: role === "ordained_pastor",
+      jsonResp: (d, s = 200) => new Response(JSON.stringify(d), { status: s }),
+      sanitizeText: (s, m = 160) => String(s ?? "").trim().slice(0, m),
+      getHashPepper: e => e.HASH_PEPPER, sha256Hex: async s => s
+    });
+  };
+
+  // Care Team Lead (non-ordained) MUST be blocked (403) from clergy key & sanctuary inbox
+  assert.equal((await call42("/api/pastor-sanctuary/inbox?tenant=oak-creek", "GET", null, "care_team")).status, 403);
+  assert.equal((await call42("/api/pastor-sanctuary/key", "POST", { tenantId: "oak-creek", publicJwk: keyEnv.publicJwk, wrappedSlots: keyEnv.wrappedSlots }, "ordained_pastor")).status, 200);
+
+  // Plaintext submission MUST be rejected with HTTP 400
+  assert.equal((await call42("/api/pastor-sanctuary/submit", "POST", { tenantId: "oak-creek", messageText: "plaintext leak" })).status, 400);
+  assert.equal((await call42("/api/pastor-sanctuary/submit", "POST", { tenantId: "oak-creek", claimHash, topicCode: "identity_dysphoria", listenerPref: "female_leader", peerWalkedOptIn: true, ...encNote })).status, 201);
+
+  // Ordained Pastor unwraps with Backup Key, decrypts note & posts encrypted reply to 4-word claim pass
+  const inboxJson = await (await call42("/api/pastor-sanctuary/inbox?tenant=oak-creek", "GET", null, "ordained_pastor")).json();
+  const backupPriv = await sc42.unwrapClergyPrivateKey(inboxJson.wrappedSlots, "PK-BACKUP-1122-3344");
+  assert.ok(backupPriv, "Backup clergy key slot must unwrap private key cleanly");
+  const decNote = await sc42.decryptNoteAsOrdainedPastor({ clergyPrivateKey: backupPriv, ...inboxJson.notes[0] });
+  assert.equal(decNote.alias, "Jordan");
+  const encReply = await sc42.encryptPastorReplyForClaimPass(decNote.claimPass, "Glad you reached out, Jordan — Tuesday 10 AM coffee at the side table is wide open.", "Pastor Sarah");
+  assert.equal((await call42("/api/pastor-sanctuary/reply", "POST", { tenantId: "oak-creek", claimHash, ...encReply }, "ordained_pastor")).status, 200);
+
+  const statusJson = await (await call42("/api/pastor-sanctuary/claim-status?tenant=oak-creek&claimHash=" + claimHash, "GET", null, "member")).json();
+  const seekerDec = await sc42.decryptPastorReplyWithClaimPass(claimPass, statusJson.replyIvB64, statusJson.replyCiphertextB64);
+  assert.ok(seekerDec.replyText.includes("Tuesday 10 AM coffee"));
+
+  // 42d. Multi-Circle Date-Boolean Sync Strips Any Accidental PII Keys
+  const syncRes = await (await call42("/api/care-tide/date-sync", "POST", { syncToken: "sync-oak-1", datesMap: { "2026-12-14": "covered", "leakedName": "John Smith" }, porchChime: true })).json();
+  assert.equal(syncRes.datesMap["2026-12-14"], "covered");
+  assert.equal(syncRes.datesMap.leakedName, undefined, "Date-boolean sync must strip non-ISO-date keys");
+}
+
+console.log('ALL SPLICE v24.0.1 (WAVE 2: SHEPHERD INVOLVEMENT DIAL, PLAIN-WORDS INTENT BAR, E2EE PASTOR SANCTUARY, BEDSIDE VIEW & 5-SEASON CARE TIDES) TESTS PASSED.');

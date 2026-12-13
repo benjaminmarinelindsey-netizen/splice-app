@@ -1,3 +1,4 @@
+import { renderMyPassRecoveryAndGratitudeStrip } from './w10-wave2-caregiving.js';
 import { openZeroKnowledgeBinderSheet, getSavedBinderSummary } from './w3-emergency-binder.js';
 /**
  * Splice™ v22.1.5 — Universal Rule-of-7 "My Care" Summary Sheet & 4-Step Progressive Setup
@@ -167,6 +168,7 @@ export function renderWholePersonCareSurface({
   onOpenPrivacySheet
 }) {
   if (!host) return;
+  const wave2BannerMount = el("div");
 
   const allSignals = Array.isArray(taxonomy?.signals) ? taxonomy.signals : [];
   const sigById = new Map(allSignals.map(s => [s.id, s]));
@@ -1164,7 +1166,7 @@ export function renderWholePersonCareSurface({
   const publicSkills = equippedEntries.filter(([sid]) => !sid.startsWith('valley_'));
   const valleySkills = equippedEntries.filter(([sid]) => sid.startsWith('valley_'));
 
-  clear(host);
+  clear(host); clear(wave2BannerMount); renderMyPassRecoveryAndGratitudeStrip(wave2BannerMount); host.appendChild(wave2BannerMount);
 
   const isFreshCard = !seeds.seedCompleted && !seeds.setupBannerDismissed && publicSkills.length === 0;
   host.appendChild(el('section', { class: 'card card-emerald card-spaced' }, [

@@ -18,8 +18,9 @@ import {
   canAccessHelperTools, canAccessDesk, getVisibleUnifiedSpaces,
   setSpace, setPilotScale, setPilotPersona, togglePilotLensCollapsed,
   isPlaceholderPhone, pushCareQueueItem,
-  isVigilPacingActive, setVigilOverride, toggleLowOverwhelm, toggleSteadyTouch
+  isVigilPacingActive, setVigilOverride, toggleLowOverwhelm, toggleSteadyTouch, setBedsideMode
 } from './core/state.js';
+import { openPrivatePastorSanctuarySheet } from './layers/w10-wave2-caregiving.js';
 import { renderAlertsAndBoundariesView } from './layers/l1-my-care.js';
 import {
   renderColdVisitorDemoStrip,
@@ -1066,6 +1067,16 @@ function renderAppearanceMenu() {
       }
     }
   }, [el('span', { text: '\u{1F33F} Calm Eyes & Hands (1-Tap Comfort)' }), el('span', { class: calmEyesActive ? 'badge badge-emerald' : 'badge', text: calmEyesActive ? 'ON' : 'OFF' })]));
+  menu.appendChild(el('button', {
+    type: 'button',
+    class: 'menu-item',
+    role: 'menuitem',
+    onClick: () => {
+      const next = setBedsideMode(!state.bedsideMode);
+      if (next) setSpace("porch");
+      showToast(next ? "Simple 3-Button Hospital View active \u2713" : "Standard Porch restored.");
+    }
+  }, [el('span', { text: '\u{1F3E5} Simple 3-Button Hospital View' }), el('span', { class: state.bedsideMode ? 'badge badge-amber' : 'badge', text: state.bedsideMode ? 'ON' : 'OFF' })]));
   menu.appendChild(el('div', { class: 'menu-divider' }));
   menu.appendChild(el('div', { class: 'menu-section-label', text: 'Screen Lighting' }));
   menu.appendChild(el('div', { class: 'menu-control-row' }, [
@@ -1677,6 +1688,10 @@ function renderGuestPorch(container) {
       text: 'Takes 15 seconds, with no account or app download required. Tap what fits today and one real person from our church will follow up.'
     }),
     intentGrid,
+    el('div', { class: 'notice-bar block-gap-sm' }, [
+      el('span', { text: 'Walking through something deeply personal and not ready to share your name or phone number? ' }),
+      el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: '\u{1F512} Private Note to a Pastor (Zero Account)', onClick: () => openPrivatePastorSanctuarySheet() })
+    ]),
     welcomePkgCtl.node,
     el('div', { class: 'data-list block-gap-md' }, [
       el('div', { class: 'cols-2 card-grid' }, [
@@ -2918,8 +2933,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.0.0") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "24.0.0");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.0.1") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "24.0.1");
       } catch {}
       window.location.reload();
     });

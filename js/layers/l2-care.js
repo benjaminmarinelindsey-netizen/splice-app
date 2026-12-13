@@ -1,3 +1,4 @@
+import { renderShepherdInvolvementDialCard } from './w10-wave2-caregiving.js';
 import { renderCareDeskInboxZeroCard } from './w1-signature-cards.js';
 /**
  * Splice™ v20.2 — Layer 2 Care Team Desk (Step 2C-2)
@@ -1304,6 +1305,7 @@ function renderFieldOpsWorkspace(container) {
 
 export function renderLayer2(container, tabId) {
   if (tabId === 'active') {
+    renderShepherdInvolvementDialCard(container, { isOrdainedPastor: false });
     renderCareDeskInboxZeroCard(container);
     const fullBoardHost = el('div', { class: 'block-gap-sm' });
     renderActiveQueue(fullBoardHost);

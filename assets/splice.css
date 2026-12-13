@@ -4041,3 +4041,64 @@ textarea, .textarea {
 body.embed-mode, :root[data-embed="1"] {
   view-transition-name: none !important;
 }
+
+/* 23. v24.0.1 Wave 2: Bedside 3-Pillow View, Plain-Words Intent Bar & Shepherd Involvement Dial */
+.intent-bar-card {
+  padding: 10px 12px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-card, var(--surface));
+}
+.intent-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.intent-plain-input {
+  flex: 1 1 auto;
+  min-height: 46px;
+  font-size: 0.96rem;
+}
+.intent-draft-card {
+  padding: 12px 14px;
+}
+.bedside-surface {
+  padding: 18px;
+  border-width: 2px;
+  background: #fdf6ea;
+}
+:root[data-theme="dark"] .bedside-surface {
+  background: #1b1712;
+  border-color: rgba(224, 158, 103, 0.45);
+}
+.bedside-pillow-stack {
+  display: grid;
+  gap: 12px;
+}
+.bedside-pillow-btn {
+  appearance: none;
+  width: 100%;
+  min-height: 86px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.bedside-pillow-btn strong { font-size: 1.08rem; line-height: 1.25; }
+.bedside-pillow-btn span { font-size: 0.88rem; opacity: 0.9; line-height: 1.38; }
+.bedside-pillow-harbor { border-color: var(--harbor); }
+.bedside-pillow-amber { border-color: var(--warm-accent, #c77d24); }
+.bedside-pillow-emerald { border-color: var(--emerald); }
+.involvement-lane-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
