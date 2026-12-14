@@ -2210,4 +2210,100 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.equal(leaderPool.leaderOnlyNeeds.length, 1, "Care Leads receive quiet_need entries for dignified 1-to-1 matching");
 }
 
-console.log('ALL SPLICE v24.0.2 (WAVE 3: SOLO-PARENT VILLAGE BACKUP, 35-MIN MILK-RUN CHAINER, BLIND-TABLE 4-6, SVG POSTCARDS, NEURO-WELCOME & SCREENED RESPITE) TESTS PASSED.');
+
+// 44. v24.0.3 Wave 4 Vendor Bill-Verify, Two-Key Elder Threshold, Signed Merkle Stewardship Root, Hashed Landline Allowlist & Privacy-Safe Webcal ICS (v2403Wave4StewardshipKioskMerkleAndWebcalVerified)
+{
+  const sm44 = await import('../js/services/stewardship-merkle-kiosk.js');
+  const cx44 = await import('../cloudflare/coexistence-v203.js');
+
+  // 44a. Vendor Bill-Verify Rejects SSN/EIN, Cash-Apps & Over-Cap Amounts; $0.14/mi Charitable Mileage Ceiling
+  assert.equal(sm44.validateVendorBillVerification({ vendorName: "Xcel Energy", invoiceRef: "123-45-6789", confirmedAmountCents: 20000, maxCapCents: 50000, w9Attested: true }).error, "ssn_or_ein_prohibited");
+  assert.equal(sm44.validateVendorBillVerification({ vendorName: "Venmo Payee", invoiceRef: "INV-10", confirmedAmountCents: 20000, maxCapCents: 50000, w9Attested: true }).error, "direct_business_payee_required");
+  assert.equal(sm44.validateVendorBillVerification({ vendorName: "Xcel Energy", invoiceRef: "INV-2026-99", confirmedAmountCents: 38500, maxCapCents: 50000, w9Attested: true }).ok, true);
+  assert.equal(sm44.calculateVolunteerMileageCapCents(25), 350, "25 volunteer miles must cap at $3.50 (350 cents) under IRC Sec. 170(i) $0.14/mi");
+
+  // 44b. Two-Key Elder Threshold Blocks Same-Person Double Sign-Off on $500+ Disbursements
+  assert.equal(sm44.evaluateTwoKeyElderApproval({ amountCents: 60000, approverOneHash: "Elder_Sarah", approverTwoHash: "elder_sarah" }).error, "same_approver_collision");
+  assert.equal(sm44.evaluateTwoKeyElderApproval({ amountCents: 60000, approverOneHash: "Elder_Sarah", approverTwoHash: "Elder_Tom" }).approved, true);
+  assert.equal(sm44.evaluateTwoKeyElderApproval({ amountCents: 25000, approverOneHash: "Elder_Sarah", approverTwoHash: "" }).approved, true);
+
+  // 44c. Deterministic SHA-256 Merkle Root, Privacy-Safe Webcal ICS Street-Address Scrub & 1920x1080 Slide SVG Entities
+  const treeA = await sm44.computeSha256MerkleRoot(["v1|Xcel|38500|approved", "v2|Water|12000|approved"]);
+  const treeB = await sm44.computeSha256MerkleRoot(["v1|Xcel|38500|approved", "v2|Water|12001|approved"]);
+  assert.notEqual(treeA.rootHash, treeB.rootHash, "1-cent tampering must alter SHA-256 Merkle stewardship root");
+  const safeIcs = sm44.buildPrivacySafePersonalIcs({ churchName: "Meadowbrook", commitments: [{ title: "Drop soup at 4412 Elm Street", corridor: "4412 Elm Street", daysOut: 2 }] });
+  assert.equal(safeIcs.includes("4412 Elm Street"), false, "Personal webcal ICS must scrub street addresses");
+  const slideSvg = sm44.buildCelebrationSlideSvgString({ churchName: "Grace & Peace Church", mealsAndFavorsCount: 24, careTidesCount: 3, answeredPrayersCount: 9 });
+  assert.ok(slideSvg.includes("1920") && slideSvg.includes("&amp;"), "1920x1080 celebration slide must encode valid XML entities");
+
+  // 44d. End-to-End Edge Routes: Vendor Mint -> Vendor Confirm -> Dual Elder Co-Sign -> Signed Merkle Root -> Hashed Landline -> Webcal Rotate
+  const vvMap = new Map();
+  const llRows = [];
+  const wcMap = new Map();
+  const db44 = {
+    withSession() { return this; },
+    prepare(sql) {
+      return {
+        _args: [],
+        bind(...a) { this._args = a; return this; },
+        async run() {
+          if (sql.includes("INSERT INTO vendor_bill_verifications")) vvMap.set(this._args[0], { verify_token: this._args[0], tenant_id: this._args[1], vendor_name: this._args[2], utility_or_lease_type: this._args[3], household_ref_code: this._args[4], max_cap_cents: this._args[5], confirmed_amount_cents: 0, approver_1_hash: "", approver_2_hash: "", status: "pending" });
+          else if (sql.includes("SET confirmed_amount_cents")) { const r = vvMap.get(this._args[3]); if (r) { r.confirmed_amount_cents = this._args[0]; r.account_invoice_ref = this._args[1]; r.w9_on_file_attested = 1; r.status = "vendor_verified"; } }
+          else if (sql.includes("SET approver_1_hash")) { const r = vvMap.get(this._args[2]); if (r) { r.approver_1_hash = this._args[0]; r.status = this._args[1]; } }
+          else if (sql.includes("SET approver_2_hash")) { const r = vvMap.get(this._args[1]); if (r) { r.approver_2_hash = this._args[0]; r.status = "approved_dual"; } }
+          else if (sql.includes("INSERT OR REPLACE INTO senior_landline_allowlist")) llRows.push({ tenant_id: this._args[0], phone_hash: this._args[1], senior_first_label: this._args[2] });
+          else if (sql.includes("DELETE FROM personal_webcal_tokens")) wcMap.clear();
+          else if (sql.includes("INSERT INTO personal_webcal_tokens")) wcMap.set(this._args[0], { feed_token: this._args[0], tenant_id: this._args[1], commitmentsJson: this._args[3] });
+          return { success: true };
+        },
+        async first() {
+          if (sql.includes("FROM vendor_bill_verifications")) return vvMap.get(this._args[0]) || null;
+          if (sql.includes("FROM personal_webcal_tokens")) return wcMap.get(this._args[0]) || null;
+          return null;
+        },
+        async all() {
+          if (sql.includes("FROM vendor_bill_verifications")) return { results: [...vvMap.values()] };
+          if (sql.includes("FROM senior_landline_allowlist")) return { results: llRows };
+          return { results: [] };
+        }
+      };
+    }
+  };
+  const call44 = (path, method, body, isLeader = true) => {
+    const u = new URL("https://www.splicetogether.com" + path);
+    return cx44.handleCoexistenceV203Routes({
+      request: new Request(u, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined }),
+      url: u, env: { DB: db44, SESSION_HMAC_SECRET: "w4_sec", HASH_PEPPER: "w4_pep" }, origin: "https://www.splicetogether.com",
+      viewerRole: isLeader ? "ordained_pastor" : "member", isLeader,
+      jsonResp: (d, s = 200) => new Response(JSON.stringify(d), { status: s }),
+      sanitizeText: (s, m = 160) => String(s ?? "").trim().slice(0, m),
+      getHashPepper: e => e.HASH_PEPPER,
+      sha256Hex: async s => {
+        const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(s)));
+        return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+      }
+    });
+  };
+
+  const minted = await (await call44("/api/benevolence/vendor-verify", "POST", { tenantId: "westbridge", vendorName: "City Water Utility", maxCapCents: 65000 })).json();
+  assert.ok(minted.verifyToken);
+  assert.equal((await call44("/api/benevolence/vendor-verify", "POST", { mode: "vendor_confirm", verifyToken: minted.verifyToken, accountInvoiceRef: "123-45-6789", confirmedAmountCents: 55000, w9Attested: true }, false)).status, 400, "SSN in vendor confirm must return 400");
+  assert.equal((await call44("/api/benevolence/vendor-verify", "POST", { mode: "vendor_confirm", verifyToken: minted.verifyToken, accountInvoiceRef: "ACCT-9981", confirmedAmountCents: 55000, w9Attested: true }, false)).status, 200);
+  assert.equal((await (await call44("/api/benevolence/elder-cosign", "POST", { verifyToken: minted.verifyToken, approverLabel: "Elder_1" })).json()).status, "elder_key_1");
+  assert.equal((await call44("/api/benevolence/elder-cosign", "POST", { verifyToken: minted.verifyToken, approverLabel: "Elder_1" })).status, 409, "Same elder signing twice must return 409");
+  assert.equal((await (await call44("/api/benevolence/elder-cosign", "POST", { verifyToken: minted.verifyToken, approverLabel: "Elder_2" })).json()).status, "approved_dual");
+
+  const merkleJson = await (await call44("/api/stewardship/merkle-root?tenant=westbridge", "GET")).json();
+  assert.equal(merkleJson.merkleRoot.length, 64);
+  assert.equal(merkleJson.signature.length, 64);
+
+  await call44("/api/landline/allowlist", "POST", { tenantId: "westbridge", rawPhone: "(763) 444-8899", seniorFirstLabel: "Mrs. Miller" });
+  assert.equal(llRows[0].phone_hash.includes("4448899"), false, "Raw phone digits must never be stored in D1 landline allowlist");
+
+  const wc1 = await (await call44("/api/calendar/webcal-token", "POST", { tenantId: "westbridge", commitments: [{ title: "Meal Drop at 802 Pine Ave", corridor: "North Area", daysOut: 1 }] }, false)).json();
+  const icsResp = await call44("/api/calendar/personal.ics?tenant=westbridge&feedToken=" + wc1.feedToken, "GET", null, false);
+  const icsText = await icsResp.text();
+  assert.ok(icsText.includes("BEGIN:VCALENDAR") && !icsText.includes("802 Pine Ave"));
+}
+
+console.log('ALL SPLICE v24.0.3 (WAVES 1-4 FULL v24.0 RELEASE: STEWARDSHIP MERKLE VERIFIER, 20-MIN VENDOR VERIFY, TWO-KEY ELDER VAULT, BUILDING QR CONTINUITY, KIOSK, WEBCAL & TRUSTED TYPES) TESTS PASSED.');

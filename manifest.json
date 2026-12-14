@@ -90,5 +90,14 @@
       "navigate-existing",
       "auto"
     ]
+  },
+  "share_target": {
+    "action": "/?share_target=1",
+    "method": "GET",
+    "params": {
+      "title": "shared_title",
+      "text": "shared_text",
+      "url": "shared_url"
+    }
   }
 }

@@ -4113,3 +4113,8 @@ body.embed-mode, :root[data-embed="1"] {
   border-radius: 14px;
   box-shadow: var(--shadow-sm);
 }
+
+/* 25. v24.0.3 Wave 4: Fellowship-Hall Shared Tablet Kiosk Typography */
+.kiosk-surface .bedside-pillow-btn { min-height: 96px; }
+.kiosk-surface .bedside-pillow-btn strong { font-size: 1.18rem; }
+.kiosk-large-input { min-height: 54px; font-size: 1.06rem; }

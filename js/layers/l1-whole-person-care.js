@@ -1,3 +1,4 @@
+import { renderMyPassCalendarBadgeAndDoctorCard } from './w12-wave4-stewardship-os.js';
 import { renderMyPassRecoveryAndGratitudeStrip } from './w10-wave2-caregiving.js';
 import { openZeroKnowledgeBinderSheet, getSavedBinderSummary } from './w3-emergency-binder.js';
 /**
@@ -1166,7 +1167,7 @@ export function renderWholePersonCareSurface({
   const publicSkills = equippedEntries.filter(([sid]) => !sid.startsWith('valley_'));
   const valleySkills = equippedEntries.filter(([sid]) => sid.startsWith('valley_'));
 
-  clear(host); clear(wave2BannerMount); renderMyPassRecoveryAndGratitudeStrip(wave2BannerMount); host.appendChild(wave2BannerMount);
+  clear(host); clear(wave2BannerMount); renderMyPassRecoveryAndGratitudeStrip(wave2BannerMount); renderMyPassCalendarBadgeAndDoctorCard(wave2BannerMount); host.appendChild(wave2BannerMount);
 
   const isFreshCard = !seeds.seedCompleted && !seeds.setupBannerDismissed && publicSkills.length === 0;
   host.appendChild(el('section', { class: 'card card-emerald card-spaced' }, [

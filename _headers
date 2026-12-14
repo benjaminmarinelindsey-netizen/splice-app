@@ -1,5 +1,6 @@
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: blob: https://tiles.openfreemap.org https://cdn.loom.com; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://www.splicetogether.com https://splice-care-api.splicetogether.com https://challenges.cloudflare.com https://tiles.openfreemap.org https://protomaps.github.io; worker-src 'self' blob:; child-src 'self' blob:; frame-src https://challenges.cloudflare.com https://www.loom.com https://*.loom.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self' https://*.churchcenter.com https://*.planningcenteronline.com https://*.subsplash.com https://*.subsplash.io https://*.tithely.com https://*.getbreeze.com https://*.pushpay.com https://*.ccbchurch.com; form-action 'self'; upgrade-insecure-requests
+  Content-Security-Policy-Report-Only: trusted-types splice-policy default; require-trusted-types-for 'script'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

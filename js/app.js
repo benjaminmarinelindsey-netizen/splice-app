@@ -1,3 +1,6 @@
+import { initSpliceTrustedTypesPolicy } from './core/trusted-types.js';
+import { renderFellowshipKioskView, openVendorBillConfirmPortalSheet } from './layers/w12-wave4-stewardship-os.js';
+initSpliceTrustedTypesPolicy();
 import {
   initAdaptiveDeviceEngine, initVisualViewportEngine, initGlobalTactileHaptics,
   pushCloseGuard, getDeviceProfile, subscribeDeviceProfile, triggerTactileHaptic,
@@ -1880,6 +1883,13 @@ function renderPilotLensRibbon() {
   ribbon.hidden = false;
   clear(ribbon);
 
+  if (state.layer === 'guest' && state.entryMode === 'kiosk') {
+    ribbon.appendChild(el('div', { class: 'pilot-lens-capsule-row' }, [
+      el('span', { class: 'pilot-lens-status', text: '\u{1F4F1} Fellowship-Hall Shared Tablet Kiosk (20-Sec Idle Auto-Clear \u00B7 Zero Saved History)' }),
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '\u2190 Exit Kiosk Mode', onClick: () => { state.entryMode = 'standard'; setSpace('porch'); } })
+    ]));
+    return;
+  }
   if (state.layer === 'guest' && state.entryMode === 'pew') {
     ribbon.appendChild(el('div', { class: 'pilot-lens-capsule-row' }, [
       el('span', { class: 'pilot-lens-status', text: '\u{1F4F1} Sunday Pew QR Preview (15-Sec Guest Card \u00B7 30-Day No-Ask Promise)' }),
@@ -2394,6 +2404,7 @@ function paintActiveView({ preserveScroll = false } = {}) {
   main.replaceChildren(rootMount);
 
   if (activeForChurchesLanding) renderForChurchesLanding(layerContent);
+  else if (state.layer === 'guest' && state.entryMode === 'kiosk') renderFellowshipKioskView(layerContent);
   else if (state.layer === 'guest') renderGuestPorch(layerContent);
   else if (state.layer === 'l1') renderLayer1(layerContent, tabDef.id);
   else if (state.layer === 'l15') renderLayer15(layerContent, tabDef.id);
@@ -2933,8 +2944,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.0.2") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "24.0.2");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.0.3") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "24.0.3");
       } catch {}
       window.location.reload();
     });
@@ -3201,4 +3212,24 @@ if (typeof window !== "undefined") {
       }
     });
   }
+}
+
+// ===== v24.0.3 WAVE 4: SINGLE-USE VENDOR VERIFY & PWA SHARE-TARGET BOOT HANDLER =====
+if (typeof window !== "undefined") {
+  window.addEventListener("DOMContentLoaded", () => {
+    const bp = new URLSearchParams(INITIAL_BOOT_SEARCH || window.location.search || "");
+    const vvTok = bp.get("vendor_verify");
+    if (vvTok) {
+      setTimeout(() => { openVendorBillConfirmPortalSheet(vvTok); }, 180);
+    }
+    if (bp.get("share_target") === "1") {
+      const sharedBlob = [bp.get("shared_title"), bp.get("shared_text"), bp.get("shared_url")].filter(Boolean).join(" \u00B7 ").slice(0, 160);
+      if (sharedBlob) {
+        setTimeout(() => {
+          pushCareQueueItem({ label: "Shared Into Splice: " + sharedBlob, tier: "Porch Draft", category: "help" });
+          showToast("Drafted shared note onto your Care Porch \u2713");
+        }, 200);
+      }
+    }
+  });
 }

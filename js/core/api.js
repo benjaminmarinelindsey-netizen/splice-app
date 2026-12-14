@@ -457,3 +457,16 @@ export function apiFetchGatheringPolls(tenantId) { return requestJson('/api/gath
 export function apiVoteGatheringPoll(payload) { return requestJson('/api/gatherings/poll', { method: 'POST', body: payload }); }
 export function apiFetchSeasonalSurplusPool(tenantId) { return requestJson('/api/surplus-pool?tenant=' + encodeURIComponent(tenantId)); }
 export function apiPostSeasonalSurplusItem(payload) { return requestJson('/api/surplus-pool', { method: 'POST', body: payload }); }
+
+export function apiCreateVendorBillVerifyLink(payload) { return requestJson('/api/benevolence/vendor-verify', { method: 'POST', body: payload }); }
+export function apiFetchVendorBillVerifications(tenantId, verifyToken = '') {
+  const qs = verifyToken ? ('?verifyToken=' + encodeURIComponent(verifyToken)) : ('?tenant=' + encodeURIComponent(tenantId));
+  return requestJson('/api/benevolence/vendor-verify' + qs);
+}
+export function apiCosignElderBenevolence(payload) { return requestJson('/api/benevolence/elder-cosign', { method: 'POST', body: payload }); }
+export function apiFetchStewardshipMerkleRoot(tenantId) { return requestJson('/api/stewardship/merkle-root?tenant=' + encodeURIComponent(tenantId)); }
+export function apiFetchBuildingContinuityItems(tenantId) { return requestJson('/api/building/continuity?tenant=' + encodeURIComponent(tenantId)); }
+export function apiSaveBuildingContinuityItem(payload) { return requestJson('/api/building/continuity', { method: 'POST', body: payload }); }
+export function apiFetchLandlineAllowlist(tenantId) { return requestJson('/api/landline/allowlist?tenant=' + encodeURIComponent(tenantId)); }
+export function apiAddLandlineAllowlistEntry(payload) { return requestJson('/api/landline/allowlist', { method: 'POST', body: payload }); }
+export function apiMintOrRotatePersonalWebcal(payload) { return requestJson('/api/calendar/webcal-token', { method: 'POST', body: payload }); }

@@ -55,7 +55,9 @@
     params.has("carepage") ||
     params.has("care_tide") ||
     params.has("token") ||
-    params.has("invite_role");
+    params.has("invite_role") ||
+    params.has("vendor_verify") ||
+    params.has("share_target");
 
   if (isSandboxOrEmbed && document.head && !document.getElementById("spliceRobotsNoindex")) {
     var meta = document.createElement("meta");

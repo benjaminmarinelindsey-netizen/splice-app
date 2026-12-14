@@ -1,3 +1,4 @@
+import { renderHandsFreeAudioBriefAndHuddleBar, renderWave4CareFundStewardshipCard } from './w12-wave4-stewardship-os.js';
 import { renderShepherdInvolvementDialCard } from './w10-wave2-caregiving.js';
 import { renderCareDeskInboxZeroCard } from './w1-signature-cards.js';
 /**
@@ -1181,6 +1182,7 @@ function renderCareFundAndAid(container) {
     ))
   ]));
 
+  renderWave4CareFundStewardshipCard(container);
   renderBenevolenceVault(container);
 
   container.appendChild(el('div', { class: 'card card-harbor card-spaced' }, [
@@ -1305,6 +1307,7 @@ function renderFieldOpsWorkspace(container) {
 
 export function renderLayer2(container, tabId) {
   if (tabId === 'active') {
+    renderHandsFreeAudioBriefAndHuddleBar(container);
     renderShepherdInvolvementDialCard(container, { isOrdainedPastor: false });
     renderCareDeskInboxZeroCard(container);
     const fullBoardHost = el('div', { class: 'block-gap-sm' });

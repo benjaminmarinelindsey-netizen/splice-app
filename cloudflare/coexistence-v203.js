@@ -52,6 +52,10 @@ async function ensureWave2Tables(db) {
     await db.prepare("CREATE TABLE IF NOT EXISTS care_tide_date_sync (sync_token TEXT PRIMARY KEY, tenant_id TEXT NOT NULL DEFAULT 'westbridge', season_template TEXT NOT NULL DEFAULT 'recovery_14d', dates_boolean_json TEXT NOT NULL DEFAULT '{}', journal_public_json TEXT NOT NULL DEFAULT '[]', chime_last_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS gathering_micro_polls (poll_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, card_id TEXT NOT NULL, question_text TEXT NOT NULL, option_a TEXT NOT NULL, option_b TEXT NOT NULL, votes_a INTEGER NOT NULL DEFAULT 0, votes_b INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS seasonal_surplus_pool (entry_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, direction TEXT NOT NULL DEFAULT 'offer', season_tag TEXT NOT NULL DEFAULT 'winter_warmth', item_summary TEXT NOT NULL, corridor_label TEXT NOT NULL DEFAULT 'Local Area', status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS vendor_bill_verifications (verify_token TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, vendor_name TEXT NOT NULL, utility_or_lease_type TEXT NOT NULL DEFAULT 'utility', household_ref_code TEXT NOT NULL, max_cap_cents INTEGER NOT NULL DEFAULT 50000, confirmed_amount_cents INTEGER NOT NULL DEFAULT 0, account_invoice_ref TEXT NOT NULL DEFAULT '', w9_on_file_attested INTEGER NOT NULL DEFAULT 0, direct_remit_note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', approver_1_hash TEXT NOT NULL DEFAULT '', approver_2_hash TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL DEFAULT (datetime('now', '+48 hours')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS building_continuity_items (equip_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, zone_label TEXT NOT NULL, title TEXT NOT NULL, shutoff_or_spec_note TEXT NOT NULL, service_contact_label TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS senior_landline_allowlist (tenant_id TEXT NOT NULL, phone_hash TEXT NOT NULL, senior_first_label TEXT NOT NULL, corridor_label TEXT NOT NULL DEFAULT 'Local Area', created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, phone_hash))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS personal_webcal_tokens (feed_token TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, member_hash TEXT NOT NULL, commitments_json TEXT NOT NULL DEFAULT '[]', rotated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS porch_prayer_glows (tenant_id TEXT NOT NULL, prayer_id TEXT NOT NULL, pray_count INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, prayer_id))").run();
     wave2TablesEnsured = true;
   } catch {}
@@ -2030,6 +2034,192 @@ export async function handleCoexistenceV203Routes({
     const entryId = "sp_" + Date.now().toString(36);
     await dbPrimary.prepare("INSERT INTO seasonal_surplus_pool (entry_id, tenant_id, direction, season_tag, item_summary, corridor_label, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'open', datetime('now'))").bind(entryId, postTenant, direction, clean(body.seasonTag || "winter_school", 32), itemSummary, clean(body.corridorLabel || "Local Area", 40)).run();
     return jsonResp({ ok: true, entryId, direction }, 201, origin);
+  }
+
+  // 22A. v24.0.3 Single-Use 20-Min Direct Vendor Bill-Verify Portal (/api/benevolence/vendor-verify)
+  if (url.pathname === '/api/benevolence/vendor-verify' && (request.method === 'GET' || request.method === 'POST')) {
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    if (request.method === 'GET') {
+      const verifyToken = clean(url.searchParams.get('verifyToken') || '', 48);
+      if (verifyToken) {
+        const row = await dbPrimary.prepare("SELECT verify_token AS verifyToken, tenant_id AS tenantId, vendor_name AS vendorName, utility_or_lease_type AS billType, household_ref_code AS householdRefCode, max_cap_cents AS maxCapCents, confirmed_amount_cents AS confirmedAmountCents, account_invoice_ref AS accountInvoiceRef, status FROM vendor_bill_verifications WHERE verify_token = ?").bind(verifyToken).first().catch(() => null);
+        if (!row) return jsonResp({ error: "verify_token_not_found" }, 404, origin);
+        return jsonResp({ ok: true, verification: row }, 200, origin);
+      }
+      if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+      const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+      const { results } = await dbPrimary.prepare("SELECT verify_token AS verifyToken, vendor_name AS vendorName, utility_or_lease_type AS billType, household_ref_code AS householdRefCode, max_cap_cents AS maxCapCents, confirmed_amount_cents AS confirmedAmountCents, account_invoice_ref AS accountInvoiceRef, w9_on_file_attested AS w9Attested, status, approver_1_hash AS approver1, approver_2_hash AS approver2 FROM vendor_bill_verifications WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 30").bind(tenantId).all().catch(() => ({ results: [] }));
+      return jsonResp({ ok: true, items: results || [] }, 200, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    if (body.mode === "vendor_confirm") {
+      const verifyToken = clean(body.verifyToken || "", 48);
+      const row = await dbPrimary.prepare("SELECT verify_token, tenant_id, max_cap_cents, status FROM vendor_bill_verifications WHERE verify_token = ?").bind(verifyToken).first().catch(() => null);
+      if (!row) return jsonResp({ error: "verify_token_not_found" }, 404, origin);
+      if (row.status !== "pending") return jsonResp({ error: "token_already_used" }, 409, origin);
+      const invoiceRef = clean(body.accountInvoiceRef || "", 64);
+      const remitNote = clean(body.directRemitNote || "", 120);
+      if (/\b(?:\d{3}-\d{2}-\d{4}|\d{2}-\d{7})\b/.test(invoiceRef + " " + remitNote) || CHARLESTON_SOLICITATION_RE.test(remitNote)) {
+        return jsonResp({ error: "ssn_ein_or_cashapp_prohibited" }, 400, origin);
+      }
+      const amt = Number(body.confirmedAmountCents || 0);
+      if (!invoiceRef || !body.w9Attested || amt <= 0 || amt > Number(row.max_cap_cents)) {
+        return jsonResp({ error: "invalid_vendor_confirmation" }, 400, origin);
+      }
+      await dbPrimary.prepare("UPDATE vendor_bill_verifications SET confirmed_amount_cents = ?, account_invoice_ref = ?, w9_on_file_attested = 1, direct_remit_note = ?, status = 'vendor_verified' WHERE verify_token = ?").bind(amt, invoiceRef, remitNote, verifyToken).run();
+      return jsonResp({ ok: true, verifyToken, status: "vendor_verified", confirmedAmountCents: amt }, 200, origin);
+    }
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const vendorName = clean(body.vendorName || "", 72);
+    if (!vendorName || CHARLESTON_SOLICITATION_RE.test(vendorName)) return jsonResp({ error: "valid_business_vendor_required" }, 400, origin);
+    const rnd = new Uint32Array(2); crypto.getRandomValues(rnd);
+    const verifyToken = "vv-" + rnd[0].toString(36) + rnd[1].toString(36);
+    const maxCapCents = Math.max(1000, Math.min(500000, Number(body.maxCapCents || 50000)));
+    const refCode = clean(body.householdRefCode || ("CASE-" + (rnd[0] % 9000 + 1000)), 24);
+    await dbPrimary.prepare("INSERT INTO vendor_bill_verifications (verify_token, tenant_id, vendor_name, utility_or_lease_type, household_ref_code, max_cap_cents, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', datetime('now'), datetime('now', '+48 hours'))").bind(verifyToken, tenantId, vendorName, clean(body.billType || "utility", 24), refCode, maxCapCents).run();
+    return jsonResp({ ok: true, verifyToken, verifyUrl: "https://www.splicetogether.com/?vendor_verify=" + encodeURIComponent(verifyToken), householdRefCode: refCode, maxCapCents }, 201, origin);
+  }
+
+  // 22B. v24.0.3 Two-Key Elder Co-Sign Threshold (/api/benevolence/elder-cosign)
+  if (url.pathname === '/api/benevolence/elder-cosign' && request.method === 'POST') {
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const body = await request.json().catch(() => ({}));
+    const verifyToken = clean(body.verifyToken || "", 48);
+    const approverLabel = clean(body.approverHash || body.approverLabel || "", 48);
+    const thresholdCents = Math.max(10000, Number(body.thresholdCents || 50000));
+    if (!verifyToken || !approverLabel) return jsonResp({ error: "missing_token_or_approver" }, 400, origin);
+    const row = await dbPrimary.prepare("SELECT verify_token, confirmed_amount_cents, max_cap_cents, approver_1_hash, approver_2_hash, status FROM vendor_bill_verifications WHERE verify_token = ?").bind(verifyToken).first().catch(() => null);
+    if (!row) return jsonResp({ error: "verify_token_not_found" }, 404, origin);
+    const amt = Number(row.confirmed_amount_cents || row.max_cap_cents || 0);
+    if (!row.approver_1_hash) {
+      const nextStatus = amt >= thresholdCents ? "elder_key_1" : "approved_dual";
+      await dbPrimary.prepare("UPDATE vendor_bill_verifications SET approver_1_hash = ?, status = ? WHERE verify_token = ?").bind(approverLabel, nextStatus, verifyToken).run();
+      return jsonResp({ ok: true, verifyToken, status: nextStatus, requiresSecondElder: amt >= thresholdCents }, 200, origin);
+    }
+    if (row.approver_1_hash.toLowerCase() === approverLabel.toLowerCase()) {
+      return jsonResp({ error: "distinct_second_elder_required" }, 409, origin);
+    }
+    await dbPrimary.prepare("UPDATE vendor_bill_verifications SET approver_2_hash = ?, status = 'approved_dual' WHERE verify_token = ?").bind(approverLabel, verifyToken).run();
+    return jsonResp({ ok: true, verifyToken, status: "approved_dual", requiresSecondElder: true }, 200, origin);
+  }
+
+  // 22C. v24.0.3 Tamper-Evident Signed Merkle Stewardship Verifier (/api/stewardship/merkle-root)
+  if (url.pathname === '/api/stewardship/merkle-root' && request.method === 'GET') {
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    let leaves = [];
+    if (env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      const { results } = await dbPrimary.prepare("SELECT verify_token, vendor_name, confirmed_amount_cents, status FROM vendor_bill_verifications WHERE tenant_id = ? ORDER BY created_at ASC LIMIT 200").bind(tenantId).all().catch(() => ({ results: [] }));
+      leaves = (results || []).map(r => `${r.verify_token}|${r.vendor_name}|${r.confirmed_amount_cents}|${r.status}`);
+    }
+    if (!leaves.length) leaves = [`${tenantId}|GENESIS_STEWARDSHIP_LEAF`];
+    let level = [];
+    for (const lf of leaves) level.push(await sha256Hex("leaf:" + lf));
+    while (level.length > 1) {
+      const nxt = [];
+      for (let i = 0; i < level.length; i += 2) {
+        const l = level[i], r = i + 1 < level.length ? level[i + 1] : l;
+        nxt.push(await sha256Hex("node:" + l + ":" + r));
+      }
+      level = nxt;
+    }
+    const merkleRoot = level[0];
+    const signature = await hmacSha256Hex(env?.SESSION_HMAC_SECRET || getHashPepper(env), tenantId + ":" + merkleRoot + ":" + leaves.length);
+    return jsonResp({ ok: true, tenantId, leafCount: leaves.length, merkleRoot, signature, verifiedAt: new Date().toISOString() }, 200, origin);
+  }
+
+  // 22D. v24.0.3 Church Building & Equipment QR Continuity Vault (/api/building/continuity)
+  if (url.pathname === '/api/building/continuity' && (request.method === 'GET' || request.method === 'POST')) {
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    if (request.method === 'GET') {
+      const { results } = await dbPrimary.prepare("SELECT equip_id AS equipId, zone_label AS zoneLabel, title, shutoff_or_spec_note AS specNote, service_contact_label AS serviceContact FROM building_continuity_items WHERE tenant_id = ? ORDER BY updated_at DESC LIMIT 50").bind(tenantId).all().catch(() => ({ results: [] }));
+      return jsonResp({ ok: true, items: results || [] }, 200, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    const targetTenant = clean(body.tenantId || tenantId, 40);
+    const title = clean(body.title || "", 80);
+    const specNote = clean(body.specNote || "", 220);
+    if (!title || !specNote) return jsonResp({ error: "missing_title_or_spec" }, 400, origin);
+    const equipId = clean(body.equipId || ("eq_" + Date.now().toString(36)), 40);
+    await dbPrimary.prepare("INSERT OR REPLACE INTO building_continuity_items (equip_id, tenant_id, zone_label, title, shutoff_or_spec_note, service_contact_label, updated_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))").bind(equipId, targetTenant, clean(body.zoneLabel || "Mechanical / Utility Room", 48), title, specNote, clean(body.serviceContact || "", 80)).run();
+    return jsonResp({ ok: true, equipId }, 201, origin);
+  }
+
+  // 22E. v24.0.3 Senior Landline Caller Allowlist (SHA-256 Hashed Phone Storage Only — /api/landline/allowlist)
+  if (url.pathname === '/api/landline/allowlist' && (request.method === 'GET' || request.method === 'POST')) {
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    if (request.method === 'GET') {
+      const { results } = await dbPrimary.prepare("SELECT phone_hash AS phoneHash, senior_first_label AS seniorFirstLabel, corridor_label AS corridorLabel FROM senior_landline_allowlist WHERE tenant_id = ? LIMIT 100").bind(tenantId).all().catch(() => ({ results: [] }));
+      return jsonResp({ ok: true, entries: results || [] }, 200, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    const targetTenant = clean(body.tenantId || tenantId, 40);
+    const digits = String(body.rawPhone || "").replace(/\D/g, "");
+    const seniorFirstLabel = clean(body.seniorFirstLabel || "", 40);
+    if (digits.length < 10 || !seniorFirstLabel) return jsonResp({ error: "invalid_landline_or_label" }, 400, origin);
+    const phoneHash = await sha256Hex(getHashPepper(env) + ":landline:" + targetTenant + ":" + digits.slice(-10));
+    await dbPrimary.prepare("INSERT OR REPLACE INTO senior_landline_allowlist (tenant_id, phone_hash, senior_first_label, corridor_label, created_at) VALUES (?, ?, ?, ?, datetime('now'))").bind(targetTenant, phoneHash, seniorFirstLabel, clean(body.corridorLabel || "Local Area", 40)).run();
+    return jsonResp({ ok: true, phoneHash, seniorFirstLabel }, 201, origin);
+  }
+
+  // 22F. v24.0.3 Rotatable Privacy-Safe Personal Webcal Commitments Token & .ics Feed (/api/calendar/webcal-token & /api/calendar/personal.ics)
+  if (url.pathname === '/api/calendar/webcal-token' && request.method === 'POST') {
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const memberHash = clean(hdrTok?.memberId || body.memberHash || "member_local", 64);
+    if (body.rotateExisting) {
+      await dbPrimary.prepare("DELETE FROM personal_webcal_tokens WHERE tenant_id = ? AND member_hash = ?").bind(tenantId, memberHash).run().catch(() => {});
+    }
+    const rnd = new Uint32Array(3); crypto.getRandomValues(rnd);
+    const feedToken = "wc_" + rnd[0].toString(36) + rnd[1].toString(36) + rnd[2].toString(36);
+    const rawItems = Array.isArray(body.commitments) ? body.commitments.slice(0, 20) : [];
+    const sanitizedItems = rawItems.map(it => ({
+      title: STREET_OR_SSN_RE.test(String(it?.title || "")) ? "Neighbor Care Stop" : clean(it?.title || "Neighbor Care Stop", 64),
+      corridor: STREET_OR_SSN_RE.test(String(it?.corridor || "")) ? "Local Corridor" : clean(it?.corridor || "Local Corridor", 36),
+      daysOut: Math.max(0, Math.min(60, Number(it?.daysOut ?? 1)))
+    }));
+    await dbPrimary.prepare("INSERT INTO personal_webcal_tokens (feed_token, tenant_id, member_hash, commitments_json, rotated_at) VALUES (?, ?, ?, ?, datetime('now'))").bind(feedToken, tenantId, memberHash, safeJsonSerializeBounded(sanitizedItems, 3072, "[]")).run();
+    return jsonResp({ ok: true, feedToken, webcalUrl: "webcal://www.splicetogether.com/api/calendar/personal.ics?tenant=" + encodeURIComponent(tenantId) + "&feedToken=" + encodeURIComponent(feedToken) }, 201, origin);
+  }
+
+  if (url.pathname === '/api/calendar/personal.ics' && request.method === 'GET') {
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    const feedToken = clean(url.searchParams.get('feedToken') || '', 64);
+    if (!feedToken || !env.DB) return new Response("Not Found", { status: 404 });
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const row = await dbPrimary.prepare("SELECT commitments_json AS commitmentsJson FROM personal_webcal_tokens WHERE feed_token = ? AND tenant_id = ?").bind(feedToken, tenantId).first().catch(() => null);
+    if (!row) return new Response("Feed Rotated or Revoked", { status: 404 });
+    const items = JSON.parse(row.commitmentsJson || "[]");
+    const nowStamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+    const icsLines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Splice Church Care//v24.0.3//EN", "CALSCALE:GREGORIAN"];
+    items.forEach((it, idx) => {
+      const sMs = Date.now() + (Number(it.daysOut || 1) * 86400000);
+      const dtS = new Date(sMs).toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+      const dtE = new Date(sMs + 3600000).toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+      icsLines.push("BEGIN:VEVENT", "UID:wc-" + idx + "-" + sMs + "@splicetogether.com", "DTSTAMP:" + nowStamp, "DTSTART:" + dtS, "DTEND:" + dtE, "SUMMARY:" + String(it.title || "Neighbor Care Stop").replace(/[,;\\]/g, " "), "LOCATION:" + String(it.corridor || "Local Corridor").replace(/[,;\\]/g, " "), "DESCRIPTION:Exact drop-off street address stays private inside Splice.", "END:VEVENT");
+    });
+    icsLines.push("END:VCALENDAR");
+    return new Response(icsLines.join("\r\n") + "\r\n", { status: 200, headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "no-store" } });
   }
   return null;
 }

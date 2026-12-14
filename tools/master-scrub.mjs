@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 26-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 27-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -162,7 +162,7 @@ const queryParsers =
   (fs.existsSync('js/app.js') ? fs.readFileSync('js/app.js', 'utf8') : '') + '\n' +
   (fs.existsSync('js/core/api.js') ? fs.readFileSync('js/core/api.js', 'utf8') : '');
 
-const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code', 'lane', 'claimHash', 'syncToken']);
+const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code', 'lane', 'claimHash', 'syncToken', 'verifyToken', 'feedToken']);
 for (const file of ['index.html', ...walk('js', ['.js'])].filter(f => fs.existsSync(f))) {
   const src = fs.readFileSync(file, 'utf8');
   for (const m of src.matchAll(/[?&]([a-zA-Z_][a-zA-Z0-9_]*)=/g)) {
@@ -365,6 +365,27 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 27: Wave 4 Direct Vendor Bill-Verify, Two-Key Elder Threshold, Merkle Verifier, ?mode=kiosk, Trusted Types & PWA Share-Target Lock
+{
+  const cxRaw = fs.existsSync("cloudflare/coexistence-v203.js") ? fs.readFileSync("cloudflare/coexistence-v203.js", "utf8") : "";
+  const smRaw = fs.existsSync("js/services/stewardship-merkle-kiosk.js") ? fs.readFileSync("js/services/stewardship-merkle-kiosk.js", "utf8") : "";
+  const hdrRaw = fs.existsSync("_headers") ? fs.readFileSync("_headers", "utf8") : "";
+  const mfRaw = fs.existsSync("manifest.json") ? fs.readFileSync("manifest.json", "utf8") : "{}";
+  for (const ep of ["/api/benevolence/vendor-verify", "/api/benevolence/elder-cosign", "/api/stewardship/merkle-root", "/api/building/continuity", "/api/landline/allowlist", "/api/calendar/webcal-token", "/api/calendar/personal.ics"]) {
+    if (!cxRaw.includes(ep)) errors.push(`[GATE 27 \u00B7 MISSING_WAVE4_ROUTE] cloudflare/coexistence-v203.js missing ${ep}`);
+  }
+  if (!smRaw.includes("evaluateTwoKeyElderApproval") || !smRaw.includes("IRS_CHARITABLE_MILEAGE_CENTS_PER_MILE")) {
+    errors.push("[GATE 27 \u00B7 STEWARDSHIP_GUARD] stewardship-merkle-kiosk.js must enforce Two-Key Elder threshold and $0.14/mi charitable mileage ceiling");
+  }
+  if (!hdrRaw.includes("Content-Security-Policy-Report-Only") || !fs.existsSync("js/core/trusted-types.js")) {
+    errors.push("[GATE 27 \u00B7 TRUSTED_TYPES_LOCK] _headers and js/core/trusted-types.js must configure splice-policy Trusted Types");
+  }
+  if (!JSON.parse(mfRaw).share_target) {
+    errors.push("[GATE 27 \u00B7 SHARE_TARGET_LOCK] manifest.json must declare PWA share_target");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -383,6 +404,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 26 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 27 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

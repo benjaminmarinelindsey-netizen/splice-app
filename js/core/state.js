@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 24.02;
+export const SPLICE_VERSION = 24.03;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -1031,7 +1031,18 @@ export function initState() {
   const carePageParam = params.get('carepage');
   const goParam = params.get('go');
 
-  if (modeParam === 'pew' || modeParam === 'guest') {
+  const vendorVerifyParam = params.get('vendor_verify');
+  const shareTargetParam = params.get('share_target');
+  const sharedTitleParam = params.get('shared_title') || params.get('shared_text') || params.get('shared_url') || '';
+  if (vendorVerifyParam || shareTargetParam || sharedTitleParam) {
+    state.bypassWelcome = true;
+  }
+  if (modeParam === 'kiosk') {
+    state.entryMode = 'kiosk';
+    state.layer = 'guest';
+    state.tab = 'welcome';
+    state.bypassWelcome = true;
+  } else if (modeParam === 'pew' || modeParam === 'guest') {
     state.entryMode = modeParam;
     state.layer = 'guest';
     state.tab = 'welcome';
