@@ -2933,8 +2933,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.0.1") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "24.0.1");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.0.2") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "24.0.2");
       } catch {}
       window.location.reload();
     });

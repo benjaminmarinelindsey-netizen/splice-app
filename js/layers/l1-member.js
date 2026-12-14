@@ -1,3 +1,4 @@
+import { renderMilkRunBatchChainerCard, renderSoloParentAndVillageSkillsCard, renderSeasonalSurplusPoolCard, renderBlindTableAndRouteHubCard, renderNeuroWelcomeAndRespiteCard } from './w11-wave3-village-tables.js';
 import { renderHospitalBedsideView, renderJustSayItIntentBar, openPrivatePastorSanctuarySheet } from './w10-wave2-caregiving.js';
 import { renderFriendshipAndFamilyBridgeCard } from './w8-friendship-family-bridge.js';
 import { idbGet } from '../core/storage-idb.js';
@@ -2232,6 +2233,7 @@ function renderServe(container) {
   ], activeServeSub, k => { l1Local.serveSub = k; notify(); }));
 
   if (activeServeSub === 'services') {
+    renderSoloParentAndVillageSkillsCard(container);
     const safeListings = filterSafePairs(state.memberHash || 'member_local', getNeighborBulletin(), { idField: 'offeredBy' });
     const visible = l1Local.bulletinLane === 'all'
       ? safeListings
@@ -2406,6 +2408,7 @@ function renderServe(container) {
       ])
     ));
 
+    renderSeasonalSurplusPoolCard(container);
     container.appendChild(el('div', { class: 'card' }, [
       el('div', { class: 'card-head' }, [
         el('h2', { text: 'Tool & Gear Shed' }),
@@ -2428,6 +2431,7 @@ function renderServe(container) {
   }
 
   // Open Neighbor Needs + Auto-Synced Family Care Page Open Spots (Zero Double-Posting)
+  renderMilkRunBatchChainerCard(container, { openNeeds: l1Local.openNeeds, onChanged: () => notify() });
   const dayStrip = getUpcomingDayStrip();
   const filterBar = el('div', { class: 'chip-row block-gap-end' }, [
     ...dayStrip.map(d =>
@@ -2719,6 +2723,7 @@ function renderGather(container) {
     const weekendAnchor = el('div', { id: 'l1-gather-weekend' });
     container.appendChild(weekendAnchor);
     renderWeekendConnectionCard(container);
+    renderNeuroWelcomeAndRespiteCard(container);
 
     const churchEvents = getVisibleChurchEvents();
     const remindersMap = loadJsonKey(CAL_REMINDERS_KEY, {});
@@ -2831,7 +2836,8 @@ function renderGather(container) {
           el('div', { class: 'row-meta-pills' }, [
             el('span', { class: 'badge badge-harbor', text: tItem.vibe }),
             el('span', { class: 'badge', text: tItem.when }),
-            el('span', { class: 'badge', text: `${left} chair${left === 1 ? '' : 's'} open` })
+            el('span', { class: 'badge', text: `${left} chair${left === 1 ? '' : 's'} open` }),
+            el('span', { class: 'badge badge-emerald', text: tItem.kidsCareIncluded ? '\u2713 Screened Kids Care' : '\u2713 Kid-Friendly' })
           ])
         ]),
         el('button', {
@@ -2883,6 +2889,7 @@ function renderGather(container) {
         : null
     ].filter(Boolean)));
 
+    renderBlindTableAndRouteHubCard(container);
     renderTableForSixCard(container);
 
     container.appendChild(el('div', { class: 'card block-gap-md' }, [

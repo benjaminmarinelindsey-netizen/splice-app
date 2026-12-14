@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 25-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 26-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -348,6 +348,23 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 26: Wave 3 Two-Adult Homework Table Safety, Curb-to-Door Driver Pledge, Screened Respite & Double-Blind Surplus Pool Lock
+{
+  const cxRaw = fs.existsSync("cloudflare/coexistence-v203.js") ? fs.readFileSync("cloudflare/coexistence-v203.js", "utf8") : "";
+  const vmRaw = fs.existsSync("js/services/village-milkrun-svg.js") ? fs.readFileSync("js/services/village-milkrun-svg.js", "utf8") : "";
+  const ppRaw = fs.existsSync("js/layers/l1-porch-plus.js") ? fs.readFileSync("js/layers/l1-porch-plus.js", "utf8") : "";
+  for (const ep of ["/api/gatherings/poll", "/api/surplus-pool"]) {
+    if (!cxRaw.includes(ep)) errors.push(`[GATE 26 \u00B7 MISSING_WAVE3_ROUTE] cloudflare/coexistence-v203.js missing ${ep}`);
+  }
+  if (!vmRaw.includes("validateTwoAdultHomeworkTable") || !vmRaw.includes("canClaimScreenedRespiteShift")) {
+    errors.push("[GATE 26 \u00B7 CHILD_AND_RESPITE_GUARD] village-milkrun-svg.js must enforce Two-Adult Homework Table and Screened Respite guards");
+  }
+  if (!ppRaw.includes("curb-to-door accompaniment only")) {
+    errors.push("[GATE 26 \u00B7 DRIVER_PLEDGE_GUARD] l1-porch-plus.js must enforce curb-to-door volunteer driver medical-transfer boundary");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -366,6 +383,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 25 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 26 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

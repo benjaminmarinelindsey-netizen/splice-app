@@ -1,7 +1,7 @@
 /**
  * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
  */
-const CACHE_NAME = 'splice-v24.0.1';
+const CACHE_NAME = 'splice-v24.0.2';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -58,6 +58,8 @@ const PRECACHE_URLS = [
   '/js/services/zk-binder-vault.js',
   '/js/services/pastor-sanctuary-crypto.js',
   '/js/layers/w10-wave2-caregiving.js',
+  '/js/services/village-milkrun-svg.js',
+  '/js/layers/w11-wave3-village-tables.js',
   '/js/layers/l1-post-help.js',
   '/js/layers/l1-service-sync.js',
   '/js/layers/l1-resiliency.js',

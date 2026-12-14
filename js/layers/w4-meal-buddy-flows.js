@@ -91,7 +91,7 @@ export function openShareExtraDinnerSheet(onPosted) {
         el('div', { class: 'field' }, [el('label', { text: 'Storage & Reheat Note (Disposable Container Recommended)' }), reheatIn]),
         el('label', { class: 'check-tile' }, [tempCb, el('span', { text: 'Prepared cleanly today and held safely cold (40\u00B0F or below) or hot (140\u00B0F or above).' })]),
         el('label', { class: 'check-tile' }, [revCb, el('span', { text: 'I reviewed the Top-9 allergen buttons above accurately (including sesame, nuts, dairy, wheat & soy).' })]),
-        el('label', { class: 'check-tile' }, [freeCb, el('span', { text: 'Offered strictly as a $0 free neighbor gift (zero charge, zero payment apps, zero dish-return obligation).' })])
+        el('label', { class: 'check-tile' }, [freeCb, el('span', { text: 'Home-kitchen neighbor hospitality only ($0 free gift, zero payment apps; if using a commercial/licensed church kitchen, follow certified food-manager rules per Minn. Stat. \u00A7 157.22).' })])
       ])
     ],
     footerNodes: [

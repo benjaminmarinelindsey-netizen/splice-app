@@ -4102,3 +4102,14 @@ body.embed-mode, :root[data-embed="1"] {
   align-items: flex-start;
   gap: 6px;
 }
+
+/* 24. v24.0.2 Wave 3: SVG Hospitality Postcard Preview */
+.postcard-svg-preview {
+  display: block;
+  width: 100%;
+  max-width: 540px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}

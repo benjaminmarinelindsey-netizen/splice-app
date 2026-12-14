@@ -2141,4 +2141,73 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.equal(syncRes.datesMap.leakedName, undefined, "Date-boolean sync must strip non-ISO-date keys");
 }
 
-console.log('ALL SPLICE v24.0.1 (WAVE 2: SHEPHERD INVOLVEMENT DIAL, PLAIN-WORDS INTENT BAR, E2EE PASTOR SANCTUARY, BEDSIDE VIEW & 5-SEASON CARE TIDES) TESTS PASSED.');
+
+// 43. v24.0.2 Wave 3 Solo-Parent Village Backup, 35-Min Milk-Run Chainer, SVG Postcards, Screened Respite & Double-Blind Surplus Pool (v2402Wave3VillageMilkrunAndTablesVerified)
+{
+  const vm43 = await import('../js/services/village-milkrun-svg.js');
+  const cx43 = await import('../cloudflare/coexistence-v203.js');
+
+  // 43a. 35-Min Multi-Stop Milk-Run Chainer Clusters Same-Corridor Open Favors & Flags Driving Requirement
+  const loops = vm43.clusterNearbyMilkRunLoops([
+    { id: "n1", title: "Porch Salt Drop", corridor: "North Area", dayTag: "sat", quick15: true, status: "open" },
+    { id: "n2", title: "Pharmacy Pickup", corridor: "North Area", dayTag: "sat", quick15: true, requiresDriving: true, status: "open" },
+    { id: "n3", title: "Claimed Already", corridor: "North Area", dayTag: "sat", quick15: true, status: "claimed" }
+  ]);
+  assert.equal(loops.length, 1);
+  assert.equal(loops[0].stops.length, 2);
+  assert.equal(loops[0].requiresDriving, true);
+
+  // 43b. Child-Safety Guards: Two-Adult Open-Room Homework Table & Youth Carpool 1-on-1 Block
+  assert.equal(vm43.validateTwoAdultHomeworkTable({ adultLeadOne: "Ruth", adultLeadTwo: "David", locationType: "private_home_1on1" }).ok, false);
+  assert.equal(vm43.validateTwoAdultHomeworkTable({ adultLeadOne: "Ruth", adultLeadTwo: "Ruth", locationType: "church_open_room" }).ok, false);
+  assert.equal(vm43.validateTwoAdultHomeworkTable({ adultLeadOne: "Ruth", adultLeadTwo: "David", locationType: "church_open_room" }).ok, true);
+  assert.equal(vm43.validateSoloParentCarpoolBackup({ driverScreened: true, parentAuthorized: true, occupancyRule: "one_adult_one_unrelated_minor" }).ok, false);
+  assert.equal(vm43.canClaimScreenedRespiteShift("l1", null).ok, false, "Unscreened L1 member must be blocked from claiming respite shifts");
+  assert.equal(vm43.canClaimScreenedRespiteShift("l15", null).ok, true, "Screened L1.5 Care Helper may claim respite shifts");
+
+  // 43c. Offline SVG Invite Postcard Scrubs Accidental Home Street Addresses & Blind-Table Matcher Produces 5-Seat Table
+  const svgCard = vm43.buildInvitePostcardSvgString({ churchName: "Grace Fellowship", title: "Saturday Coffee", whenWhere: "1234 Oak Street", kidsCareBadge: "Screened Kids Care Included" });
+  assert.equal(svgCard.includes("1234 Oak Street"), false, "SVG postcard generator must strip private home street addresses");
+  assert.ok(svgCard.includes("Screened Kids Care Included"));
+  const blindTbl = vm43.assignBlindTableGroup({ dayChoice: "Sun Lunch", kidsMode: "with_kids" });
+  assert.equal(blindTbl.seatCount, 5);
+  assert.equal(blindTbl.starters.length, 3);
+
+  // 43d. Double-Blind Seasonal Surplus Pool Withholds Quiet Household Needs From Non-Leader Members
+  const poolRows = [];
+  const db43 = {
+    withSession() { return this; },
+    prepare(sql) {
+      return {
+        _args: [],
+        bind(...a) { this._args = a; return this; },
+        async run() {
+          if (sql.includes("INSERT INTO seasonal_surplus_pool")) poolRows.push({ entryId: this._args[0], tenantId: this._args[1], direction: this._args[2], seasonTag: this._args[3], itemSummary: this._args[4], corridorLabel: this._args[5], status: "open" });
+          return { success: true };
+        },
+        async all() { return { results: poolRows }; },
+        async first() { return null; }
+      };
+    }
+  };
+  const call43 = (path, method, body, isLeader = false) => {
+    const u = new URL("https://www.splicetogether.com" + path);
+    return cx43.handleCoexistenceV203Routes({
+      request: new Request(u, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined }),
+      url: u, env: { DB: db43, HASH_PEPPER: "p43" }, origin: "https://www.splicetogether.com",
+      viewerRole: isLeader ? "care_team" : "member", isLeader,
+      jsonResp: (d, s = 200) => new Response(JSON.stringify(d), { status: s }),
+      sanitizeText: (s, m = 160) => String(s ?? "").trim().slice(0, m),
+      getHashPepper: e => e.HASH_PEPPER, sha256Hex: async s => s
+    });
+  };
+  await call43("/api/surplus-pool", "POST", { tenantId: "westbridge", direction: "offer", itemSummary: "Boys 8 winter coat" }, false);
+  await call43("/api/surplus-pool", "POST", { tenantId: "westbridge", direction: "quiet_need", itemSummary: "Size 4 toddler boots" }, false);
+  const memberPool = await (await call43("/api/surplus-pool?tenant=westbridge", "GET", null, false)).json();
+  assert.equal(memberPool.offers.length, 1);
+  assert.equal(memberPool.leaderOnlyNeeds.length, 0, "Regular members must never see quiet_need entries");
+  const leaderPool = await (await call43("/api/surplus-pool?tenant=westbridge", "GET", null, true)).json();
+  assert.equal(leaderPool.leaderOnlyNeeds.length, 1, "Care Leads receive quiet_need entries for dignified 1-to-1 matching");
+}
+
+console.log('ALL SPLICE v24.0.2 (WAVE 3: SOLO-PARENT VILLAGE BACKUP, 35-MIN MILK-RUN CHAINER, BLIND-TABLE 4-6, SVG POSTCARDS, NEURO-WELCOME & SCREENED RESPITE) TESTS PASSED.');

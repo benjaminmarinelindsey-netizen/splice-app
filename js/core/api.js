@@ -452,3 +452,8 @@ export function apiReplyPastorSanctuaryNote(payload) { return requestJson('/api/
 export function apiCheckPastorSanctuaryClaim(tenantId, claimHash) { return requestJson('/api/pastor-sanctuary/claim-status?tenant=' + encodeURIComponent(tenantId) + '&claimHash=' + encodeURIComponent(claimHash)); }
 export function apiSyncCareTideDates(payload) { return requestJson('/api/care-tide/date-sync', { method: 'POST', body: payload }); }
 export function apiFetchCareTideDateSync(syncToken) { return requestJson('/api/care-tide/date-sync?syncToken=' + encodeURIComponent(syncToken)); }
+
+export function apiFetchGatheringPolls(tenantId) { return requestJson('/api/gatherings/poll?tenant=' + encodeURIComponent(tenantId)); }
+export function apiVoteGatheringPoll(payload) { return requestJson('/api/gatherings/poll', { method: 'POST', body: payload }); }
+export function apiFetchSeasonalSurplusPool(tenantId) { return requestJson('/api/surplus-pool?tenant=' + encodeURIComponent(tenantId)); }
+export function apiPostSeasonalSurplusItem(payload) { return requestJson('/api/surplus-pool', { method: 'POST', body: payload }); }

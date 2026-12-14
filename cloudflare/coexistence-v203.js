@@ -50,6 +50,8 @@ async function ensureWave2Tables(db) {
     await db.prepare("CREATE TABLE IF NOT EXISTS pastor_sanctuary_keys (tenant_id TEXT PRIMARY KEY, public_jwk_json TEXT NOT NULL, wrapped_priv_slots_json TEXT NOT NULL, posture_line TEXT NOT NULL DEFAULT '', sabbatical_banner TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS pastor_sanctuary_notes (claim_hash TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, topic_code TEXT NOT NULL DEFAULT 'general_pastoral', listener_pref TEXT NOT NULL DEFAULT 'any_pastor', peer_walked_opt_in INTEGER NOT NULL DEFAULT 0, eph_pub_jwk_json TEXT NOT NULL, iv_b64 TEXT NOT NULL, ciphertext_b64 TEXT NOT NULL, reply_iv_b64 TEXT NOT NULL DEFAULT '', reply_ciphertext_b64 TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'unread', created_at TEXT NOT NULL DEFAULT (datetime('now')), replied_at TEXT)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS care_tide_date_sync (sync_token TEXT PRIMARY KEY, tenant_id TEXT NOT NULL DEFAULT 'westbridge', season_template TEXT NOT NULL DEFAULT 'recovery_14d', dates_boolean_json TEXT NOT NULL DEFAULT '{}', journal_public_json TEXT NOT NULL DEFAULT '[]', chime_last_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS gathering_micro_polls (poll_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, card_id TEXT NOT NULL, question_text TEXT NOT NULL, option_a TEXT NOT NULL, option_b TEXT NOT NULL, votes_a INTEGER NOT NULL DEFAULT 0, votes_b INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS seasonal_surplus_pool (entry_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, direction TEXT NOT NULL DEFAULT 'offer', season_tag TEXT NOT NULL DEFAULT 'winter_warmth', item_summary TEXT NOT NULL, corridor_label TEXT NOT NULL DEFAULT 'Local Area', status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS porch_prayer_glows (tenant_id TEXT NOT NULL, prayer_id TEXT NOT NULL, pray_count INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, prayer_id))").run();
     wave2TablesEnsured = true;
   } catch {}
@@ -1977,6 +1979,57 @@ export async function handleCoexistenceV203Routes({
     const chimeAt = body.porchChime ? new Date().toISOString() : "";
     await dbPrimary.prepare('INSERT OR REPLACE INTO care_tide_date_sync (sync_token, tenant_id, season_template, dates_boolean_json, chime_last_at, updated_at) VALUES (?, ?, ?, ?, COALESCE(NULLIF(?, \'\'), (SELECT chime_last_at FROM care_tide_date_sync WHERE sync_token = ?), \'\'), datetime(\'now\'))').bind(syncToken, clean(body.tenantId || 'westbridge', 40), seasonTemplate, JSON.stringify(cleanDates), chimeAt, syncToken).run();
     return jsonResp({ ok: true, syncToken, datesMap: cleanDates, chimeLastAt: chimeAt || undefined }, 200, origin);
+  }
+
+  // 21A. v24.0.2 Zero-Thread 1-Tap Gathering Micro-Polls (/api/gatherings/poll)
+  if (url.pathname === '/api/gatherings/poll' && (request.method === 'GET' || request.method === 'POST')) {
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    if (request.method === 'GET') {
+      const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+      const { results } = await dbPrimary.prepare('SELECT poll_id AS pollId, card_id AS cardId, question_text AS questionText, option_a AS optionA, option_b AS optionB, votes_a AS votesA, votes_b AS votesB FROM gathering_micro_polls WHERE tenant_id = ? LIMIT 30').bind(tenantId).all().catch(() => ({ results: [] }));
+      return jsonResp({ ok: true, polls: results || [] }, 200, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const pollId = clean(body.pollId || ('poll-' + Date.now().toString(36)), 48);
+    if (body.voteOption === "A" || body.voteOption === "B") {
+      const col = body.voteOption === "A" ? "votes_a" : "votes_b";
+      await dbPrimary.prepare("UPDATE gathering_micro_polls SET " + col + " = " + col + " + 1, updated_at = datetime('now') WHERE poll_id = ? AND tenant_id = ?").bind(pollId, tenantId).run();
+      const row = await dbPrimary.prepare("SELECT poll_id AS pollId, votes_a AS votesA, votes_b AS votesB FROM gathering_micro_polls WHERE poll_id = ?").bind(pollId).first().catch(() => null);
+      return jsonResp({ ok: true, poll: row }, 200, origin);
+    }
+    const questionText = clean(body.questionText || 'Best meetup time?', 90);
+    const optionA = clean(body.optionA || '9:30 AM', 36);
+    const optionB = clean(body.optionB || '10:30 AM', 36);
+    await dbPrimary.prepare("INSERT OR REPLACE INTO gathering_micro_polls (poll_id, tenant_id, card_id, question_text, option_a, option_b, votes_a, votes_b, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, 0, datetime('now'))").bind(pollId, tenantId, clean(body.cardId || "tbl_1", 40), questionText, optionA, optionB).run();
+    return jsonResp({ ok: true, pollId, questionText, optionA, optionB, votesA: 1, votesB: 0 }, 201, origin);
+  }
+
+  // 21B. v24.0.2 Double-Blind Seasonal Surplus Pool (/api/surplus-pool — Public Sees Aggregate Offer Counts Only; Care Leads Match Privately)
+  if (url.pathname === '/api/surplus-pool' && (request.method === 'GET' || request.method === 'POST')) {
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    if (request.method === 'GET') {
+      const { results } = await dbPrimary.prepare("SELECT entry_id AS entryId, direction, season_tag AS seasonTag, item_summary AS itemSummary, corridor_label AS corridorLabel, status FROM seasonal_surplus_pool WHERE tenant_id = ? AND status = 'open' ORDER BY created_at DESC LIMIT 40").bind(tenantId).all().catch(() => ({ results: [] }));
+      const all = results || [];
+      const publicOffers = all.filter(x => x.direction === "offer");
+      const privateNeeds = isLeader ? all.filter(x => x.direction === "quiet_need") : [];
+      return jsonResp({ ok: true, offerCount: publicOffers.length, offers: publicOffers, leaderOnlyNeeds: privateNeeds }, 200, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    const postTenant = clean(body.tenantId || tenantId, 40);
+    const direction = body.direction === "quiet_need" ? "quiet_need" : "offer";
+    const itemSummary = clean(body.itemSummary || "", 100);
+    if (!itemSummary || STREET_OR_SSN_RE.test(itemSummary) || CHARLESTON_SOLICITATION_RE.test(itemSummary)) {
+      return jsonResp({ error: 'invalid_or_pii_surplus_item' }, 400, origin);
+    }
+    const entryId = "sp_" + Date.now().toString(36);
+    await dbPrimary.prepare("INSERT INTO seasonal_surplus_pool (entry_id, tenant_id, direction, season_tag, item_summary, corridor_label, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'open', datetime('now'))").bind(entryId, postTenant, direction, clean(body.seasonTag || "winter_school", 32), itemSummary, clean(body.corridorLabel || "Local Area", 40)).run();
+    return jsonResp({ ok: true, entryId, direction }, 201, origin);
   }
   return null;
 }

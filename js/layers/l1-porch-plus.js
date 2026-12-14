@@ -698,7 +698,7 @@ export function ensureVolunteerDriverAttested(onConfirmed) {
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar',
-          text: 'Insurance Note: Your personal auto insurance serves as primary coverage during neighbor rides or deliveries. Never transport unaccompanied minors.'
+          text: 'Insurance & Safety Note (42 U.S.C. \u00A7 14503): Your personal auto insurance serves as primary coverage during neighbor rides or deliveries. Rides are curb-to-door accompaniment only (no physical lifting or wheelchair medical transfers), and never transport a single unrelated minor 1-on-1.'
         }),
         el('label', { class: 'check-tile' }, [
           licCb,
