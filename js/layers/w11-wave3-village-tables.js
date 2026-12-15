@@ -28,38 +28,66 @@ export function renderMilkRunBatchChainerCard(container, { openNeeds = [], onCha
   const loops = clusterNearbyMilkRunLoops(openNeeds, { defaultCorridor: getAreaLabel() });
   if (!loops.length) return;
   const topLoop = loops[0];
-
-  container.appendChild(el('section', { class: 'card card-harbor card-spaced', role: 'region', 'aria-label': '35-Minute Nearby Errand Loop' }, [
-    el('div', { class: 'wp-hero-top' }, [
-      el('div', {}, [
-        el('span', { class: 'badge badge-harbor', text: 'One Saturday Trip \u00B7 ' + topLoop.stops.length + ' Nearby Stops' }),
-        el('h2', { class: 'block-gap-sm', text: '\u{1F5FA}\uFE0F Chain ' + topLoop.stops.length + ' Nearby Stops (~' + topLoop.estMinutes + ' Min Loop)' }),
-        el('p', { class: 'muted', text: 'Same general area (' + topLoop.corridor + ') \u2014 street addresses stay hidden until you claim the loop.' })
+  let budgetMins = 60;
+  const card = el("section", { class: "card card-harbor card-spaced", role: "region", "aria-label": "Nearby Errand Loop Chainer" });
+  const drawLoop = () => {
+    clear(card);
+    const fitted = [];
+    let usedMins = 0;
+    for (const st of topLoop.stops) {
+      const est = Number(st.estMinutes || 18);
+      if (fitted.length === 0 || usedMins + est <= budgetMins) {
+        fitted.push(st);
+        usedMins += est;
+      }
+    }
+    const windows = fitted.map(s => String(s.window_label || "Flexible"));
+    const uniqueDays = [...new Set(windows.map(w => (w.match(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*/i) || [])[0]).filter(Boolean))];
+    const tripBadge = uniqueDays.length === 1 ? (uniqueDays[0] + " Corridor Trip") : "Flexible Corridor Window";
+    const budgetBar = el("div", { class: "wp-chip-grid block-gap-sm", role: "group", "aria-label": "Choose your available time window" }, [
+      [30, "\u23F1\uFE0F 20\u201330 Min (1 Quick Drop)"],
+      [60, "\u23F1\uFE0F 60 Min (2\u20133 Nearby Stops)"],
+      [150, "\u23F1\uFE0F 2+ Hours (Full Route / Project)"]
+    ].map(([mins, lbl]) => el("button", {
+      type: "button",
+      class: "chip-btn chip-compact" + (budgetMins === mins ? " is-active" : ""),
+      "aria-pressed": String(budgetMins === mins),
+      text: lbl,
+      onClick: () => { budgetMins = mins; drawLoop(); }
+    })));
+    card.append(
+      el("div", { class: "wp-hero-top" }, [
+        el("div", {}, [
+          el("span", { class: "badge badge-harbor", text: tripBadge + " \u00B7 " + fitted.length + " Nearby Stop" + (fitted.length === 1 ? "" : "s") }),
+          el("h2", { class: "block-gap-sm", text: "\u{1F5FA}\uFE0F Chain " + fitted.length + " Nearby Stop" + (fitted.length === 1 ? "" : "s") + " (~" + usedMins + " Min)" }),
+          el("p", { class: "muted", text: "Pick the time window you have open (" + topLoop.corridor + ") \u2014 street addresses unlock privately after claim." })
+        ]),
+        el("button", {
+          type: "button",
+          class: "btn btn-amber btn-sm",
+          text: "Claim " + fitted.length + "-Stop Loop \u2192",
+          onClick: () => {
+            const executeBatch = async () => {
+              for (const st of fitted) await claimNeighborStopAtomic(st, { surfaceType: "favor", alternates: openNeeds });
+              if (typeof onChanged === "function") onChanged();
+              showToast("Claimed " + fitted.length + " nearby stop(s) (~" + usedMins + " min) \u2713");
+            };
+            if (topLoop.requiresDriving) ensureVolunteerDriverAttested(executeBatch);
+            else executeBatch();
+          }
+        })
       ]),
-      el('button', {
-        type: 'button',
-        class: 'btn btn-amber btn-sm',
-        text: 'Claim ' + topLoop.stops.length + '-Stop Loop \u2192',
-        onClick: () => {
-          const executeBatch = async () => {
-            for (const st of topLoop.stops) {
-              await claimNeighborStopAtomic(st, { surfaceType: "favor", alternates: openNeeds });
-            }
-            if (typeof onChanged === "function") onChanged();
-            showToast("Claimed " + topLoop.stops.length + "-stop loop (~" + topLoop.estMinutes + " min) \u2014 turn-by-turn details unlocked in My Claimed Stops \u2713");
-          };
-          if (topLoop.requiresDriving) ensureVolunteerDriverAttested(executeBatch);
-          else executeBatch();
-        }
-      })
-    ]),
-    el('div', { class: 'data-list block-gap-sm' }, topLoop.stops.map((s, idx) =>
-      el('div', { class: 'data-row' }, [
-        el('strong', { text: 'Stop ' + (idx + 1) + ': ' + s.title }),
-        el('span', { class: 'badge', text: s.window_label || 'Flexible' })
-      ])
-    ))
-  ]));
+      budgetBar,
+      el("div", { class: "data-list block-gap-sm" }, fitted.map((s, idx) =>
+        el("div", { class: "data-row" }, [
+          el("strong", { text: "Stop " + (idx + 1) + ": " + s.title }),
+          el("span", { class: "badge", text: s.window_label || "Flexible Window" })
+        ])
+      ))
+    );
+  };
+  drawLoop();
+  container.appendChild(card);
 }
 
 // B. Solo-Parent & Village Backup Hub (Two-Adult Homework Tables, 60-Min Blitz, +2 Learn-With-Me & Trade/Starter-Car Intro)

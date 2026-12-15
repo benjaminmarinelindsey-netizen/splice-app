@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 35-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 38-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -499,6 +499,57 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 36: v24.5.0 Spatial GUI Cockpit across L1.5/L2/L3, Left-Rail Urgent Crisis Parity, Retired "Care Pages 2.0" & Dynamic Stop Chaining Lock
+{
+  const navRaw = fs.readFileSync("js/core/nav-manifest.js", "utf8");
+  if (!navRaw.includes("id: 'l1-door-crisis'")) errors.push("[GATE 36 \u00B7 MISSING_CRISIS_LEFT_RAIL] nav-manifest.js Porch rail must include Urgent Crisis & Care Guides");
+  for (const jf of walk("js", [".js"])) {
+    const raw = fs.readFileSync(jf, "utf8");
+    if (raw.includes("Care Pages 2.0")) errors.push(`[GATE 36 \u00B7 STALE_CARE_PAGES_20] ${jf.replace(/\\/g, "/")} still contains "Care Pages 2.0"`);
+    if (raw.includes("One Saturday Trip")) errors.push(`[GATE 36 \u00B7 HARDCODED_SATURDAY_LOOP] ${jf.replace(/\\/g, "/")} still hardcodes "One Saturday Trip"`);
+  }
+  if (!fs.existsSync("js/layers/w17-gui-cockpit.js")) errors.push("[GATE 36 \u00B7 MISSING_GUI_COCKPIT] js/layers/w17-gui-cockpit.js must exist");
+  const guiEntryBundle = ["js/layers/l15-helper.js", "js/layers/l2-care.js", "js/layers/l3-leader.js"].map(f => {
+    const s = fs.readFileSync(f, "utf8");
+    const idx = s.search(/export function renderLayer(?:15|2|3)\(/);
+    return idx >= 0 ? s.slice(idx) : "";
+  }).join("\n") + "\n" + fs.readFileSync("js/layers/l3-reach-engine.js", "utf8") + "\n" + fs.readFileSync("js/layers/l3-mission-field.js", "utf8");
+  for (const m of navRaw.matchAll(/\{\s*id:\s*'((?:l15|l2|l3)-[a-z0-9-]+)'/g)) {
+    if (!guiEntryBundle.includes(`"${m[1]}"`) && !guiEntryBundle.includes(`'${m[1]}'`)) {
+      errors.push(`[GATE 36 \u00B7 UNMOUNTED_GUI_RAIL_ANCHOR] Left-rail anchor "${m[1]}" is not mounted in active GUI Cockpit renderers`);
+    }
+  }
+}
+
+// GATE 37: v24.5.0 Proper-Noun "Bible" / "Biblical" Capitalization, Blind/Low-Vision Accommodations & Read-Aloud Auto-Cancel Lock
+{
+  const checkProseFiles = [...walk("js", [".js"]), ...walk("data", [".json"]), "index.html", "trust.html"].filter(f => fs.existsSync(f));
+  for (const pf of checkProseFiles) {
+    const lines = fs.readFileSync(pf, "utf8").split(/\r?\n/);
+    lines.forEach((ln, idx) => {
+      if (/https?:\/\//i.test(ln) || /uiIcon\(\s*['"]bible['"]\s*\)/.test(ln)) return;
+      if (/\b(?:bible|biblical|biblically)\b/.test(ln)) {
+        errors.push(`[GATE 37 \u00B7 LOWERCASE_BIBLE_PROPER_NOUN] ${pf.replace(/\\/g, "/")}:${idx + 1} contains lowercase bible/biblical`);
+      }
+    });
+  }
+  const domRaw = fs.readFileSync("js/core/dom.js", "utf8");
+  const shRaw = fs.readFileSync("js/core/shells.js", "utf8");
+  if (!domRaw.includes("_stripLeadingEmojiForSr") || !shRaw.includes("stopSpeakingSafely")) {
+    errors.push("[GATE 37 \u00B7 BLIND_SR_OR_SPEECH_GUARD] dom.js emoji aria-label cleaner and shells.js speech auto-cancel must be wired");
+  }
+}
+
+// GATE 38: v24.5.0 Portable Snowbird Dual-Church Screening Firewall, Two-Mode Blank-Slate Reset, Pastor #1 Default & Frequency-First Crisis Order Lock
+{
+  if (!fs.existsSync("js/services/portable-passport-reset.js")) errors.push("[GATE 38 \u00B7 MISSING_PASSPORT_RESET] js/services/portable-passport-reset.js must exist");
+  const w10Raw = fs.readFileSync("js/layers/w10-wave2-caregiving.js", "utf8");
+  if (w10Raw.includes('initialTopic = "identity_dysphoria"')) errors.push("[GATE 38 \u00B7 PASTOR_DEFAULT_12_BUG] w10-wave2-caregiving.js must not default to #12 identity_dysphoria");
+  const crisesArr = JSON.parse(fs.readFileSync("data/crisis_checklists.json", "utf8"));
+  if (crisesArr[0]?.id !== "hospital_icu") errors.push("[GATE 38 \u00B7 CRISIS_FREQUENCY_ORDER] data/crisis_checklists.json must order hospital_icu #1 by church frequency");
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -517,6 +568,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 35 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 38 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

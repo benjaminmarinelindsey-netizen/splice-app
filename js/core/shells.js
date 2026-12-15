@@ -199,7 +199,35 @@ export function attachHesitationLifeline(hostEl, {
   return clearFn;
 }
 
+
+let _activeUtterances = [];
+export function stopSpeakingSafely() {
+  _activeUtterances = [];
+  try { if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel(); } catch {}
+}
+export function speakTextSafely(rawText = "") {
+  if (typeof window === "undefined" || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return false;
+  stopSpeakingSafely();
+  const clean = String(rawText || "").replace(/\s+/g, " ").trim().slice(0, 1400);
+  if (!clean) return false;
+  const chunks = clean.match(/[^.!?]+[.!?]*/g) || [clean];
+  for (const ch of chunks) {
+    const trimmed = ch.trim().slice(0, 210);
+    if (!trimmed) continue;
+    const u = new SpeechSynthesisUtterance(trimmed);
+    u.rate = 0.97;
+    _activeUtterances.push(u);
+    window.speechSynthesis.speak(u);
+  }
+  return true;
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") stopSpeakingSafely(); });
+}
+let _parentSheetStack = [];
+
 export function quickExitSafe() {
+  stopSpeakingSafely();
   const cover = document.getElementById('offlineCover');
   const mask = document.getElementById('inactivityMask');
   if (mask) mask.hidden = true;
@@ -240,6 +268,8 @@ function armShellCloseGuard() {
 }
 
 export function closeShell(force = false) {
+  stopSpeakingSafely();
+  if (force) _parentSheetStack = [];
   if (!force && activeState.isWizard && activeState.dirty && typeof activeState.promptDiscard === 'function') {
     activeState.promptDiscard();
     return;
@@ -607,22 +637,25 @@ export function openSheet({
   showDignityPledge = false,
   bottomSheet = true,
   drawer = undefined,
-  detent = 'auto'
+  detent = 'auto',
+  _fromBackRestore = false
 }) {
-  return mountShell({
-    title,
-    subtitle,
-    bodyNodes,
-    footerNodes,
-    calm,
-    wakeLock,
-    showDignityPledge,
-    isWizard: false,
-    allowBackdropClose: !calm,
-    sheet: bottomSheet,
-    drawer: drawer === undefined ? Boolean(bottomSheet) : Boolean(drawer),
-    detent
-  });
+  if (!_fromBackRestore && activeState.open && !activeState.isWizard && activeState._lastSheetSpec) {
+    _parentSheetStack = [activeState._lastSheetSpec];
+  } else if (!_fromBackRestore) {
+    _parentSheetStack = [];
+  }
+  const canReadAloud = !calm && typeof window !== "undefined" && "speechSynthesis" in window;
+  const assistBar = (canReadAloud || _parentSheetStack.length) ? el("div", { class: "stack-row block-gap-end" }, [
+    _parentSheetStack.length ? el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "\u2190 Back", onClick: () => { const prev = _parentSheetStack.pop(); if (prev) openSheet({ ...prev, _fromBackRestore: true }); } }) : null,
+    canReadAloud ? el("button", { type: "button", class: "chip-btn chip-compact", text: "\u{1F50A} Read Aloud", onClick: () => { const panel = document.querySelector(".shell-body"); speakTextSafely((title ? title + ". " : "") + (panel?.textContent || subtitle)); } }) : null
+  ].filter(Boolean)) : null;
+  const nextBody = assistBar ? [assistBar, ...(Array.isArray(bodyNodes) ? bodyNodes : [bodyNodes])] : bodyNodes;
+  const specCopy = { title, subtitle, bodyNodes, footerNodes, calm, wakeLock, showDignityPledge, bottomSheet, drawer, detent };
+  bodyNodes = nextBody;
+  const mounted = mountShell({ title, subtitle, bodyNodes, footerNodes, calm, wakeLock, showDignityPledge, isWizard: false, allowBackdropClose: !calm, sheet: bottomSheet, drawer: drawer === undefined ? Boolean(bottomSheet) : Boolean(drawer), detent });
+  activeState._lastSheetSpec = specCopy;
+  return mounted;
 }
 
 export function openIntakeWizard({
@@ -814,6 +847,7 @@ export function openQuickCard({
   qrUrl = '',
   qrCaption = ''
 }) {
+  const savedParent = (activeState.open && !activeState.isWizard && activeState._lastSheetSpec) ? activeState._lastSheetSpec : null;
   const resolvedQrUrl = String(qrUrl || (printable && sharePayload?.url ? sharePayload.url : "") || "").trim();
   const qrBlock = resolvedQrUrl ? createQrCodeCardBlock(resolvedQrUrl, qrCaption || "Point any phone camera here \u2014 zero app download required") : null;
   const rows = el('div', { class: 'data-list' }, items.map(it =>
@@ -825,6 +859,7 @@ export function openQuickCard({
     ])
   ));
   const footer = [
+    savedParent ? el("button", { type: "button", class: "btn btn-neutral", text: "\u2190 Back", onClick: () => openSheet({ ...savedParent, _fromBackRestore: true }) }) : null,
     sharePayload
       ? el('button', {
           type: 'button',

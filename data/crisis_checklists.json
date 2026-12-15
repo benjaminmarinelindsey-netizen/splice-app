@@ -1,170 +1,40 @@
 [
   {
-    "id": "domestic_safety",
-    "group": "1. Immediate Safety & Lifelines",
-    "icon": "🛡️",
-    "label": "Domestic Safety or Unsafe Home",
-    "dvLock": true,
-    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
-    "howGuideId": "fm_abuse_crisis",
-    "logisticsFields": [
-      { "key": "immediateSafe", "label": "Are You Physically Safe Right Now?", "type": "select", "options": ["Yes, safe for the moment (need quiet planning)", "No — call 911 or 1-800-799-7233 immediately"] }
-    ],
-    "steps": [
-      "If in immediate physical danger, leave to a safe place and call 911 right away",
-      "Connect directly with 24/7 National DV Hotline: 1-800-799-SAFE (7233) or Text START to 88788",
-      "Keep Safe Contact set to Do NOT Call or Text until you confirm — tap Quick Exit anytime",
-      "Zero couples counseling — routes privately to an Ordained Pastor for individual safety support only",
-      "Arrange commercial motel voucher (never informal host homes) or confidential local DV shelter handoff",
-      "Help safeguard vital documents, spare keys, separate phone line, and safe kids/pet care"
-    ]
-  },
-  {
-    "id": "youth_crisis",
-    "group": "1. Immediate Safety & Lifelines",
-    "icon": "🚨",
-    "label": "Youth / Teen Acute Mental Health or Self-Harm Concern",
-    "youthPin": true,
-    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
-    "howGuideId": "fm_abuse_crisis",
-    "logisticsFields": [
-      { "key": "withYouth", "label": "Is an Adult Physically With the Teen Right Now?", "type": "select", "options": ["Yes, parent/adult is right here", "No — call 911 / 988 immediately"] }
-    ],
-    "steps": [
-      "Stay physically present — call or text 988 (or text HOME to 741741) right now",
-      "Secure medications, sharps, and firearms in the home immediately while keeping calm",
-      "Connect with local county mobile mental health crisis team or pediatric ER evaluation",
-      "Suspected child abuse or neglect must be reported directly to 911 or county child protection (Childhelp: 1-800-422-4453) — never wait for church approval",
-      "Request an Ordained Pastor to pray with parents and sit alongside the family",
-      "Cover siblings, pets, and porch meals at home so parents can stay focused on their teen"
-    ]
-  },
-  {
-    "id": "adult_mental_health",
-    "group": "1. Immediate Safety & Lifelines",
-    "icon": "💙",
-    "label": "Adult Mental Health Crisis or Overwhelming Despair",
-    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
-    "howGuideId": "fm_abuse_crisis",
-    "logisticsFields": [
-      { "key": "supportNow", "label": "Are You Alone Right Now?", "type": "select", "options": ["Someone trusted is with me", "I am alone — please call/text 988 or request an immediate Pastor check-in"] }
-    ],
-    "steps": [
-      "Call or text 988 (24/7 Suicide & Crisis Lifeline — Press 1 or text 838255 for Veterans)",
-      "Ask a Pastor or trusted neighbor to sit quietly with you or drive you to urgent care / ER",
-      "Pause household chores and volunteer shifts cleanly with Quiet Week right away",
-      "Cover immediate meals, pets, or kids pickup so daily pressure drops to zero",
-      "Connect with a vetted licensed Christian or local clinical counselor via Pastor referral",
-      "Schedule gentle daily check-in calls for the next 7 days until stability returns"
-    ]
-  },
-  {
-    "id": "overdose_narcan",
-    "group": "1. Immediate Safety & Lifelines",
-    "icon": "🚑",
-    "label": "Overdose, Substance Emergency or Acute Relapse",
-    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
-    "howGuideId": "fm_abuse_crisis",
-    "logisticsFields": [
-      { "key": "who", "label": "Who Is Walking Through This?", "type": "select", "options": ["Medical emergency right now (Call 911 FIRST)", "Myself — ready for an honest next step", "Spouse, adult child, or loved one"] }
-    ],
-    "steps": [
-      "If unresponsive, breathing slowly, or in withdrawal danger: call 911 and administer Narcan immediately",
-      "Call SAMHSA 24/7 confidential treatment helpline: 1-800-662-HELP (4357)",
-      "Connect privately with an Ordained Pastor for clinical detox/rehab navigation and family boundaries",
-      "Wrap practical porch meals and childcare around the family without exposing private details",
-      "Connect with vetted recovery groups (Celebrate Recovery / Re:generation) and alcohol-free Shared Tables",
-      "Pair spouse or parents with an optional vetted peer mentor via Peer Care Bridge when ready"
-    ]
-  },
-  {
-    "id": "runaway_missing",
-    "group": "1. Immediate Safety & Lifelines",
-    "icon": "🔎",
-    "label": "Missing Teen, Runaway or Wandering Senior",
-    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
-    "howGuideId": "fm_abuse_crisis",
-    "logisticsFields": [
-      { "key": "policeCalled", "label": "Have You Called 911 / Local Police?", "type": "select", "options": ["Yes — law enforcement report is open", "Not yet — call 911 immediately first"] }
-    ],
-    "steps": [
-      "Call 911 immediately (there is zero waiting period for missing youth or vulnerable adults)",
-      "Gather a recent clear photo, clothing description, and medical/mobility notes for law enforcement",
-      "For missing children, also contact NCMEC (1-800-THE-LOST / 1-800-843-5678) after calling 911",
-      "Request an Ordained Pastor or Care Team Lead to sit with the family while waiting for updates",
-      "Cover other children, pets, and meals at home so parents or spouse can stay by the phone",
-      "Follow law enforcement instructions strictly — never organize unauthorized civilian searches"
-    ]
-  },
-  {
-    "id": "violent_crime_witness",
-    "group": "1. Immediate Safety & Lifelines",
-    "icon": "🚔",
-    "label": "Violent Crime, Accident Witness or Neighborhood Tragedy",
-    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
-    "howGuideId": "fm_abuse_crisis",
-    "logisticsFields": [
-      { "key": "safeNow", "label": "Immediate Physical Safety", "type": "select", "options": ["Scene is secure & law enforcement notified", "Active danger — call 911 immediately"] }
-    ],
-    "steps": [
-      "Ensure physical safety and follow law enforcement instructions first",
-      "Ask an Ordained Pastor to be present with shocked family members or children",
-      "Arrange quiet rides, meals, or a commercial motel voucher if home feels unsafe tonight",
-      "Connect with local county Victim Services and state Crime Victims Reparations",
-      "Call or text 988 (or Disaster Distress Helpline 1-800-985-5990) for acute trauma support",
-      "Set up quiet Day 7 and Day 30 pastoral check-ins once initial shock subsides"
-    ]
-  },
-  {
-    "id": "first_responder_stress",
-    "group": "1. Immediate Safety & Lifelines",
-    "icon": "🚒",
-    "label": "Critical-Incident Stress (First Responder, Military, Medical)",
-    "wheelhouseTier": "Tier 2 · Pastor-Led + Peer Surround",
-    "howGuideId": "fm_basics",
-    "logisticsFields": [
-      { "key": "serviceLine", "label": "Field (Optional)", "type": "select", "options": ["Law Enforcement / Corrections", "Fire / EMS / 911 Dispatch", "Military / Veteran", "ER / ICU / Frontline Healthcare"] }
-    ],
-    "steps": [
-      "If overwhelming or unsafe, call or text 988 immediately (Press 1 or text 838255 for Veterans)",
-      "Keep agency critical-incident debriefing with your department peer team or Ordained Pastor",
-      "Request a quiet, zero-pressure coffee via Peer Care Bridge (zero narrative stored in app)",
-      "Support spouse and family at home with no-knock porch meals or kid coverage this week",
-      "Pause all volunteer shifts cleanly with Quiet Week so you can decompress",
-      "Connect privately with a trauma-informed counselor experienced with public safety and military families"
-    ]
-  },
-  {
-    "id": "fire_evacuation",
-    "group": "1. Immediate Safety & Lifelines",
-    "icon": "🔥",
-    "label": "House Fire, Gas Leak or Immediate Evacuation",
-    "wheelhouseTier": "Tier 2 · Care Team + Red Cross",
-    "howGuideId": "fm_vouchers",
-    "logisticsFields": [
-      { "key": "shelterNeed", "label": "Tonight's Shelter Status", "type": "select", "options": ["Need immediate hotel / temporary housing bridge", "Staying with family/friends — need clothes & essentials"] }
-    ],
-    "steps": [
-      "Evacuate immediately and call 911 and your gas/electric utility from a safe distance outside",
-      "Contact American Red Cross Disaster Assistance (1-800-733-2767) and dial 211 for emergency shelter",
-      "Issue a closed-loop commercial motel, clothing, and essentials voucher via Care Fund",
-      "Arrange emergency pet watch and help replace urgent prescription medications",
-      "Assign one Care Coordinator to help document property loss for insurance calmly",
-      "Launch a Family Care Page for meals and household rebuilding once temporary housing is set"
-    ]
-  },
-  {
     "id": "hospital_icu",
-    "group": "2. Acute Medical & Loss",
+    "group": "Medical, Hospital & Loss",
     "icon": "🏥",
     "label": "Hospitalization, ER or ICU Admission",
     "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
     "howGuideId": "fm_discharge",
     "logisticsFields": [
-      { "key": "hospital", "label": "Hospital / Facility Name", "type": "text", "placeholder": "e.g., Local Regional Hospital or ICU" },
-      { "key": "pointPerson", "label": "Single Family Point-of-Contact (Protects Spouse from 20 Texts)", "type": "text", "placeholder": "First name & best channel" },
-      { "key": "visitorRule", "label": "Visitor Preference Right Now", "type": "select", "options": ["Family only — prayer & home help please", "Pastor visit welcome today", "Brief 10-min friend visits okay"] },
-      { "key": "homeCoverage", "label": "What Needs Immediate Coverage at Home?", "type": "text", "placeholder": "e.g., Dog let-out tonight, kids school pickup tomorrow" }
+      {
+        "key": "hospital",
+        "label": "Hospital / Facility Name",
+        "type": "text",
+        "placeholder": "e.g., Local Regional Hospital or ICU"
+      },
+      {
+        "key": "pointPerson",
+        "label": "Single Family Point-of-Contact (Protects Spouse from 20 Texts)",
+        "type": "text",
+        "placeholder": "First name & best channel"
+      },
+      {
+        "key": "visitorRule",
+        "label": "Visitor Preference Right Now",
+        "type": "select",
+        "options": [
+          "Family only — prayer & home help please",
+          "Pastor visit welcome today",
+          "Brief 10-min friend visits okay"
+        ]
+      },
+      {
+        "key": "homeCoverage",
+        "label": "What Needs Immediate Coverage at Home?",
+        "type": "text",
+        "placeholder": "e.g., Dog let-out tonight, kids school pickup tomorrow"
+      }
     ],
     "steps": [
       "Have an Ordained Pastor or Care Helper visit or pray by phone according to family preference",
@@ -177,15 +47,29 @@
   },
   {
     "id": "sudden_loss",
-    "group": "2. Acute Medical & Loss",
+    "group": "Medical, Hospital & Loss",
     "icon": "🕊️",
     "label": "Death in the Family / Sudden Loss",
     "uplGuard": true,
     "wheelhouseTier": "Tier 2 · Pastor-Led + Full Church Surround",
     "howGuideId": "fm_funeral",
     "logisticsFields": [
-      { "key": "pointPerson", "label": "Trusted Family Spokesperson", "type": "text", "placeholder": "Who should Care Team coordinate with so spouse/parents can rest?" },
-      { "key": "serviceStage", "label": "Where Are You in the Process?", "type": "select", "options": ["Just happened — need immediate pastoral presence", "Planning funeral/memorial over next few days", "After the funeral — heading into quiet Weeks 2–4"] }
+      {
+        "key": "pointPerson",
+        "label": "Trusted Family Spokesperson",
+        "type": "text",
+        "placeholder": "Who should Care Team coordinate with so spouse/parents can rest?"
+      },
+      {
+        "key": "serviceStage",
+        "label": "Where Are You in the Process?",
+        "type": "select",
+        "options": [
+          "Just happened — need immediate pastoral presence",
+          "Planning funeral/memorial over next few days",
+          "After the funeral — heading into quiet Weeks 2–4"
+        ]
+      }
     ],
     "steps": [
       "Immediate pastoral visit or prayer call — zero pressure to talk",
@@ -197,52 +81,22 @@
     ]
   },
   {
-    "id": "miscarriage_infant_loss",
-    "group": "2. Acute Medical & Loss",
-    "icon": "🤍",
-    "label": "Miscarriage, Stillbirth or Infant Loss",
-    "wheelhouseTier": "Tier 2 · Pastor-Led + Private Surround",
-    "howGuideId": "fm_funeral",
-    "logisticsFields": [
-      { "key": "privacy", "label": "Privacy Preference", "type": "select", "options": ["Ordained Pastor & 1–2 trusted women only (Strictly Private)", "Small inner circle knows — quiet porch meals welcome"] }
-    ],
-    "steps": [
-      "Honor strict privacy — never announce or share publicly without explicit permission",
-      "Arrange quiet, no-knock porch meals and sibling childcare right away",
-      "Turn on Quiet Week and Low-Energy Day so no volunteer pings arrive",
-      "Offer an unhurried pastoral call or prayer visit only if invited",
-      "Connect gently via Peer Care Bridge only if and when the couple feels ready",
-      "Mark due-date and 1-year anniversary quietly with a Pastor or Care Helper"
-    ]
-  },
-  {
-    "id": "new_cancer_diagnosis",
-    "group": "2. Acute Medical & Loss",
-    "icon": "🎗️",
-    "label": "Serious Diagnosis (Cancer, Stroke or Major Illness)",
-    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
-    "howGuideId": "fm_discharge",
-    "logisticsFields": [
-      { "key": "treatmentStart", "label": "Treatment / Surgery Start Window", "type": "text", "placeholder": "e.g., Chemo begins next Tuesday" }
-    ],
-    "steps": [
-      "Assign one Care Coordinator to pace meals, rides, and updates over months (not just Week 1)",
-      "Arrange vetted church rides or a calm appointment note-taker companion",
-      "Open a Second-Wave Family Care Page with allergy and chemo taste-change notes",
-      "Schedule recurring lawn/snow and routine house chores so family saves energy for recovery",
-      "Check The Shed for recovery gear (walker, shower bench, ramp) ahead of surgery",
-      "Offer IRS Section 501(r) hospital charity-care paperwork help if bills mount"
-    ]
-  },
-  {
     "id": "hospice_end_of_life",
-    "group": "2. Acute Medical & Loss",
+    "group": "Medical, Hospital & Loss",
     "icon": "🕯️",
     "label": "Hospice Care & End-of-Life Vigil",
     "wheelhouseTier": "Tier 2 · Pastor-Led + Respite Surround",
     "howGuideId": "fm_funeral",
     "logisticsFields": [
-      { "key": "location", "label": "Hospice Setting", "type": "select", "options": ["Home hospice", "Inpatient hospice / care facility"] }
+      {
+        "key": "location",
+        "label": "Hospice Setting",
+        "type": "select",
+        "options": [
+          "Home hospice",
+          "Inpatient hospice / care facility"
+        ]
+      }
     ],
     "steps": [
       "Coordinate quiet pastoral Scripture reading, hymns, and prayer visits at the family's pace",
@@ -254,14 +108,43 @@
     ]
   },
   {
+    "id": "new_cancer_diagnosis",
+    "group": "Medical, Hospital & Loss",
+    "icon": "🎗️",
+    "label": "Serious Diagnosis (Cancer, Stroke or Major Illness)",
+    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
+    "howGuideId": "fm_discharge",
+    "logisticsFields": [
+      {
+        "key": "treatmentStart",
+        "label": "Treatment / Surgery Start Window",
+        "type": "text",
+        "placeholder": "e.g., Chemo begins next Tuesday"
+      }
+    ],
+    "steps": [
+      "Assign one Care Coordinator to pace meals, rides, and updates over months (not just Week 1)",
+      "Arrange vetted church rides or a calm appointment note-taker companion",
+      "Open a Second-Wave Family Care Page with allergy and chemo taste-change notes",
+      "Schedule recurring lawn/snow and routine house chores so family saves energy for recovery",
+      "Check The Shed for recovery gear (walker, shower bench, ramp) ahead of surgery",
+      "Offer IRS Section 501(r) hospital charity-care paperwork help if bills mount"
+    ]
+  },
+  {
     "id": "outpatient_sedation_ride",
-    "group": "2. Acute Medical & Loss",
+    "group": "Medical, Hospital & Loss",
     "icon": "🚗",
     "label": "Outpatient Procedure / Sedation Ride & First-24h Check",
     "wheelhouseTier": "Tier 2 · Vetted Driver / Care Helper",
     "howGuideId": "fm_discharge",
     "logisticsFields": [
-      { "key": "pickupTime", "label": "Clinic, Date & Pickup Time", "type": "text", "placeholder": "e.g., Surgery center Thursday 11:30 AM" }
+      {
+        "key": "pickupTime",
+        "label": "Clinic, Date & Pickup Time",
+        "type": "text",
+        "placeholder": "e.g., Surgery center Thursday 11:30 AM"
+      }
     ],
     "steps": [
       "Confirm vetted church driver (requires Church Driver Coverage Confirmed) or family backup",
@@ -274,13 +157,22 @@
   },
   {
     "id": "senior_fall_home",
-    "group": "2. Acute Medical & Loss",
+    "group": "Medical, Hospital & Loss",
     "icon": "🦯",
     "label": "Senior Fall, Confusion or Post-ER Return Home",
     "wheelhouseTier": "Tier 2 · Care Helper + Senior Services",
     "howGuideId": "fm_discharge",
     "logisticsFields": [
-      { "key": "homeSafety", "label": "Immediate Need at Home", "type": "select", "options": ["Walker / ramp / grab bar needed from The Shed", "Daily check-in calls for 1 week", "Help contacting out-of-town family & Eldercare Locator"] }
+      {
+        "key": "homeSafety",
+        "label": "Immediate Need at Home",
+        "type": "select",
+        "options": [
+          "Walker / ramp / grab bar needed from The Shed",
+          "Daily check-in calls for 1 week",
+          "Help contacting out-of-town family & Eldercare Locator"
+        ]
+      }
     ],
     "steps": [
       "If head injury, new confusion, or severe pain: call 911 immediately first",
@@ -292,14 +184,50 @@
     ]
   },
   {
+    "id": "miscarriage_infant_loss",
+    "group": "Medical, Hospital & Loss",
+    "icon": "🤍",
+    "label": "Miscarriage, Stillbirth or Infant Loss",
+    "wheelhouseTier": "Tier 2 · Pastor-Led + Private Surround",
+    "howGuideId": "fm_funeral",
+    "logisticsFields": [
+      {
+        "key": "privacy",
+        "label": "Privacy Preference",
+        "type": "select",
+        "options": [
+          "Ordained Pastor & 1–2 trusted women only (Strictly Private)",
+          "Small inner circle knows — quiet porch meals welcome"
+        ]
+      }
+    ],
+    "steps": [
+      "Honor strict privacy — never announce or share publicly without explicit permission",
+      "Arrange quiet, no-knock porch meals and sibling childcare right away",
+      "Turn on Quiet Week and Low-Energy Day so no volunteer pings arrive",
+      "Offer an unhurried pastoral call or prayer visit only if invited",
+      "Connect gently via Peer Care Bridge only if and when the couple feels ready",
+      "Mark due-date and 1-year anniversary quietly with a Pastor or Care Helper"
+    ]
+  },
+  {
     "id": "chronic_flare",
-    "group": "2. Acute Medical & Loss",
+    "group": "Medical, Hospital & Loss",
     "icon": "🩺",
     "label": "Chronic Illness or Pain Flare — Household Overwhelmed",
     "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
     "howGuideId": "fm_basics",
     "logisticsFields": [
-      { "key": "flareHelp", "label": "Highest-Relief Help Today", "type": "select", "options": ["No-knock dinner or grocery drop", "Kids school/practice ride coverage", "Lawn/snow or light laundry/errand run"] }
+      {
+        "key": "flareHelp",
+        "label": "Highest-Relief Help Today",
+        "type": "select",
+        "options": [
+          "No-knock dinner or grocery drop",
+          "Kids school/practice ride coverage",
+          "Lawn/snow or light laundry/errand run"
+        ]
+      }
     ],
     "steps": [
       "Enable Low-Energy Day (silent porch drop only — no need to answer the door)",
@@ -312,13 +240,18 @@
   },
   {
     "id": "newborn_nicu",
-    "group": "2. Acute Medical & Loss",
+    "group": "Medical, Hospital & Loss",
     "icon": "👶",
     "label": "NICU Stay or High-Risk Newborn Homecoming",
     "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
     "howGuideId": "fm_discharge",
     "logisticsFields": [
-      { "key": "siblings", "label": "Older Siblings or Pets at Home?", "type": "text", "placeholder": "e.g., 3-year-old at home, dog needs evening walk" }
+      {
+        "key": "siblings",
+        "label": "Older Siblings or Pets at Home?",
+        "type": "text",
+        "placeholder": "e.g., 3-year-old at home, dog needs evening walk"
+      }
     ],
     "steps": [
       "Drop hospital parking passes, gas/coffee cards, and grab-and-go meals for NICU commutes",
@@ -330,56 +263,35 @@
     ]
   },
   {
-    "id": "storm_property",
-    "group": "3. Urgent Home, Storm & Financial",
-    "icon": "⛈️",
-    "label": "Severe Storm, Basement Flooding or Downed Trees",
-    "wheelhouseTier": "Tier 1 · Universal Wheelhouse (Ground-Level Only)",
-    "howGuideId": "fm_basics",
-    "logisticsFields": [
-      { "key": "hazard", "label": "Type of Emergency", "type": "select", "options": ["Basement flooding / sump failure", "Downed tree / roof tarp needed", "Structural or window damage"] },
-      { "key": "powerSafe", "label": "Active Utility Hazard Check", "type": "select", "options": ["Area is safe — no downed wires or gas smell", "Downed power line or gas smell (Call 911 / utility FIRST)"] },
-      { "key": "shedGear", "label": "Emergency Gear Needed from The Shed?", "type": "select", "options": ["None needed", "Portable generator", "Sump pump / wet-dry vac / fans", "Heavy tarps & branch crew"] }
-    ],
-    "steps": [
-      "Confirm everyone is safe and report downed power lines or gas leaks to 911 / utility first",
-      "Dispatch emergency Shed gear (sump pump, wet-vac, fans, or generator — never run generators indoors)",
-      "Send a 2–4 person ground-level cleanup crew during safe daylight hours (skip roof/ladder hazards)",
-      "Drop hot meals and bottled water for the household and cleanup helpers",
-      "Check on solo seniors and neighbors on the same street",
-      "Help family document storm damage photos cleanly for insurance or FEMA/211 relief"
-    ]
-  },
-  {
-    "id": "heat_power_outage",
-    "group": "3. Urgent Home, Storm & Financial",
-    "icon": "❄️",
-    "label": "Winter Furnace Failure or Extended Power Outage",
-    "wheelhouseTier": "Tier 2 · Care Team + Shed Gear",
-    "howGuideId": "fm_vouchers",
-    "logisticsFields": [
-      { "key": "medicalPower", "label": "Does Anyone Rely on Powered Medical Devices (Oxygen/CPAP)?", "type": "select", "options": ["No powered medical devices", "Yes — urgent generator or warm shelter needed NOW"] }
-    ],
-    "steps": [
-      "Check powered medical devices (oxygen/CPAP) first — call 911 or relocate immediately if battery is low",
-      "Deliver safe tip-over space heaters or portable generator from The Shed (never run generators indoors)",
-      "Arrange a commercial motel voucher (preferred) or vetted <=72-hr hospitality room with written end date (zero rent, never for DV/acute crises)",
-      "Connect with a trusted HVAC Ask-a-Pro neighbor for a quick quote sanity check or emergency referral",
-      "Check pipes, open sink cabinets, and locate the main water shutoff if indoor temps drop near freezing",
-      "Check on neighboring seniors and dial 211 for local municipal warming or cooling centers"
-    ]
-  },
-  {
     "id": "job_financial",
-    "group": "3. Urgent Home, Storm & Financial",
+    "group": "Home, Bills, Job & Storm",
     "icon": "💼",
     "label": "Sudden Job Loss or Paycheck Disruption",
     "uplGuard": true,
     "wheelhouseTier": "Tier 2 · Care Team + Career Mentors",
     "howGuideId": "fm_vouchers",
     "logisticsFields": [
-      { "key": "shutoff", "label": "Most Urgent Deadline (Four Walls)", "type": "select", "options": ["Groceries needed this week", "Utility shutoff notice within 7 days", "Rent / mortgage due within 14 days", "Paycheck ends next month — planning ahead"] },
-      { "key": "bestHelp", "label": "Immediate First Step", "type": "select", "options": ["Confidential Care Fund check-in", "Grocery drop + 211 resource walkthrough", "Private resume & hiring-owner introduction"] }
+      {
+        "key": "shutoff",
+        "label": "Most Urgent Deadline (Four Walls)",
+        "type": "select",
+        "options": [
+          "Groceries needed this week",
+          "Utility shutoff notice within 7 days",
+          "Rent / mortgage due within 14 days",
+          "Paycheck ends next month — planning ahead"
+        ]
+      },
+      {
+        "key": "bestHelp",
+        "label": "Immediate First Step",
+        "type": "select",
+        "options": [
+          "Confidential Care Fund check-in",
+          "Grocery drop + 211 resource walkthrough",
+          "Private resume & hiring-owner introduction"
+        ]
+      }
     ],
     "steps": [
       "Protect Four Walls first: food, utilities, housing, and essential transportation",
@@ -392,14 +304,19 @@
   },
   {
     "id": "utility_shutoff",
-    "group": "3. Urgent Home, Storm & Financial",
+    "group": "Home, Bills, Job & Storm",
     "icon": "⚡",
     "label": "Utility Shutoff Notice or Heating / Cooling Bill Crisis",
     "uplGuard": true,
     "wheelhouseTier": "Tier 2 · Care Team Dual-Approval",
     "howGuideId": "fm_vouchers",
     "logisticsFields": [
-      { "key": "shutoffDate", "label": "Scheduled Disconnect Date", "type": "text", "placeholder": "e.g., Friday at 5:00 PM (Electric/Gas)" }
+      {
+        "key": "shutoffDate",
+        "label": "Scheduled Disconnect Date",
+        "type": "text",
+        "placeholder": "e.g., Friday at 5:00 PM (Electric/Gas)"
+      }
     ],
     "steps": [
       "Call your utility company immediately to request a hardship payment plan or medical/weather hold",
@@ -411,34 +328,50 @@
     ]
   },
   {
-    "id": "eviction_housing",
-    "group": "3. Urgent Home, Storm & Financial",
-    "icon": "🏠",
-    "label": "Eviction Notice, Foreclosure or Sudden Displacement",
-    "uplGuard": true,
-    "wheelhouseTier": "Tier 3 · Legal Aid Handoff + Practical Surround",
+    "id": "heat_power_outage",
+    "group": "Home, Bills, Job & Storm",
+    "icon": "❄️",
+    "label": "Winter Furnace Failure or Extended Power Outage",
+    "wheelhouseTier": "Tier 2 · Care Team + Shed Gear",
     "howGuideId": "fm_vouchers",
     "logisticsFields": [
-      { "key": "deadline", "label": "Court or Move-Out Date (If Any)", "type": "text", "placeholder": "e.g., 14-day notice received yesterday" }
+      {
+        "key": "medicalPower",
+        "label": "Does Anyone Rely on Powered Medical Devices (Oxygen/CPAP)?",
+        "type": "select",
+        "options": [
+          "No powered medical devices",
+          "Yes — urgent generator or warm shelter needed NOW"
+        ]
+      }
     ],
     "steps": [
-      "Dial 211 and contact free local tenant legal aid (e.g., LawHelp.org) immediately — never ignore court dates",
-      "Open a confidential Care Fund bridge review (direct to landlord or commercial motel only; 2026 $2,000 W-9 rules apply)",
-      "Check county emergency rental assistance and local housing-stability grants via 211",
-      "Coordinate an emergency moving crew and short-term storage boxes if relocating",
-      "Protect children's school continuity (ask school social worker about federal McKinney-Vento support)",
-      "Provide porch meals and grocery cards during transition week"
+      "Check powered medical devices (oxygen/CPAP) first — call 911 or relocate immediately if battery is low",
+      "Deliver safe tip-over space heaters or portable generator from The Shed (never run generators indoors)",
+      "Arrange a commercial motel voucher (preferred) or vetted <=72-hr hospitality room with written end date (zero rent, never for DV/acute crises)",
+      "Connect with a trusted HVAC Ask-a-Pro neighbor for a quick quote sanity check or emergency referral",
+      "Check pipes, open sink cabinets, and locate the main water shutoff if indoor temps drop near freezing",
+      "Check on neighboring seniors and dial 211 for local municipal warming or cooling centers"
     ]
   },
   {
     "id": "car_breakdown_work",
-    "group": "3. Urgent Home, Storm & Financial",
+    "group": "Home, Bills, Job & Storm",
     "icon": "🔧",
     "label": "Employment-Threatening Car Breakdown",
     "wheelhouseTier": "Tier 2 · Ask-a-Pro + Care Fund",
     "howGuideId": "fm_vouchers",
     "logisticsFields": [
-      { "key": "carStatus", "label": "Current Vehicle Situation", "type": "select", "options": ["Needs mechanic quote sanity check", "Waiting on repair — need work rides this week", "Repair bill exceeds family budget"] }
+      {
+        "key": "carStatus",
+        "label": "Current Vehicle Situation",
+        "type": "select",
+        "options": [
+          "Needs mechanic quote sanity check",
+          "Waiting on repair — need work rides this week",
+          "Repair bill exceeds family budget"
+        ]
+      }
     ],
     "steps": [
       "Connect with an Ask-a-Pro auto neighbor for a free 20-minute estimate second opinion",
@@ -450,15 +383,93 @@
     ]
   },
   {
+    "id": "storm_property",
+    "group": "Home, Bills, Job & Storm",
+    "icon": "⛈️",
+    "label": "Severe Storm, Basement Flooding or Downed Trees",
+    "wheelhouseTier": "Tier 1 · Universal Wheelhouse (Ground-Level Only)",
+    "howGuideId": "fm_basics",
+    "logisticsFields": [
+      {
+        "key": "hazard",
+        "label": "Type of Emergency",
+        "type": "select",
+        "options": [
+          "Basement flooding / sump failure",
+          "Downed tree / roof tarp needed",
+          "Structural or window damage"
+        ]
+      },
+      {
+        "key": "powerSafe",
+        "label": "Active Utility Hazard Check",
+        "type": "select",
+        "options": [
+          "Area is safe — no downed wires or gas smell",
+          "Downed power line or gas smell (Call 911 / utility FIRST)"
+        ]
+      },
+      {
+        "key": "shedGear",
+        "label": "Emergency Gear Needed from The Shed?",
+        "type": "select",
+        "options": [
+          "None needed",
+          "Portable generator",
+          "Sump pump / wet-dry vac / fans",
+          "Heavy tarps & branch crew"
+        ]
+      }
+    ],
+    "steps": [
+      "Confirm everyone is safe and report downed power lines or gas leaks to 911 / utility first",
+      "Dispatch emergency Shed gear (sump pump, wet-vac, fans, or generator — never run generators indoors)",
+      "Send a 2–4 person ground-level cleanup crew during safe daylight hours (skip roof/ladder hazards)",
+      "Drop hot meals and bottled water for the household and cleanup helpers",
+      "Check on solo seniors and neighbors on the same street",
+      "Help family document storm damage photos cleanly for insurance or FEMA/211 relief"
+    ]
+  },
+  {
+    "id": "eviction_housing",
+    "group": "Home, Bills, Job & Storm",
+    "icon": "🏠",
+    "label": "Eviction Notice, Foreclosure or Sudden Displacement",
+    "uplGuard": true,
+    "wheelhouseTier": "Tier 3 · Legal Aid Handoff + Practical Surround",
+    "howGuideId": "fm_vouchers",
+    "logisticsFields": [
+      {
+        "key": "deadline",
+        "label": "Court or Move-Out Date (If Any)",
+        "type": "text",
+        "placeholder": "e.g., 14-day notice received yesterday"
+      }
+    ],
+    "steps": [
+      "Dial 211 and contact free local tenant legal aid (e.g., LawHelp.org) immediately — never ignore court dates",
+      "Open a confidential Care Fund bridge review (direct to landlord or commercial motel only; 2026 $2,000 W-9 rules apply)",
+      "Check county emergency rental assistance and local housing-stability grants via 211",
+      "Coordinate an emergency moving crew and short-term storage boxes if relocating",
+      "Protect children's school continuity (ask school social worker about federal McKinney-Vento support)",
+      "Provide porch meals and grocery cards during transition week"
+    ]
+  },
+  {
     "id": "hospital_bill_shock",
-    "group": "3. Urgent Home, Storm & Financial",
+    "group": "Home, Bills, Job & Storm",
     "icon": "🧾",
     "label": "Overwhelming Medical Bill or Insurance Denial",
     "uplGuard": true,
     "wheelhouseTier": "Tier 2 · Paperwork Navigation",
     "howGuideId": "fm_501r",
     "logisticsFields": [
-      { "key": "hospitalType", "label": "Hospital System", "type": "text", "placeholder": "e.g., Local Nonprofit Hospital System" }
+      {
+        "key": "hospitalType",
+        "label": "Hospital System",
+        "type": "text",
+        "placeholder": "e.g., Local Nonprofit Hospital System"
+      }
     ],
     "steps": [
       "Do NOT put medical bills on a high-interest credit card before reviewing relief options",
@@ -471,14 +482,22 @@
   },
   {
     "id": "scam_identity_theft",
-    "group": "3. Urgent Home, Storm & Financial",
+    "group": "Home, Bills, Job & Storm",
     "icon": "🔒",
     "label": "Senior Financial Scam, Fraud or Identity Theft",
     "uplGuard": true,
     "wheelhouseTier": "Tier 2 · Calm Support + Official Reporting",
     "howGuideId": "fm_basics",
     "logisticsFields": [
-      { "key": "moneySent", "label": "Status of Suspicious Request", "type": "select", "options": ["Have NOT paid yet (Before-You-Sign check)", "Already sent gift cards / wire / bank info"] }
+      {
+        "key": "moneySent",
+        "label": "Status of Suspicious Request",
+        "type": "select",
+        "options": [
+          "Have NOT paid yet (Before-You-Sign check)",
+          "Already sent gift cards / wire / bank info"
+        ]
+      }
     ],
     "steps": [
       "Stop all contact with the caller immediately — never buy gift cards, crypto, or wire funds",
@@ -491,14 +510,23 @@
   },
   {
     "id": "small_business_farm",
-    "group": "3. Urgent Home, Storm & Financial",
+    "group": "Home, Bills, Job & Storm",
     "icon": "🌾",
     "label": "Small Business Closure, Bankruptcy or Farm/Ag Crisis",
     "uplGuard": true,
     "wheelhouseTier": "Tier 2 · Pastor-Led + Peer Support",
     "howGuideId": "fm_vouchers",
     "logisticsFields": [
-      { "key": "needType", "label": "Primary Weight Right Now", "type": "select", "options": ["Private Pastor talk & spiritual steadiness", "Confidential peer coffee with a business/farm Peer Walker", "Immediate household groceries/utilities relief"] }
+      {
+        "key": "needType",
+        "label": "Primary Weight Right Now",
+        "type": "select",
+        "options": [
+          "Private Pastor talk & spiritual steadiness",
+          "Confidential peer coffee with a business/farm Peer Walker",
+          "Immediate household groceries/utilities relief"
+        ]
+      }
     ],
     "steps": [
       "Connect privately with an Ordained Pastor — isolation is the biggest danger in vocational collapse",
@@ -511,13 +539,23 @@
   },
   {
     "id": "caregiver_burnout",
-    "group": "4. Family, Kids & Caregiving",
+    "group": "Family, Kids & Caregiving",
     "icon": "🌿",
     "label": "Caregiver Exhaustion or Dementia Caregiving Strain",
     "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
     "howGuideId": "fm_discharge",
     "logisticsFields": [
-      { "key": "reliefType", "label": "What Would Give You Air Today?", "type": "select", "options": ["2–3 hours of in-home respite breather", "Meals & groceries off my plate this week", "Quiet prayer & someone to listen", "Equipment loan from The Shed"] }
+      {
+        "key": "reliefType",
+        "label": "What Would Give You Air Today?",
+        "type": "select",
+        "options": [
+          "2–3 hours of in-home respite breather",
+          "Meals & groceries off my plate this week",
+          "Quiet prayer & someone to listen",
+          "Equipment loan from The Shed"
+        ]
+      }
     ],
     "steps": [
       "Pause all volunteer pings cleanly with Quiet Week right now",
@@ -529,52 +567,22 @@
     ]
   },
   {
-    "id": "emergency_foster",
-    "group": "4. Family, Kids & Caregiving",
-    "icon": "🧸",
-    "label": "Emergency Foster or Kinship Placement Tonight",
-    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
-    "howGuideId": "fm_school_bridge",
-    "logisticsFields": [
-      { "key": "sizes", "label": "Age Band & Clothing / Diaper Sizes (No Full Names)", "type": "text", "placeholder": "e.g., Infant size 2 diapers, boy size 6T clothes" }
-    ],
-    "steps": [
-      "Mobilize a same-day First-Night Duffel (pajamas, diapers, wipes, toothbrush, comfort item)",
-      "Drop warm dinner tonight and 3 days of easy, no-knock porch meals",
-      "Loan crib, stroller, high chair, or age-appropriate car seat (checked for expiry) from church families",
-      "Keep all child names, photos, and case details 100% private and off social media",
-      "Arrange school supply or clothing bridge via Care Team without exposing family identity",
-      "Schedule a Day 14 check-in and offer Parent Respite Night once settled"
-    ]
-  },
-  {
-    "id": "snow_day_parent",
-    "group": "4. Family, Kids & Caregiving",
-    "icon": "🌨️",
-    "label": "Sudden School Closure / Sick-Child Working-Parent Crunch",
-    "wheelhouseTier": "Tier 2 · Parent-Coordinated Backup",
-    "howGuideId": "fm_basics",
-    "logisticsFields": [
-      { "key": "shiftHours", "label": "Work Shift Window Needing Backup", "type": "text", "placeholder": "e.g., Tomorrow 7:30 AM – 3:00 PM" }
-    ],
-    "steps": [
-      "Connect with parent-approved church families for backup coverage or carpool swap",
-      "Drop an easy crockpot dinner so exhausted parents don't have to cook after work",
-      "Pick up pharmacy items, soup, or groceries on the porch so sick kids stay home resting",
-      "Clear driveway/walkway if snow closure trapped a single or working parent",
-      "Remember: private in-home babysitting arranged off-platform is strictly parent-to-parent",
-      "Offer Neighbor Bulletin listings so parents can build a trusted backup bench ahead of next storm"
-    ]
-  },
-  {
     "id": "marriage_separation",
-    "group": "4. Family, Kids & Caregiving",
+    "group": "Family, Kids & Caregiving",
     "icon": "💔",
     "label": "Sudden Marital Separation or Divorce Crisis",
     "wheelhouseTier": "Tier 2 · Pastor-Led + Practical Surround",
     "howGuideId": "fm_abuse_crisis",
     "logisticsFields": [
-      { "key": "safetyCheck", "label": "Safety Check First", "type": "select", "options": ["Home is physically safe — need pastoral & practical care", "Safety concern exists (Switches to Domestic Safety Shield)"] }
+      {
+        "key": "safetyCheck",
+        "label": "Safety Check First",
+        "type": "select",
+        "options": [
+          "Home is physically safe — need pastoral & practical care",
+          "Safety concern exists (Switches to Domestic Safety Shield)"
+        ]
+      }
     ],
     "steps": [
       "Confirm physical safety first — if any abuse or intimidation exists, switch immediately to Domestic Safety Shield",
@@ -586,52 +594,43 @@
     ]
   },
   {
-    "id": "incarcerated_loved_one",
-    "group": "4. Family, Kids & Caregiving",
-    "icon": "⚖️",
-    "label": "Arrest or Incarceration of a Spouse or Family Member",
-    "wheelhouseTier": "Tier 2 · Pastor-Led + Confidential Surround",
+    "id": "snow_day_parent",
+    "group": "Family, Kids & Caregiving",
+    "icon": "🌨️",
+    "label": "Sudden School Closure / Sick-Child Working-Parent Crunch",
+    "wheelhouseTier": "Tier 2 · Parent-Coordinated Backup",
     "howGuideId": "fm_basics",
     "logisticsFields": [
-      { "key": "householdNeed", "label": "Most Urgent Family Need", "type": "select", "options": ["Confidential Pastor call", "Immediate groceries/bills & kids coverage", "Quiet connection to someone who has walked this road"] }
+      {
+        "key": "shiftHours",
+        "label": "Work Shift Window Needing Backup",
+        "type": "text",
+        "placeholder": "e.g., Tomorrow 7:30 AM – 3:00 PM"
+      }
     ],
     "steps": [
-      "Protect family dignity and strict confidentiality — zero public gossip or prayer-wall exposure",
-      "Connect immediately with an Ordained Pastor for calm support and facility/court accompaniment",
-      "Stabilize the home right away (groceries, rent/utilities Care Fund review, kids school rides)",
-      "Point family to vetted local legal-aid clinics or public defender resources (never legal advice)",
-      "Connect privately with a Peer Care Bridge companion who has walked this road when ready",
-      "Maintain steady monthly Care Helper check-ins so the family is not forgotten after Week 2"
-    ]
-  },
-  {
-    "id": "deployment_family",
-    "group": "4. Family, Kids & Caregiving",
-    "icon": "🇺🇸",
-    "label": "Military Deployment or Unexpected Extended Orders",
-    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
-    "howGuideId": "fm_basics",
-    "logisticsFields": [
-      { "key": "duration", "label": "Rough Deployment Length & Key Needs", "type": "text", "placeholder": "e.g., 6 months — snow clearing & occasional kids respite" }
-    ],
-    "steps": [
-      "Pair household with a steady neighborhood crew for snow clearing, lawn mowing, and minor car checks",
-      "Offer monthly Parent Respite break and warm Shared Table dinner invitations",
-      "Provide emergency backup rides or home-fix support if a furnace/car breaks mid-deployment",
-      "Connect with Military OneSource (1-800-342-9647) and Veterans Crisis Line (988 Press 1) if needed",
-      "Check in intentionally around holidays, birthdays, and mid-deployment fatigue marks",
-      "Celebrate homecoming and offer quiet reintegration support via Peer Care Bridge"
+      "Connect with parent-approved church families for backup coverage or carpool swap",
+      "Drop an easy crockpot dinner so exhausted parents don't have to cook after work",
+      "Pick up pharmacy items, soup, or groceries on the porch so sick kids stay home resting",
+      "Clear driveway/walkway if snow closure trapped a single or working parent",
+      "Remember: private in-home babysitting arranged off-platform is strictly parent-to-parent",
+      "Offer Neighbor Bulletin listings so parents can build a trusted backup bench ahead of next storm"
     ]
   },
   {
     "id": "special_needs_crisis",
-    "group": "4. Family, Kids & Caregiving",
+    "group": "Family, Kids & Caregiving",
     "icon": "🧩",
     "label": "Medically Fragile or Special-Needs Parenting Emergency",
     "wheelhouseTier": "Tier 2 · Consistent Liaison + Sensory Care",
     "howGuideId": "fm_discharge",
     "logisticsFields": [
-      { "key": "sensoryNote", "label": "Sensory, Equipment or Sibling Note", "type": "text", "placeholder": "e.g., Quiet porch drop only — no doorbell; sibling needs ride to practice" }
+      {
+        "key": "sensoryNote",
+        "label": "Sensory, Equipment or Sibling Note",
+        "type": "text",
+        "placeholder": "e.g., Quiet porch drop only — no doorbell; sibling needs ride to practice"
+      }
     ],
     "steps": [
       "Respect exact sensory, allergy, and no-knock instructions on every porch drop",
@@ -643,14 +642,70 @@
     ]
   },
   {
+    "id": "deployment_family",
+    "group": "Family, Kids & Caregiving",
+    "icon": "🇺🇸",
+    "label": "Military Deployment or Unexpected Extended Orders",
+    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
+    "howGuideId": "fm_basics",
+    "logisticsFields": [
+      {
+        "key": "duration",
+        "label": "Rough Deployment Length & Key Needs",
+        "type": "text",
+        "placeholder": "e.g., 6 months — snow clearing & occasional kids respite"
+      }
+    ],
+    "steps": [
+      "Pair household with a steady neighborhood crew for snow clearing, lawn mowing, and minor car checks",
+      "Offer monthly Parent Respite break and warm Shared Table dinner invitations",
+      "Provide emergency backup rides or home-fix support if a furnace/car breaks mid-deployment",
+      "Connect with Military OneSource (1-800-342-9647) and Veterans Crisis Line (988 Press 1) if needed",
+      "Check in intentionally around holidays, birthdays, and mid-deployment fatigue marks",
+      "Celebrate homecoming and offer quiet reintegration support via Peer Care Bridge"
+    ]
+  },
+  {
+    "id": "emergency_foster",
+    "group": "Family, Kids & Caregiving",
+    "icon": "🧸",
+    "label": "Emergency Foster or Kinship Placement Tonight",
+    "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
+    "howGuideId": "fm_school_bridge",
+    "logisticsFields": [
+      {
+        "key": "sizes",
+        "label": "Age Band & Clothing / Diaper Sizes (No Full Names)",
+        "type": "text",
+        "placeholder": "e.g., Infant size 2 diapers, boy size 6T clothes"
+      }
+    ],
+    "steps": [
+      "Mobilize a same-day First-Night Duffel (pajamas, diapers, wipes, toothbrush, comfort item)",
+      "Drop warm dinner tonight and 3 days of easy, no-knock porch meals",
+      "Loan crib, stroller, high chair, or age-appropriate car seat (checked for expiry) from church families",
+      "Keep all child names, photos, and case details 100% private and off social media",
+      "Arrange school supply or clothing bridge via Care Team without exposing family identity",
+      "Schedule a Day 14 check-in and offer Parent Respite Night once settled"
+    ]
+  },
+  {
     "id": "estrangement_reentry",
-    "group": "4. Family, Kids & Caregiving",
+    "group": "Family, Kids & Caregiving",
     "icon": "🚪",
     "label": "Family Estrangement or Returning Home After Hardship",
     "wheelhouseTier": "Tier 2 · Pastor-Led + Warm Welcome",
     "howGuideId": "fm_open_table",
     "logisticsFields": [
-      { "key": "season", "label": "What Best Describes This Season?", "type": "select", "options": ["Grieving an estranged adult child or parent", "Returning home after incarceration, treatment, or long absence"] }
+      {
+        "key": "season",
+        "label": "What Best Describes This Season?",
+        "type": "select",
+        "options": [
+          "Grieving an estranged adult child or parent",
+          "Returning home after incarceration, treatment, or long absence"
+        ]
+      }
     ],
     "steps": [
       "Walk privately with an Ordained Pastor for honest lament, dignity, and wise boundaries",
@@ -659,6 +714,255 @@
       "Help bridge practical essentials (work boots, transit card, ID/211 navigation) via Care Team",
       "Offer a Peer Care Bridge companion who has walked estrangement or fresh-start reentry",
       "Protect privacy strictly — share nothing publicly without explicit consent"
+    ]
+  },
+  {
+    "id": "incarcerated_loved_one",
+    "group": "Family, Kids & Caregiving",
+    "icon": "⚖️",
+    "label": "Arrest or Incarceration of a Spouse or Family Member",
+    "wheelhouseTier": "Tier 2 · Pastor-Led + Confidential Surround",
+    "howGuideId": "fm_basics",
+    "logisticsFields": [
+      {
+        "key": "householdNeed",
+        "label": "Most Urgent Family Need",
+        "type": "select",
+        "options": [
+          "Confidential Pastor call",
+          "Immediate groceries/bills & kids coverage",
+          "Quiet connection to someone who has walked this road"
+        ]
+      }
+    ],
+    "steps": [
+      "Protect family dignity and strict confidentiality — zero public gossip or prayer-wall exposure",
+      "Connect immediately with an Ordained Pastor for calm support and facility/court accompaniment",
+      "Stabilize the home right away (groceries, rent/utilities Care Fund review, kids school rides)",
+      "Point family to vetted local legal-aid clinics or public defender resources (never legal advice)",
+      "Connect privately with a Peer Care Bridge companion who has walked this road when ready",
+      "Maintain steady monthly Care Helper check-ins so the family is not forgotten after Week 2"
+    ]
+  },
+  {
+    "id": "adult_mental_health",
+    "group": "Immediate Life & Home Safety",
+    "icon": "💙",
+    "label": "Adult Mental Health Crisis or Overwhelming Despair",
+    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
+    "howGuideId": "fm_abuse_crisis",
+    "logisticsFields": [
+      {
+        "key": "supportNow",
+        "label": "Are You Alone Right Now?",
+        "type": "select",
+        "options": [
+          "Someone trusted is with me",
+          "I am alone — please call/text 988 or request an immediate Pastor check-in"
+        ]
+      }
+    ],
+    "steps": [
+      "Call or text 988 (24/7 Suicide & Crisis Lifeline — Press 1 or text 838255 for Veterans)",
+      "Ask a Pastor or trusted neighbor to sit quietly with you or drive you to urgent care / ER",
+      "Pause household chores and volunteer shifts cleanly with Quiet Week right away",
+      "Cover immediate meals, pets, or kids pickup so daily pressure drops to zero",
+      "Connect with a vetted licensed Christian or local clinical counselor via Pastor referral",
+      "Schedule gentle daily check-in calls for the next 7 days until stability returns"
+    ]
+  },
+  {
+    "id": "youth_crisis",
+    "group": "Immediate Life & Home Safety",
+    "icon": "🚨",
+    "label": "Youth / Teen Acute Mental Health or Self-Harm Concern",
+    "youthPin": true,
+    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
+    "howGuideId": "fm_abuse_crisis",
+    "logisticsFields": [
+      {
+        "key": "withYouth",
+        "label": "Is an Adult Physically With the Teen Right Now?",
+        "type": "select",
+        "options": [
+          "Yes, parent/adult is right here",
+          "No — call 911 / 988 immediately"
+        ]
+      }
+    ],
+    "steps": [
+      "Stay physically present — call or text 988 (or text HOME to 741741) right now",
+      "Secure medications, sharps, and firearms in the home immediately while keeping calm",
+      "Connect with local county mobile mental health crisis team or pediatric ER evaluation",
+      "Suspected child abuse or neglect must be reported directly to 911 or county child protection (Childhelp: 1-800-422-4453) — never wait for church approval",
+      "Request an Ordained Pastor to pray with parents and sit alongside the family",
+      "Cover siblings, pets, and porch meals at home so parents can stay focused on their teen"
+    ]
+  },
+  {
+    "id": "domestic_safety",
+    "group": "Immediate Life & Home Safety",
+    "icon": "🛡️",
+    "label": "Domestic Safety or Unsafe Home",
+    "dvLock": true,
+    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
+    "howGuideId": "fm_abuse_crisis",
+    "logisticsFields": [
+      {
+        "key": "immediateSafe",
+        "label": "Are You Physically Safe Right Now?",
+        "type": "select",
+        "options": [
+          "Yes, safe for the moment (need quiet planning)",
+          "No — call 911 or 1-800-799-7233 immediately"
+        ]
+      }
+    ],
+    "steps": [
+      "If in immediate physical danger, leave to a safe place and call 911 right away",
+      "Connect directly with 24/7 National DV Hotline: 1-800-799-SAFE (7233) or Text START to 88788",
+      "Keep Safe Contact set to Do NOT Call or Text until you confirm — tap Quick Exit anytime",
+      "Zero couples counseling — routes privately to an Ordained Pastor for individual safety support only",
+      "Arrange commercial motel voucher (never informal host homes) or confidential local DV shelter handoff",
+      "Help safeguard vital documents, spare keys, separate phone line, and safe kids/pet care"
+    ]
+  },
+  {
+    "id": "fire_evacuation",
+    "group": "Immediate Life & Home Safety",
+    "icon": "🔥",
+    "label": "House Fire, Gas Leak or Immediate Evacuation",
+    "wheelhouseTier": "Tier 2 · Care Team + Red Cross",
+    "howGuideId": "fm_vouchers",
+    "logisticsFields": [
+      {
+        "key": "shelterNeed",
+        "label": "Tonight's Shelter Status",
+        "type": "select",
+        "options": [
+          "Need immediate hotel / temporary housing bridge",
+          "Staying with family/friends — need clothes & essentials"
+        ]
+      }
+    ],
+    "steps": [
+      "Evacuate immediately and call 911 and your gas/electric utility from a safe distance outside",
+      "Contact American Red Cross Disaster Assistance (1-800-733-2767) and dial 211 for emergency shelter",
+      "Issue a closed-loop commercial motel, clothing, and essentials voucher via Care Fund",
+      "Arrange emergency pet watch and help replace urgent prescription medications",
+      "Assign one Care Coordinator to help document property loss for insurance calmly",
+      "Launch a Family Care Page for meals and household rebuilding once temporary housing is set"
+    ]
+  },
+  {
+    "id": "overdose_narcan",
+    "group": "Immediate Life & Home Safety",
+    "icon": "🚑",
+    "label": "Overdose, Substance Emergency or Acute Relapse",
+    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
+    "howGuideId": "fm_abuse_crisis",
+    "logisticsFields": [
+      {
+        "key": "who",
+        "label": "Who Is Walking Through This?",
+        "type": "select",
+        "options": [
+          "Medical emergency right now (Call 911 FIRST)",
+          "Myself — ready for an honest next step",
+          "Spouse, adult child, or loved one"
+        ]
+      }
+    ],
+    "steps": [
+      "If unresponsive, breathing slowly, or in withdrawal danger: call 911 and administer Narcan immediately",
+      "Call SAMHSA 24/7 confidential treatment helpline: 1-800-662-HELP (4357)",
+      "Connect privately with an Ordained Pastor for clinical detox/rehab navigation and family boundaries",
+      "Wrap practical porch meals and childcare around the family without exposing private details",
+      "Connect with vetted recovery groups (Celebrate Recovery / Re:generation) and alcohol-free Shared Tables",
+      "Pair spouse or parents with an optional vetted peer mentor via Peer Care Bridge when ready"
+    ]
+  },
+  {
+    "id": "runaway_missing",
+    "group": "Immediate Life & Home Safety",
+    "icon": "🔎",
+    "label": "Missing Teen, Runaway or Wandering Senior",
+    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
+    "howGuideId": "fm_abuse_crisis",
+    "logisticsFields": [
+      {
+        "key": "policeCalled",
+        "label": "Have You Called 911 / Local Police?",
+        "type": "select",
+        "options": [
+          "Yes — law enforcement report is open",
+          "Not yet — call 911 immediately first"
+        ]
+      }
+    ],
+    "steps": [
+      "Call 911 immediately (there is zero waiting period for missing youth or vulnerable adults)",
+      "Gather a recent clear photo, clothing description, and medical/mobility notes for law enforcement",
+      "For missing children, also contact NCMEC (1-800-THE-LOST / 1-800-843-5678) after calling 911",
+      "Request an Ordained Pastor or Care Team Lead to sit with the family while waiting for updates",
+      "Cover other children, pets, and meals at home so parents or spouse can stay by the phone",
+      "Follow law enforcement instructions strictly — never organize unauthorized civilian searches"
+    ]
+  },
+  {
+    "id": "first_responder_stress",
+    "group": "Immediate Life & Home Safety",
+    "icon": "🚒",
+    "label": "Critical-Incident Stress (First Responder, Military, Medical)",
+    "wheelhouseTier": "Tier 2 · Pastor-Led + Peer Surround",
+    "howGuideId": "fm_basics",
+    "logisticsFields": [
+      {
+        "key": "serviceLine",
+        "label": "Field (Optional)",
+        "type": "select",
+        "options": [
+          "Law Enforcement / Corrections",
+          "Fire / EMS / 911 Dispatch",
+          "Military / Veteran",
+          "ER / ICU / Frontline Healthcare"
+        ]
+      }
+    ],
+    "steps": [
+      "If overwhelming or unsafe, call or text 988 immediately (Press 1 or text 838255 for Veterans)",
+      "Keep agency critical-incident debriefing with your department peer team or Ordained Pastor",
+      "Request a quiet, zero-pressure coffee via Peer Care Bridge (zero narrative stored in app)",
+      "Support spouse and family at home with no-knock porch meals or kid coverage this week",
+      "Pause all volunteer shifts cleanly with Quiet Week so you can decompress",
+      "Connect privately with a trauma-informed counselor experienced with public safety and military families"
+    ]
+  },
+  {
+    "id": "violent_crime_witness",
+    "group": "Immediate Life & Home Safety",
+    "icon": "🚔",
+    "label": "Violent Crime, Accident Witness or Neighborhood Tragedy",
+    "wheelhouseTier": "Tier 3 · Warm Handoff + Practical Surround",
+    "howGuideId": "fm_abuse_crisis",
+    "logisticsFields": [
+      {
+        "key": "safeNow",
+        "label": "Immediate Physical Safety",
+        "type": "select",
+        "options": [
+          "Scene is secure & law enforcement notified",
+          "Active danger — call 911 immediately"
+        ]
+      }
+    ],
+    "steps": [
+      "Ensure physical safety and follow law enforcement instructions first",
+      "Ask an Ordained Pastor to be present with shocked family members or children",
+      "Arrange quiet rides, meals, or a commercial motel voucher if home feels unsafe tonight",
+      "Connect with local county Victim Services and state Crime Victims Reparations",
+      "Call or text 988 (or Disaster Distress Helpline 1-800-985-5990) for acute trauma support",
+      "Set up quiet Day 7 and Day 30 pastoral check-ins once initial shock subsides"
     ]
   }
 ]

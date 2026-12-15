@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, crawlPublicChurchWebsite } from './watchtower.js';
 
-const BUILD_VERSION = 'v24.4.0';
+const BUILD_VERSION = 'v24.5.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1280,6 +1280,7 @@ export default {
         buildBAiTempoEmailGlobalV2420Ready: true,
         buildCSafeguardingConnectionTimelineV2430Ready: true,
         buildDEnterpriseTrustFreezeV2440Ready: true,
+        spatialGuiCockpitAndPolishV2450Ready: true,
         latencyMs: Date.now() - t0,
         checkedAt: new Date().toISOString()
       }, 200, origin);

@@ -1,3 +1,4 @@
+import { renderStatusPulseStrip, renderTwoLinePriorityList, renderGuiTileShelf, openMountedComponentSheet } from './w17-gui-cockpit.js';
 import { renderPodsLoneTimerAedAndAdvocateDrawer } from './w16-build-d-enterprise-freeze.js';
 import { renderHelperPocketAudioCoachStrip } from './w11-wave3-village-tables.js';
 /**
@@ -1437,8 +1438,31 @@ function renderAcademy(container) {
 export function renderLayer15(container, tabId) {
   const tenant = getTenant();
   const cfg = getConfig();
-  if (tabId === 'queue') { renderHelperPocketAudioCoachStrip(container); renderLongTailQueue(container, tenant, cfg); }
-  else if (tabId === 'kit') { renderPodsLoneTimerAedAndAdvocateDrawer(container); renderFieldKitAndReflection(container, tenant, cfg); }
-  else if (tabId === 'residency') renderResidency(container);
-  else renderAcademy(container);
+  const blank = Boolean(cfg.blankSlateMode);
+  renderStatusPulseStrip(container, [
+    { icon: "🏠", value: blank ? 0 : 2, label: "Assigned Homes", onClick: () => openMountedComponentSheet({ title: "Assigned Households & Check-Ins", orientation: "Logistical continuity only — zero confidential pastoral secrets.", renderFn: b => renderLongTailQueue(b, tenant, cfg) }) },
+    { icon: "📅", value: blank ? 0 : 2, label: "Tender Dates", tone: blank ? "" : "amber", onClick: () => openMountedComponentSheet({ title: "30/60/90-Day & Anniversary Check-Ins", renderFn: b => renderLongTailQueue(b, tenant, cfg) }) },
+    { icon: "⏱️", value: "30m", label: "Safe-In Timer", onClick: () => openMountedComponentSheet({ title: "Safe-In / Safe-Out Visit Timer & AED Pins", renderFn: b => { renderPodsLoneTimerAedAndAdvocateDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } }) },
+    { icon: "💚", value: "Ready", label: "Soul-Care", onClick: () => openMountedComponentSheet({ title: "Pocket Guides, Card Relay & Soul-Care Partner", renderFn: b => renderFieldKitAndReflection(b, tenant, cfg) }) }
+  ]);
+  renderTwoLinePriorityList(container, {
+    heading: "My Upcoming Household Check-Ins",
+    emptyTitle: "No Assigned Check-Ins Due Today",
+    emptyHint: "When your Care Lead pairs you with a recovering or homebound household, visits appear here.",
+    rows: [
+      { isDemoSeed: true, icon: "🍲", title: "Northside Recovery Household", meta: "Blue cooler by garage · Nut-free · Due Thu PM", pill: "Due Thu", onClick: () => openMountedComponentSheet({ title: "Household Continuity & Log Touch", renderFn: b => renderLongTailQueue(b, tenant, cfg) }) },
+      { isDemoSeed: true, icon: "🕯️", title: "1-Year Loss Remembrance Check", meta: "10-min phone or porch note · Zero pressure", pill: "Milestone", pillClass: "badge-amber", onClick: () => openMountedComponentSheet({ title: "Milestone & Tender-Date Check-Ins", renderFn: b => renderLongTailQueue(b, tenant, cfg) }) }
+    ]
+  });
+  renderGuiTileShelf(container, {
+    shelfTitle: "Care Helper Tools (Ordered by Visit Flow)",
+    tiles: [
+      { id: "l15-starters", aliasIds: ["l15-anchors", "l15-discharge"], icon: "🏠", title: "My Households", hint: "30/60/90-day & holiday touches", info: "View entrusted household porch preferences, loss anniversaries, and hospital recovery milestones.", renderSheet: b => renderLongTailQueue(b, tenant, cfg) },
+      { id: "l15-visit-timer-tile", icon: "⏱️", title: "Safe-In Timer", hint: "30-min visit safety & AED pins", info: "Arms a quiet 30-minute safety timer during indoor home visits and shows Sanctuary AED & Hospital Discharge cards.", renderSheet: b => { renderPodsLoneTimerAedAndAdvocateDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } },
+      { id: "l15-audio-coach-tile", icon: "🎧", title: "Walk-Up Coach", hint: "30-sec audio cue & car debrief", info: "Listen to a 20-second calming walk-up prompt before knocking or dictate a 15-second parked-car note after.", renderSheet: b => renderHelperPocketAudioCoachStrip(b) },
+      { id: "l15-pocket", aliasIds: ["l15-handoff"], icon: "📋", title: "Visit Kit & Mail", hint: "Pocket guides, cards & Soul-Care", info: "Dementia-friendly visit tips, physical stamped card relay via Care Desk, and your walled-off Soul-Care prayer partner.", renderSheet: b => renderFieldKitAndReflection(b, tenant, cfg) },
+      { id: "l15-drills", aliasIds: ["l15-courses"], icon: "🎓", title: "5-Min Scenarios", hint: "Practice real porch moments", info: "Quick 5-minute interactive practice drills for grief doors, allergy safety, and healthy boundaries.", renderSheet: b => renderAcademy(b) },
+      { id: "l15-residency", aliasIds: ["l15-coach"], icon: "🌱", title: "First 90 Days", hint: "Ride-along & helper milestones", info: "Step-by-step onboarding path and mentor ride-along notes for newer Care Helpers.", renderSheet: b => renderResidency(b) }
+    ]
+  });
 }

@@ -1,5 +1,5 @@
 /**
- * Splice™ v20.2 — Care Pages 2.0, Everyday Neighbor Sharing (Small Wishes, Bulk Co-Op &
+ * Splice™ v20.2 — Care Tide Family Updates, Everyday Neighbor Sharing (Small Wishes, Bulk Co-Op &
  * 90-Min Food Rescue), Second-Order Ripple Care, "While You're Nearby" Add-Ons & Shed Guidelines
  * Tier 3 Layer Module (zero innerHTML, zero inline styles, 3-tier acyclic).
  */
@@ -668,7 +668,7 @@ export function openCarePage20HubSheet(initialPageId = '') {
   draw();
 
   openSheet({
-    title: 'Care Pages 2.0 — Updates, Pinboard, Vigil & Neighbor Link',
+    title: 'Care Tide Family Updates, Vigil Shifts & Neighbor Link',
     subtitle: 'Protects resting families from text overload while letting next-door neighbors pitch in safely',
     bodyNodes: [host],
     footerNodes: [
@@ -714,7 +714,7 @@ export function renderWeekendConnectionCard(container) {
     ])
   ]));
 
-  // Care Pages 2.0 Quick-Launch Strip (Update Strip + Neighbor Link + Hospital Vigil Mode)
+  // Care Tide Family Updates Quick-Launch Strip (Update Strip + Neighbor Link + Hospital Vigil Mode)
   const sharedPages = readSharedCarePages();
   container.appendChild(el('div', { class: 'card card-amber card-spaced' }, [
     el('div', { class: 'card-head' }, [
@@ -735,7 +735,7 @@ export function renderWeekendConnectionCard(container) {
         el('button', {
           type: 'button',
           class: 'btn btn-amber btn-sm',
-          text: 'Open Care Pages 2.0 Hub →',
+          text: 'Open Care Tide Family Updates →',
           onClick: () => openCarePage20HubSheet(sharedPages[0]?.id || '')
         })
       ])

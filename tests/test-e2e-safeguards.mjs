@@ -2658,4 +2658,89 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.equal(idemDup.deduplicatedIdempotent, true, "Dropped rural cell retries with X-Idempotency-Key must deduplicate cleanly");
 }
 
-console.log('ALL SPLICE v24.4.0 (FINAL PRE-FREEZE RELEASE — BUILDS A-D COMPLETE: /TRUST PACK, QBO/APLOS FASB & IRC 4958 AUDIT, 5X LIHEAP/CLOSED-LOOP REFERRALS, 3-RING PODS, SQLITE CAREROOM DO, PRIVACY PASS, WEBAUTHN L3, WEBMCP & PQ-TLS) TESTS PASSED.');
+
+// 49. v24.5.0 Pre-Freeze Polish & Spatial GUI Cockpit: Portable Snowbird Dual-Church Firewall, Two-Mode Blank Reset, Root Plus-Email Triage, Pastor #1 Optgroup Default, Frequency-First Crises & Left-Rail Crisis Parity (v2450SpatialGuiCockpitPortablePassportBlankResetAndAll30ChecksVerified)
+{
+  const pp49 = await import('../js/services/portable-passport-reset.js');
+  const sc49 = await import('../js/services/pastor-sanctuary-crypto.js');
+  const nm49 = await import('../js/core/nav-manifest.js');
+  const em49 = await import('../cloudflare/email-triage.js');
+
+  // 49a. Left-Rail Porch Includes Urgent Crisis & Care Guides + Updated Together & My Household Labels
+  const porchAnchors = nm49.NESTED_RAIL_SECTIONS.l1.find(s => s.tabId === "home")?.anchors || [];
+  assert.ok(porchAnchors.some(a => a.door === "crisis"), "Left-rail Porch must include Urgent Crisis & Care Guides");
+
+  // 49b. Pastor Struggle Lanes: Unnumbered, 4 Optgroups, Capitalized Biblical & #1 Chronic/Hospital Default
+  assert.equal(sc49.TWELVE_PRIVATE_STRUGGLE_LANES.length, 12);
+  assert.equal(sc49.TWELVE_PRIVATE_STRUGGLE_LANES[0].id, "chronic_caregiver");
+  assert.ok(!/^\d+\./.test(sc49.TWELVE_PRIVATE_STRUGGLE_LANES[0].label), "Struggle lanes must use unnumbered optgroups");
+  assert.ok(sc49.TWELVE_PRIVATE_STRUGGLE_LANES[11].note.includes("Biblical"), "Biblical proper noun must be capitalized");
+
+  // 49c. Portable Snowbird Dual-Church Passport Carries Skills/Allergies While Blocking Pastor Notes & Auto-Clearance
+  const swRes = pp49.switchActiveSeasonalChurch({ targetChurchSlug: "chapel-by-sea", targetChurchName: "Chapel by the Sea (Winter)", role: "seasonal_visiting" });
+  assert.equal(swRes.ok, true);
+  assert.equal(swRes.passport.nonPortableFirewall.privatePastorNotesTransferred, false);
+  assert.ok(swRes.screeningDisplayAtTarget.includes("Reference Only"), "Home-church screening must never auto-clear sensitive roles at seasonal church");
+  pp49.switchActiveSeasonalChurch({ role: "home" });
+
+  // 49d. Two-Mode Reset Engine: Blank Church Template Suppresses Demo Rows & Reset Demo Restores Practice Mode
+  const blankRes = pp49.executeSpliceResetOrBlankTemplate({ mode: "blank_template" });
+  assert.equal(blankRes.blankSlateMode, true);
+  assert.equal(blankRes.careQueueCount, 0);
+  const demoRes = pp49.executeSpliceResetOrBlankTemplate({ mode: "reset_demo" });
+  assert.equal(demoRes.blankSlateMode, false);
+
+  // 49e. Root-Domain Plus-Addressed Office Email Routing (care+<slug>@splicetogether.com)
+  const plusRouted = await em49.handleInboundCareEmail({ from: "member@family.org", to: "care+oak-harbor@splicetogether.com", headers: new Map([["subject", "Surgery meals needed"]]) }, {});
+  assert.equal(plusRouted.tenantId, "oak-harbor", "Root plus-addressed office email must resolve church slug without per-subdomain MX records");
+  // 49f. Runtime 16-Tab Spatial GUI Cockpit Anchor & Zero-Duplicate-ID Audit Across L1, L1.5, L2 & L3
+  {
+    const prevWin = globalThis.window, prevDoc = globalThis.document, prevFetch = globalThis.fetch, prevLS = globalThis.localStorage, prevSS = globalThis.sessionStorage;
+    const mkNode = tag => ({
+      nodeType: 1, tagName: String(tag || "DIV").toUpperCase(), id: "", className: "", textContent: "", hidden: false,
+      dataset: {}, style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+      attributes: new Map(), children: [], parentElement: null, offsetParent: {},
+      setAttribute(k, v) { this.attributes.set(k, String(v)); if (k === "id") this.id = String(v); if (k === "class") this.className = String(v); },
+      getAttribute(k) { return this.attributes.get(k) ?? null; },
+      removeAttribute(k) { this.attributes.delete(k); if (k === "id") this.id = ""; },
+      addEventListener() {}, removeEventListener() {}, closest() { return null; }, focus() {}, scrollIntoView() {},
+      appendChild(c) { if (!c) return c; if (typeof c === "object") c.parentElement = this; this.children.push(c); return c; },
+      append(...ns) { for (const n of ns) if (n) this.appendChild(n); },
+      removeChild(c) { this.children = this.children.filter(x => x !== c); },
+      get firstChild() { return this.children[0] || null; },
+      querySelector() { return null; }, querySelectorAll() { return []; }
+    });
+    const ms = new Map();
+    globalThis.window = { location: { origin: "https://www.splicetogether.com", href: "https://www.splicetogether.com/", pathname: "/", search: "", hash: "" }, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, removeEventListener() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0, scrollY: 0, scrollTo() {} };
+    globalThis.localStorage = { get length() { return ms.size; }, key(i) { return [...ms.keys()][i] ?? null; }, getItem(k) { return ms.get(k) ?? null; }, setItem(k, v) { ms.set(k, String(v)); }, removeItem(k) { ms.delete(k); } };
+    globalThis.sessionStorage = globalThis.localStorage;
+    globalThis.document = { documentElement: { lang: "en", dir: "ltr", dataset: {}, classList: { toggle() {}, add() {}, remove() {} } }, body: { classList: { toggle() {}, add() {}, remove() {} }, appendChild() {} }, activeElement: null, createElement: mkNode, createElementNS: (_n, t) => mkNode(t), createTextNode: t => ({ nodeType: 3, textContent: String(t) }), getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, dispatchEvent() {} };
+    globalThis.fetch = async () => ({ ok: false, status: 404, json: async () => ({}) });
+    try {
+      const l1R = await import('../js/layers/l1-member.js');
+      const l15R = await import('../js/layers/l15-helper.js');
+      const l2R = await import('../js/layers/l2-care.js');
+      const l3R = await import('../js/layers/l3-leader.js');
+      const rMap = { l1: l1R.renderLayer1, l15: l15R.renderLayer15, l2: l2R.renderLayer2, l3: l3R.renderLayer3 };
+      const walkIds = (n, list = []) => { if (!n || typeof n !== "object") return list; if (n.id) list.push(n.id); for (const c of (n.children || [])) walkIds(c, list); return list; };
+      for (const [lk, secs] of Object.entries(nm49.NESTED_RAIL_SECTIONS)) {
+        for (const sec of secs) {
+          const host = mkNode("div");
+          rMap[lk](host, sec.tabId);
+          const ids = walkIds(host);
+          const dupes = ids.filter((id, idx) => ids.indexOf(id) !== idx);
+          assert.equal(dupes.length, 0, `[${lk}/${sec.tabId}] must mount 0 duplicate DOM IDs (found: ${dupes.join(",")})`);
+          const idSet = new Set(ids);
+          for (const anc of sec.anchors) {
+            if (anc.door || anc.sub) continue;
+            assert.ok(idSet.has(anc.id), `[${lk}/${sec.tabId}] must synchronously mount Left-Rail anchor #${anc.id}`);
+          }
+        }
+      }
+    } finally {
+      globalThis.window = prevWin; globalThis.document = prevDoc; globalThis.fetch = prevFetch; globalThis.localStorage = prevLS; globalThis.sessionStorage = prevSS;
+    }
+  }
+}
+
+console.log('ALL SPLICE v24.5.0 (SPATIAL GUI COCKPIT, BLIND/LOW-VISION ACCESS, PORTABLE SNOWBIRD DUAL-CHURCH PASSPORT, BLANK-SLATE RESET, UNIFIED PASTOR TALK, 2X2 CRISES & ALL 38 GATES) TESTS PASSED.');

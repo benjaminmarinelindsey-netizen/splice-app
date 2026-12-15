@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 24.4;
+export const SPLICE_VERSION = 24.5;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -323,7 +323,7 @@ function defaultConfig() {
     },
     shepherdOverrideMode: 'normal',
     shepherdSabbaticalBanner: '',
-    pastorSanctuaryPosture: 'We listen first over unhurried coffee without shock, gossip, or pressure — walking with you in full biblical conviction and personal grace.',
+    pastorSanctuaryPosture: 'We listen first over unhurried coffee without shock, gossip, or pressure — walking with you in full Biblical conviction and personal grace.',
     approvedStreakCount: 15,
     pastorDelegations: {
       careQueue: false,

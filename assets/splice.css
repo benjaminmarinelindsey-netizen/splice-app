@@ -4173,3 +4173,202 @@ input, textarea, select, button {
 .pantry-drawer:open {
   border-color: var(--brand, #1B5E43);
 }
+
+/* 28. v24.5.0 Pre-Freeze Spatial GUI Cockpit, 2x2 Crisis Categories, Anchored Popovers & 200% Zoom Reflow */
+.sr-only-anchor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.gui-pulse-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-block-end: 14px;
+}
+@media (max-width: 480px) {
+  .gui-pulse-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.gui-pulse-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+  text-align: start;
+  min-height: 58px;
+}
+.gui-pulse-tile.pulse-tone-amber { border-inline-start: 4px solid var(--amber, #C9822B); }
+.gui-pulse-tile.pulse-tone-rose { border-inline-start: 4px solid #C53030; }
+.gui-pulse-top { display: flex; align-items: center; gap: 6px; width: 100%; justify-content: space-between; }
+.gui-pulse-value { font-size: 1.05rem; font-weight: 800; }
+.gui-pulse-label { font-size: 0.78rem; color: var(--muted); line-height: 1.2; }
+
+.gui-inset-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-block-end: 16px;
+}
+.gui-shelf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 8px;
+}
+.gui-shelf-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+  margin: 0 0 8px 0;
+  color: var(--text);
+}
+.gui-shelf-head .gui-shelf-title { margin-block-end: 0; }
+.gui-row-list { display: flex; flex-direction: column; }
+.gui-two-line-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 6px;
+  background: transparent;
+  border: 0;
+  border-block-start: 1px solid var(--border);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  min-height: 54px;
+}
+.gui-two-line-row:first-child { border-block-start: 0; }
+.gui-row-icon { font-size: 1.18rem; flex-shrink: 0; }
+.gui-row-main { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.gui-row-title { font-size: 0.94rem; font-weight: 700; overflow-wrap: anywhere; }
+.gui-row-meta { font-size: 0.81rem; color: var(--muted); overflow-wrap: anywhere; }
+.gui-row-chevron { font-size: 1.25rem; color: var(--muted); flex-shrink: 0; padding-inline-start: 4px; }
+:root[dir="rtl"] .gui-row-chevron { transform: scaleX(-1); }
+.gui-empty-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-block: 4px; }
+
+.gui-tile-section { margin-block-end: 18px; }
+.gui-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 719px) {
+  .gui-tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .gui-tile-grid { grid-template-columns: 1fr; }
+}
+:root[data-font-scale="140"] .gui-tile-grid,
+:root[data-easy-view="true"] .gui-tile-grid {
+  grid-template-columns: 1fr;
+}
+.gui-tile-cell {
+  position: relative;
+  display: flex;
+}
+.gui-tile-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 5px;
+  width: 100%;
+  min-height: 92px;
+  padding: 13px 38px 13px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.gui-tile-section.is-compact .gui-tile-btn { min-height: 70px; }
+.gui-tile-btn:hover, .gui-tile-btn:focus-visible {
+  border-color: var(--brand, #1B5E43);
+  transform: translateY(-1px);
+}
+.gui-tile-btn:active { transform: scale(0.985); }
+.gui-tile-top { display: flex; align-items: center; gap: 6px; width: 100%; }
+.gui-tile-icon { font-size: 1.32rem; line-height: 1; }
+.gui-tile-title { font-size: 0.95rem; font-weight: 800; line-height: 1.22; overflow-wrap: anywhere; }
+.gui-tile-hint { font-size: 0.79rem; color: var(--muted); line-height: 1.28; overflow-wrap: anywhere; }
+.gui-tile-info-btn {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.gui-tile-info-btn:hover, .gui-tile-info-btn:focus-visible {
+  background: var(--bg-soft, #EFECE6);
+  color: var(--text);
+}
+.gui-tile-popover {
+  max-width: min(300px, 88vw);
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--brand, #1B5E43);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow, 0 10px 26px rgba(0,0,0,0.14));
+}
+.gui-tile-popover p { margin: 6px 0 0 0; font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
+
+/* 2x2 Visually Distinct Crisis Category Picker */
+.crisis-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 420px) {
+  .crisis-cat-grid { grid-template-columns: 1fr; }
+}
+.crisis-cat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-inline-start-width: 5px;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+}
+.crisis-cat-card.cat-harbor { border-inline-start-color: #2B6CB0; }
+.crisis-cat-card.cat-amber { border-inline-start-color: #C9822B; }
+.crisis-cat-card.cat-emerald { border-inline-start-color: #1B5E43; }
+.crisis-cat-card.cat-rose { border-inline-start-color: #C53030; }
+.crisis-cat-card.is-active {
+  background: var(--brand-soft, rgba(27,94,67,0.09));
+  border-color: var(--brand, #1B5E43);
+}
+.crisis-cat-top { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.crisis-cat-icon { font-size: 1.25rem; }
+
+/* WCAG 2.2 AA SC 2.4.11 (Focus Not Obscured): Clear Sticky Header & Mobile Dock on Jump/Tab */
+html {
+  scroll-padding-block: 76px 96px;
+}
+.gui-tile-cell, .gui-two-line-row, .gui-pulse-tile, .card, .door-card {
+  scroll-margin-block: 76px 96px;
+}

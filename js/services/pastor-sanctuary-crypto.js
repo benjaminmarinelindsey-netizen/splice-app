@@ -12,18 +12,18 @@ const CLAIM_WORDS = Object.freeze([
 ]);
 
 export const TWELVE_PRIVATE_STRUGGLE_LANES = Object.freeze([
-  { id: 'chronic_caregiver', label: '1. Serious Diagnosis, Hospital, Dementia or Caregiver Fatigue', note: 'Steady pastoral accompaniment and 2-hour screened caregiver relief.' },
-  { id: 'infertility_loss_grief', label: '2. Grief, Miscarriage, Infertility or Heavy Loss', note: 'Gentle, confidential care with male or female pastoral listeners.' },
-  { id: 'marriage_domestic_safety', label: '3. Marriage Strain or Home Safety Concern', note: 'Individual safety-first listening (never forced joint sessions).' },
-  { id: 'solo_parent_divorce', label: '4. Parenting Strain, Divorce Recovery or Solo-Parent Exhaustion', note: 'Confidential encouragement plus practical village backup.' },
-  { id: 'estrangement_loneliness', label: '5. Anxiety, Exhaustion, Estrangement or Deep Loneliness', note: 'Warm human connection and a quiet place at the table.' },
-  { id: 'church_hurt_doubt', label: '6. Faith Questions, Honest Doubt or Past Church Hurt', note: 'Safe space to talk honestly with zero pressure or defensiveness.' },
-  { id: 'betting_debt_shame', label: '7. Financial Strain, Hidden Debt or Online Betting', note: 'Practical confidential next steps before financial pressure snowballs.' },
-  { id: 'compulsion_recovery', label: '8. Substance, Pornography or Digital Compulsion', note: 'Private pastoral conversation with unwaived clergy confidentiality.' },
-  { id: 'neuro_special_needs', label: '9. Autism, ADHD or Special-Needs Family Exhaustion', note: 'Practical Sunday quiet-entry accommodations and respite support.' },
-  { id: 'veteran_first_responder', label: '10. Military, Veteran or First-Responder Heavy Memories', note: 'Confidential pastoral ear without institutional red tape.' },
-  { id: 'parenting_identity_faith', label: '11. Parenting a Child Through Identity or Faith Struggles', note: 'Confidential wisdom and steady support for moms and dads.' },
-  { id: 'identity_dysphoria', label: '12. Personal Identity, Gender Questions or Detransition', note: 'Unhurried pastoral listening in full biblical conviction and personal grace.' }
+  { id: 'chronic_caregiver', group: 'Health, Grief & Caregiving', label: 'Serious Diagnosis, Hospital, Dementia or Caregiver Fatigue', note: 'Steady pastoral accompaniment and 2-hour screened caregiver relief.' },
+  { id: 'infertility_loss_grief', group: 'Health, Grief & Caregiving', label: 'Grief, Miscarriage, Infertility or Heavy Loss', note: 'Gentle, confidential care with male or female pastoral listeners.' },
+  { id: 'neuro_special_needs', group: 'Health, Grief & Caregiving', label: 'Autism, ADHD or Special-Needs Family Exhaustion', note: 'Practical Sunday quiet-entry accommodations and respite support.' },
+  { id: 'marriage_domestic_safety', group: 'Marriage, Parenting & Home Safety', label: 'Marriage Strain or Home Safety Concern', note: 'Individual safety-first listening (never forced joint sessions).' },
+  { id: 'solo_parent_divorce', group: 'Marriage, Parenting & Home Safety', label: 'Parenting Strain, Divorce Recovery or Solo-Parent Exhaustion', note: 'Confidential encouragement plus practical village backup.' },
+  { id: 'parenting_identity_faith', group: 'Marriage, Parenting & Home Safety', label: 'Parenting a Child Through Identity or Faith Struggles', note: 'Confidential wisdom and steady support for moms and dads.' },
+  { id: 'estrangement_loneliness', group: 'Faith, Burnout & Loneliness', label: 'Anxiety, Exhaustion, Estrangement or Deep Loneliness', note: 'Warm human connection and a quiet place at the table.' },
+  { id: 'church_hurt_doubt', group: 'Faith, Burnout & Loneliness', label: 'Faith Questions, Honest Doubt or Past Church Hurt', note: 'Safe space to talk honestly with zero pressure or defensiveness.' },
+  { id: 'veteran_first_responder', group: 'Faith, Burnout & Loneliness', label: 'Military, Veteran or First-Responder Heavy Memories', note: 'Confidential pastoral ear without institutional red tape.' },
+  { id: 'betting_debt_shame', group: 'Personal Struggles & Financial Strain', label: 'Financial Strain, Hidden Debt or Online Betting', note: 'Practical confidential next steps before financial pressure snowballs.' },
+  { id: 'compulsion_recovery', group: 'Personal Struggles & Financial Strain', label: 'Substance, Pornography or Digital Compulsion', note: 'Private pastoral conversation with unwaived clergy confidentiality.' },
+  { id: 'identity_dysphoria', group: 'Personal Struggles & Financial Strain', label: 'Personal Identity, Gender Questions or Detransition', note: 'Unhurried pastoral listening in full Biblical conviction and personal grace.' }
 ]);
 
 export const FIVE_CARE_TIDE_SEASONS = Object.freeze([

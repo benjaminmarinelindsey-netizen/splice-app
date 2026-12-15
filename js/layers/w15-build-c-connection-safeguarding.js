@@ -557,7 +557,7 @@ export function renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(container)
     const flock = idbGet(BEYOND_WALLS_KEY, [
       { memberSlotId: 'bw_1', firstLabel: 'Evelyn R. (Room 204)', settingKind: 'nursing_care', comfortCue: 'Loves classic hymns; hard of hearing on left side', communion: true },
       { memberSlotId: 'bw_2', firstLabel: 'LCpl Marcus T. (Deployed)', settingKind: 'deployed_military', comfortCue: 'Encouragement cards & hometown sports notes', communion: false },
-      { memberSlotId: 'bw_3', firstLabel: 'harold K. (Memory Care)', settingKind: 'nursing_care', comfortCue: '20-min morning visits best; bring large-print Psalm 23', communion: true },
+      { memberSlotId: 'bw_3', firstLabel: 'Harold K. (Memory Care)', settingKind: 'nursing_care', comfortCue: '20-min morning visits best; bring large-print Psalm 23', communion: true },
       { memberSlotId: 'bw_4', firstLabel: 'Daniel W. (County Chaplaincy)', settingKind: 'correctional_rehab', comfortCue: 'Approved paperback devotional & monthly deacon card', communion: false }
     ]);
     const milestones = compute365DayGriefContinuityMilestones({});

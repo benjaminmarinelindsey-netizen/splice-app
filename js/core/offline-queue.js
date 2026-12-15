@@ -1,3 +1,4 @@
+import { getTenant } from './state.js';
 /**
  * Splice™ v19.6 — Local-First Offline Action Queue (IndexedDB + 409 Graceful Conflict Handler)
  * - 300ms iOS WebKit hang circuit-breaker & multi-tab onversionchange safety
@@ -128,7 +129,8 @@ export async function enqueueOfflineAction(action) {
     method: String(action.method || 'PATCH').toUpperCase(),
     label: String(action.label || 'Care Action').slice(0, 80),
     expectedVersion: Number(action.expectedVersion || 1),
-    body: action.body && typeof action.body === 'object' ? action.body : {},
+    tenantId: String(action.tenantId || getTenant()?.id || 'westbridge'),
+    body: action.body && typeof action.body === 'object' ? { tenantId: String(action.tenantId || getTenant()?.id || 'westbridge'), ...action.body } : { tenantId: String(getTenant()?.id || 'westbridge') },
     retries: 0,
     createdAt: new Date().toISOString()
   };
@@ -231,4 +233,16 @@ export function initOfflineQueueSync() {
   if (navigator.onLine) {
     flushOfflineQueue();
   }
+}
+export async function clearOfflineQueueAll() {
+  writeFallback([]);
+  try {
+    const db = await openDb();
+    await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {}
 }

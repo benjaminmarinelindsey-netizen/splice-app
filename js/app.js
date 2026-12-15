@@ -1,6 +1,7 @@
+import { openRegisteredGuiTileById, openResetAndBlankTemplateSheet } from './layers/w17-gui-cockpit.js';
 import { renderClinicSchoolWelcomeView, initBuildDClientCapabilities } from './layers/w16-build-d-enterprise-freeze.js';
 import { initSpliceTrustedTypesPolicy, toTrustedScriptUrl } from './core/trusted-types.js';
-import { registerHesitationCallbackHandler } from './core/shells.js';
+import { registerHesitationCallbackHandler, stopSpeakingSafely } from './core/shells.js';
 import { applyDocumentLanguageAttributes } from './core/i18n.js';
 import { renderZeroShellExternalClaimView } from './layers/w13-build-a-analytics-pantry.js';
 import { renderFellowshipKioskView, openVendorBillConfirmPortalSheet } from './layers/w12-wave4-stewardship-os.js';
@@ -10,11 +11,7 @@ import {
   pushCloseGuard, getDeviceProfile, subscribeDeviceProfile, triggerTactileHaptic,
   initBiologicalTouchPhysics, setSteadyTouchEnabled
 } from './core/device.js';
-import {
-  el, clear, showToast, runViewTransition, scrollToWorkspaceTop,
-  setMenuScrollLock, setLeaderAppBadge, clearLeaderAppBadge, initTouchRowSwipeAccelerator,
-  recordReversibleAction, getReversibleActions, undoReversibleAction
-} from './core/dom.js';
+import { el, clear, showToast, runViewTransition, scrollToWorkspaceTop, setMenuScrollLock, setLeaderAppBadge, clearLeaderAppBadge, initTouchRowSwipeAccelerator, recordReversibleAction, getReversibleActions, undoReversibleAction, announce } from './core/dom.js';
 import {
   LAYERS, state, initStateAsync, getTenant, getConfig, getTerm, getResponseWindow,
   getAuthorizedHats, setLayer, setTab, setLanguage, setTheme, setFontScale,
@@ -445,8 +442,11 @@ function scrollToSectionAnchor(anchorId, matchText = '', attemptsLeft = 6) {
     for (let anc = target; anc; anc = anc.parentElement) {
       if (anc.tagName === 'DETAILS') anc.open = true;
     }
-    target.scrollIntoView({ behavior, block: 'start' });
-    flashSectionTarget(target);
+    const guiTile = target.closest?.('[data-gui-tile="true"]') || (target.dataset?.guiTile === 'true' ? target : null);
+    const focusTarget = guiTile || target;
+    focusTarget.scrollIntoView({ behavior, block: 'start' });
+    flashSectionTarget(focusTarget);
+    if (anchorId && guiTile) openRegisteredGuiTileById(anchorId);
     return;
   }
 
@@ -2964,8 +2964,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.4.0") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "24.4.0");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.5.0") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "24.5.0");
       } catch {}
       window.location.reload();
     });
@@ -3032,7 +3032,7 @@ function buildLowOverwhelmBanner() {
 }
 
 function applyLowOverwhelmProgressiveFocus(layerContent) {
-  if (!layerContent || !layerContent.children) return;
+  if (!layerContent || !layerContent.children || layerContent.querySelector(".gui-tile-grid")) return;
   const kids = Array.from(layerContent.children).filter(n => !n.hidden);
   // Keep primary top action zone visible (max 2 top blocks); tuck remaining cards inside an accessible progressive drawer
   if (kids.length <= 2) return;
@@ -3317,3 +3317,21 @@ if (typeof window !== "undefined") {
 }
 
 initBuildDClientCapabilities();
+
+// ===== v24.5.0: PRACTICE RIBBON RESET ACTION & SPA SCREEN-READER WORKSPACE ANNOUNCER =====
+if (typeof document !== "undefined") {
+  document.addEventListener("click", ev => {
+    const btn = ev.target?.closest?.("[data-action='open-reset-sheet']");
+    if (btn) { ev.preventDefault(); openResetAndBlankTemplateSheet(); }
+  });
+  let _lastAnnouncedRoute = "";
+  subscribe(() => {
+    const routeSig = `${state.space}:${state.layer}:${state.tab}`;
+    if (routeSig !== _lastAnnouncedRoute) {
+      _lastAnnouncedRoute = routeSig;
+      stopSpeakingSafely();
+      const spObj = UNIFIED_SPACES.find(s => s.id === state.space);
+      if (spObj) announce(`${spObj.label} workspace ready`);
+    }
+  });
+}

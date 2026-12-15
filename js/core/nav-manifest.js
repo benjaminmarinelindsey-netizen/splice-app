@@ -31,12 +31,12 @@ export const L1_SUB_PILLS = {
   gather: [
     {
       id: 'weekend',
-      label: 'This Weekend & Care Pages',
+      label: 'Tables & Mentoring',
       purpose: 'Plan your Sunday visit, meet a friendly face at the door, share a ride, or support a family recovering at home.'
     },
     {
       id: 'groups',
-      label: 'Shared Meals & Groups',
+      label: 'Care Tides (Meals & Help)',
       purpose: 'Pull up a chair for an easy small-group dinner, try a low-pressure group for three weeks, or join a phone-free table.'
     },
     {
@@ -48,17 +48,17 @@ export const L1_SUB_PILLS = {
   mycare: [
     {
       id: 'card',
-      label: 'My Household & Serve Card',
+      label: 'Pace, Gifts & Churches',
       purpose: 'Share how your household enjoys helping—and how neighbors can best support you when a heavy week hits.'
     },
     {
       id: 'boundaries',
-      label: 'Messages, Quiet Hours & Privacy',
+      label: 'Readiness, Pass & Privacy',
       purpose: 'Choose how often we message you, protect your rest day and sleep hours, manage privacy shields, or export your data.'
     },
     {
       id: 'growth',
-      label: 'Faith & Household Readiness',
+      label: 'Faith & Weekly Walk',
       purpose: 'Read pastor-chosen encouragement for hard seasons, prepare your private household binder, and walk alongside a mentor.'
     }
   ]
@@ -75,6 +75,7 @@ export const NESTED_RAIL_SECTIONS = {
         { id: 'l1-door-help', label: 'Ask for Practical Help', door: 'help' },
         { id: 'l1-door-prayer', label: 'Prayer & Good News', door: 'prayer' },
         { id: 'l1-door-pastor', label: 'Private Pastor Talk', door: 'pastor' },
+        { id: 'l1-door-crisis', label: 'Urgent Crisis & Care Guides', door: 'crisis' },
         { id: 'l1-this-week', label: 'This Week at Our Church', matchText: 'This Week' }
       ]
     },
@@ -93,8 +94,8 @@ export const NESTED_RAIL_SECTIONS = {
       icon: '🍲',
       label: 'Together',
       anchors: [
-        { id: 'l1-gather-weekend', sub: 'weekend', label: 'This Weekend & Care Pages' },
-        { id: 'l1-gather-groups', sub: 'groups', label: 'Shared Meals & Groups' },
+        { id: 'l1-gather-weekend', sub: 'weekend', label: 'Tables & Mentoring' },
+        { id: 'l1-gather-groups', sub: 'groups', label: 'Care Tides (Meals & Help)' },
         { id: 'l1-gather-bridges', sub: 'bridges', label: 'Circles, Families & Good News' }
       ]
     },
@@ -103,9 +104,9 @@ export const NESTED_RAIL_SECTIONS = {
       icon: '💛',
       label: 'My Household',
       anchors: [
-        { id: 'l1-mycare-card', sub: 'card', label: 'My Household & Serve Card' },
-        { id: 'l1-mycare-boundaries', sub: 'boundaries', label: 'Messages, Quiet Hours & Privacy' },
-        { id: 'l1-mycare-growth', sub: 'growth', label: 'Faith & Household Readiness' }
+        { id: 'l1-mycare-card', sub: 'card', label: 'Pace, Gifts & Churches' },
+        { id: 'l1-mycare-boundaries', sub: 'boundaries', label: 'Readiness, Pass & Privacy' },
+        { id: 'l1-mycare-growth', sub: 'growth', label: 'Faith & Weekly Walk' }
       ]
     }
   ],

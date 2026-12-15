@@ -4,6 +4,12 @@ let _domTranslator = null;
 export function registerDomTranslator(fn) {
   _domTranslator = typeof fn === "function" ? fn : null;
 }
+const LEADING_DECORATIVE_EMOJI_RE = /^(?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]+\s+)+/u;
+function _stripLeadingEmojiForSr(str) {
+  const s = String(str || "").trim();
+  const cleaned = s.replace(LEADING_DECORATIVE_EMOJI_RE, "").trim();
+  return (cleaned && cleaned !== s && cleaned.length >= 3) ? cleaned : "";
+}
 function _trDom(val) {
   const s = String(val);
   return _domTranslator ? _domTranslator(s) : s;
@@ -16,7 +22,13 @@ function _rawEl(tag, attrs = {}, children = []) {
     if (k === 'class') {
       node.className = v;
     } else if (k === 'text') {
-      node.textContent = _trDom(v);
+      const trVal = _trDom(v);
+      node.textContent = trVal;
+      const hasObjChild = (Array.isArray(children) ? children : [children]).some(c => c && typeof c === 'object');
+      if (!hasObjChild && !attrs['aria-label'] && (tag === 'button' || tag === 'a' || tag === 'summary') && typeof node.setAttribute === 'function') {
+        const srClean = _stripLeadingEmojiForSr(trVal);
+        if (srClean) node.setAttribute('aria-label', srClean);
+      }
     } else if (k === 'placeholder' || k === 'title' || k === 'aria-label') {
       node.setAttribute(k, _trDom(v));
     } else if (k === 'dataset' && typeof v === 'object') {

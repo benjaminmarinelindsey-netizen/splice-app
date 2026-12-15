@@ -463,7 +463,7 @@ function openLifeFaithMentoringSheet() {
         el('div', { class: 'field' }, [el('label', { text: 'Pairing Format' }), formatSel]),
         el('label', { class: 'check-tile' }, [
           covenantCb,
-          el('span', { text: 'I am 18 or older and understand this is peer biblical mentoring (not clinical counseling) with a 90-day check-in.' })
+          el('span', { text: 'I am 18 or older and understand this is peer Biblical mentoring (not clinical counseling) with a 90-day check-in.' })
         ])
       ])
     ],

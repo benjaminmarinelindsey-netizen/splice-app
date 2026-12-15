@@ -261,11 +261,11 @@ export function renderJustSayItIntentBar(container, { openCoreDoor = null } = {}
 // ----------------------------------------------------------------------------
 // C. Zero-Account Encrypted Private Pastor Note (12 Modern Struggles + 4-Word Claim Reply)
 // ----------------------------------------------------------------------------
-export async function openPrivatePastorSanctuarySheet({ initialTopic = "identity_dysphoria", onOpenClassicWizard = null } = {}) {
+export async function openPrivatePastorSanctuarySheet({ initialTopic = TWELVE_PRIVATE_STRUGGLE_LANES[0].id, onOpenClassicWizard = null } = {}) {
   const tenant = getTenant();
   const cfg = getConfig();
   let remoteKey = null;
-  let postureLine = cfg.pastorSanctuaryPosture || "We listen first over unhurried coffee without shock, gossip, or pressure \u2014 walking with you in full biblical conviction and personal grace.";
+  let postureLine = cfg.pastorSanctuaryPosture || "We listen first over unhurried coffee without shock, gossip, or pressure \u2014 walking with you in full Biblical conviction and personal grace.";
   let sabbaticalBanner = cfg.shepherdSabbaticalBanner || "";
 
   if (!cfg.practiceMode && (typeof navigator === "undefined" || navigator.onLine !== false)) {
@@ -280,7 +280,8 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = "identity
   const activePublicJwk = remoteKey || demoBundle.publicJwk;
 
   let mode = "write";
-  let selectedTopic = initialTopic;
+  let connectMethod = "encrypted_pass";
+  let selectedTopic = TWELVE_PRIVATE_STRUGGLE_LANES.some(x => x.id === initialTopic) ? initialTopic : TWELVE_PRIVATE_STRUGGLE_LANES[0].id;
   let listenerPref = "any_pastor";
   let peerWalkedOptIn = false;
   const savedClaim = idbGet(SAVED_CLAIM_PASS_KEY, "");
@@ -347,9 +348,16 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = "identity
       el('p', { class: 'muted', text: 'Encrypted strictly to ordained pastoral leadership \u2014 never visible to lay Care Teams, small-group leaders, or tech admins. We take life and child safety seriously and follow state protection laws; for immediate danger call 911 or 988.' })
     ]));
 
+    const topicGroups = [...new Set(TWELVE_PRIVATE_STRUGGLE_LANES.map(t => t.group || 'Pastoral Care'))];
     const topicSel = el('select', { class: 'select', 'aria-label': 'What are you walking through?' },
-      TWELVE_PRIVATE_STRUGGLE_LANES.map(t => el('option', { value: t.id, text: t.label, selected: t.id === selectedTopic }))
+      topicGroups.map(grp => el('optgroup', { label: grp },
+        TWELVE_PRIVATE_STRUGGLE_LANES.filter(t => (t.group || 'Pastoral Care') === grp).map(t => el('option', { value: t.id, text: t.label, selected: t.id === selectedTopic }))
+      ))
     );
+    const methodToggle = el("div", { class: "seg-toggle block-gap-sm", role: "group", "aria-label": "How would you like to connect?" }, [
+      el("button", { type: "button", class: "seg-btn", "aria-pressed": String(connectMethod === "encrypted_pass"), text: "\u{1F512} Anonymous Note (4-Word Pass)", onClick: () => { connectMethod = "encrypted_pass"; paint(); } }),
+      el("button", { type: "button", class: "seg-btn", "aria-pressed": String(connectMethod === "direct_callback"), text: "\u{1F4DE} Direct Pastor Call / Coffee", onClick: () => { connectMethod = "direct_callback"; paint(); } })
+    ]);
     const topicHint = el("p", { class: "muted", text: (TWELVE_PRIVATE_STRUGGLE_LANES.find(x => x.id === selectedTopic) || TWELVE_PRIVATE_STRUGGLE_LANES[0]).note });
     topicSel.addEventListener("change", () => {
       selectedTopic = topicSel.value;
@@ -370,7 +378,8 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = "identity
     const safeIn = el('input', { class: 'input', maxlength: '120', placeholder: 'Optional: Only if you want a call/coffee, share a safe time window (otherwise check back with your 4-word pass)' });
 
     host.append(
-      el('div', { class: 'field' }, [el('label', { text: 'Area You Are Walking Through (12 Private Lanes)' }), topicSel, topicHint]),
+      el('div', { class: 'field' }, [el('label', { text: 'Key Question · How Would You Feel Most Comfortable Connecting?' }), methodToggle]),
+      el('div', { class: 'field' }, [el('label', { text: 'Key Question · What Are You Walking Through?' }), topicSel, topicHint]),
       el('div', { class: 'field' }, [el('label', { text: 'Who Would You Feel Most Comfortable Hearing From?' }), listenerRow]),
       el('div', { class: 'field' }, [el('label', { text: 'First Name or Nickname (Zero Account Required)' }), aliasIn]),
       el('div', { class: 'field' }, [el('label', { text: 'Your Private Encrypted Note' }), msgIn]),
@@ -439,8 +448,14 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = "identity
             ]));
           }
         }),
-        typeof onOpenClassicWizard === "function"
-          ? el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Schedule Standard Callback Instead', onClick: () => { closeShell(true); onOpenClassicWizard(); } })
+        connectMethod === "direct_callback"
+          ? el("button", { type: "button", class: "btn btn-amber", text: "Request Pastor Callback / Coffee \u2713", onClick: () => {
+              if (!safeIn.value.trim() && !aliasIn.value.trim()) { showToast("Add your first name and a safe phone/time window so a pastor can reach you."); return; }
+              const laneTitle = (TWELVE_PRIVATE_STRUGGLE_LANES.find(x => x.id === selectedTopic) || TWELVE_PRIVATE_STRUGGLE_LANES[0]).label;
+              pushCareQueueItem({ label: "Ordained Pastor Callback Requested: " + (aliasIn.value.trim() || "Neighbor") + " (" + laneTitle + ")", tier: "Ordained Pastor Only", category: "pastor" });
+              closeShell(true);
+              showToast("Private callback request delivered strictly to an ordained pastor \u2713");
+            } })
           : null
       ])
     );

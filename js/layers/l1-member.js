@@ -1,4 +1,7 @@
-import { renderPodsLoneTimerAedAndAdvocateDrawer } from './w16-build-d-enterprise-freeze.js';
+import { renderZeroKnowledgeBinderCard } from './w3-emergency-binder.js';
+import { renderMyPassCalendarBadgeAndDoctorCard } from './w12-wave4-stewardship-os.js';
+import { renderGuiTileShelf, renderMentoringAndWalkingPartnersTile, renderPortableChurchAndDisabilityAccessBar, openMountedComponentSheet } from './w17-gui-cockpit.js';
+import { renderPodsLoneTimerAedAndAdvocateDrawer, renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer } from './w16-build-d-enterprise-freeze.js';
 import { renderActiveTempoBannerIfNeeded, renderSickHelperBatonPassAndShareBar } from './w14-build-b-ai-tempo-global.js';
 import { resolvePostalToRegionAndPlaybooks, checkHighHazardVolunteerBoundary } from '../services/zip-climate-resolver.js';
 import { renderMilkRunBatchChainerCard, renderSoloParentAndVillageSkillsCard, renderSeasonalSurplusPoolCard, renderBlindTableAndRouteHubCard, renderNeuroWelcomeAndRespiteCard } from './w11-wave3-village-tables.js';
@@ -1313,12 +1316,30 @@ export async function openCoreDoor(doorType) {
             }
             const active = checklists.find(c => c.id === form.crisisId) || checklists[0];
 
-            const groupChips = el('div', { class: 'chip-row' }, groups.map(g =>
-              el('button', {
-                type: 'button', class: 'chip-btn', 'aria-pressed': String(form.groupFilter === g), text: g,
-                onClick: () => { form.groupFilter = g; rerender(); }
-              })
-            ));
+            const CAT_META = {
+              'Medical, Hospital & Loss': { icon: '\u{1F3E5}', tone: 'cat-harbor', sub: 'ER, surgery, death, hospice' },
+              'Home, Bills, Job & Storm': { icon: '\u26C8\uFE0F', tone: 'cat-amber', sub: 'Utilities, job loss, furnace, storm' },
+              'Family, Kids & Caregiving': { icon: '\u{1F91D}', tone: 'cat-emerald', sub: 'Caregiver fatigue, kids, family' },
+              'Immediate Life & Home Safety': { icon: '\u{1F6A8}', tone: 'cat-rose', sub: '988, home safety, fire, urgent' }
+            };
+            const groupChips = el('div', { class: 'crisis-cat-grid' }, groups.filter(g => g !== 'All').map(g => {
+              const meta = CAT_META[g] || { icon: '\u{1F6E1}\uFE0F', tone: 'cat-harbor', sub: 'Step-by-step care guides' };
+              const count = checklists.filter(c => (c.group || 'Care') === g).length;
+              const activeCat = form.groupFilter === g;
+              return el('button', {
+                type: 'button',
+                class: `crisis-cat-card ${meta.tone}${activeCat ? ' is-active' : ''}`,
+                'aria-pressed': String(activeCat),
+                onClick: () => { form.groupFilter = activeCat ? "All" : g; rerender(); }
+              }, [
+                el('div', { class: 'crisis-cat-top' }, [
+                  el('span', { class: 'crisis-cat-icon', 'aria-hidden': 'true', text: meta.icon }),
+                  el('span', { class: 'badge', text: `${count} Guides` })
+                ]),
+                el('strong', { text: g }),
+                el('span', { class: 'muted', text: meta.sub })
+              ]);
+            }));
 
             const sel = buildGroupedSelect(filtered, form.crisisId, 'Choose situation', val => {
               form.crisisId = val;
@@ -1341,10 +1362,10 @@ export async function openCoreDoor(doorType) {
             return el('div', { class: 'data-list' }, [
               el('div', { class: 'notice-bar notice-rose', text: 'Immediate danger? Call 911 or 988 (ASL & Spanish "Ayuda" available). Suspect child or vulnerable-adult abuse? Contact 911 or county protection immediately—never wait for church review.' }),
               el('div', { class: 'notice-bar', text: stormHopeCopy }),
-              el('div', { class: 'field' }, [el('label', { text: 'Who needs support?' }), proxyToggle]),
-              form.forWhom === 'proxy' ? el('div', { class: 'field' }, [el('label', { text: 'Do they know you are reaching out?' }), proxyConsentSel]) : null,
-              el('div', { class: 'field' }, [el('label', { text: `Filter Guides (${checklists.length} Step-by-Step Guides)` }), groupChips]),
-              el('div', { class: 'field' }, [el('label', { text: 'Choose Situation' }), sel]),
+              el('div', { class: 'field' }, [el('label', { text: '★ Key Question 1 of 3 · Who Needs Support?' }), proxyToggle]),
+              form.forWhom === 'proxy' ? el('div', { class: 'field' }, [el('label', { text: '★ Key Question · Do They Know You Are Reaching Out?' }), proxyConsentSel]) : null,
+              el('div', { class: 'field' }, [el('label', { text: `1. Pick a Main Category (Tap Any Box to Filter ${checklists.length} Guides)` }), groupChips]),
+              el('div', { class: 'field' }, [el('label', { text: '★ Key Question 2 of 3 · Choose Closest Situation' }), sel]),
               active?.youthPin ? el('div', { class: 'notice-bar notice-rose', text: 'Youth Safety Pin: Call or text 988 (or text HOME to 741741) right away and stay physically present.' }) : null,
               active?.dvLock ? el('div', { class: 'notice-bar notice-rose', text: 'Domestic Safety Shield: Zero joint couples counseling. 24/7 DV Hotline: 1-800-799-7233 (Text START to 88788).' }) : null
             ]);
@@ -1385,7 +1406,7 @@ export async function openCoreDoor(doorType) {
               ]),
               active.uplGuard ? el('div', { class: 'notice-bar', text: 'Organizational checklist & neighbor care only — verify legal, tax, insurance, or medical questions with a licensed professional.' }) : null,
               renderLogisticsInputs(active.logisticsFields, form),
-              el('p', { class: 'muted', text: `Check any steps you would like our ${careTeamTerm} to help carry:` }),
+              el('p', { class: 'muted', text: `Optional — Check any practical steps you want our ${careTeamTerm} to help carry (or tap Continue):` }),
               list,
               quietNavDrawer
             ].filter(Boolean));
@@ -1418,9 +1439,9 @@ export async function openCoreDoor(doorType) {
             note.addEventListener('input', () => { form.note = note.value; });
 
             return el('div', { class: 'data-list' }, [
-              el('div', { class: 'field' }, [el('label', { text: 'Safe Contact Rule (Defaults to Do NOT Call/Text)' }), safeSel]),
-              el('div', { class: 'field' }, [el('label', { text: 'Immediate Prayer Coverage' }), prayPrivSel]),
-              el('div', { class: 'field' }, [el('label', { text: 'Short Practical Note (Optional)' }), note]),
+              el('div', { class: 'field' }, [el('label', { text: '★ Key Question 3 of 3 · Safe Contact Rule (Defaults to Do NOT Call/Text)' }), safeSel]),
+              el('div', { class: 'field' }, [el('label', { text: '★ Key Question · Immediate Prayer Coverage' }), prayPrivSel]),
+              el('div', { class: 'field' }, [el('label', { text: 'Optional — Short Practical Note (Skip Anytime)' }), note]),
               createPredictabilityReceipt({
                 seenBy: `On-Call Pastor & ${careLeadTerm} only`,
                 replyChannel: form.safeContact === 'do_not_call' ? 'Held quietly until you contact us' : 'Direct personal outreach following your safe-contact rule',
@@ -1480,6 +1501,8 @@ export async function openCoreDoor(doorType) {
     doorType = "pastor_wizard";
   }
   if (doorType === 'pastor') {
+    openPrivatePastorSanctuarySheet();
+    return;
     await openPrivatePastorSanctuarySheet({ onOpenClassicWizard: () => openCoreDoor('pastor_classic') });
     return;
   }
@@ -1498,7 +1521,7 @@ export async function openCoreDoor(doorType) {
         {
           render: (form, rerender) => {
             form.topicId = form.topicId || playbooks[0]?.id;
-            const active = playbooks.find(p => p.id === playbooks.some(x => x.id === form.topicId) ? form.topicId : playbooks[0]?.id) || playbooks[0];
+            const active = playbooks.find(p => p.id === (playbooks.some(x => x.id === form.topicId) ? form.topicId : playbooks[0]?.id)) || playbooks[0];
             const sel = buildGroupedSelect(playbooks, form.topicId, 'Private Pastor Care topic', val => {
               form.topicId = val;
               rerender();
@@ -3046,20 +3069,34 @@ function renderMyCare(container) {
     : (l1Local.mycareSub === 'shelf' || l1Local.mycareSub === 'grow' ? 'growth' : l1Local.mycareSub);
 
   container.appendChild(buildSubBar([
-    { key: 'card', label: '💛 My Household & Serve Card' },
-    { key: 'boundaries', label: '🛡️ Messages, Quiet Hours & Privacy' },
-    { key: 'growth', label: '📖 Faith & Household Readiness' }
+    { key: 'card', label: '💛 Pace, Gifts & Churches' },
+    { key: 'boundaries', label: '🛡️ Readiness, Pass & Privacy' },
+    { key: 'growth', label: '🌱 Faith & Weekly Walk' }
   ], normalizedSub, k => { l1Local.mycareSub = k; notify(); }));
 
   if (normalizedSub === 'boundaries') {
-    renderAlertsAndBoundariesView(container);
+    renderGuiTileShelf(container, {
+      shelfTitle: 'Household Readiness, Pass & Privacy Controls',
+      tiles: [
+        { id: 'l1-mycare-boundaries', icon: '🔔', title: 'Quiet Hours & Texts', hint: 'Message pace, sleep hours & data', info: 'Control how often Splice messages you, set night/Sabbath quiet hours, or export/clear your personal data.', renderSheet: box => renderAlertsAndBoundariesView(box) },
+        { id: 'l1-tile-emergency-binder', icon: '🔐', title: 'Emergency Binder', hint: 'Encrypted meds, contacts & shutoffs', info: 'Private zero-knowledge household binder encrypted on your device for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
+        { id: 'l1-tile-pass-doctor-cal', icon: '🪪', title: 'Pass, Calendar & Doctor', hint: 'Helper badge, webcal & 3 doctor Qs', info: 'Sync your commitments to Apple/Google Calendar, view your Verified Helper badge, or jot 3 questions before a clinic appointment.', renderSheet: box => renderMyPassCalendarBadgeAndDoctorCard(box) },
+        { id: 'l1-tile-peace-anon-repair', icon: '☕', title: 'Peace Link & Repair', hint: 'Distant-family status & app check', info: 'Share a read-only green morning status link with out-of-state family, mint an anonymous member proof, or run a 1-tap app health check.', renderSheet: box => { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(box); const d = box.querySelector('details'); if (d) d.open = true; } }
+      ]
+    });
     return;
   }
 
   if (normalizedSub === 'growth') {
     const growthAnchor = el('div', { id: 'l1-mycare-growth' });
     container.appendChild(growthAnchor);
-    renderResiliencyAndGrowthSuite(container);
+    renderGuiTileShelf(container, {
+      shelfTitle: 'Personal Walk, Keepsakes & Preparedness Guides',
+      tiles: [
+        { id: 'l1-tile-resiliency-guides', icon: '🧭', title: 'Preparedness & Moments', hint: 'Storm readiness & shared keepsakes', info: 'Step-by-step household storm/hospital readiness checklists and your private Moments Shared gratitude keepsake.', renderSheet: box => renderResiliencyAndGrowthSuite(box) },
+        { id: 'l1-tile-mentoring-jump', icon: '🤝', title: 'Mentoring Partners', hint: '90-day 1-on-1 coffee companion', info: 'Jump directly to Together -> Tables & Mentoring to request or offer a 1-on-1 walking partner.', onOpen: () => { l1Local.gatherSub = 'weekend'; setTab('gather'); } }
+      ]
+    });
 
     const shelfBody = el('div', { class: 'data-list' }, [el('p', { class: 'muted', text: 'Loading Life & Faith Shelf…' })]);
     const shelfChips = el('div', { class: 'chip-row block-gap-end' });

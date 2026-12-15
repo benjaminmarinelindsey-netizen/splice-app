@@ -1,3 +1,6 @@
+import { renderWaveAndMentorPanel } from './l3-wave-mentor.js';
+import { renderReconPanel } from './l3-recon-leads.js';
+import { renderStatusPulseStrip, renderTwoLinePriorityList, renderGuiTileShelf, openMountedComponentSheet, openResetAndBlankTemplateSheet } from './w17-gui-cockpit.js';
 import { renderEnterpriseTrustBillingFederationAndLiveSealDrawer } from './w16-build-d-enterprise-freeze.js';
 import { renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer } from './w15-build-c-connection-safeguarding.js';
 import { renderAskCareDeskAndLobbyCatchBar, renderCongregationTempoAndGlobalPackCard } from './w14-build-b-ai-tempo-global.js';
@@ -5,7 +8,7 @@ import { createSafePhotoInput } from '../core/webview-safe-io.js';
 import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
 import { renderSevenRolePastoralAnalyticsCard, renderGovernanceArchiveAndSeedLaunchCard } from './w13-build-a-analytics-pantry.js';
 import { renderHandsFreeAudioBriefAndHuddleBar, renderBuildingVaultKioskAndSundayCommsCard } from './w12-wave4-stewardship-os.js';
-import { renderShepherdInvolvementDialCard } from './w10-wave2-caregiving.js';
+import { renderShepherdInvolvementDialCard, openOrdainedPastorSanctuaryInboxSheet } from './w10-wave2-caregiving.js';
 import { renderPastorMorningCoffeeBrief } from './w1-signature-cards.js';
 /**
  * Splice™ v20.3 — Layer 3 Pastor & Elders Hub, Monday 3-2-1 Care Brief,
@@ -21,7 +24,7 @@ import {
   updateTenantConfig, resetTenantConfig, setTab, setLayer, setAccentPreset,
   updateTeamKey, addTeamKey, pushCareQueueItem, addAuditEntry
 } from '../core/state.js';
-import { loadNeedLadders } from '../core/data.js';
+import { loadNeedLadders, loadReachPlaybooks } from '../core/data.js';
 import { SUPPORTED_LANGUAGES } from '../core/i18n.js';
 import { apiSaveConfig, apiPublishSanctuaryCaptions } from '../core/api.js';
 import {
@@ -1843,8 +1846,95 @@ function renderSetup(container, tenant, cfg) {
 export function renderLayer3(container, tabId) {
   const tenant = getTenant();
   const cfg = getConfig();
-  if (tabId === 'overview' || tabId === 'snapshot') { renderHandsFreeAudioBriefAndHuddleBar(container); renderShepherdInvolvementDialCard(container, { isOrdainedPastor: true }); renderPastorMorningCoffeeBrief(container, { onThankQuietHero: () => openQuietHeroesThankYouSheet(tenant) }); renderOverview(container, tenant, cfg); }
-  else if (tabId === 'mission') renderMissionFieldWorkspace(container);
-  else if (tabId === 'outreach' || tabId === 'reach') renderOutreachEquip(container, tenant);
-  else renderSetup(container, tenant, cfg);
+  const blank = Boolean(cfg.blankSlateMode);
+  const openQ = (state.careQueue || []).filter(q => q.status === "open" || q.status === "triage_hold");
+
+  renderStatusPulseStrip(container, [
+    { icon: "🔒", value: "E2EE", label: "Pastor Inbox", onClick: () => openOrdainedPastorSanctuaryInboxSheet() },
+    { icon: "📡", value: blank ? 0 : 3, label: "Blind Spots", tone: blank ? "" : "amber", onClick: () => openMountedComponentSheet({ title: "Household Care Stories & Blind-Spot Radar", renderFn: b => { renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } }) },
+    { icon: "📊", value: "93%", label: "Flock Health", onClick: () => openMountedComponentSheet({ title: "7-Role Ministry Health & 1-Page Board Packet", renderFn: b => renderSevenRolePastoralAnalyticsCard(b) }) },
+    { icon: "🎛️", value: cfg.aiFreeDeterministicMode ? "AI-Free" : "Steady", label: "Setup & Pace", onClick: () => setTab("setup") }
+  ]);
+
+  if (tabId === "mission") {
+    renderTwoLinePriorityList(container, {
+      heading: `Neighborhood Care Corridors & Civic Partners (${getAreaLabel()})`,
+      emptyTitle: "Community Map & Corridor Readiness Active",
+      emptyHint: "Open Neighborhood Map or any partner tile below to coordinate local corridors, schools, and storm waves.",
+      rows: [
+        { isDemoSeed: true, icon: "🗺️", title: `${tenant.name} Privacy-Shielded Area Map`, meta: "Zero private home pins · Weather, AQI & 6 civic landmarks", pill: "Zero-PII", pillClass: "badge-emerald", onClick: () => openMountedComponentSheet({ title: "Neighborhood Map & Local Landmarks", orientation: "Privacy-shielded corridor view — private home addresses are never plotted.", renderFn: b => renderMissionFieldWorkspace(b) }) },
+        { isDemoSeed: true, icon: "🏫", title: "6 Adopted Schools, Clinics & Senior Landmarks", meta: "Zero-name school counselor bridge & seasonal drop schedule", pill: "6 Active", onClick: () => openMountedComponentSheet({ title: "6 Adopted Landmarks & Zero-Name School Bridge", renderFn: b => renderMissionFieldWorkspace(b) }) }
+      ]
+    });
+    renderGuiTileShelf(container, {
+      shelfTitle: "Community Map, Care Leads & Storm Response",
+      tiles: [
+        { id: "l3-map", aliasIds: ["l3-map-canvas"], icon: "🗺️", title: "Neighborhood Map", hint: "Interactive map, weather & landmarks", info: "Open the full interactive neighborhood map, live weather/smoke overlay, and 6 adopted civic landmarks without mobile scroll-traps.", renderSheet: b => renderMissionFieldWorkspace(b) },
+        { id: "l3-scouts", icon: "🧭", title: "Care Leads", hint: "Neighborhood block leads & pulse", info: "Coordinate trusted Neighborhood Care Leads across local corridors and log non-PII seasonal block observations.", renderSheet: b => { const h = el("div"); b.appendChild(h); renderReconPanel({ hostEl: h }); loadReachPlaybooks().then(rd => { if (!h.isConnected || !Array.isArray(rd?.corridors)) return; clear(h); renderReconPanel({ hostEl: h, corridors: rd.corridors }); }).catch(() => {}); } },
+        { id: "l3-waves", icon: "🌊", title: "3-Wave Response", hint: "Storm, outage & surge wave teams", info: "Stage Wave 1 immediate check-ins, Wave 2 practical clearing crews, and Wave 3 long-tail recovery mentors.", renderSheet: b => { const h = el("div"); b.appendChild(h); renderWaveAndMentorPanel({ hostEl: h }); loadReachPlaybooks().then(rd => { if (!h.isConnected || !Array.isArray(rd?.corridors)) return; clear(h); renderWaveAndMentorPanel({ hostEl: h, corridors: rd.corridors }); }).catch(() => {}); } },
+        { id: "l3-rollcall", icon: "⛈️", title: "Weather Roll Call", hint: "Severe weather check-ins & shelters", info: "Run corridor welfare check-ins, generator/oxygen relays, and warm-room host matching during multi-day outages.", renderSheet: b => renderExtendedDisruptionCard(b) }
+      ]
+    });
+    return;
+  }
+
+  if (tabId === "outreach" || tabId === "reach") {
+    renderGuiTileShelf(container, {
+      shelfTitle: "Community Outreach, Welcome & Regional Network",
+      tiles: [
+        { id: "l3-tile-map-jump", icon: "🗺️", title: "Community Map", hint: "Privacy-shielded neighborhood view", info: "Open the privacy-shielded neighborhood map, weather/smoke overlay, and community landmarks.", onOpen: () => setTab("mission") },
+        { id: "l3-tile-bulletin-snap", icon: "📸", title: "Bulletin Snap", hint: "Photo to porch in 10 seconds", info: "Snap a paper Sunday bulletin or clipboard sheet (<180 KB on-device) into a staged review table.", renderSheet: b => renderAskCareDeskAndLobbyCatchBar(b) },
+        { id: "l3-tile-sunday-slide", icon: "📺", title: "Sunday Slide & QR", hint: "1920x1080 slide & pew cards", info: "Download a zero-PII Sunday morning celebration slide, 3-line bulletin copy, or pew welcome QR cards.", renderSheet: b => renderBuildingVaultKioskAndSundayCommsCard(b) },
+        { id: "l3-hubs", aliasIds: ["l3-playbooks", "l3-calendar", "l3-outreach-cal", "l3-boards", "l3-school-bridge", "l3-equip"], icon: "🤝", title: "Local Bridges", hint: "Schools, clinics & 12-mo planner", info: "Pastor voice & Faith Shelf, zero-name school bridge, Clinic & School Welcome Sheet, and 12-month community care planner.", renderSheet: b => renderOutreachEquip(b, tenant) },
+        { id: "l3-mesh", icon: "⚡", title: "Sister Churches & Storm", hint: "Zero-PII aid & blackout QR sync", info: "Coordinate zero-PII equipment/crew aid across sister covenant churches and print storm readiness packs.", renderSheet: b => { renderEnterpriseTrustBillingFederationAndLiveSealDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; renderRegionalMeshAndSurge(b); } },
+        { id: "l3-tile-welcome-kit", icon: "👋", title: "Guest Welcome", hint: "30-day no-ask pew welcome kit", info: "Customize your first-time visitor welcome promise, after-church coffee spot, and language options.", renderSheet: b => renderWelcomePackageSetupCard(b) }
+      ]
+    });
+    return;
+  }
+
+  if (tabId === "setup") {
+    renderGuiTileShelf(container, {
+      shelfTitle: "Church Setup, Governance, Trust & Reset (Most Used First)",
+      tiles: [
+        { id: "l3-tile-first-seeds", icon: "🚀", title: "First 3 Seeds & AI", hint: "90-sec launch, AI-Free & archive", info: "Seed 1 table + 1 easy favor before Sunday, toggle 100% AI-Free Deterministic Mode, print your Board AI Covenant, or export a Complete Zero-Lock-In Church Archive.", renderSheet: b => renderGovernanceArchiveAndSeedLaunchCard(b) },
+        { id: "l3-tile-tempo-country", icon: "⛈️", title: "Tempo & Country", hint: "Flu, smoke, storm & global packs", info: "Flip zero-contact porch coolers for cold/flu, high-smoke indoor shifts, storm pre-checks, or UK/CA/EU/AU/NZ country packs & 4-sec blackout QR sync.", renderSheet: b => renderCongregationTempoAndGlobalPackCard(b) },
+        { id: "l3-governance", aliasIds: ["l3-setup-identity", "l3-coexist", "l3-terminology", "l3-keys"], icon: "📍", title: "Identity, ZIP & Keys", hint: "Name, ZIP playbooks, roles & locks", info: "Set church name, Care Desk phone, 5-digit ZIP regional playbooks, custom terminology, response goals, and team role keys.", renderSheet: b => renderSetup(b, tenant, cfg) },
+        { id: "l3-multisite", aliasIds: ["l3-connectors"], icon: "🔄", title: "Church App & PCO", hint: "2-min Care Tab, .ics, CSV & Foster", info: "Embed alongside Planning Center, Subsplash, or Tithe.ly in 2 minutes, sync .ics calendars, or import CarePortal foster gear with zero child names.", renderSheet: b => { renderEnterpriseTrustBillingFederationAndLiveSealDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; renderChmsConnectors(b); } },
+        { id: "l3-tile-trust-billing", icon: "🏛️", title: "/trust, Pay & Seal", hint: "Board pack, ACH, 2-elder & seal", info: "Open /trust (CAIQ-Lite + DPA), select Annual Check/ACH + 501(c)(3) tax-exempt billing with 30-day grace, reset keys via 2 elders, or seal live production.", renderSheet: b => { renderEnterpriseTrustBillingFederationAndLiveSealDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } },
+        { id: "l3-tile-building-kiosk", icon: "🔧", title: "Building & Kiosk", hint: "Shutoff QR labels & lobby tablet", info: "Print boiler/water shutoff QR labels for trustees, launch Fellowship-Hall Shared Kiosk Mode, or manage landline senior allowlists.", renderSheet: b => renderBuildingVaultKioskAndSundayCommsCard(b) },
+        { id: "l3-launch-studio", icon: "🖨️", title: "Print & QR Kit", hint: "Fridge magnets, slides & pew cards", info: "Ready-to-print fridge cards, bulletin inserts, and QR welcome sheets.", renderSheet: b => renderLaunchStudio(b) },
+        { id: "l3-tile-reset-blank", icon: "🧹", title: "Reset / Blank Slate", hint: "Wipe trial or start 0-row church", badge: blank ? "Blank Active" : "Trial Safe", badgeClass: blank ? "badge-emerald" : "badge-amber", info: "Reset Practice Demo back to a fresh walkthrough, or zero out all sample rows to start a clean production template.", onOpen: () => openResetAndBlankTemplateSheet() }
+      ]
+    });
+    return;
+  }
+
+  // Default Tab: Shepherd Brief (Daily Pastoral Priority View)
+  renderTwoLinePriorityList(container, {
+    heading: "Today’s 3-Touch Shepherd Shortlist",
+    emptyTitle: "Quiet Morning on Your Shepherd Desk",
+    emptyHint: "Hospital alerts, private pastor notes, and Month-2 grief check-ins appear here first.",
+    emptyActionLabel: "🚀 Plant First 3 Seeds",
+    onEmptyAction: () => setTab("setup"),
+    rows: [
+      ...(openQ.slice(0, 1).map(q => ({ icon: "🚨", title: q.label, meta: `${q.tier || "Pastoral"} · Tap to review`, pill: "New", pillClass: "badge-rose", onClick: () => openMountedComponentSheet({ title: "Pastoral Triage & Delegation", renderFn: b => renderOverview(b, tenant, cfg) }) }))),
+      { isDemoSeed: true, icon: "🏥", title: "Arthur M. (Oak Area) · Walk-In Brief", meta: "8-mo bereavement arc · 2 soup drops covered Thu", pill: "10-Sec Brief", onClick: () => openMountedComponentSheet({ title: "Household Care Story & Walk-In Briefing", renderFn: b => renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(b) }) },
+      { isDemoSeed: true, icon: "🕯️", title: "Evelyn R. (Room 204) · Shut-In Flock", meta: "Nursing care · Appreciates hymns & 15m morning visit", pill: "Deacon Loop", pillClass: "badge-emerald", onClick: () => openMountedComponentSheet({ title: "8-Name Beyond-the-Walls Flock & 4-Up Cards", renderFn: b => { renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } }) }
+    ]
+  });
+
+  renderGuiTileShelf(container, {
+    shelfTitle: "Shepherd Tools (Ordered by Daily Priority)",
+    tiles: [
+      { id: "l3-tile-clergy-inbox", icon: "🔒", title: "Pastor Notes", hint: "Encrypted 4-word clergy inbox", info: "Decrypt private zero-account notes strictly inside your browser using your Pastor Master Key.", onOpen: () => openOrdainedPastorSanctuaryInboxSheet() },
+      { id: "l3-tile-audio-coffee", icon: "☕", title: "Morning Brief", hint: "3-min audio, 6:30 AM & heroes", info: "Listen hands-free to your 3-minute brief, preview the 6:30 AM Early Bird digest, or thank a quiet volunteer hero in 1 tap.", renderSheet: b => { renderHandsFreeAudioBriefAndHuddleBar(b); renderPastorMorningCoffeeBrief(b, { onThankQuietHero: () => openQuietHeroesThankYouSheet(tenant) }); } },
+      { id: "l3-tile-ask-lobby", icon: "📝", title: "10-Sec Lobby Note", hint: "Hallway catch & Ask Care Desk", info: "Turn a 10-second Sunday lobby conversation into a 30/60/90-day care arc or ask Care Desk a plain-English question.", renderSheet: b => renderAskCareDeskAndLobbyCatchBar(b) },
+      { id: "l3-tile-involvement-dial", icon: "🎛️", title: "Care Control", hint: "5-stop involvement & bi-voc guard", info: "Choose how involved you want to be across each care lane, enable weekday Bi-Vocational protection, or activate Sabbatical handoff.", renderSheet: b => renderShepherdInvolvementDialCard(b, { isOrdainedPastor: true }) },
+      { id: "l3-care-story-and-blindspots", aliasIds: ["l3-beyond-walls-flock-pantry"], icon: "📖", title: "Stories & Shut-Ins", hint: "Walk-in briefs & 8-name card sheet", info: "10-second hospital walk-in briefings, Silent-Flock caregiver/grief radar, 8-name shut-in/deployed flock, and optional Homebound Communion.", renderSheet: b => { renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } },
+      { id: "l3-seven-role-analytics", aliasIds: ["l3-board"], icon: "📊", title: "7-Role Health", hint: "13-wk sparklines & board PDF", info: "View 13-week care health through 7 pastoral/deacon lenses and print a 1-page Elder Board summary.", renderSheet: b => renderSevenRolePastoralAnalyticsCard(b) },
+      { id: "l3-pulse", aliasIds: ["l3-delegation", "l3-watch", "l3-situation-room", "l3-staff-rest"], icon: "🧭", title: "Pulse & Rest Shield", hint: "On-call, delegation & quiet watch", info: "Manage on-call pastor rotation, staff rest shields, quiet reconnection watch, and hidden congregation skill searches.", renderSheet: b => renderOverview(b, tenant, cfg) },
+      { id: "l3-tile-reset-quick", icon: "🧹", title: "Reset / Blank", hint: "Reset demo or blank template", info: "Clear trial clicks or zero out sample rows for a real congregation launch.", onOpen: () => openResetAndBlankTemplateSheet() }
+    ]
+  });
 }

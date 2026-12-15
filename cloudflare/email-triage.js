@@ -100,12 +100,11 @@ export async function handleInboundCareEmail(message, env) {
   const loopCheck = isAutoSubmittedOrLoopEmail(message?.headers, fromAddr);
   if (loopCheck.loopBlocked) return { ok: true, droppedLoop: true, reason: loopCheck.reason };
 
-  const slugMatch = toAddr.match / 1; // unused guard
   const atParts = toAddr.toLowerCase().split('@');
+  const localPart = atParts[0] || '';
   const subParts = (atParts[1] || '').split('.');
-  const tenantId = (subParts.length >= 3 && subParts[0] !== 'splicetogether')
-    ? subParts[0].replace(/[^a-z0-9_-]/g, '').slice(0, 40)
-    : 'westbridge';
+  const plusMatch = localPart.match(/^care[+-]([a-z0-9_-]{2,40})$/);
+  const tenantId = plusMatch ? plusMatch[1] : ((subParts.length >= 3 && subParts[0] !== 'splicetogether') ? subParts[0].replace(/[^a-z0-9_-]/g, '').slice(0, 40) : 'westbridge');
 
   let rawText = '';
   if (message?.raw) {
