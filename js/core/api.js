@@ -488,3 +488,14 @@ export function apiFetchLeaderHouseholdTimeline(tenantId, householdKey = 'arthur
 export function apiAddLeaderHouseholdTimelineEntry(payload) { return requestJson('/api/desk/household-timeline', { method: 'POST', body: payload }); }
 export function apiFetchBeyondWallsFlock(tenantId) { return requestJson('/api/desk/beyond-walls-flock?tenant=' + encodeURIComponent(tenantId)); }
 export function apiSaveBeyondWallsFlockSlot(payload) { return requestJson('/api/desk/beyond-walls-flock', { method: 'POST', body: payload }); }
+
+export function apiFetchEnterpriseTrustPack() { return requestJson('/api/trust-pack'); }
+export function apiRecordFiduciaryAudit(payload) { return requestJson('/api/fiduciary/disbursement-audit', { method: 'POST', body: payload }); }
+export function apiFetchClosedLoopReferrals(tenantId) { return requestJson('/api/referrals/closed-loop?tenant=' + encodeURIComponent(tenantId)); }
+export function apiUpsertClosedLoopReferral(payload) { return requestJson('/api/referrals/closed-loop', { method: 'POST', body: payload }); }
+export function apiArmOrCloseLoneVisitorTimer(payload) { return requestJson('/api/safety/lone-visitor-timer', { method: 'POST', body: payload }); }
+export function apiMintOrSpendPrivacyPassProof(payload) { return requestJson('/api/privacy-pass/token', { method: 'POST', body: payload }); }
+export function apiFetchSisterChurchMutualAid(networkId = 'LOCAL-COVENANT') { return requestJson('/api/federation/mutual-aid?networkId=' + encodeURIComponent(networkId)); }
+export function apiPostSisterChurchMutualAid(payload) { return requestJson('/api/federation/mutual-aid', { method: 'POST', body: payload }); }
+export function apiCosignPeerElderKeyReset(payload) { return requestJson('/api/auth/peer-elder-reset', { method: 'POST', body: payload }); }
+export function apiPingLiveCareRoomSync(room = 'westbridge', payload = null) { return payload ? requestJson('/api/live-room/sync?room=' + encodeURIComponent(room), { method: 'POST', body: payload }) : requestJson('/api/live-room/sync?room=' + encodeURIComponent(room)); }

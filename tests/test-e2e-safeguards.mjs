@@ -2562,4 +2562,100 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.equal(qbRevoked.status, 403, "Revoked Crisis Quarterback token must immediately deny access");
 }
 
-console.log('ALL SPLICE v24.3.0 (BUILD C: PEW SAFEGUARDING VELOCITY CAP, <100-MEMBER CLOAK, SEVERE ANAPHYLAXIS LOCK, DAY-OF PORCH RELAY, CRISIS QUARTERBACK FIREWALL, CARE STORY TIMELINE & BEYOND-THE-WALLS FLOCK) TESTS PASSED.');
+
+// 48. v24.4.0 Build D (Final Freeze): /trust Pack, IRC 4958 & 3-Role Fiduciary Separation, QBO/Aplos FASB Export, Zero-PII Duplicate-Invoice Hash, Closed-Loop Backstop, Privacy-Pass Unlinkable Spend, Sister-Church PII Block & Idempotent Live Room (v2440BuildDEnterpriseTrustFiduciaryPodsPrivacyPassAndLiveFreezeVerified)
+{
+  const ft48 = await import('../js/services/fiduciary-trust-crypto.js');
+  const rp48 = await import('../js/services/resource-pods-ecosystem.js');
+  const cx48 = await import('../cloudflare/coexistence-v203.js');
+
+  // 48a. ES2026 Math.sumPrecise(), IRC § 4958 Insider Recusal, 3-Role Duty Separation & QBO/Aplos Formula-Safe CSV
+  assert.equal(Math.round(ft48.sumPreciseNumbers([19.99, 25.01, 55.00]) * 100), 10000);
+  assert.equal(ft48.validateFiduciaryDisbursementControls({ amountCents: 30000, initiatorHash: "u1", elderApprover1Hash: "u1" }).code, "initiator_cannot_self_approve");
+  assert.equal(ft48.validateFiduciaryDisbursementControls({ amountCents: 30000, initiatorHash: "u1", elderApprover1Hash: "e1", bankReconcilerHash: "e1" }).code, "reconciler_duty_conflict");
+  assert.equal(ft48.validateFiduciaryDisbursementControls({ amountCents: 30000, initiatorHash: "u1", elderApprover1Hash: "e1", isInsiderOrDisqualifiedPerson: true, independentBoardRecusalAttested: false }).code, "irc_4958_recusal_required");
+  assert.equal(ft48.validateFiduciaryDisbursementControls({ amountCents: 60000, initiatorHash: "u1", elderApprover1Hash: "e1", elderApprover2Hash: "e2", bankReconcilerHash: "treasurer_1", isInsiderOrDisqualifiedPerson: true, independentBoardRecusalAttested: true }).ok, true);
+  const qbo = ft48.buildQboAndAplosJournalCsv([{ amountCents: 48500, vendorName: "=CMD|Evil", accountInvoiceRef: "INV-1", netAssetClass: "with_donor_restrictions" }], { format: "qbo_plus" });
+  assert.equal(qbo.totalDollars, "485.00");
+  assert.ok(qbo.csv.includes("'=CMD|Evil"), "QBO CSV export must neutralize spreadsheet formula injection");
+
+  // 48b. 30-Day Quiet Treasurer Grace, WebAuthn L3 BE/BS Bit Parser, Wallet Pass Expiry, <=46B D1 LIKE Clamp & Closed-Loop Backstop
+  const grace = ft48.evaluateBillingGraceAndTaxExemption({ stateCode: "PA", billingCycle: "annual_ach_check", planTier: "founding_19", has501c3ExemptionAttested: true, daysPastDue: 14 });
+  assert.equal(grace.carePagesLockedOut, false, "30-day treasurer grace must never lock out active care pages");
+  assert.equal(grace.taxExemptApplied, true);
+  const fakeAuthData = new Uint8Array(37); fakeAuthData[32] = 0x1D; // UP + UV + BE + BS
+  const bs = ft48.parseWebAuthnL3BackupState(fakeAuthData);
+  assert.equal(bs.backupEligible, true);
+  assert.equal(bs.backedUp, true);
+  assert.equal(ft48.evaluateWalletScreeningPassStatus({ expiresAtIso: "2024-01-01T00:00:00Z" }).valid, false, "Expired Wallet pass must flag renewal immediately");
+  const clampedLike = rp48.safeD1LikePattern("A".repeat(120));
+  assert.ok(new TextEncoder().encode(clampedLike).byteLength <= 50, "D1 LIKE pattern must never exceed 50 UTF-8 bytes");
+  const backstop = rp48.evaluateClosedLoopReferralOutcome({ ticketCode: "REF-9", outcomeStatus: "waitlist_or_out_of_funds" });
+  assert.equal(backstop.triggerCareLeadBackstopAlert, true);
+  const cpClean = rp48.sanitizeCarePortalFosterImport({ itemsNeeded: "Winter coat for boy Liam and 3 meals" });
+  assert.ok(!cpClean.publicCardTitle.includes("Liam"), "CarePortal foster importer must strip child names");
+
+  // 48c. Edge Routes: /trust Security Headers, Duplicate-Invoice 409 Catch, Privacy-Pass Zero-Linkage Spend, Sister-Church PII 400 Block, 2-Elder Reset & X-Idempotency-Key
+  const trustResp = cx48.renderPublicLegalPage(new URL("https://www.splicetogether.com/trust"), new Request("https://www.splicetogether.com/trust"));
+  assert.equal(trustResp.status, 200);
+  assert.equal(trustResp.headers.get("X-Content-Type-Options"), "nosniff");
+
+  const invHashes = new Set();
+  const nullifiers = new Set();
+  const idemStore = new Map();
+  let resetRow = null;
+  const db48 = {
+    withSession() { return this; },
+    prepare(sql) {
+      return {
+        _a: [], bind(...a) { this._a = a; return this; },
+        async run() {
+          if (sql.includes("INSERT INTO fiduciary_disbursement_audits")) invHashes.add(this._a[10]);
+          else if (sql.includes("INSERT INTO privacy_pass_spent_nullifiers")) nullifiers.add(this._a[0]);
+          else if (sql.includes("INSERT INTO elder_peer_key_resets")) resetRow = { resetId: this._a[0], elder1: this._a[2] };
+          else if (sql.includes("INSERT OR IGNORE INTO live_idempotency_keys")) idemStore.set(this._a[0], { rj: this._a[2] });
+          return { success: true };
+        },
+        async first() {
+          if (sql.includes("FROM fiduciary_disbursement_audits")) return invHashes.has(this._a[0]) ? { auditId: "fid_1" } : null;
+          if (sql.includes("FROM privacy_pass_spent_nullifiers")) return nullifiers.has(this._a[0]) ? { nullifier_hash: this._a[0] } : null;
+          if (sql.includes("FROM elder_peer_key_resets")) return resetRow;
+          if (sql.includes("FROM live_idempotency_keys")) return idemStore.get(this._a[0]) || null;
+          return null;
+        },
+        async all() { return { results: [] }; }
+      };
+    }
+  };
+  const call48 = (p, method, body, isLeader = true, extraHeaders = {}) => {
+    const u = new URL("https://www.splicetogether.com" + p);
+    return cx48.handleCoexistenceV203Routes({
+      request: new Request(u, { method, headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...extraHeaders }, body: body ? JSON.stringify(body) : undefined }),
+      url: u, env: { DB: db48, HASH_PEPPER: "p48" }, origin: "https://www.splicetogether.com",
+      viewerRole: isLeader ? "ordained_pastor" : "member", isLeader,
+      jsonResp: (d, s = 200) => new Response(JSON.stringify(d), { status: s }),
+      sanitizeText: (s, m = 160) => String(s ?? "").trim().slice(0, m),
+      getHashPepper: e => e.HASH_PEPPER, sha256Hex: async s => s
+    });
+  };
+
+  const invHash = await ft48.computeZeroPiiDuplicateInvoiceHash({ vendorName: "Northern Electric", accountInvoiceRef: "UTIL-991", yearMonth: "2026-12" });
+  assert.equal((await call48("/api/fiduciary/disbursement-audit", "POST", { tenantId: "c1", amountCents: 25000, initiatorHash: "d1", elderApprover1Hash: "e1", duplicateInvoiceSha256: invHash })).status, 201);
+  assert.equal((await call48("/api/fiduciary/disbursement-audit", "POST", { tenantId: "c2", amountCents: 25000, initiatorHash: "d2", elderApprover1Hash: "e2", duplicateInvoiceSha256: invHash })).status, 409, "Zero-PII duplicate utility invoice hash across sister churches must block double-payment");
+
+  const proof = await ft48.mintUnlinkableMemberProofSecret("2026-W50");
+  assert.equal((await call48("/api/privacy-pass/token", "POST", { action: "spend", memberHash: "leak_attempt", nullifierHash: proof.nullifierHash }, false)).status, 400, "Anonymous spend must reject any request carrying member identity fields");
+  assert.equal((await call48("/api/privacy-pass/token", "POST", { action: "spend", nullifierHash: proof.nullifierHash }, false)).status, 200);
+  assert.equal((await call48("/api/privacy-pass/token", "POST", { action: "spend", nullifierHash: proof.nullifierHash }, false)).status, 409, "Re-spending same nullifier must be blocked");
+
+  assert.equal((await call48("/api/federation/mutual-aid", "POST", { householdName: "John Doe", itemOrSkillNeeded: "Ramp" })).status, 400, "Sister-church federation must block PII with 400");
+  assert.equal((await call48("/api/auth/peer-elder-reset", "POST", { tenantId: "westbridge", elderHash: "elder_a" })).status, 201);
+  assert.equal((await call48("/api/auth/peer-elder-reset", "POST", { tenantId: "westbridge", elderHash: "elder_a" })).status, 409, "Same elder cannot supply both peer-reset keys");
+  assert.equal((await call48("/api/auth/peer-elder-reset", "POST", { tenantId: "westbridge", elderHash: "elder_b" })).status, 200);
+
+  await call48("/api/live-room/sync?room=westbridge", "POST", { seatId: "s1" }, false, { "x-idempotency-key": "idem_991" });
+  const idemDup = await (await call48("/api/live-room/sync?room=westbridge", "POST", { seatId: "s1" }, false, { "x-idempotency-key": "idem_991" })).json();
+  assert.equal(idemDup.deduplicatedIdempotent, true, "Dropped rural cell retries with X-Idempotency-Key must deduplicate cleanly");
+}
+
+console.log('ALL SPLICE v24.4.0 (FINAL PRE-FREEZE RELEASE — BUILDS A-D COMPLETE: /TRUST PACK, QBO/APLOS FASB & IRC 4958 AUDIT, 5X LIHEAP/CLOSED-LOOP REFERRALS, 3-RING PODS, SQLITE CAREROOM DO, PRIVACY PASS, WEBAUTHN L3, WEBMCP & PQ-TLS) TESTS PASSED.');

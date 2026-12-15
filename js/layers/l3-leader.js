@@ -1,3 +1,4 @@
+import { renderEnterpriseTrustBillingFederationAndLiveSealDrawer } from './w16-build-d-enterprise-freeze.js';
 import { renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer } from './w15-build-c-connection-safeguarding.js';
 import { renderAskCareDeskAndLobbyCatchBar, renderCongregationTempoAndGlobalPackCard } from './w14-build-b-ai-tempo-global.js';
 import { createSafePhotoInput } from '../core/webview-safe-io.js';
@@ -1463,6 +1464,7 @@ function renderCoexistenceAndTerminologyCard(tenant, cfg) {
 // ===== 16. WORKSPACE 4: CHURCH SETUP & GOVERNANCE =====
 function renderSetup(container, tenant, cfg) {
   renderCongregationTempoAndGlobalPackCard(container);
+  renderEnterpriseTrustBillingFederationAndLiveSealDrawer(container);
   renderGovernanceArchiveAndSeedLaunchCard(container);
   renderBuildingVaultKioskAndSundayCommsCard(container);
   renderLaunchStudio(container, tenant, cfg);

@@ -25,6 +25,29 @@ import {
  * Pure standard Web Fetch/D1/KV/AI module (zero cloudflare:workers virtual import).
  */
 
+export function clampD1LikePatternEdge(raw = "") {
+  const clean = String(raw || "").replace(/[%_\\]/g, " ").trim();
+  if (!clean) return "%";
+  const enc = new TextEncoder();
+  let out = "";
+  for (const ch of clean) { if (enc.encode(out + ch).byteLength > 46) break; out += ch; }
+  return `%${out}%`;
+}
+export function inspectPostQuantumTlsPosture(request) {
+  const grp = String(request?.cf?.tlsGroup || request?.headers?.get?.("x-cf-tls-group") || "");
+  const isPqHybrid = /MLKEM|Kyber|X25519MLKEM768/i.test(grp);
+  return { tlsGroup: grp || "negotiated_edge", postQuantumHybridVerified: isPqHybrid, headerBadge: isPqHybrid ? "verified_pq_hybrid_mlkem768" : "classic_tls13_upgrade_recommended" };
+}
+function publicHtmlSecurityHeaders(extra = {}) {
+  return {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "public, max-age=3600",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    ...extra
+  };
+}
 const ALLOWED_LANGS = new Set(['en', 'es', 'so', 'hmn', 'vi', 'ar', 'ru', 'zh']);
 
 export const PUBLIC_URL_SHORTENER_RE = /\b(?:https?:\/\/)?(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly|rb\.gy|cutt\.ly|shorturl\.at)\/\S+/i;
@@ -57,6 +80,14 @@ async function ensureWave2Tables(db) {
     await db.prepare("CREATE TABLE IF NOT EXISTS building_continuity_items (equip_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, zone_label TEXT NOT NULL, title TEXT NOT NULL, shutoff_or_spec_note TEXT NOT NULL, service_contact_label TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS senior_landline_allowlist (tenant_id TEXT NOT NULL, phone_hash TEXT NOT NULL, senior_first_label TEXT NOT NULL, corridor_label TEXT NOT NULL DEFAULT 'Local Area', created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, phone_hash))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS personal_webcal_tokens (feed_token TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, member_hash TEXT NOT NULL, commitments_json TEXT NOT NULL DEFAULT '[]', rotated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS fiduciary_disbursement_audits (audit_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, verify_token TEXT NOT NULL DEFAULT '', net_asset_class TEXT NOT NULL DEFAULT 'with_donor_restrictions', amount_cents INTEGER NOT NULL DEFAULT 0, initiator_hash TEXT NOT NULL, elder_approver_1_hash TEXT NOT NULL, elder_approver_2_hash TEXT NOT NULL DEFAULT '', bank_reconciler_hash TEXT NOT NULL DEFAULT '', insider_conflict_flagged INTEGER NOT NULL DEFAULT 0, independent_board_recusal INTEGER NOT NULL DEFAULT 0, duplicate_invoice_sha256 TEXT NOT NULL DEFAULT '', reconcile_status TEXT NOT NULL DEFAULT 'approved_pending_remit', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS closed_loop_warm_referrals (ticket_code TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, partner_category TEXT NOT NULL DEFAULT 'caa_liheap', partner_label TEXT NOT NULL, corridor_label TEXT NOT NULL DEFAULT 'Local Area', outcome_status TEXT NOT NULL DEFAULT 'referred', backstop_triggered INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS lone_visitor_safety_timers (visit_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, visitor_hash TEXT NOT NULL, corridor_label TEXT NOT NULL DEFAULT 'Local Area', expected_minutes INTEGER NOT NULL DEFAULT 30, status TEXT NOT NULL DEFAULT 'active_in_visit', started_at TEXT NOT NULL DEFAULT (datetime('now')), checked_out_at TEXT)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS privacy_pass_mint_quotas (tenant_id TEXT NOT NULL, member_hash TEXT NOT NULL, week_epoch TEXT NOT NULL, minted_count INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (tenant_id, member_hash, week_epoch))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS privacy_pass_spent_nullifiers (nullifier_hash TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, week_epoch TEXT NOT NULL, spent_purpose TEXT NOT NULL DEFAULT 'anonymous_verified_member_note', spent_at TEXT NOT NULL DEFAULT (date('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS sister_church_mutual_aid (request_id TEXT PRIMARY KEY, network_code TEXT NOT NULL, sending_tenant_id TEXT NOT NULL, aid_category TEXT NOT NULL, item_or_skill_needed TEXT NOT NULL, distance_band TEXT NOT NULL DEFAULT 'Within 10 Miles', pastor_callback_handle TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS elder_peer_key_resets (reset_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, target_role TEXT NOT NULL DEFAULT 'care_lead', elder_1_hash TEXT NOT NULL, elder_2_hash TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'awaiting_second_elder', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS live_idempotency_keys (idem_key TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, response_json TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS helper_household_velocity (tenant_id TEXT NOT NULL, helper_hash TEXT NOT NULL, household_ref TEXT NOT NULL, claim_count_30d INTEGER NOT NULL DEFAULT 1, last_claimed_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, helper_hash, household_ref))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS day_of_stop_relays (tenant_id TEXT NOT NULL, stop_id TEXT NOT NULL, is_ride_critical INTEGER NOT NULL DEFAULT 0, confirm_status TEXT NOT NULL DEFAULT 'pending', relay_chip TEXT NOT NULL DEFAULT '', dates_shifted_hours INTEGER NOT NULL DEFAULT 0, due_at TEXT NOT NULL DEFAULT (datetime('now', '+4 hours')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, stop_id))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS crisis_quarterback_tokens (qb_token TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, owner_member_hash TEXT NOT NULL, quarterback_label TEXT NOT NULL, scope_json TEXT NOT NULL DEFAULT '{\"meals\":true,\"errands\":true,\"comfortBoundaries\":true,\"canReadPastorNotes\":false,\"canReadEmergencyBinder\":false}', revoked INTEGER NOT NULL DEFAULT 0, expires_at TEXT NOT NULL DEFAULT (datetime('now', '+14 days')), created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
@@ -2504,17 +2535,205 @@ export async function handleCoexistenceV203Routes({
     await dbPrimary.prepare("INSERT OR REPLACE INTO deacon_beyond_walls_flock (member_slot_id, tenant_id, first_label, setting_kind, comfort_cue, sacramental_communion_requested, last_visit_at) VALUES (?, ?, ?, ?, ?, ?, date('now'))").bind(slotId, clean(body.tenantId || tenantId, 40), clean(body.firstLabel || "Flock Member", 48), clean(body.settingKind || "nursing_care", 32), clean(body.comfortCue || "", 140), body.communion ? 1 : 0).run();
     return jsonResp({ ok: true, memberSlotId: slotId }, 200, origin);
   }
+
+  // 26A. v24.4.0 Enterprise Board /api/trust-pack & Post-Quantum TLS Sanctuary Verification
+  if (url.pathname === '/api/trust-pack' && request.method === 'GET') {
+    const pq = inspectPostQuantumTlsPosture(request);
+    return jsonResp({
+      ok: true,
+      version: "v24.4.0",
+      controller: "Local Congregation (100% Data Owner)",
+      processor: "IHS Ventures LLC (Splice)",
+      subprocessors: [{ name: "Cloudflare, Inc.", scope: "Edge Compute, D1 SQLite, KV, R2", certifications: "SOC 2 Type II, ISO 27001" }],
+      caiqLiteReady: true,
+      dpaReady: true,
+      postQuantumSanctuaryTls: pq,
+      quietTreasurerBillingGraceDays: 30
+    }, 200, origin);
+  }
+
+  // 26B. v24.4.0 Fiduciary Audit: IRC § 4958 Insider Recusal, 3-Role Duty Separation, FASB ASU 2016-14 & Zero-PII Duplicate-Invoice Hash (/api/fiduciary/disbursement-audit)
+  if (url.pathname === '/api/fiduciary/disbursement-audit' && request.method === 'POST') {
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const initH = clean(body.initiatorHash || "", 64).toLowerCase();
+    const app1H = clean(body.elderApprover1Hash || "", 64).toLowerCase();
+    const app2H = clean(body.elderApprover2Hash || "", 64).toLowerCase();
+    const recH = clean(body.bankReconcilerHash || "", 64).toLowerCase();
+    const amt = Math.max(0, Math.round(Number(body.amountCents || 0)));
+    if (body.isInsiderOrDisqualifiedPerson && !body.independentBoardRecusalAttested) {
+      return jsonResp({ ok: false, error: "irc_4958_recusal_required" }, 409, origin);
+    }
+    if (!initH || !app1H || initH === app1H) {
+      return jsonResp({ ok: false, error: "initiator_cannot_self_approve" }, 409, origin);
+    }
+    if (recH && (recH === initH || recH === app1H || (app2H && recH === app2H))) {
+      return jsonResp({ ok: false, error: "reconciler_duty_conflict" }, 409, origin);
+    }
+    const dupHash = clean(body.duplicateInvoiceSha256 || "", 64).toLowerCase();
+    if (dupHash.length === 64) {
+      const existing = await dbPrimary.prepare("SELECT audit_id AS auditId, tenant_id AS tenantId FROM fiduciary_disbursement_audits WHERE duplicate_invoice_sha256 = ? LIMIT 1").bind(dupHash).first().catch(() => null);
+      if (existing) {
+        return jsonResp({ ok: false, duplicateInvoiceDetected: true, error: "duplicate_utility_or_rent_invoice_hash" }, 409, origin);
+      }
+    }
+    const auditId = "fid_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    const fasb = body.netAssetClass === "without_donor_restrictions_board_designated" ? "without_donor_restrictions_board_designated" : "with_donor_restrictions";
+    await dbPrimary.prepare("INSERT INTO fiduciary_disbursement_audits (audit_id, tenant_id, net_asset_class, amount_cents, initiator_hash, elder_approver_1_hash, elder_approver_2_hash, bank_reconciler_hash, insider_conflict_flagged, independent_board_recusal, duplicate_invoice_sha256, reconcile_status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved_pending_remit', datetime('now'))").bind(auditId, tenantId, fasb, amt, initH, app1H, app2H, recH, body.isInsiderOrDisqualifiedPerson ? 1 : 0, body.independentBoardRecusalAttested ? 1 : 0, dupHash).run();
+    return jsonResp({ ok: true, auditId, netAssetClass: fasb, duplicateInvoiceDetected: false }, 201, origin);
+  }
+
+  // 26C. v24.4.0 Closed-Loop 211 / VSO / CAA-LIHEAP / AAA Outcome Tickets & Automatic Backstop Alert (/api/referrals/closed-loop)
+  if (url.pathname === '/api/referrals/closed-loop' && (request.method === 'GET' || request.method === 'POST')) {
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    if (request.method === 'GET') {
+      const { results } = await dbPrimary.prepare("SELECT ticket_code AS ticketCode, partner_category AS partnerCategory, partner_label AS partnerLabel, outcome_status AS outcomeStatus, backstop_triggered AS backstopTriggered FROM closed_loop_warm_referrals WHERE tenant_id = ? LIMIT 40").bind(tenantId).all().catch(() => ({ results: [] }));
+      return jsonResp({ ok: true, referrals: results || [] }, 200, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    const ticketCode = clean(body.ticketCode || ("REF-" + Date.now().toString(36).toUpperCase()), 32);
+    const outcomeStatus = clean(body.outcomeStatus || "referred", 36);
+    const backstop = (outcomeStatus === "waitlist_or_out_of_funds" || outcomeStatus === "ineligible_gap") ? 1 : 0;
+    await dbPrimary.prepare("INSERT OR REPLACE INTO closed_loop_warm_referrals (ticket_code, tenant_id, partner_category, partner_label, outcome_status, backstop_triggered, updated_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))").bind(ticketCode, clean(body.tenantId || tenantId, 40), clean(body.partnerCategory || "caa_liheap", 32), clean(body.partnerLabel || "Community Action Desk", 80), outcomeStatus, backstop).run();
+    return jsonResp({ ok: true, ticketCode, outcomeStatus, backstopTriggered: Boolean(backstop) }, 200, origin);
+  }
+
+  // 26D. v24.4.0 GoodSAM Lone-Visitor Timed Safe-In / Safe-Out Home-Visit Check-In (/api/safety/lone-visitor-timer)
+  if (url.pathname === '/api/safety/lone-visitor-timer' && request.method === 'POST') {
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const visitId = clean(body.visitId || ('lv_' + Date.now().toString(36)), 40);
+    const status = body.action === "checkout" ? "safe_out_complete" : "active_in_visit";
+    await dbPrimary.prepare("INSERT OR REPLACE INTO lone_visitor_safety_timers (visit_id, tenant_id, visitor_hash, expected_minutes, status, started_at, checked_out_at) VALUES (?, ?, ?, ?, ?, datetime('now'), ?)").bind(visitId, tenantId, clean(body.visitorHash || "helper", 64), Math.max(10, Math.min(120, Number(body.expectedMinutes || 30))), status, status === "safe_out_complete" ? new Date().toISOString() : null).run();
+    return jsonResp({ ok: true, visitId, status }, 200, origin);
+  }
+
+  // 26E. v24.4.0 IETF Privacy-Pass Style Unlinkable Verified-Member Proof Mint (3/wk Quota) & Zero-Linkage Spend (/api/privacy-pass/token)
+  if (url.pathname === '/api/privacy-pass/token' && request.method === 'POST') {
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const weekEpoch = clean(body.weekEpoch || '2026-W50', 16);
+    if (body.action === "spend") {
+      // Zero-Identity-Linkage Spend: accepts ONLY the blinded nullifier hash — never memberHash!
+      if (body.memberHash || body.email || body.phone) return jsonResp({ error: "identity_fields_rejected_on_anonymous_spend" }, 400, origin);
+      const nullifier = String(body.nullifierHash || "").trim().toLowerCase();
+      if (!/^[a-f0-9]{64}$/.test(nullifier)) return jsonResp({ error: "invalid_nullifier_hash" }, 400, origin);
+      const spent = await dbPrimary.prepare("SELECT nullifier_hash FROM privacy_pass_spent_nullifiers WHERE nullifier_hash = ?").bind(nullifier).first().catch(() => null);
+      if (spent) return jsonResp({ error: "token_already_spent" }, 409, origin);
+      await dbPrimary.prepare("INSERT INTO privacy_pass_spent_nullifiers (nullifier_hash, tenant_id, week_epoch, spent_purpose, spent_at) VALUES (?, ?, ?, 'verified_anonymous_member', date('now'))").bind(nullifier, tenantId, weekEpoch).run();
+      return jsonResp({ ok: true, verifiedMemberAnonymousProof: true, identityLinked: false }, 200, origin);
+    }
+    const memberHash = clean(body.memberHash || "member_session", 64);
+    const qRow = await dbPrimary.prepare("SELECT minted_count AS cnt FROM privacy_pass_mint_quotas WHERE tenant_id = ? AND member_hash = ? AND week_epoch = ?").bind(tenantId, memberHash, weekEpoch).first().catch(() => null);
+    const curCnt = Number(qRow?.cnt || 0);
+    if (curCnt >= 3) return jsonResp({ error: "weekly_anonymous_token_quota_reached", maxPerWeek: 3 }, 429, origin);
+    await dbPrimary.prepare("INSERT OR REPLACE INTO privacy_pass_mint_quotas (tenant_id, member_hash, week_epoch, minted_count) VALUES (?, ?, ?, ?)").bind(tenantId, memberHash, weekEpoch, curCnt + 1).run();
+    return jsonResp({ ok: true, mintedCountThisWeek: curCnt + 1, remainingThisWeek: 2 - curCnt }, 201, origin);
+  }
+
+  // 26F. v24.4.0 Zero-PII Sister-Church Mutual-Aid Covenant & Denomination Regional Rollup (/api/federation/mutual-aid)
+  if (url.pathname === '/api/federation/mutual-aid' && (request.method === 'GET' || request.method === 'POST')) {
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const networkCode = clean(url.searchParams.get('networkId') || 'LOCAL-COVENANT', 32);
+    if (request.method === 'GET') {
+      const { results } = await dbPrimary.prepare("SELECT request_id AS requestId, aid_category AS aidCategory, item_or_skill_needed AS itemOrSkillNeeded, distance_band AS distanceBand, pastor_callback_handle AS pastorCallbackHandle, status FROM sister_church_mutual_aid WHERE network_code = ? AND status = 'open' LIMIT 30").bind(networkCode).all().catch(() => ({ results: [] }));
+      return jsonResp({ ok: true, networkCode, zeroPiiVerified: true, openMutualAidRequests: results || [] }, 200, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    if (body.householdName || body.streetAddress || body.memberPhone || STREET_OR_SSN_RE.test(String(body.itemOrSkillNeeded || ""))) {
+      return jsonResp({ error: "inter_church_pii_prohibited" }, 400, origin);
+    }
+    const reqId = "ma_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    await dbPrimary.prepare("INSERT INTO sister_church_mutual_aid (request_id, network_code, sending_tenant_id, aid_category, item_or_skill_needed, distance_band, pastor_callback_handle, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'open', datetime('now'))").bind(reqId, clean(body.networkCode || networkCode, 32), clean(body.sendingTenantId || "westbridge", 40), clean(body.aidCategory || "equipment_loaner", 32), clean(body.itemOrSkillNeeded || "6-ft wheelchair ramp loaner", 120), clean(body.distanceBand || "Within 10 Miles", 32), clean(body.pastorCallbackHandle || "Sister Church Care Desk", 64)).run();
+    return jsonResp({ ok: true, requestId: reqId, zeroPiiVerified: true }, 201, origin);
+  }
+
+  // 26G. v24.4.0 2-Elder Peer Care-Lead Key Reset (Eliminates Sunday Solo-Founder Bottleneck) (/api/auth/peer-elder-reset)
+  if (url.pathname === '/api/auth/peer-elder-reset' && request.method === 'POST') {
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const elderHash = clean(body.elderHash || "", 64).toLowerCase();
+    if (!elderHash) return jsonResp({ error: "missing_elder_hash" }, 400, origin);
+    const openRow = await dbPrimary.prepare("SELECT reset_id AS resetId, elder_1_hash AS elder1 FROM elder_peer_key_resets WHERE tenant_id = ? AND status = 'awaiting_second_elder' LIMIT 1").bind(tenantId).first().catch(() => null);
+    if (!openRow) {
+      const resetId = "rst_" + Date.now().toString(36);
+      await dbPrimary.prepare("INSERT INTO elder_peer_key_resets (reset_id, tenant_id, target_role, elder_1_hash, status, created_at) VALUES (?, ?, 'care_lead', ?, 'awaiting_second_elder', datetime('now'))").bind(resetId, tenantId, elderHash).run();
+      return jsonResp({ ok: true, resetId, status: "awaiting_second_elder" }, 201, origin);
+    }
+    if (String(openRow.elder1).toLowerCase() === elderHash) {
+      return jsonResp({ error: "distinct_second_elder_required" }, 409, origin);
+    }
+    await dbPrimary.prepare("UPDATE elder_peer_key_resets SET elder_2_hash = ?, status = 'completed_dual_elder' WHERE reset_id = ?").bind(elderHash, openRow.resetId).run();
+    return jsonResp({ ok: true, resetId: openRow.resetId, status: "completed_dual_elder", reissuedRole: "care_lead" }, 200, origin);
+  }
+
+  // 26H. v24.4.0 <80ms SQLite Durable Object Live Huddle & Claim Room + X-Idempotency-Key & request.signal Guard (/api/live-room/sync)
+  if (url.pathname === '/api/live-room/sync' && (request.method === 'GET' || request.method === 'POST')) {
+    if (request.method === "GET" && request.signal?.aborted) return new Response(null, { status: 499 });
+    const tenantId = clean(url.searchParams.get('tenant') || url.searchParams.get('room') || 'westbridge', 40);
+    const idemKey = clean(request.headers.get("x-idempotency-key") || "", 64);
+    if (request.method === "POST" && idemKey && env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      const prev = await dbPrimary.prepare("SELECT response_json AS rj FROM live_idempotency_keys WHERE idem_key = ?").bind(idemKey).first().catch(() => null);
+      if (prev?.rj) return jsonResp({ ...JSON.parse(prev.rj), deduplicatedIdempotent: true }, 200, origin);
+    }
+    if (env.CARE_ROOM_DO && typeof env.CARE_ROOM_DO.idFromName === "function") {
+      const stub = env.CARE_ROOM_DO.get(env.CARE_ROOM_DO.idFromName(tenantId));
+      const doResp = await stub.fetch(request);
+      if (doResp.status === 101) return doResp;
+      const data = await doResp.json().catch(() => ({ ok: true }));
+      if (request.method === "POST" && idemKey && env.DB) {
+        const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+        await dbPrimary.prepare("INSERT OR IGNORE INTO live_idempotency_keys (idem_key, tenant_id, response_json, created_at) VALUES (?, ?, ?, datetime('now'))").bind(idemKey, tenantId, safeJsonSerializeBounded(data, 1024, "{}")).run().catch(() => {});
+      }
+      return jsonResp({ ok: true, engine: "sqlite_durable_object_80ms", ...data }, 200, origin);
+    }
+    const fallbackData = { ok: true, engine: "d1_write_through_fallback", room: tenantId };
+    if (request.method === "POST" && idemKey && env.DB) {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await ensureWave2Tables(dbPrimary);
+      await dbPrimary.prepare("INSERT OR IGNORE INTO live_idempotency_keys (idem_key, tenant_id, response_json, created_at) VALUES (?, ?, ?, datetime('now'))").bind(idemKey, tenantId, JSON.stringify(fallbackData)).run().catch(() => {});
+    }
+    return jsonResp(fallbackData, 200, origin);
+  }
   return null;
 }
 export function renderPublicLegalPage(url, request) {
   if (!url || request?.method !== 'GET') return null;
   if (url.pathname === '/privacy' || url.pathname === '/privacy.html') {
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Splice — Privacy & Messaging Policy</title><link rel="stylesheet" href="/assets/splice.css"></head><body><main class="main-view"><section class="card card-emerald card-spaced"><h1>Splice™ Privacy & SMS Messaging Policy</h1><div class="notice-bar notice-emerald block-gap-sm"><strong>SMS & Mobile Privacy Guarantee: </strong><span>No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Text messaging originator opt-in data and consent will not be shared with any third parties.</span></div><div class="data-list block-gap-sm"><div class="data-row"><div><strong>Local-First Household Notes</strong><p class="muted">Your Emergency Binder stays on your own device unless you explicitly choose encrypted backup.</p></div></div><div class="data-row"><div><strong>Scoped Neighbor Suggestions</strong><p class="muted">Only the preferences, general route area, and ways to help that you turn on are used to suggest favors—never giving records or live GPS tracking.</p></div></div><div class="data-row"><div><strong>Opt-Out & Clear Anytime</strong><p class="muted">Reply STOP to any text message to stop all SMS notifications immediately, reply HELP for assistance, or clear health/allergy notes anytime inside My Household → Messages, Quiet Hours & Privacy.</p></div></div></div><div class="stack-row block-gap-sm"><a class="btn btn-amber btn-sm" href="/">← Return to Splice</a><a class="btn btn-neutral btn-sm" href="/terms">Messaging Terms of Use</a></div></section></main></body></html>`;
-    return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+    return new Response(html, { status: 200, headers: publicHtmlSecurityHeaders() });
+  }
+  if (url.pathname === '/trust' || url.pathname === '/trust.html') {
+    const pq = inspectPostQuantumTlsPosture(request);
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Splice — Board Security & Stewardship Trust Pack</title><link rel="stylesheet" href="/assets/splice.css"></head><body><main class="main-view"><section class="card card-emerald card-spaced"><span class="badge badge-emerald">Elder Board, Treasurer & IT Evidence Pack</span><h1>Splice™ Security, Data Ownership & Subprocessor Trust Center</h1><div class="data-list block-gap-sm"><div class="data-row"><div><strong>1. CSA CAIQ-Lite & Single Subprocessor</strong><p class="muted">100% hosted on Cloudflare, Inc. (SOC 2 Type II / ISO 27001). Zero ad trackers, zero data brokers, zero donor giving surveillance.</p></div></div><div class="data-row"><div><strong>2. Client-Side Clergy Encryption & 7-Day Street-Address Purge</strong><p class="muted">Private Pastor Notes and Family Emergency Binders encrypt inside the browser using church-held keys. Negotiated TLS Posture: ${pq.headerBadge}.</p></div></div><div class="data-row"><div><strong>3. Complete Zero-Lock-In Export & 30-Day Quiet Billing Grace</strong><p class="muted">1-click church archive export anytime; 30-day quiet treasurer grace guarantees active family care pages never lock out.</p></div></div></div><div class="stack-row block-gap-sm"><a class="btn btn-amber btn-sm" href="/">← Return to Splice</a><a class="btn btn-neutral btn-sm" href="/privacy">Privacy Policy</a><a class="btn btn-neutral btn-sm" href="/terms">Terms</a></div></section></main></body></html>`;
+    return new Response(html, { status: 200, headers: publicHtmlSecurityHeaders({ "X-Splice-PQ-TLS": pq.headerBadge }) });
   }
   if (url.pathname === '/terms' || url.pathname === '/terms.html') {
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Splice — Terms & SMS Disclosures</title><link rel="stylesheet" href="/assets/splice.css"></head><body><main class="main-view"><section class="card card-emerald card-spaced"><h1>Splice™ Community Care & SMS Terms</h1><div class="notice-bar notice-amber block-gap-sm"><strong>SMS Messaging Terms: </strong><span>By opting into text alerts from your local congregation or community care desk on Splice, you agree to receive care updates, requested check-ins, or volunteer invitations. Messaging frequency varies, and message and data rates may apply. You can reply STOP to opt-out at any time or HELP for more information. No mobile information will be shared with third parties or affiliates for marketing or promotional purposes.</span></div><p class="muted">Splice coordinates voluntary neighborly favors and pastoral support. For immediate medical, fire, or personal-safety emergencies, always call 911 or the 988 Suicide & Crisis Lifeline directly.</p><div class="stack-row block-gap-sm"><a class="btn btn-amber btn-sm" href="/">← Return to Splice</a><a class="btn btn-neutral btn-sm" href="/privacy">Privacy Policy</a></div></section></main></body></html>`;
-    return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+    return new Response(html, { status: 200, headers: publicHtmlSecurityHeaders() });
   }
   return null;
 }

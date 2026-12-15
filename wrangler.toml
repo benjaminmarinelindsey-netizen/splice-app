@@ -45,6 +45,14 @@ class_name = "PostHelpFollowUpWorkflow"
 [workflows.concurrency]
 limit = 25
 
+[[durable_objects.bindings]]
+name = "CARE_ROOM_DO"
+class_name = "CareRoomDO"
+
+[[migrations]]
+tag = "v2440_care_room_sqlite"
+new_sqlite_classes = ["CareRoomDO"]
+
 [triggers]
 crons = ["0 */6 * * *", "0 6 * * *", "0 13 * * MON"]
 [vars]

@@ -19,7 +19,7 @@ import { handleInboundCareEmail } from './email-triage.js';
  *                 and Hashed Once-on-Save KV-Cached Edge Translation (/api/translate/custom)
  */
 
-import { WorkflowEntrypoint } from 'cloudflare:workers';
+import { WorkflowEntrypoint, DurableObject } from 'cloudflare:workers';
 import { handleCoexistenceV203Routes, evaluateServerPeerCooldown, checkUnclaimedSafetyNetEvents, containsUnder13PayloadOrText, MULTILINGUAL_TCPA_OPT_OUT_KEYWORDS, verifySignedMemberToken, renderPublicLegalPage, checkSixHourSilentDeaconBackstop } from './coexistence-v203.js';
 
 const verifiedMemberByReq = new WeakMap();
@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, crawlPublicChurchWebsite } from './watchtower.js';
 
-const BUILD_VERSION = 'v24.3.0';
+const BUILD_VERSION = 'v24.4.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1279,6 +1279,7 @@ export default {
         buildAFoundationAnalyticsPantryV2410Ready: true,
         buildBAiTempoEmailGlobalV2420Ready: true,
         buildCSafeguardingConnectionTimelineV2430Ready: true,
+        buildDEnterpriseTrustFreezeV2440Ready: true,
         latencyMs: Date.now() - t0,
         checkedAt: new Date().toISOString()
       }, 200, origin);
@@ -2101,3 +2102,57 @@ export default {
     ctx.waitUntil(handleInboundCareEmail(message, env).catch(() => {}));
   }
 };
+// v24.4.0 Build D: SQLite-Backed Hibernatable Durable Object for <80ms Sunday Huddle & Live Seat-Claim Sync
+export class CareRoomDO extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.ctx = ctx;
+    this.env = env;
+    try {
+      this.ctx.storage?.sql?.exec?.(
+        "CREATE TABLE IF NOT EXISTS room_claims (seat_id TEXT PRIMARY KEY, status TEXT NOT NULL, claimed_by TEXT NOT NULL, updated_ms INTEGER NOT NULL)"
+      );
+    } catch {}
+  }
+  async fetch(request) {
+    const u = new URL(request.url);
+    if (request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
+      const pair = new WebSocketPair();
+      const [client, server] = Object.values(pair);
+      this.ctx.acceptWebSocket(server);
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    if (request.method === "POST") {
+      const b = await request.json().catch(() => ({}));
+      const seatId = String(b.seatId || "seat_1").slice(0, 48);
+      const status = String(b.status || "claimed").slice(0, 24);
+      const claimedBy = String(b.claimedBy || "Church Neighbor").slice(0, 40);
+      const nowMs = Date.now();
+      try {
+        this.ctx.storage?.sql?.exec?.(
+          "INSERT OR REPLACE INTO room_claims (seat_id, status, claimed_by, updated_ms) VALUES (?, ?, ?, ?)",
+          seatId, status, claimedBy, nowMs
+        );
+      } catch {}
+      const packet = JSON.stringify({ type: "seat_sync", seatId, status, claimedBy, updatedMs: nowMs });
+      for (const ws of (this.ctx.getWebSockets?.() || [])) {
+        try { ws.send(packet); } catch {}
+      }
+      return new Response(packet, { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } });
+    }
+    let rows = [];
+    try {
+      const cur = this.ctx.storage?.sql?.exec?.("SELECT seat_id AS seatId, status, claimed_by AS claimedBy, updated_ms AS updatedMs FROM room_claims LIMIT 80");
+      if (cur) rows = [...cur];
+    } catch {}
+    return new Response(JSON.stringify({ ok: true, room: u.searchParams.get("room") || "default", claims: rows }), {
+      status: 200,
+      headers: { "Content-Type": "application/json; charset=utf-8" }
+    });
+  }
+  async webSocketMessage(ws, message) {
+    try {
+      if (String(message) === "ping") ws.send(JSON.stringify({ type: "pong", ts: Date.now() }));
+    } catch {}
+  }
+}

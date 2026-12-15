@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 33-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 35-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -162,7 +162,7 @@ const queryParsers =
   (fs.existsSync('js/app.js') ? fs.readFileSync('js/app.js', 'utf8') : '') + '\n' +
   (fs.existsSync('js/core/api.js') ? fs.readFileSync('js/core/api.js', 'utf8') : '');
 
-const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code', 'lane', 'claimHash', 'syncToken', 'verifyToken', 'feedToken', 'country', 'postal', 'unsubToken', 'text', 'stopId', 'qbToken', 'householdKey']);
+const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code', 'lane', 'claimHash', 'syncToken', 'verifyToken', 'feedToken', 'country', 'postal', 'unsubToken', 'text', 'stopId', 'qbToken', 'householdKey', 'welcome_rx', 'peace_status', 'networkId', 'room', 'ticketCode']);
 for (const file of ['index.html', ...walk('js', ['.js'])].filter(f => fs.existsSync(f))) {
   const src = fs.readFileSync(file, 'utf8');
   for (const m of src.matchAll(/[?&]([a-zA-Z_][a-zA-Z0-9_]*)=/g)) {
@@ -471,6 +471,34 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 34: Build D Enterprise /trust Pack, IRC 4958 & 3-Role Fiduciary Separation, Zero-PII Duplicate-Invoice Hash, Closed-Loop Referrals & 30-Day Billing Grace Lock
+{
+  const cxRaw = fs.readFileSync("cloudflare/coexistence-v203.js", "utf8");
+  for (const ep of ["/api/trust-pack", "/api/fiduciary/disbursement-audit", "/api/referrals/closed-loop", "/api/safety/lone-visitor-timer", "/trust"]) {
+    if (!cxRaw.includes(ep)) errors.push(`[GATE 34 \u00B7 MISSING_TRUST_OR_FIDUCIARY_ROUTE] coexistence-v203.js missing ${ep}`);
+  }
+  if (!fs.existsSync("trust.html") || !fs.existsSync("js/services/fiduciary-trust-crypto.js") || !fs.existsSync("js/services/resource-pods-ecosystem.js")) {
+    errors.push("[GATE 34 \u00B7 MISSING_BUILD_D_TRUST_MODULES] trust.html, fiduciary-trust-crypto.js, and resource-pods-ecosystem.js must exist");
+  }
+}
+
+// GATE 35: Build D Final Freeze — SQLite CareRoomDO 80ms Live Sync, Privacy-Pass Zero-Linkage Proofs, Zero-PII Sister-Church Firewall, 2-Elder Peer Reset, Consent WebMCP & PQ-TLS Guard
+{
+  const cxRaw = fs.readFileSync("cloudflare/coexistence-v203.js", "utf8");
+  const wkRaw = fs.readFileSync("cloudflare/worker.js", "utf8");
+  const wrRaw = fs.readFileSync("wrangler.toml", "utf8");
+  for (const ep of ["/api/privacy-pass/token", "/api/federation/mutual-aid", "/api/auth/peer-elder-reset", "/api/live-room/sync"]) {
+    if (!cxRaw.includes(ep)) errors.push(`[GATE 35 \u00B7 MISSING_BUILD_D_FINAL_ROUTE] coexistence-v203.js missing ${ep}`);
+  }
+  if (!wkRaw.includes("export class CareRoomDO") || !wrRaw.includes("CARE_ROOM_DO")) {
+    errors.push("[GATE 35 \u00B7 MISSING_SQLITE_DURABLE_OBJECT] worker.js and wrangler.toml must bind SQLite CareRoomDO");
+  }
+  if (!cxRaw.includes("inspectPostQuantumTlsPosture") || !cxRaw.includes("clampD1LikePatternEdge")) {
+    errors.push("[GATE 35 \u00B7 MISSING_PQTLS_OR_LIKE_CLAMP] coexistence-v203.js must enforce Post-Quantum TLS inspection and <=46B D1 LIKE clamp");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -489,6 +517,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 33 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 35 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

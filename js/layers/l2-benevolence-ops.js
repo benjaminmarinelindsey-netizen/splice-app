@@ -1,3 +1,4 @@
+import { renderFiduciaryQboAplosAndResourceMultiplierDrawer } from './w16-build-d-enterprise-freeze.js';
 import { renderStandaloneScreeningGuardCard } from './w5-desk-safeguards.js';
 /**
  * Splice™ v20.2 — Layer 2 Care Fund Stewardship, 2026 IRS Benevolence Vault,
@@ -763,6 +764,7 @@ function openRecordBenevolenceSheet(onSaved) {
 }
 // ===== 6. RENDER 2026 IRS BENEVOLENCE VAULT, MICRO-BLESSINGS & 30/60/90 REBUILD PLANS =====
 export function renderBenevolenceVault(container) {
+  renderFiduciaryQboAplosAndResourceMultiplierDrawer(container);
   const card = el('div', { id: 'l2-vault', class: 'card card-emerald card-spaced' });
   container.appendChild(card);
 

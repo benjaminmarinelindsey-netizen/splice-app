@@ -1,3 +1,4 @@
+import { renderClinicSchoolWelcomeView, initBuildDClientCapabilities } from './layers/w16-build-d-enterprise-freeze.js';
 import { initSpliceTrustedTypesPolicy, toTrustedScriptUrl } from './core/trusted-types.js';
 import { registerHesitationCallbackHandler } from './core/shells.js';
 import { applyDocumentLanguageAttributes } from './core/i18n.js';
@@ -2410,8 +2411,13 @@ function paintActiveView({ preserveScroll = false } = {}) {
   main.replaceChildren(rootMount);
 
   const bootQ = new URLSearchParams(INITIAL_BOOT_SEARCH || "");
+  const welcomeRx = !window.__spliceZeroShellDismissed ? (bootQ.get("welcome_rx") || "") : "";
   const extCareId = !window.__spliceZeroShellDismissed ? (bootQ.get("carepage") || bootQ.get("table") || "") : "";
-  if (extCareId && bootQ.get("shell") !== "full") {
+  if (welcomeRx && bootQ.get("shell") !== "full") {
+    renderClinicSchoolWelcomeView(layerContent, {
+      onExploreFullPorch: () => { window.__spliceZeroShellDismissed = true; paintActiveView(); }
+    });
+  } else if (extCareId && bootQ.get("shell") !== "full") {
     renderZeroShellExternalClaimView(layerContent, {
       kind: bootQ.get("table") ? "table" : "carepage",
       targetId: extCareId,
@@ -2958,8 +2964,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.3.0") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "24.3.0");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.4.0") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "24.4.0");
       } catch {}
       window.location.reload();
     });
@@ -3232,6 +3238,8 @@ if (typeof window !== "undefined") {
 if (typeof window !== "undefined") {
   window.addEventListener("DOMContentLoaded", () => {
     const bp = new URLSearchParams(INITIAL_BOOT_SEARCH || window.location.search || "");
+    const peaceBoot = bp.get("peace_status");
+    if (peaceBoot) setTimeout(() => showToast("Quiet Green Peace-of-Mind Status: Morning rhythm active today \u2713"), 200);
     const qbBoot = bp.get("quarterback");
     if (qbBoot) setTimeout(() => showToast("Crisis Quarterback 14-day family co-pilot view active \u2713"), 220);
     const vvTok = bp.get("vendor_verify");
@@ -3307,3 +3315,5 @@ if (typeof window !== "undefined") {
     }
   });
 }
+
+initBuildDClientCapabilities();

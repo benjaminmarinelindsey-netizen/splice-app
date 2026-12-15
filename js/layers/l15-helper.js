@@ -1,3 +1,4 @@
+import { renderPodsLoneTimerAedAndAdvocateDrawer } from './w16-build-d-enterprise-freeze.js';
 import { renderHelperPocketAudioCoachStrip } from './w11-wave3-village-tables.js';
 /**
  * Splice™ v20.2 — Layer 1.5 Care Helper Workspace (Step 2C-1)
@@ -1437,7 +1438,7 @@ export function renderLayer15(container, tabId) {
   const tenant = getTenant();
   const cfg = getConfig();
   if (tabId === 'queue') { renderHelperPocketAudioCoachStrip(container); renderLongTailQueue(container, tenant, cfg); }
-  else if (tabId === 'kit') renderFieldKitAndReflection(container, tenant, cfg);
+  else if (tabId === 'kit') { renderPodsLoneTimerAedAndAdvocateDrawer(container); renderFieldKitAndReflection(container, tenant, cfg); }
   else if (tabId === 'residency') renderResidency(container);
   else renderAcademy(container);
 }

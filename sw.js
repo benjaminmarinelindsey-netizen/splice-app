@@ -1,7 +1,7 @@
 /**
  * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
  */
-const CACHE_NAME = 'splice-v24.3.0';
+const CACHE_NAME = 'splice-v24.4.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -72,6 +72,9 @@ const PRECACHE_URLS = [
   '/js/layers/w14-build-b-ai-tempo-global.js',
   '/js/services/pew-safeguarding-connection.js',
   '/js/layers/w15-build-c-connection-safeguarding.js',
+  '/js/services/fiduciary-trust-crypto.js',
+  '/js/services/resource-pods-ecosystem.js',
+  '/js/layers/w16-build-d-enterprise-freeze.js',
   '/js/layers/l1-post-help.js',
   '/js/layers/l1-service-sync.js',
   '/js/layers/l1-resiliency.js',
@@ -162,7 +165,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname === '/privacy' || url.pathname === '/terms') return;
+  if (url.pathname.startsWith('/api/') || url.pathname === '/privacy' || url.pathname === '/terms' || url.pathname === '/trust') return;
 
   // Network-First for HTML, JS modules, CSS & JSON catalogs so deploys appear on 1st refresh; instant cache fallback offline
   event.respondWith((async () => {
