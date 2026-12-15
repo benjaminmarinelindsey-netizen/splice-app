@@ -1,8 +1,9 @@
+import { mountFloatingQuickNavPill } from './layers/w18-visual-micro-sheets.js';
 import { openRegisteredGuiTileById, openResetAndBlankTemplateSheet } from './layers/w17-gui-cockpit.js';
 import { renderClinicSchoolWelcomeView, initBuildDClientCapabilities } from './layers/w16-build-d-enterprise-freeze.js';
 import { initSpliceTrustedTypesPolicy, toTrustedScriptUrl } from './core/trusted-types.js';
 import { registerHesitationCallbackHandler, stopSpeakingSafely } from './core/shells.js';
-import { applyDocumentLanguageAttributes } from './core/i18n.js';
+import { applyDocumentLanguageAttributes, refreshActiveLanguagePhraseMap } from './core/i18n.js';
 import { renderZeroShellExternalClaimView } from './layers/w13-build-a-analytics-pantry.js';
 import { renderFellowshipKioskView, openVendorBillConfirmPortalSheet } from './layers/w12-wave4-stewardship-os.js';
 initSpliceTrustedTypesPolicy();
@@ -2123,6 +2124,7 @@ function buildMobileSectionJumpBar(activeTabId) {
   const nestedSections = getNestedSectionsForLayer(state.layer);
   const sectionMeta = nestedSections.find(s => s.tabId === activeTabId);
   const anchors = sectionMeta?.anchors || [];
+  if (!anchors.length) return null;
 
   const makeJumpAction = anchor => () => {
     activeForChurchesLanding = false;
@@ -2964,8 +2966,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.5.0") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "24.5.0");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.0.0") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "25.0.0");
       } catch {}
       window.location.reload();
     });
@@ -3311,7 +3313,7 @@ if (typeof window !== "undefined") {
     if (nextLang !== _lastLang) {
       _lastLang = nextLang;
       applyDocumentLanguageAttributes(nextLang);
-      loadLocaleDictionary(nextLang).then(() => paintActiveView({ preserveScroll: true }));
+      loadLocaleDictionary(nextLang).then(() => { refreshActiveLanguagePhraseMap(nextLang); paintActiveView({ preserveScroll: true }); });
     }
   });
 }
@@ -3333,5 +3335,12 @@ if (typeof document !== "undefined") {
       const spObj = UNIFIED_SPACES.find(s => s.id === state.space);
       if (spObj) announce(`${spObj.label} workspace ready`);
     }
+  });
+}
+
+// ===== v25.0-A: FLOATING THUMB-ZONE [↑ TOP · ☰ SWITCH · 🚨 988] PILL =====
+if (typeof window !== "undefined") {
+  window.addEventListener("DOMContentLoaded", () => {
+    mountFloatingQuickNavPill({ onOpenCrisisDoor: () => openCoreDoor("crisis") });
   });
 }

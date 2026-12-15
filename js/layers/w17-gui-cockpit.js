@@ -1,3 +1,4 @@
+import { compactifySheetMountToVisualTabs } from './w18-visual-micro-sheets.js';
 /**
  * Splice™ v24.5.0 — Elevated Option 4 Spatial GUI Cockpit Engine
  * Replaces congested multi-paragraph card stacks across Layers 1.5, 2, 3, Together & My Household with:
@@ -151,6 +152,7 @@ export function openMountedComponentSheet({ title, orientation = '', renderFn, d
   mountBox.appendChild(contentBox);
   if (typeof renderFn === 'function') {
     renderFn(contentBox);
+    compactifySheetMountToVisualTabs(mountBox);
   }
   if (typeof document !== "undefined" && contentBox.querySelectorAll) {
     const mainEl = document.getElementById("mainView");
@@ -165,8 +167,8 @@ export function openMountedComponentSheet({ title, orientation = '', renderFn, d
   }
   openSheet({
     title,
-    subtitle: 'Tap outside or Done anytime to return to your workspace',
-    detent,
+    subtitle: '',
+    detent: 'auto',
     bodyNodes: [mountBox],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Done ✓', onClick: () => closeShell(true) })

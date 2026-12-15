@@ -24,36 +24,67 @@ export const WALKING_PRAYER_ROUTES = Object.freeze([
   { id: 'rt_river_path', title: '2.2-Mile Saturday Morning Coffee & Trail Loop', grade: 'Crushed Limestone · Dog-Friendly', mins: 42, trailhead: 'North Regional Trailhead Kiosk (Public Hub)' }
 ]);
 
+function parseStopWindowSignature(item = {}) {
+  const raw = String(item.window_label || item.dayTag || "flexible").toLowerCase();
+  if (/anytime|flexible|porch cooler anytime/i.test(raw) && !/\b(sun|mon|tue|wed|thu|fri|sat|tomorrow|tonight|today)\b/i.test(raw)) {
+    return { flexible: true, slotKey: "flexible", displayWindow: "Flexible Porch Drop" };
+  }
+  const dayMatch = raw.match(/\b(sun|mon|tue|wed|thu|fri|sat|today|tomorrow|tonight)\b/i);
+  const day = dayMatch ? dayMatch[1].slice(0, 3).toLowerCase() : "day";
+  const normalizedDay = day === "ton" ? "tod" : day;
+  let part = "daytime";
+  if (/morning|\bam\b|8:|9:|10:|11:/i.test(raw)) part = "morning";
+  else if (/afternoon|12:|1:|2:|3:|4:/i.test(raw)) part = "afternoon";
+  else if (/evening|night|\bpm\b|5:|6:|7:|8:/i.test(raw)) part = "evening";
+  return { flexible: false, slotKey: `${normalizedDay}_${part}`, displayWindow: String(item.window_label || "Same Window") };
+}
+
 export function clusterNearbyMilkRunLoops(openNeeds = [], { defaultCorridor = 'Central Area' } = {}) {
   const eligible = (Array.isArray(openNeeds) ? openNeeds : []).filter(n => n && n.status === 'open' && (n.quick15 || !n.hazardous));
   if (eligible.length < 2) return [];
-  const buckets = new Map();
+  const byCorridor = new Map();
   for (const item of eligible) {
     const area = String(item.corridor || item.area || defaultCorridor).trim();
-    const dayKey = String(item.dayTag || 'flexible').toLowerCase();
-    const key = area + '::' + dayKey;
-    if (!buckets.has(key)) buckets.set(key, { key, corridor: area, dayTag: dayKey, stops: [] });
-    const b = buckets.get(key);
-    if (b.stops.length < 3) b.stops.push(item);
+    if (!byCorridor.has(area)) byCorridor.set(area, []);
+    byCorridor.get(area).push({ item, sig: parseStopWindowSignature(item) });
   }
   const loops = [];
-  for (const b of buckets.values()) {
-    if (b.stops.length >= 2) {
-      const requiresDriving = b.stops.some(s => Boolean(s.requiresDriving || s.category === 'rides'));
-      const estMinutes = b.stops.length * 12 + 8;
-      loops.push({ ...b, requiresDriving, estMinutes });
+  for (const [corridor, entries] of byCorridor.entries()) {
+    const flexPool = entries.filter(e => e.sig.flexible).map(e => e.item);
+    const timedBuckets = new Map();
+    for (const e of entries) {
+      if (e.sig.flexible) continue;
+      if (!timedBuckets.has(e.sig.slotKey)) timedBuckets.set(e.sig.slotKey, []);
+      timedBuckets.get(e.sig.slotKey).push(e.item);
     }
-  }
-  if (!loops.length && eligible.length >= 2) {
-    const pair = eligible.slice(0, Math.min(3, eligible.length));
-    loops.push({
-      key: defaultCorridor + '::combined',
-      corridor: defaultCorridor,
-      dayTag: 'this_week',
-      stops: pair,
-      requiresDriving: pair.some(s => Boolean(s.requiresDriving || s.category === 'rides')),
-      estMinutes: pair.length * 12 + 10
-    });
+    for (const [slotKey, stops] of timedBuckets.entries()) {
+      const merged = [...stops];
+      for (const fl of flexPool) {
+        if (merged.length < 3 && !merged.includes(fl)) merged.push(fl);
+      }
+      if (merged.length >= 2) {
+        const finalStops = merged.slice(0, 3);
+        loops.push({
+          key: `${corridor}::${slotKey}`,
+          corridor,
+          dayTag: slotKey,
+          stops: finalStops,
+          requiresDriving: finalStops.some(s => Boolean(s.requiresDriving || s.category === 'rides')),
+          estMinutes: finalStops.length * 12 + 8
+        });
+      }
+    }
+    if (!loops.some(l => l.corridor === corridor) && flexPool.length >= 2) {
+      const finalFlex = flexPool.slice(0, 3);
+      loops.push({
+        key: `${corridor}::flexible`,
+        corridor,
+        dayTag: 'flexible',
+        stops: finalFlex,
+        requiresDriving: finalFlex.some(s => Boolean(s.requiresDriving || s.category === 'rides')),
+        estMinutes: finalFlex.length * 12 + 8
+      });
+    }
   }
   return loops;
 }

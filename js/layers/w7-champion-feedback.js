@@ -406,7 +406,7 @@ export function openTwoLaneFeedbackSheet({ defaultLane = "church_desk", onOpenDo
             senderRole: roleMap[state.layer] || "member",
             senderLabel: nameIn.value.trim() || "Anonymous Member",
             messageText: text,
-            telemetry: { build: "v24.5.0", space: state.space, theme: state.theme, fontScale: state.fontScale, device: dev.formFactor || "web" },
+            telemetry: { build: "v25.0.0", space: state.space, theme: state.theme, fontScale: state.fontScale, device: dev.formFactor || "web" },
             status: "open",
             createdAt: "Just now"
           };

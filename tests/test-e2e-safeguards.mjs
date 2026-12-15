@@ -2668,7 +2668,7 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
 
   // 49a. Left-Rail Porch Includes Urgent Crisis & Care Guides + Updated Together & My Household Labels
   const porchAnchors = nm49.NESTED_RAIL_SECTIONS.l1.find(s => s.tabId === "home")?.anchors || [];
-  assert.ok(porchAnchors.some(a => a.door === "crisis"), "Left-rail Porch must include Urgent Crisis & Care Guides");
+  assert.equal(porchAnchors.length, 0, "Porch left-rail must have 0 redundant sub-links on 1-screen Porch");
 
   // 49b. Pastor Struggle Lanes: Unnumbered, 4 Optgroups, Capitalized Biblical & #1 Chronic/Hospital Default
   assert.equal(sc49.TWELVE_PRIVATE_STRUGGLE_LANES.length, 12);
@@ -2743,4 +2743,61 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   }
 }
 
-console.log('ALL SPLICE v24.5.0 (SPATIAL GUI COCKPIT, BLIND/LOW-VISION ACCESS, PORTABLE SNOWBIRD DUAL-CHURCH PASSPORT, BLANK-SLATE RESET, UNIFIED PASTOR TALK, 2X2 CRISES & ALL 38 GATES) TESTS PASSED.');
+
+// 50. v25.0-A ("GUI All the Way Down" Stage A): Same-Corridor + Same-Window Stop Chaining, 7-Deck Business/Hiring/Leader Studio, 4-Tab Visual Together & 8-Language Parameterized Engine (v2500StageAGuiMicroSheets8Lang7DecksAndSameWindowChainingVerified)
+{
+  const vm50 = await import('../js/services/village-milkrun-svg.js');
+  const w18 = await import('../js/layers/w18-visual-micro-sheets.js');
+  const i18n50 = await import('../js/core/i18n.js');
+  const st50 = await import('../js/core/state.js');
+  const nm50 = await import('../js/core/nav-manifest.js');
+
+  // 50a. Honest Stop Chaining: Rejects Multi-Day / Multi-Corridor Mixes & Chains Same-Corridor + Same-Window Stops
+  const mismatched = vm50.clusterNearbyMilkRunLoops([
+    { id: "n1", status: "open", corridor: "Northside", window_label: "Thu 5:00-6:00 PM", title: "Dinner drop" },
+    { id: "n2", status: "open", corridor: "West Area", window_label: "Tomorrow Morning", title: "Snow clearing" },
+    { id: "n3", status: "open", corridor: "Meadowbrook", window_label: "Sat 10:00 AM-12:00 PM", title: "Grocery pickup" }
+  ]);
+  assert.equal(mismatched.length, 0, "Disparate days and corridors must NEVER be chained into a fake 1-trip loop");
+
+  const validSameMorning = vm50.clusterNearbyMilkRunLoops([
+    { id: "s1", status: "open", corridor: "Northside", window_label: "Sat 9:30 AM-11:00 AM", title: "Porch groceries" },
+    { id: "s2", status: "open", corridor: "Northside", window_label: "Sat 10:00 AM-11:30 AM", title: "Pharmacy drop" },
+    { id: "s3", status: "open", corridor: "Northside", window_label: "Flexible Porch Cooler Anytime", title: "Paper goods drop" }
+  ]);
+  assert.equal(validSameMorning.length, 1, "Same-corridor Saturday morning + flexible cooler drop must form 1 clean loop");
+  assert.equal(validSameMorning[0].stops.length, 3);
+
+  // 50b. 7-Deck Household Studio Restores Business Owner, Hiring Manager & Crew Quarterback With Pastor-Only Sync
+  assert.equal(w18.SEVEN_HOUSEHOLD_VISUAL_DECKS.length, 7);
+  assert.equal(w18.SEVEN_HOUSEHOLD_VISUAL_DECKS[0].id, "business_hiring_leadership");
+  w18.toggleDeckChipSelection("business_hiring_leadership", "biz_owner");
+  assert.equal(st50.state.profile.businessOwner, true, "Toggling Business Owner chip must sync state.profile.businessOwner");
+
+  // 50c. 4-Tab Visual Together Manifest (Tables | Care Tides | This Sunday | Circles & Mentoring)
+  const gatherAnchors = nm50.NESTED_RAIL_SECTIONS.l1.find(s => s.tabId === "gather")?.anchors || [];
+  assert.deepEqual(gatherAnchors.map(a => a.sub), ["tables", "tides", "sunday", "circles"]);
+
+  // 50d. 8-Language Engine: Parameterized Numbers, Emoji Wrappers & Compound · Clauses Translate Cleanly Offline
+  const prevFetch50 = globalThis.fetch;
+  globalThis.fetch = async url => {
+    const rel = String(url).replace(/^\//, "");
+    if (fs.existsSync(rel)) { const t = fs.readFileSync(rel, "utf8"); return { ok: true, status: 200, json: async () => JSON.parse(t) }; }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  try {
+    await i18n50.loadLocaleDictionary("en");
+    await i18n50.loadLocaleDictionary("es");
+    const prevLang = st50.state.lang;
+    st50.state.lang = "es";
+    i18n50.refreshActiveLanguagePhraseMap("es");
+    assert.equal(i18n50.translateUiStringSync("☕ Tables"), "☕ Mesas");
+    assert.equal(i18n50.translateUiStringSync("🪑 3 Open"), "🪑 3 Libres");
+    assert.equal(i18n50.translateUiStringSync("Save Chair ✓"), "Guardar Silla ✓");
+    st50.state.lang = prevLang || "en";
+  } finally {
+    globalThis.fetch = prevFetch50;
+  }
+}
+
+console.log('ALL SPLICE v25.0-A (GUI ALL-THE-WAY-DOWN MICRO-SHEETS, 800+ PHRASE 8-LANGUAGE ENGINE, 7-DECK BUSINESS/HIRING STUDIO, 4-TAB VISUAL TOGETHER, SAME-WINDOW STOP CHAINING & ALL 41 GATES) TESTS PASSED.');

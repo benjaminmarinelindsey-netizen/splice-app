@@ -114,6 +114,9 @@ export async function loadLocaleDictionary(lang = state.lang || 'en') {
       const json = await res.json();
       if (json && typeof json === 'object') {
         localeOverlays.set(code, json);
+        reversePhraseMapByLang.delete(code);
+        reverseNumberPatternByLang.delete(code);
+        if (code !== "en") rebuildReversePhraseMap(code);
         return json;
       }
     }
@@ -298,20 +301,44 @@ export function openSendInNeighborsLanguageSheet({
   });
 }
 const reversePhraseMapByLang = new Map();
+const reverseNumberPatternByLang = new Map();
+
+function normalizeDigitsToken(s) {
+  return String(s || "").trim().replace(/\d+/g, "{n}");
+}
+
 function rebuildReversePhraseMap(langCode) {
   const code = String(langCode || "en").toLowerCase();
   if (code === "en") return null;
-  const enDict = { ...(packs?.en || {}), ...(localeOverlays.get("en") || {}) };
-  const targetDict = { ...(packs?.[code] || {}), ...(localeOverlays.get(code) || {}) };
-  const map = new Map();
+  const enOverlay = localeOverlays.get("en");
+  const targetOverlay = localeOverlays.get(code);
+  if (!targetOverlay && !packs?.[code]) return null;
+  const enDict = { ...(packs?.en || {}), ...(enOverlay || {}) };
+  const targetDict = { ...(packs?.[code] || {}), ...(targetOverlay || {}) };
+  const exactMap = new Map();
+  const numMap = new Map();
   for (const [k, enVal] of Object.entries(enDict)) {
     const trVal = targetDict[k];
-    if (typeof enVal === "string" && typeof trVal === "string" && enVal.trim() && trVal.trim() && !enVal.includes("{")) {
-      map.set(enVal.trim(), trVal);
+    if (typeof enVal !== "string" || typeof trVal !== "string") continue;
+    const eTrim = enVal.trim();
+    const tTrim = trVal.trim();
+    if (!eTrim || !tTrim) continue;
+    exactMap.set(eTrim, tTrim);
+    exactMap.set(eTrim.toLowerCase(), tTrim);
+    if (/\{n\}|\d+/.test(eTrim)) {
+      numMap.set(normalizeDigitsToken(eTrim).toLowerCase(), normalizeDigitsToken(tTrim));
     }
   }
-  reversePhraseMapByLang.set(code, map);
-  return map;
+  reversePhraseMapByLang.set(code, exactMap);
+  reverseNumberPatternByLang.set(code, numMap);
+  return exactMap;
+}
+
+export function refreshActiveLanguagePhraseMap(code = state.lang || "en") {
+  const clean = String(code || "en").toLowerCase();
+  reversePhraseMapByLang.delete(clean);
+  reverseNumberPatternByLang.delete(clean);
+  return rebuildReversePhraseMap(clean);
 }
 
 export function applyDocumentLanguageAttributes(code = state.lang || "en") {
@@ -321,21 +348,48 @@ export function applyDocumentLanguageAttributes(code = state.lang || "en") {
   document.documentElement.dir = meta.rtl ? "rtl" : "ltr";
 }
 
-function translateUiStringSync(rawStr) {
-  const lang = state.lang || "en";
-  if (!lang || lang === "en" || !rawStr) return rawStr;
-  let map = reversePhraseMapByLang.get(lang);
-  if (!map) map = rebuildReversePhraseMap(lang);
-  if (!map) return rawStr;
-  const trimmed = String(rawStr).trim();
-  if (map.has(trimmed)) return String(rawStr).replace(trimmed, map.get(trimmed));
-  // Handle emoji-prefixed tab/button labels cleanly (e.g., "💛 My Household")
-  for (const [enPhrase, trPhrase] of map.entries()) {
-    if (enPhrase.length >= 5 && trimmed.endsWith(enPhrase) && trimmed.length <= enPhrase.length + 5) {
-      return String(rawStr).replace(enPhrase, trPhrase);
+const WRAP_PREFIX_RE = /^([\s\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}★•+↑←→☰▾▸✓]*)(.*?)([\s→←✓▾▸…:]*)$/u;
+
+function translateSegmentSync(seg, exactMap, numMap) {
+  const trimmed = String(seg || "").trim();
+  if (!trimmed) return seg;
+  if (exactMap.has(trimmed)) return String(seg).replace(trimmed, exactMap.get(trimmed));
+  if (exactMap.has(trimmed.toLowerCase())) return String(seg).replace(trimmed, exactMap.get(trimmed.toLowerCase()));
+
+  const wm = trimmed.match(WRAP_PREFIX_RE);
+  if (wm && wm[2]) {
+    const core = wm[2].trim();
+    const hit = exactMap.get(core) || exactMap.get(core.toLowerCase());
+    if (hit) return `${wm[1] || ""}${hit}${wm[3] || ""}`;
+    if (/\d+/.test(core) && numMap) {
+      const nums = core.match(/\d+/g) || [];
+      const pat = numMap.get(normalizeDigitsToken(core).toLowerCase());
+      if (pat) {
+        let idx = 0;
+        const filled = pat.replace(/\{n\}/g, () => nums[idx++] ?? "");
+        return `${wm[1] || ""}${filled}${wm[3] || ""}`;
+      }
     }
   }
-  return rawStr;
+  return seg;
+}
+
+export function translateUiStringSync(rawStr) {
+  const lang = state.lang || "en";
+  if (!lang || lang === "en" || !rawStr) return rawStr;
+  let exactMap = reversePhraseMapByLang.get(lang);
+  if (!exactMap) exactMap = rebuildReversePhraseMap(lang);
+  if (!exactMap) return rawStr;
+  const numMap = reverseNumberPatternByLang.get(lang);
+  const s = String(rawStr);
+  const direct = translateSegmentSync(s, exactMap, numMap);
+  if (direct !== s) return direct;
+  if (s.includes(" · ")) {
+    const parts = s.split(" · ");
+    const mapped = parts.map(p => translateSegmentSync(p, exactMap, numMap));
+    if (mapped.some((m, i) => m !== parts[i])) return mapped.join(" · ");
+  }
+  return s;
 }
 
 registerDomTranslator(translateUiStringSync);

@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 38-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 41-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -503,7 +503,7 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
 // GATE 36: v24.5.0 Spatial GUI Cockpit across L1.5/L2/L3, Left-Rail Urgent Crisis Parity, Retired "Care Pages 2.0" & Dynamic Stop Chaining Lock
 {
   const navRaw = fs.readFileSync("js/core/nav-manifest.js", "utf8");
-  if (!navRaw.includes("id: 'l1-door-crisis'")) errors.push("[GATE 36 \u00B7 MISSING_CRISIS_LEFT_RAIL] nav-manifest.js Porch rail must include Urgent Crisis & Care Guides");
+  if (!/tabId:\s*'home'[\s\S]{0,90}anchors:\s*\[\s*\]/.test(navRaw)) errors.push("[GATE 36 \u00B7 PORCH_ZERO_SUBLINKS] nav-manifest.js Porch rail must have 0 redundant sub-links");
   for (const jf of walk("js", [".js"])) {
     const raw = fs.readFileSync(jf, "utf8");
     if (raw.includes("Care Pages 2.0")) errors.push(`[GATE 36 \u00B7 STALE_CARE_PAGES_20] ${jf.replace(/\\/g, "/")} still contains "Care Pages 2.0"`);
@@ -550,6 +550,41 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   if (crisesArr[0]?.id !== "hospital_icu") errors.push("[GATE 38 \u00B7 CRISIS_FREQUENCY_ORDER] data/crisis_checklists.json must order hospital_icu #1 by church frequency");
 }
 
+
+// GATE 39: v25.0-A Segmented Visual Micro-Sheets, 4-Tab Visual Together & Floating Quick-Nav Pill Lock
+{
+  if (!fs.existsSync("js/layers/w18-visual-micro-sheets.js")) errors.push("[GATE 39 \u00B7 MISSING_VISUAL_MICRO_SHEETS] js/layers/w18-visual-micro-sheets.js must exist");
+  const w17Raw = fs.readFileSync("js/layers/w17-gui-cockpit.js", "utf8");
+  const appRaw = fs.readFileSync("js/app.js", "utf8");
+  if (!w17Raw.includes("compactifySheetMountToVisualTabs") || !appRaw.includes("mountFloatingQuickNavPill")) {
+    errors.push("[GATE 39 \u00B7 UNWIRED_MICRO_SHEETS_OR_QUICK_NAV] w17-gui-cockpit.js and app.js must wire Micro-Sheet Auto-Segmenter and Floating Quick-Nav Pill");
+  }
+}
+
+// GATE 40: v25.0-A Honest Same-Corridor + Same-Window Stop Chaining & Restored 7-Deck Business/Hiring/Bridges Studio Lock
+{
+  const vmRaw = fs.readFileSync("js/services/village-milkrun-svg.js", "utf8");
+  if (vmRaw.includes("::combined")) errors.push("[GATE 40 \u00B7 FAKE_MULTIDAY_CHAIN_FALLBACK] village-milkrun-svg.js must never combine disparate days/corridors via ::combined");
+  const w18Raw = fs.readFileSync("js/layers/w18-visual-micro-sheets.js", "utf8");
+  if (!w18Raw.includes("business_hiring_leadership") || !w18Raw.includes("crew_qb")) {
+    errors.push("[GATE 40 \u00B7 MISSING_BUSINESS_HIRING_DECK] w18-visual-micro-sheets.js must expose Business, Hiring & Crew Quarterback deck");
+  }
+}
+
+// GATE 41: v25.0-A Full-Surface 8-Language Offline Dictionary (>= 600 Translated Phrases/Lang) & Cache-Invalidated Sync Lock
+{
+  const i18nRaw = fs.readFileSync("js/core/i18n.js", "utf8");
+  if (!i18nRaw.includes("refreshActiveLanguagePhraseMap") || !i18nRaw.includes("reverseNumberPatternByLang")) {
+    errors.push("[GATE 41 \u00B7 STALE_I18N_MAP] js/core/i18n.js must invalidate phrase cache and match {n} number patterns");
+  }
+  for (const lc of ["en", "es", "so", "hmn", "vi", "ar", "ru", "zh"]) {
+    const locObj = JSON.parse(fs.readFileSync(`data/locales/${lc}.json`, "utf8"));
+    if (Object.keys(locObj).length < 600) {
+      errors.push(`[GATE 41 \u00B7 SHALLOW_LOCALE_PACK] data/locales/${lc}.json has fewer than 600 entries (${Object.keys(locObj).length})`);
+    }
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -568,6 +603,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 38 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 41 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

@@ -29,21 +29,10 @@ export const L1_SUB_PILLS = {
     }
   ],
   gather: [
-    {
-      id: 'weekend',
-      label: 'Tables & Mentoring',
-      purpose: 'Plan your Sunday visit, meet a friendly face at the door, share a ride, or support a family recovering at home.'
-    },
-    {
-      id: 'groups',
-      label: 'Care Tides (Meals & Help)',
-      purpose: 'Pull up a chair for an easy small-group dinner, try a low-pressure group for three weeks, or join a phone-free table.'
-    },
-    {
-      id: 'bridges',
-      label: 'Circles, Families & Good News',
-      purpose: 'Team up with nearby families for backup errands, connect across generations, pray your block, or celebrate answered prayer.'
-    }
+    { id: 'tables', label: 'Tables', purpose: 'Pull up a chair for coffee, a walking group, or a casual supper.' },
+    { id: 'tides', label: 'Care Tides', purpose: '14-day meal and practical recovery calendars for church families.' },
+    { id: 'sunday', label: 'This Sunday', purpose: 'Meet a friendly host at the door, share a ride, or find quiet seating.' },
+    { id: 'circles', label: 'Circles & Mentoring', purpose: '1-on-1 mentoring, parent bridges, block kits, and answered prayer.' }
   ],
   mycare: [
     {
@@ -70,14 +59,7 @@ export const NESTED_RAIL_SECTIONS = {
       tabId: 'home',
       icon: '🏠',
       label: 'Porch',
-      anchors: [
-        { id: 'l1-core-doors', label: 'The 4 Care Doors', matchText: 'Ask for' },
-        { id: 'l1-door-help', label: 'Ask for Practical Help', door: 'help' },
-        { id: 'l1-door-prayer', label: 'Prayer & Good News', door: 'prayer' },
-        { id: 'l1-door-pastor', label: 'Private Pastor Talk', door: 'pastor' },
-        { id: 'l1-door-crisis', label: 'Urgent Crisis & Care Guides', door: 'crisis' },
-        { id: 'l1-this-week', label: 'This Week at Our Church', matchText: 'This Week' }
-      ]
+      anchors: []
     },
     {
       tabId: 'serve',
@@ -94,9 +76,10 @@ export const NESTED_RAIL_SECTIONS = {
       icon: '🍲',
       label: 'Together',
       anchors: [
-        { id: 'l1-gather-weekend', sub: 'weekend', label: 'Tables & Mentoring' },
-        { id: 'l1-gather-groups', sub: 'groups', label: 'Care Tides (Meals & Help)' },
-        { id: 'l1-gather-bridges', sub: 'bridges', label: 'Circles, Families & Good News' }
+        { id: 'l1-gather-weekend', sub: 'tables', label: 'Tables' },
+        { id: 'l1-gather-groups', sub: 'tides', label: 'Care Tides' },
+        { id: 'l1-gather-sunday', sub: 'sunday', label: 'This Sunday' },
+        { id: 'l1-gather-bridges', sub: 'circles', label: 'Circles & Mentoring' }
       ]
     },
     {
