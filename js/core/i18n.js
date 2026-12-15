@@ -324,9 +324,12 @@ function rebuildReversePhraseMap(langCode) {
     const tTrim = trVal.trim();
     if (!eTrim || !tTrim) continue;
     exactMap.set(eTrim, tTrim);
-    exactMap.set(eTrim.toLowerCase(), tTrim);
+    if (!exactMap.has(eTrim.toLowerCase())) exactMap.set(eTrim.toLowerCase(), tTrim);
     if (/\{n\}|\d+/.test(eTrim)) {
-      numMap.set(normalizeDigitsToken(eTrim).toLowerCase(), normalizeDigitsToken(tTrim));
+      const normExact = normalizeDigitsToken(eTrim);
+      const normTarget = normalizeDigitsToken(tTrim);
+      numMap.set(normExact, normTarget);
+      if (!numMap.has(normExact.toLowerCase())) numMap.set(normExact.toLowerCase(), normTarget);
     }
   }
   reversePhraseMapByLang.set(code, exactMap);
@@ -363,7 +366,8 @@ function translateSegmentSync(seg, exactMap, numMap) {
     if (hit) return `${wm[1] || ""}${hit}${wm[3] || ""}`;
     if (/\d+/.test(core) && numMap) {
       const nums = core.match(/\d+/g) || [];
-      const pat = numMap.get(normalizeDigitsToken(core).toLowerCase());
+      const normCore = normalizeDigitsToken(core);
+      const pat = numMap.get(normCore) || numMap.get(normCore.toLowerCase());
       if (pat) {
         let idx = 0;
         const filled = pat.replace(/\{n\}/g, () => nums[idx++] ?? "");

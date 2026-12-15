@@ -1,7 +1,7 @@
 /**
  * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
  */
-const CACHE_NAME = 'splice-v25.0.0';
+const CACHE_NAME = 'splice-v25.1.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -77,7 +77,9 @@ const PRECACHE_URLS = [
   '/js/layers/w16-build-d-enterprise-freeze.js',
   '/js/services/portable-passport-reset.js',
   '/js/layers/w17-gui-cockpit.js',
+  '/js/services/household-match-validator.js',
   '/js/layers/w18-visual-micro-sheets.js',
+  '/js/layers/w19-launchpad-personas.js',
   '/js/layers/l1-post-help.js',
   '/js/layers/l1-service-sync.js',
   '/js/layers/l1-resiliency.js',

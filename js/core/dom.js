@@ -67,7 +67,8 @@ export function announce(message) {
   if (!sr) return;
   if (sr.id === 'srAnnouncer') {
     sr.textContent = '';
-    requestAnimationFrame(() => { sr.textContent = String(message); });
+    const _raf = typeof globalThis.requestAnimationFrame === "function" ? globalThis.requestAnimationFrame.bind(globalThis) : (cb => setTimeout(cb, 0));
+    _raf(() => { sr.textContent = String(message); });
   }
 }
 
@@ -99,7 +100,7 @@ export function showToast(message, options = {}) {
 
   stack.appendChild(toast);
   announce(message);
-  window.setTimeout(() => { if (toast.isConnected) toast.remove(); }, duration);
+  setTimeout(() => { if (toast.isConnected) toast.remove(); }, duration);
   return toast;
 }
 

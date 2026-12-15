@@ -1,22 +1,21 @@
 /**
- * Splice™ v25.0-A — "GUI All the Way Down" Visual Micro-Sheet Engine,
- * Restored 7-Deck My Household Data Studio (Business/Hiring/Leader + Civic Observers + Interpreter Tiers + Corridors),
- * 4-Tab Visual Together Workspace & Floating [↑ Top · ☰ Switch · 🚨 988] Quick-Nav Pill.
- * Zero innerHTML · Zero inline styles · 40-word visual stage ceiling.
+ * Splice™ v25.1.0 (v25.0-A.1) — Semantic-Lossless Visual Micro-Sheets,
+ * Container-Queried Sub-Windows (Zero Shrunk Cards, Zero Cut-Off Text),
+ * 2-Tap Progressive Atomic 7-Deck Household Studio & 4-Tab Visual Together.
+ * Zero innerHTML · Zero inline styles.
  */
 import { el, clear, showToast } from '../core/dom.js';
 import {
-  state, UNIFIED_SPACES, getTenant, getConfig, saveProfileSilent,
-  pushCareQueueItem, setSpace, setLayer, setTab, notify
+  state, UNIFIED_SPACES, getTenant, saveProfileSilent,
+  setSpace, notify
 } from '../core/state.js';
 import { syncMemberAssets } from '../core/bus.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
-import { openSheet, openQuickCard, closeShell } from '../core/shells.js';
-import {
-  DISABILITY_ACCESS_TAGS, DUAL_CHURCH_ROSTER_KEY, switchActiveSeasonalChurch
-} from '../services/portable-passport-reset.js';
+import { openSheet, closeShell } from '../core/shells.js';
+import { TWENTY_EXACT_SUBROADS } from '../services/household-match-validator.js';
 
 export const V25_SEVEN_DECKS_KEY = 'splice_v2500_seven_household_decks';
+export const V25_ATOMIC_FACETS_KEY = 'splice_v2510_atomic_household_facets';
 
 export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
   {
@@ -25,12 +24,13 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
     title: 'Business & Hiring',
     hint: 'Owner, hiring, shadow & crew lead',
     privacyBadge: '🔒 Pastor & Care Lead Only · Zero Fundraising',
-    shieldNote: 'Visible strictly to Pastors & Care Leads for warm peer introductions — never published in a directory and never used for fundraising.',
+    shieldNote: 'Visible strictly to Pastors & Care Leads for warm peer introductions — never published in a directory, never used for fundraising, and standard employer hiring rules always apply.',
     chips: [
-      { id: 'biz_owner', icon: '🏢', label: 'Business, Shop or Franchise Owner' },
-      { id: 'hiring_mgr', icon: '🤝', label: 'Hiring Manager / Second-Chance Interviews' },
-      { id: 'career_shadow', icon: '💼', label: 'Resume Prep & 2–4 Hr Career Shadow Host' },
-      { id: 'crew_qb', icon: '🧭', label: 'Crew / Project Quarterback (Lead Move or Tide)' },
+      { id: 'biz_owner', icon: '🏢', label: 'Business, Shop or Franchise Owner', subPrompt: 'Primary Sector', subOptions: ['Trades & Construction', 'Healthcare & Clinic', 'Manufacturing & Fleet', 'Office, Finance & Tech', 'Retail, Hospitality & Food', 'Ag, Auto & Equipment'] },
+      { id: 'hiring_mgr', icon: '💼', label: 'Hiring Manager / Entry-Level Job Leads', subPrompt: 'Hiring Scope', subOptions: ['Entry-Level Openings', 'Skilled Trades / CDL', 'Part-Time / Flexible Shift', 'Remote / Office'] },
+      { id: 'fair_chance_emp', icon: '🔓', label: 'Second-Chance / Re-Entry Open Employer' },
+      { id: 'career_shadow', icon: '🎓', label: 'Resume Prep & 2–4 Hr Career Shadow Host', subPrompt: 'Age Scope', subOptions: ['Young Adults (18+)', 'Veterans & Career Changers', 'Youth (Parent or 2 Screened Adults)'] },
+      { id: 'crew_qb', icon: '🧭', label: 'Crew / Project Quarterback (Organize Move or Tide)' },
       { id: 'comm_fleet_space', icon: '🚐', label: 'Commercial Van, Box Truck or Meeting Room' },
       { id: 'lodging_relief', icon: '🏨', label: 'Lodging / Motel or Discounted Trade Relief' }
     ]
@@ -39,17 +39,18 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
     id: 'trades_pro_advice',
     icon: '🛠️',
     title: 'Trades & Pro Advice',
-    hint: 'Fix-it, auto, nurse, tax & tech',
+    hint: 'DIY vs licensed pro, nurse, tax & tech',
     privacyBadge: '🛡️ Double-Blind · No Sales Pitches',
-    shieldNote: '20-minute neighbor orientation and hands-on practical help — permitted utility/panel/gas work stays with licensed contractors.',
+    shieldNote: 'Separates friendly DIY upkeep from licensed trades so permitted electrical, gas, or structural hazards only route to licensed pros.',
     chips: [
-      { id: 'carpentry_grab', icon: '🔨', label: 'Carpentry, Steps & Grab-Bars' },
-      { id: 'auto_diag', icon: '🚗', label: 'Auto Check, Battery & Diagnostics' },
-      { id: 'rn_clinic_prep', icon: '🩺', label: 'RN / EMT / Hospital Discharge Prep' },
-      { id: 'budget_tax', icon: '📊', label: 'Budget, Mortgage & Tax Forms Guide' },
+      { id: 'carpentry_grab', icon: '🔨', label: 'Carpentry, Steps, Ramps & Grab-Bars', subPrompt: 'Credential Level', subOptions: ['🔧 Handy DIY Neighbor', '🪪 Licensed / Insured Pro'] },
+      { id: 'plumb_elec_hvac', icon: '⚡', label: 'Plumbing, Electrical or Furnace Diagnostic', subPrompt: 'Credential Level', subOptions: ['🔧 Basic DIY Filter/Faucet', '🪪 Licensed HVAC / Plumber / Electrician'] },
+      { id: 'auto_diag', icon: '🚗', label: 'Auto Check, Battery, Brakes & Diagnostics', subPrompt: 'Credential Level', subOptions: ['🔧 Everyday DIY Jump/Scan', '🪪 Certified Mechanic / Shop'] },
+      { id: 'rn_clinic_prep', icon: '🩺', label: 'RN / EMT / Hospital Discharge & Bill Prep', subPrompt: 'Focus (Non-Clinical Orientation)', subOptions: ['72-Hr Home Discharge Setup', '501(r) Hospital Bill-Relief Forms', 'Dementia / Home-Care Navigation'] },
+      { id: 'budget_tax', icon: '📊', label: 'Budget, Mortgage, VSO Benefits & Free Tax Prep' },
       { id: 'senior_tech', icon: '💻', label: 'Wi-Fi, Printer & Scam-Shield Tech Help' },
-      { id: 'tutor_iep', icon: '📚', label: 'Reading/Math Tutoring & IEP Parent Guide' },
-      { id: 'legal_lease_20m', icon: '⚖️', label: '30-Min Legal, Notary or Lease Orientation' },
+      { id: 'tutor_iep', icon: '📚', label: 'Reading/Math Tutoring & Special-Ed IEP Guide' },
+      { id: 'legal_lease_20m', icon: '⚖️', label: '20-Min Legal, Notary or Lease Orientation' },
       { id: 'batch_cooking', icon: '🍲', label: 'Batch Soups, Freezer Meals & Baking' }
     ]
   },
@@ -57,14 +58,15 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
     id: 'vehicles_storm_gear',
     icon: '🧰',
     title: 'Vehicles & Storm Gear',
-    hint: 'Truck, van, ramp, generator & vac',
+    hint: 'Trunk mobility fit, lift limit & gear',
     privacyBadge: '🔒 Stays in Your Garage Until Asked',
-    shieldNote: 'Your gear stays home — a Care Lead checks privately with you before matching any standby loan.',
+    shieldNote: 'Matches exact wheelchair/walker trunk fit and driver lifting comfort so no ride or move ever misfires at the curb.',
     chips: [
-      { id: 'veh_pickup', icon: '🚚', label: 'Pickup Truck Hauling' },
-      { id: 'veh_suv_van', icon: '🚐', label: 'Minivan / 3-Row SUV (Fits Wheelchair)' },
-      { id: 'veh_trailer', icon: '🛷', label: 'Utility or Enclosed Trailer' },
-      { id: 'gear_ramp', icon: '♿', label: 'Portable Wheelchair Ramp or Walker' },
+      { id: 'veh_sedan_walker', icon: '🚗', label: 'Sedan / Car (Trunk Fits Folding Walker)', subPrompt: 'Lifting Comfort', subOptions: ['🪶 Driver Only — No Heavy Lifting', '💪 Can Assist / Lift 40+ lbs'] },
+      { id: 'veh_suv_van', icon: '🚙', label: 'Minivan / SUV (Easy Step-In & Collapsible Chair)', subPrompt: 'Lifting Comfort', subOptions: ['🪶 Driver Only — No Heavy Lifting', '💪 Can Lift 40+ lbs'] },
+      { id: 'veh_ramp_lift', icon: '♿', label: 'Wheelchair Ramp or Lift Van (Rigid / Power Chair)' },
+      { id: 'veh_pickup', icon: '🚚', label: 'Pickup Truck or Utility Trailer Hauling', subPrompt: 'Lifting Comfort', subOptions: ['💪 Heavy Crew (40+ lbs)', '🪶 Truck Driver Only — Crew Loads'] },
+      { id: 'gear_ramp', icon: '🪜', label: 'Portable Wheelchair Ramp or Recovery Gear' },
       { id: 'gear_snow', icon: '❄️', label: 'Snowblower (Winter Pair)' },
       { id: 'gear_gen', icon: '⚡', label: 'Portable Generator (Outage Standby)' },
       { id: 'gear_sump', icon: '💧', label: 'Sump Pump / Wet-Dry Shop Vac' }
@@ -74,50 +76,55 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
     id: 'languages_civic_bridges',
     icon: '🌍',
     title: 'Languages & Civic Ties',
-    hint: 'Interpreters, cultural & local ties',
-    privacyBadge: '🌍 Welcoming Every Neighbor',
-    shieldNote: 'Distinguishes friendly bilingual hospitality from certified medical, legal, and ASL interpreting.',
+    hint: 'Exact language x tier & local bridges',
+    privacyBadge: '🌍 Monthly Cap Protected · Exact Language Match',
+    shieldNote: 'Each language stores its own fluency/certification tier so bilingual members are never over-tapped or placed in clinical/legal roles without credentials.',
     chips: [
-      { id: 'lang_es_everyday', icon: '🗣️', label: 'Spanish Welcome / Everyday Bilingual' },
-      { id: 'lang_asl_welcome', icon: '🤟', label: 'ASL / Deaf & Hard-of-Hearing Welcome' },
-      { id: 'lang_hmn_so_vi', icon: '🌏', label: 'Hmong, Somali, Vietnamese, Arabic, Russian or Chinese' },
-      { id: 'cert_med_legal_asl', icon: '🪪', label: 'Certified Medical, Legal or RID/NIC ASL Interpreter' },
+      { id: 'lang_es', icon: '🗣️', label: 'Spanish (Español)', subPrompt: 'Comfort & Credential Tier', subOptions: ['👋 Everyday Meal Welcome', '🗣️ Fluent Care Visits', '🏥 Certified Medical (CCHI/NBCMI)', '⚖️ Certified Court/Legal'] },
+      { id: 'lang_asl', icon: '🤟', label: 'ASL (American Sign Language)', subPrompt: 'Comfort & Credential Tier', subOptions: ['👋 Everyday Signing Welcome', '🪪 Certified RID / NIC / BEI Interpreter'] },
+      { id: 'lang_hmn', icon: '🌏', label: 'Hmong (Hmoob)', subPrompt: 'Comfort & Credential Tier', subOptions: ['👋 Everyday Welcome', '🗣️ Fluent Visits', '🏥 Certified Medical / Legal'] },
+      { id: 'lang_so', icon: '🌏', label: 'Somali (Soomaali)', subPrompt: 'Comfort & Credential Tier', subOptions: ['👋 Everyday Welcome', '🗣️ Fluent Visits', '🏥 Certified Medical / Legal'] },
+      { id: 'lang_vi', icon: '🌏', label: 'Vietnamese (Tiếng Việt)', subPrompt: 'Comfort & Credential Tier', subOptions: ['👋 Everyday Welcome', '🗣️ Fluent Visits', '🏥 Certified Medical / Legal'] },
+      { id: 'lang_ar', icon: '🌏', label: 'Arabic (العربية)', subPrompt: 'Comfort & Credential Tier', subOptions: ['👋 Everyday Welcome', '🗣️ Fluent Visits', '🏥 Certified Medical / Legal'] },
+      { id: 'lang_ru', icon: '🌏', label: 'Russian / Ukrainian', subPrompt: 'Comfort & Credential Tier', subOptions: ['👋 Everyday Welcome', '🗣️ Fluent Visits', '🏥 Certified Medical / Legal'] },
+      { id: 'lang_zh', icon: '🌏', label: 'Mandarin / Cantonese (中文)', subPrompt: 'Comfort & Credential Tier', subOptions: ['👋 Everyday Welcome', '🗣️ Fluent Visits', '🏥 Certified Medical / Legal'] },
       { id: 'bridge_mil_vso', icon: '🎖️', label: 'Military, Veteran & First-Responder Bridge' },
-      { id: 'obs_school_bus', icon: '🚌', label: 'School Staff, Para-Educator or Bus Driver' },
-      { id: 'obs_health_pharm', icon: '💊', label: 'Pharmacist, PT, Dental or Home-Health Aide' },
-      { id: 'obs_civic_frontline', icon: '🏡', label: 'Realtor, Postal/Utility, Barber, Librarian or Property Mgr' }
+      { id: 'obs_school_bus', icon: '🚌', label: 'Public School Staff, Para-Educator or Bus Driver' },
+      { id: 'obs_health_pharm', icon: '💊', label: 'Pharmacist, Nurse, PT or Home-Health Aide' },
+      { id: 'obs_housing_mgr', icon: '🏢', label: 'Apartment Property Manager, Realtor or Housing Liaison' },
+      { id: 'obs_civic_frontline', icon: '📬', label: 'Postal/Utility Crew, Librarian, Barber or Credit Union' }
     ]
   },
   {
     id: 'roads_walked_peers',
     icon: '🕯️',
-    title: 'Roads Walked',
-    hint: 'Grief, cancer, caregiving & recovery',
-    privacyBadge: '🔒 Pastor Eyes Only · Opt-In Peer Intro',
-    shieldNote: 'Never visible to peers — your pastor always asks your permission privately before making a 1-on-1 introduction.',
-    chips: [
-      { id: 'road_grief', icon: '🕯️', label: 'Loss of Spouse, Child or Close Loved One' },
-      { id: 'road_cancer', icon: '🏥', label: 'Cancer, Major Surgery or Chronic Illness' },
-      { id: 'road_dementia', icon: '🧓', label: 'Aging-Parent or Dementia Caregiving' },
-      { id: 'road_layoff', icon: '💼', label: 'Sudden Layoff or Career Rebuild' },
-      { id: 'road_military', icon: '🎖️', label: 'Deployment or Military-to-Civilian Transition' },
-      { id: 'road_sobriety', icon: '🌱', label: 'Sobriety, Recovery or Family Addiction' },
-      { id: 'road_solo_blended', icon: '👨‍👧', label: 'Solo Parenting, Foster/Adoption or Blended Family' }
-    ]
+    title: 'Roads Walked (23 Exact)',
+    hint: '1-to-1 lived roads + readiness season',
+    privacyBadge: '🔒 Pastor Eyes Only · Explicit Opt-In',
+    shieldNote: 'Matches 1-to-1 with lived-experience crises. Marking "Walking Through Now" alerts your pastor quietly for care while blocking mentor requests.',
+    isSubRoadDeck: true,
+    chips: TWENTY_EXACT_SUBROADS.map(sr => ({
+      id: sr.id,
+      icon: sr.group === 'grief' ? '🕯️' : (sr.group === 'medical' ? '🏥' : (sr.group === 'caregiving' ? '🧓' : (sr.group === 'family' ? '🏡' : (sr.group === 'recovery' ? '🌱' : '🎖️')))),
+      label: sr.label,
+      subPrompt: 'Current Season Readiness',
+      subOptions: ['🌱 Steady Season (2+ Yrs — Open to 1-on-1 Intro)', '🛡️ Walking Through Now (Care Only — Do Not Match)']
+    }))
   },
   {
     id: 'hosting_commute_routes',
     icon: '🍲',
     title: 'Hosting & Routes',
-    hint: 'Shared table, freezer & commute',
+    hint: 'Shared table, safe cook & daily routes',
     privacyBadge: '☕ Low-Pressure Hospitality',
-    shieldNote: 'Matches 15-minute errands along routes you already drive so helping never adds an extra trip.',
+    shieldNote: 'Matches 15-minute drops along corridors you already drive and pairs exact clean-kitchen prep with household diets.',
     chips: [
       { id: 'host_table_4_6', icon: '🪑', label: 'Host a Casual 4–6 Person Shared Table' },
-      { id: 'cook_allergy_gentle', icon: '🥣', label: 'Allergy-Safe / Low-Salt / Gentle Cook' },
+      { id: 'cook_anaphylaxis_safe', icon: '🧼', label: 'Clean-Pan Anaphylaxis-Safe Cook', subPrompt: 'Allergens I Can Safely Prep Free Of', subOptions: ['Peanut-Free', 'Tree-Nut-Free', 'Celiac Gluten-Free', 'Dairy-Free', 'Egg-Free', 'Shellfish-Free'] },
+      { id: 'cook_medical_gentle', icon: '🥣', label: 'Medical & Recovery Prep Cook', subPrompt: 'Prep Styles', subOptions: ['Low-Sodium Heart/Renal', 'Soft / Easy-Swallow', 'Mild / Chemo-Safe', 'Diabetic / Low-Sugar'] },
       { id: 'extra_freezer', icon: '❄️', label: 'Spare Freezer Space for Recovery Meals' },
-      { id: 'warm_room_72h', icon: '🔥', label: '72-Hr Storm Outage Warm Room (Known Neighbors)' },
-      { id: 'route_central_local', icon: '📍', label: 'Drive Central / Local Town Corridor Daily' },
+      { id: 'warm_room_72h', icon: '🔥', label: '72-Hr Outage Warm Room (Known Neighbors)' },
+      { id: 'route_central_local', icon: '📍', label: 'Drive Central / Local Town Area Daily' },
       { id: 'route_east_west_hwy', icon: '🛣️', label: 'Commute East / West Highway Corridor' },
       { id: 'route_wfh_daytime', icon: '🏠', label: 'Work From Home (Flexible 15-Min Daytime Drop)' }
     ]
@@ -125,17 +132,22 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
   {
     id: 'doorstep_diet_access',
     icon: '🏡',
-    title: 'Doorstep & Access',
-    hint: '24"+ drop, diet, blind/mobility & pass',
-    privacyBadge: '🛡️ Shared Only When Matched',
-    shieldNote: 'Prevents floor drops for wheelchair users, protects severe allergies, and preps Sunday sighted-guide or large-print welcome.',
+    title: 'Doorstep, Diet & Access',
+    hint: '24"+ drop, exact allergies & 6 access tags',
+    privacyBadge: '🛡️ Shared Only With Matched Helper',
+    shieldNote: 'Separates every allergy, medical texture, porch reach height, and Sunday disability/ASL accommodation into exact mismatch-proof signals.',
     chips: [
       { id: 'drop_chair_24in', icon: '🪑', label: 'Place Drops 24"+ Off Ground (Chair/Bench — Never Floor)' },
-      { id: 'drop_cooler_quiet', icon: '🧊', label: 'Porch Cooler — Text Only, Do Not Ring Bell' },
+      { id: 'drop_cooler_quiet', icon: '🧊', label: 'Porch Cooler — Text Only, Do Not Knock or Ring' },
       { id: 'drop_storm_door', icon: '↔️', label: 'Keep Outward Storm Door Clear + Service Dog Inside' },
-      { id: 'diet_anaphylaxis', icon: '🥜', label: 'Strict Nut / Gluten / Medical Diet Household' },
-      { id: 'acc_blind_print', icon: '🦯', label: '18pt+ Large-Print / Digital Bulletin or Sighted Guide' },
-      { id: 'acc_wheelchair_loop', icon: '♿', label: 'Zero-Step Wheelchair Seating or T-Coil Hearing Loop' }
+      { id: 'diet_anaphylaxis', icon: '🚨', label: 'Life-Threatening Anaphylaxis in Our Home', subPrompt: 'Select Exact Allergens (Triggers 3-Tap Kitchen Lock)', subOptions: ['Peanut', 'Tree Nut', 'Celiac / Gluten', 'Dairy', 'Egg', 'Shellfish'] },
+      { id: 'diet_medical_texture', icon: '🥣', label: 'Medical or Recovery Meal Texture / Prep', subPrompt: 'Select Household Prep Needs', subOptions: ['Low-Sodium Heart/Renal', 'Soft / Easy-Swallow', 'Mild / Low-Odor Chemo-Safe', 'Diabetic / Low-Sugar'] },
+      { id: 'acc_sighted_guide', icon: '🦯', label: 'Blind / Low-Vision: Sighted-Guide Arm & Clock-Face Drop Note' },
+      { id: 'acc_large_print', icon: '🔠', label: '18pt+ Large-Print or Screen-Reader Digital Bulletin' },
+      { id: 'acc_wheelchair_step', icon: '♿', label: 'Zero-Step Wheelchair Seating & Ramp Entry' },
+      { id: 'acc_hearing_loop', icon: '🦻', label: 'Hearing Loop / T-Coil Sanctuary Seating' },
+      { id: 'acc_asl_text_only', icon: '🤟', label: 'Deaf / ASL-First: Text or Video-Relay Only (No Voice Calls)' },
+      { id: 'acc_quiet_sensory', icon: '🎧', label: 'Quiet Low-Light Sensory Seating & Easy Step-Out' }
     ]
   }
 ]);
@@ -146,9 +158,30 @@ export function readSevenDecksState() {
   const seed = {};
   if (state.profile?.businessOwner) seed.business_hiring_leadership = ['biz_owner'];
   if (Array.isArray(state.profile?.disabilityAccessTags) && state.profile.disabilityAccessTags.length) {
-    seed.doorstep_diet_access = ['acc_blind_print'];
+    seed.doorstep_diet_access = ['acc_large_print'];
   }
   return seed;
+}
+
+export function readAtomicFacetDetails() {
+  const raw = idbGet(V25_ATOMIC_FACETS_KEY, null);
+  return (raw && typeof raw === 'object') ? raw : {};
+}
+
+export function toggleAtomicSubFacet(chipId, subLabel, singleSelect = false) {
+  const cur = { ...readAtomicFacetDetails() };
+  const existing = Array.isArray(cur[chipId]) ? cur[chipId] : [];
+  if (singleSelect) {
+    cur[chipId] = existing.includes(subLabel) ? [] : [subLabel];
+  } else {
+    const s = new Set(existing);
+    if (s.has(subLabel)) s.delete(subLabel); else s.add(subLabel);
+    cur[chipId] = [...s];
+  }
+  idbSet(V25_ATOMIC_FACETS_KEY, cur);
+  state.profile.atomicHouseholdFacets = cur;
+  saveProfileSilent();
+  return cur;
 }
 
 export function toggleDeckChipSelection(deckId, chipId) {
@@ -159,17 +192,29 @@ export function toggleDeckChipSelection(deckId, chipId) {
   cur[deckId] = [...set];
   idbSet(V25_SEVEN_DECKS_KEY, cur);
 
-  // Sync bi-directionally to canonical profile & leader asset summary
+  // Sync bi-directionally to canonical profile, Whole-Person mosaicSignals & leader asset summary
   const bizSet = new Set(cur.business_hiring_leadership || []);
   state.profile.businessOwner = bizSet.has('biz_owner') || bizSet.has('hiring_mgr');
-  state.profile.fairChanceHiring = bizSet.has('hiring_mgr');
+  state.profile.fairChanceHiring = bizSet.has('fair_chance_emp') || bizSet.has('hiring_mgr');
   state.profile.motelOwner = bizSet.has('lodging_relief');
 
   const accSet = new Set(cur.doorstep_diet_access || []);
+  const tagMap = [
+    ['acc_sighted_guide', 'blind_sighted_guide'],
+    ['acc_large_print', 'blind_large_print_digital'],
+    ['acc_wheelchair_step', 'wheelchair_zero_step'],
+    ['acc_hearing_loop', 'hearing_loop_tcoil'],
+    ['acc_asl_text_only', 'deaf_asl_text_only'],
+    ['acc_quiet_sensory', 'sensory_quiet_entry']
+  ];
   const nextDis = new Set(state.profile.disabilityAccessTags || []);
-  if (accSet.has('acc_blind_print')) nextDis.add('blind_large_print_digital');
-  if (accSet.has('acc_wheelchair_loop')) nextDis.add('wheelchair_zero_step');
+  for (const [cid, tag] of tagMap) {
+    if (accSet.has(cid)) nextDis.add(tag);
+  }
   state.profile.disabilityAccessTags = [...nextDis];
+  state.profile.textOnlyNoVoiceCalls = accSet.has('acc_asl_text_only');
+  state.profile.mosaicSignals = state.profile.mosaicSignals || {};
+  state.profile.mosaicSignals.sevenDeckAtomic = cur;
 
   saveProfileSilent();
   try {
@@ -182,8 +227,90 @@ export function toggleDeckChipSelection(deckId, chipId) {
 }
 
 // ============================================================================
-// 1. Segmented Visual Micro-Sheet Opener & Legacy Multi-Card Auto-Segmenter
+// 1. Sub-Window Container-Query Frame, "Safe to Explore" + "⤢ Wider View" Bar,
+//    and Accessible "Read full details ▾" / "🔊 Listen" Expanders (Zero Cut-Off Text!)
 // ============================================================================
+function speakTextCalmly(text) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    showToast('Screen reader / device audio not available in this browser.');
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text || '').slice(0, 600));
+    u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+  } catch {}
+}
+
+export function attachSubWindowToolbarAndExpanders(mountNode) {
+  if (!mountNode) return;
+  const panel = mountNode.closest?.('.shell-panel');
+  if (panel && !panel.querySelector?.('.vms-safe-explore-bar')) {
+    let wide = panel.classList?.contains?.('is-wide-view');
+    const wideBtn = el('button', {
+      type: 'button',
+      class: 'vms-wide-toggle-btn',
+      'aria-pressed': String(Boolean(wide)),
+      text: wide ? '⤡ Compact View' : '⤢ Wider View',
+      onClick: () => {
+        wide = !wide;
+        panel.classList?.toggle?.('is-wide-view', wide);
+        wideBtn.setAttribute('aria-pressed', String(wide));
+        wideBtn.textContent = wide ? '⤡ Compact View' : '⤢ Wider View';
+      }
+    });
+    const safeBar = el('div', { class: 'vms-safe-explore-bar' }, [
+      el('span', { class: 'vms-safe-explore-tag', text: '🛡️ Safe to explore — nothing sends until you confirm' }),
+      wideBtn
+    ]);
+    mountNode.insertBefore?.(safeBar, mountNode.firstChild || null);
+  }
+
+  // Upgrade any paragraph > 26 words with an explicit, accessible "Read full details ▾" + "🔊 Listen" toggle (NEVER clip .notice-bar!)
+  const paras = mountNode.querySelectorAll ? Array.from(mountNode.querySelectorAll('p.muted')) : [];
+  for (const p of paras) {
+    if (p.dataset?.vmsExpandWired === '1') continue;
+    if (p.closest?.('.notice-bar, .predictability-box, .vms-shield-pill')) continue;
+    const fullText = String(p.textContent || '').trim();
+    if (fullText.split(/\s+/).length <= 26) continue;
+
+    p.dataset.vmsExpandWired = '1';
+    p.classList?.remove?.('vms-clamped-prose');
+    p.classList?.add?.('vms-expandable-prose', 'is-collapsed');
+
+    let expanded = false;
+    const toggleBtn = el('button', {
+      type: 'button',
+      class: 'vms-read-more-btn',
+      'aria-expanded': 'false',
+      text: 'Read full details ▾',
+      onClick: ev => {
+        ev.stopPropagation();
+        expanded = !expanded;
+        p.classList?.toggle?.('is-collapsed', !expanded);
+        toggleBtn.setAttribute('aria-expanded', String(expanded));
+        toggleBtn.textContent = expanded ? 'Show less ▴' : 'Read full details ▾';
+      }
+    });
+    p.addEventListener?.('click', () => toggleBtn.click?.());
+
+    const listenBtn = el('button', {
+      type: 'button',
+      class: 'vms-read-more-btn',
+      'aria-label': 'Read section aloud',
+      text: '🔊 Listen',
+      onClick: ev => {
+        ev.stopPropagation();
+        speakTextCalmly(fullText);
+      }
+    });
+
+    const ctrlRow = el('div', { class: 'vms-prose-actions' }, [toggleBtn, listenBtn]);
+    p.parentElement?.insertBefore?.(ctrlRow, p.nextSibling || null);
+  }
+}
+
 export function openSegmentedVisualMicroSheet({
   title,
   tabs = [],
@@ -198,7 +325,7 @@ export function openSegmentedVisualMicroSheet({
     clear(root);
     if (tabs.length > 1) {
       const segBar = el('div', { class: 'vms-seg-bar', role: 'tablist' },
-        tabs.slice(0, 4).map(tb => el('button', {
+        tabs.slice(0, 5).map(tb => el('button', {
           type: 'button',
           role: 'tab',
           class: 'vms-seg-btn' + (tb.key === activeKey ? ' is-active' : ''),
@@ -221,14 +348,16 @@ export function openSegmentedVisualMicroSheet({
 
     if (shieldText) {
       root.appendChild(el('details', { class: 'vms-shield-pill' }, [
-        el('summary', { text: '🛡️ Privacy & Boundary Shield ▾' }),
+        el('summary', { text: '🛡️ Privacy & Boundary Details ▾' }),
         el('p', { class: 'muted', text: shieldText })
       ]));
     }
+    attachSubWindowToolbarAndExpanders(root);
   };
 
   paint();
   const footer = [
+    el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '← Close', onClick: () => closeShell(true) }),
     primaryAction
       ? el('button', {
           type: 'button',
@@ -245,41 +374,47 @@ export function openSegmentedVisualMicroSheet({
     bodyNodes: [root],
     footerNodes: footer
   });
+  attachSubWindowToolbarAndExpanders(root);
 }
 
 /**
- * Automatically converts any legacy multi-card renderer mounted inside a Bottom Sheet
- * into a 1-card-at-a-time Segmented Visual Micro-Sheet and tucks verbose paragraphs
- * behind a clean ⓘ pill so sub-windows NEVER stack walls of text on small screens!
+ * Smart Sub-Window Auto-Segmenter:
+ * - Never turns .notice-bar banners into "Tab 1" (pins them cleanly above tabs)
+ * - Uses 3-4 readable words on wrapping tab pills (zero clipped 2-word mysteries)
+ * - Wires container-queried .vms-stage + accessible "Read full details ▾" toggles
  */
 export function compactifySheetMountToVisualTabs(mountBox) {
   if (!mountBox || !mountBox.children) return;
   const contentBox = mountBox.querySelector?.('.data-list') || mountBox;
-  const topBlocks = Array.from(contentBox.children || []).filter(n => n && n.nodeType === 1 && !n.hidden);
+  const rawChildren = Array.from(contentBox.children || []).filter(n => n && n.nodeType === 1 && !n.hidden);
 
-  // Open collapsed <details> drawers so their controls become clean first-class tabs
-  for (const blk of topBlocks) {
+  for (const blk of rawChildren) {
     if (blk.tagName === 'DETAILS') blk.open = true;
   }
 
-  // Compress long .muted prose paragraphs inside sheets into concise 1-line clamps / expandable pills
-  const allParas = contentBox.querySelectorAll ? Array.from(contentBox.querySelectorAll('p.muted, .notice-bar')) : [];
-  for (const p of allParas) {
-    const txt = String(p.textContent || '').trim();
-    if (txt.split(/\s+/).length > 22) {
-      p.classList?.add?.('vms-clamped-prose');
-    }
+  const isPinnedNotice = n => {
+    const cls = String(n.className || '');
+    return cls.includes('notice-bar') || cls.includes('predictability-box') || n.dataset?.vmsPin === 'top';
+  };
+
+  const pinnedTop = rawChildren.filter(isPinnedNotice);
+  const cardBlocks = rawChildren.filter(n => !isPinnedNotice(n));
+
+  if (cardBlocks.length <= 1) {
+    contentBox.classList?.add?.('vms-stage');
+    setTimeout(() => attachSubWindowToolbarAndExpanders(mountBox), 0);
+    return;
   }
 
-  if (topBlocks.length <= 1) return;
-
   let activeIdx = 0;
-  const tabDefs = topBlocks.slice(0, 5).map((node, idx) => {
+  const icons = ['⚡', '🛠️', '📋', '🛡️', '📊'];
+  const tabDefs = cardBlocks.slice(0, 5).map((node, idx) => {
     const headingNode = node.querySelector?.('h2, h3, summary strong, strong');
-    const rawHeading = String(headingNode?.textContent || `Tool ${idx + 1}`).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}▾]/gu, '').trim();
-    const shortWords = rawHeading.split(/\s+/).slice(0, 2).join(' ') || `View ${idx + 1}`;
-    const icons = ['⚡', '🛠️', '📋', '🛡️', '📊'];
-    return { idx, icon: icons[idx % icons.length], label: shortWords, node };
+    const rawHeading = String(node.dataset?.vmsTab || headingNode?.textContent || `Section ${idx + 1}`)
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}▾]/gu, '')
+      .trim();
+    const readableLabel = rawHeading.split(/\s+/).slice(0, 4).join(' ') || `Section ${idx + 1}`;
+    return { idx, icon: icons[idx % icons.length], label: readableLabel, node };
   });
 
   const segHost = el('div', { class: 'vms-seg-bar block-gap-end', role: 'tablist' });
@@ -299,19 +434,21 @@ export function compactifySheetMountToVisualTabs(mountBox) {
         el('span', { class: 'vms-seg-lbl', text: td.label })
       ]));
     }
-    topBlocks.forEach((n, i) => {
+    cardBlocks.forEach((n, i) => {
       n.hidden = i < tabDefs.length ? (i !== activeIdx) : false;
     });
   };
 
   syncTabs();
   clear(contentBox);
-  stageHost.append(...topBlocks);
+  for (const pin of pinnedTop) contentBox.appendChild(pin);
+  stageHost.append(...cardBlocks);
   contentBox.append(segHost, stageHost);
+  setTimeout(() => attachSubWindowToolbarAndExpanders(mountBox), 0);
 }
 
 // ============================================================================
-// 2. 7-Deck Visual Strengths, Business/Hiring & Bridges Studio (My Household)
+// 2. 2-Tap Progressive Atomic 7-Deck Studio (Zero Clutter on Tap 1, Exact Atomic Precision on Tap 2)
 // ============================================================================
 export function openSingleHouseholdDeckMicroSheet(deckId, onSaved = null) {
   const deck = SEVEN_HOUSEHOLD_VISUAL_DECKS.find(d => d.id === deckId) || SEVEN_HOUSEHOLD_VISUAL_DECKS[0];
@@ -325,30 +462,62 @@ export function openSingleHouseholdDeckMicroSheet(deckId, onSaved = null) {
         label: deck.title,
         render: (stage, repaint) => {
           const stateMap = readSevenDecksState();
+          const facetMap = readAtomicFacetDetails();
           const picked = new Set(stateMap[deck.id] || []);
+
           stage.appendChild(el('div', { class: 'vms-badge-line' }, [
             el('span', { class: 'badge badge-emerald', text: deck.privacyBadge }),
             el('span', { class: 'badge', text: `${picked.size} Active` })
           ]));
-          const chipGrid = el('div', { class: 'vms-visual-chip-grid' },
-            deck.chips.map(ch => {
-              const on = picked.has(ch.id);
-              return el('button', {
-                type: 'button',
-                class: 'vms-tap-chip' + (on ? ' is-selected' : ''),
-                'aria-pressed': String(on),
-                onClick: () => {
-                  toggleDeckChipSelection(deck.id, ch.id);
-                  repaint();
-                  if (typeof onSaved === 'function') onSaved();
+
+          const chipGrid = el('div', { class: 'vms-visual-chip-grid' });
+          for (const ch of deck.chips) {
+            const on = picked.has(ch.id);
+            const activeSubs = Array.isArray(facetMap[ch.id]) ? facetMap[ch.id] : [];
+            const cellWrap = el('div', { class: 'vms-progressive-facet-cell' });
+
+            cellWrap.appendChild(el('button', {
+              type: 'button',
+              class: 'vms-tap-chip' + (on ? ' is-selected' : ''),
+              'aria-pressed': String(on),
+              onClick: () => {
+                toggleDeckChipSelection(deck.id, ch.id);
+                if (!on && Array.isArray(ch.subOptions) && ch.subOptions.length && !activeSubs.length) {
+                  toggleAtomicSubFacet(ch.id, ch.subOptions[0], Boolean(deck.isSubRoadDeck));
                 }
-              }, [
-                el('span', { class: 'vms-tap-chip-icon', 'aria-hidden': 'true', text: ch.icon }),
-                el('span', { class: 'vms-tap-chip-lbl', text: ch.label }),
-                el('span', { class: 'vms-tap-chip-check', 'aria-hidden': 'true', text: on ? '✓' : '+' })
+                repaint();
+                if (typeof onSaved === 'function') onSaved();
+              }
+            }, [
+              el('span', { class: 'vms-tap-chip-icon', 'aria-hidden': 'true', text: ch.icon }),
+              el('span', { class: 'vms-tap-chip-lbl', text: ch.label }),
+              el('span', { class: 'vms-tap-chip-check', 'aria-hidden': 'true', text: on ? '✓' : '+' })
+            ]));
+
+            // Tap-2 Progressive Atomic Sub-Pills: only render when parent chip is selected!
+            if (on && Array.isArray(ch.subOptions) && ch.subOptions.length) {
+              const singleMode = Boolean(deck.isSubRoadDeck || /Credential|Comfort & Credential/i.test(ch.subPrompt || ''));
+              const subBox = el('div', { class: 'vms-subfacet-drawer' }, [
+                el('span', { class: 'vms-subfacet-label', text: ch.subPrompt || 'Exact Scope:' }),
+                el('div', { class: 'vms-subfacet-pills' }, ch.subOptions.map(opt => {
+                  const subOn = activeSubs.includes(opt);
+                  return el('button', {
+                    type: 'button',
+                    class: 'vms-subfacet-pill' + (subOn ? ' is-on' : ''),
+                    'aria-pressed': String(subOn),
+                    text: opt,
+                    onClick: () => {
+                      toggleAtomicSubFacet(ch.id, opt, singleMode);
+                      repaint();
+                      if (typeof onSaved === 'function') onSaved();
+                    }
+                  });
+                }))
               ]);
-            })
-          );
+              cellWrap.appendChild(subBox);
+            }
+            chipGrid.appendChild(cellWrap);
+          }
           stage.appendChild(chipGrid);
         }
       }
@@ -374,7 +543,7 @@ export function renderSevenDeckHouseholdVisualStudio(container) {
     const totalPicked = Object.values(saved).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
 
     wrap.appendChild(el('div', { class: 'gui-shelf-head' }, [
-      el('h2', { class: 'gui-shelf-title', text: '7-Deck Household Gifts, Business & Doorstep Studio' }),
+      el('h2', { class: 'gui-shelf-title', text: '7-Deck Household Gifts, Business, Languages & Access' }),
       el('span', { class: 'badge badge-emerald', text: `${totalPicked} Selected` })
     ]));
 
@@ -483,10 +652,12 @@ export function renderVisualTogetherFourTabs(container, {
           ]),
           el('strong', { class: 'gui-tile-title', text: tb.title || 'Shared Table' }),
           el('span', { class: 'gui-tile-hint', text: `${tb.when || 'This Week'} · ${tb.area || 'Local Area'}` }),
+          el('span', { class: 'vms-micro-promise', text: '🙌 No cooking needed — just come sit' }),
           el('button', {
             type: 'button',
             class: left > 0 ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
             disabled: left === 0,
+            'aria-describedby': undefined,
             text: left > 0 ? 'Save Chair ✓' : 'Table Full',
             onClick: () => { if (typeof onClaimTableSeat === 'function') onClaimTableSeat(tb); }
           })
@@ -522,7 +693,7 @@ export function renderVisualTogetherFourTabs(container, {
     const sunWrap = el('div', { id: 'l1-gather-sunday' });
     const sundayTiles = el('div', { class: 'gui-tile-grid block-gap-end' }, [
       { icon: '🪑', title: 'Meet at Door', hint: 'Friendly greeter & saved seat', fn: onOpenWalkInDoor },
-      { icon: '🚗', title: 'Sunday Ride', hint: 'Curb-to-pew carpool match', fn: onOpenSundayRide },
+      { icon: '🚗', title: 'Sunday Ride', hint: 'Walker/wheelchair trunk match', fn: onOpenSundayRide },
       { icon: '🎧', title: 'Quiet / Sensory', hint: 'Low-light seat & calm entry', fn: onOpenQuietSensory }
     ].map(item => el('div', { class: 'gui-tile-cell' }, [
       el('button', { type: 'button', class: 'gui-tile-btn', onClick: item.fn }, [
@@ -557,14 +728,13 @@ export function renderVisualTogetherFourTabs(container, {
     return;
   }
 
-  // Tab 4: Circles & Mentoring (2x3 Visual Tile Grid)
   const cirWrap = el('div', { id: 'l1-gather-bridges' });
   const circleGrid = el('div', { class: 'gui-tile-grid' }, [
     { icon: '🧭', title: '1-on-1 Mentoring', hint: '90-day coffee walking partner', fn: onOpenMentoring },
     { icon: '👋', title: 'Common Ground', hint: '2 shared life-stage interests', fn: onOpenCommonGround },
     { icon: '👶', title: 'Parent Bridge', hint: 'Kids in same Sunday class', fn: onOpenParentBridge },
     { icon: '🏡', title: 'Block Neighbor Kit', hint: 'Meet your closest 5 homes', fn: onOpenBlockKit },
-    { icon: '🛟', title: '2-Hr Caregiver Break', hint: 'Screened pair respite relief', fn: onOpenRespite },
+    { icon: '🛟', title: '2-Hr Caregiver Break', hint: 'Screened pair & $2,625 GUIDE check', fn: onOpenRespite },
     { icon: '🙌', title: 'Good News Wall', hint: 'Answered prayer & thanks', fn: onOpenGoodNews }
   ].map(c => el('div', { class: 'gui-tile-cell' }, [
     el('button', { type: 'button', class: 'gui-tile-btn', onClick: c.fn }, [
@@ -578,10 +748,14 @@ export function renderVisualTogetherFourTabs(container, {
 }
 
 // ============================================================================
-// 4. Floating Thumb-Zone [↑ Top · ☰ Switch · 🚨 988] Quick-Nav Pill
+// 4. Floating Thumb-Zone [↑ Top · ☰ Switch · 🚨 988] Quick-Nav Pill (Supports Left/Right Handedness!)
 // ============================================================================
 export function mountFloatingQuickNavPill({ onOpenCrisisDoor, onSelectSubView } = {}) {
   if (typeof document === 'undefined' || document.getElementById('floatingQuickNavPill')) return;
+
+  if (state.profile?.leftHandedThumb) {
+    document.documentElement.dataset.thumbHand = 'left';
+  }
 
   const pill = el('div', {
     id: 'floatingQuickNavPill',
@@ -624,8 +798,7 @@ export function mountFloatingQuickNavPill({ onOpenCrisisDoor, onSelectSubView } 
   document.addEventListener('splice:shell-closed', syncVisibility);
 }
 
-function openQuickSpaceAndTabSwitcherSheet({ onSelectSubView } = {}) {
-  const spaces = UNIFIED_SPACES;
+function openQuickSpaceAndTabSwitcherSheet() {
   openSegmentedVisualMicroSheet({
     title: 'Jump to Any Space',
     tabs: [
@@ -634,7 +807,7 @@ function openQuickSpaceAndTabSwitcherSheet({ onSelectSubView } = {}) {
         icon: '🧭',
         label: 'All Spaces',
         render: stage => {
-          const grid = el('div', { class: 'gui-tile-grid' }, spaces.map(sp =>
+          const grid = el('div', { class: 'gui-tile-grid' }, UNIFIED_SPACES.map(sp =>
             el('div', { class: 'gui-tile-cell' }, [
               el('button', {
                 type: 'button',

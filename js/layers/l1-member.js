@@ -1,3 +1,4 @@
+import { openVerifyChurchMessageSheet, renderUniversalPersonaQuickBar, renderSkipTypingCallMeBar, triggerImmediateSafeQuickExit } from './w19-launchpad-personas.js';
 import { renderSevenDeckHouseholdVisualStudio, openSingleHouseholdDeckMicroSheet, renderVisualTogetherFourTabs, openSegmentedVisualMicroSheet } from './w18-visual-micro-sheets.js';
 import { renderZeroKnowledgeBinderCard } from './w3-emergency-binder.js';
 import { renderMyPassCalendarBadgeAndDoctorCard } from './w12-wave4-stewardship-os.js';
@@ -2068,177 +2069,103 @@ function renderHome(container, tenant) {
     ])
   )));
 
-  if (!isMyCareStarterComplete() && !l1Local.starterDismissed) {
-    container.appendChild(el('div', { class: 'card card-harbor card-spaced block-gap-md' }, [
-      el('div', { class: 'card-head' }, [
-        el('div', {}, [
-          el('strong', { text: '💛 Set Up Your Household Care & Serve Card (60 Seconds)' }),
-          el('p', { class: 'muted', text: 'Choose your neighborhood and how often we can ask so favors always fit your schedule.' })
-        ]),
-        el('div', { class: 'stack-row' }, [
-          el('button', {
-            type: 'button',
-            class: 'btn btn-amber btn-sm',
-            text: 'Open My Household →',
-            onClick: () => {
-              state.tab = 'mycare';
-              l1Local.mycareSub = 'card';
-              notify();
+  const activeUpcoming = state.myUpcoming.filter(u => u.status === "active" && u.daysOut <= state.horizonDays);
+  const churchEvents = getVisibleChurchEvents().slice(0, 4);
+  const remindersMap = loadJsonKey(CAL_REMINDERS_KEY, {});
+
+  const openThisWeekMicroSheet = () => {
+    openSegmentedVisualMicroSheet({
+      title: `📅 This Week at ${tenant.name}`,
+      tabs: [
+        {
+          key: "my_stops",
+          icon: "✅",
+          label: `My Week (${activeUpcoming.length})`,
+          render: stage => {
+            const hToggle = el("div", { class: "seg-toggle block-gap-end", role: "group", "aria-label": "Upcoming horizon" }, [
+              el("button", { type: "button", class: "seg-btn", "aria-pressed": String(state.horizonDays === 7), text: "7 Days", onClick: () => { setHorizonDays(7); closeShell(true); openThisWeekMicroSheet(); } }),
+              el("button", { type: "button", class: "seg-btn", "aria-pressed": String(state.horizonDays === 14), text: "14 Days", onClick: () => { setHorizonDays(14); closeShell(true); openThisWeekMicroSheet(); } })
+            ]);
+            stage.appendChild(hToggle);
+            if (!activeUpcoming.length) {
+              stage.appendChild(el("div", { class: "empty-state" }, [
+                spotArt("welcome-porch", { variant: "two-tone" }),
+                el("strong", { text: `Your Next ${state.horizonDays} Days Are Clear` }),
+                el("p", { class: "muted", text: `${l1Local.openNeeds.filter(n => n.status === "open").length} neighbor favors are open in Pitch In whenever you have 20 minutes.` })
+              ]));
+              return;
             }
-          }),
-          el('button', {
-            type: 'button',
-            class: 'btn btn-neutral btn-sm',
-            text: 'Later',
-            onClick: () => { l1Local.starterDismissed = true; notify(); }
-          })
-        ])
-      ])
+            for (const u of activeUpcoming) {
+              stage.appendChild(el("div", { class: "vms-launchpad-row" }, [
+                el("strong", { text: u.title }),
+                el("span", { class: "gui-row-meta", text: u.when }),
+                el("div", { class: "stack-row" }, [
+                  el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "📅 Add to Phone", onClick: () => downloadIcsFile(u.title, u.when, u.daysOut) }),
+                  u.type === "serve" ? el("button", { type: "button", class: "btn btn-emerald btn-sm", text: "Finished ✓", onClick: () => openPostHelpPulse("helper", u.title) }) : null,
+                  u.type === "serve" ? el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "🤒 Life Happened — Backup", onClick: () => { u.status = "handed_off"; closeShell(true); showToast("Backup helper & Care Lead notified — thank you for the heads-up ✓"); notify(); } }) : el("span", { class: "badge badge-emerald", text: "Seat Saved ✓" })
+                ].filter(Boolean))
+              ]));
+            }
+          }
+        },
+        {
+          key: "church_cal",
+          icon: "⛪",
+          label: "Church Schedule",
+          render: stage => {
+            if (!churchEvents.length) {
+              stage.appendChild(el("p", { class: "muted", text: "No upcoming events posted yet." }));
+              return;
+            }
+            for (const ev of churchEvents) {
+              const whenStr = formatCalendarEventWhen(ev.startsAt, ev.allDay);
+              const reminded = Boolean(remindersMap[ev.id]);
+              stage.appendChild(el("div", { class: "vms-launchpad-row" }, [
+                el("strong", { text: ev.title }),
+                el("span", { class: "gui-row-meta", text: `${whenStr}${ev.locationLabel ? " · " + ev.locationLabel : ""}` }),
+                el("div", { class: "stack-row" }, [
+                  el("button", { type: "button", class: reminded ? "btn btn-emerald btn-sm" : "btn btn-neutral btn-sm", text: reminded ? "24h Reminder ✓" : "Remind 24h", onClick: () => toggleCalendarEventReminder(ev) }),
+                  el("button", { type: "button", class: "btn btn-amber btn-sm", text: "📅 Add to Phone", onClick: () => downloadIcsFile(ev.title, whenStr, 2, ev.startsAt) })
+                ])
+              ]));
+            }
+            stage.appendChild(createTrustFooter({ source: cfg.calendarIcsUrl ? "Synced from Church Calendar" : `${tenant.name} Schedule`, freshness: navigator.onLine === false ? "Saved offline" : "Live" }));
+          }
+        },
+        {
+          key: "walk",
+          icon: "🌿",
+          label: "Weekly Walk",
+          render: stage => renderThisWeeksWalkCard(stage, { neighborName: porchNeighbors[0] || "" })
+        }
+      ]
+    });
+  };
+
+  // Auto-Hiding "My Active Week" Visual Strip (0px when empty)
+  if (activeUpcoming.length > 0) {
+    container.appendChild(el("div", { class: "vms-active-week-strip block-gap-md" }, [
+      el("strong", { class: "gui-shelf-title", text: "My Active Week:" }),
+      ...activeUpcoming.slice(0, 3).map(u => el("button", {
+        type: "button",
+        class: "vms-subfacet-pill is-on",
+        text: `${u.type === "serve" ? "🍲" : "🪑"} ${u.title} (${u.when})`,
+        onClick: openThisWeekMicroSheet
+      }))
     ]));
   }
 
-  // 4. Progressive Below-the-Fold Drawer (Keeps Primary Porch Within 1 Calm Single Viewport)
-  const activeUpcomingCount = state.myUpcoming.filter(u => u.status === "active" && u.daysOut <= state.horizonDays).length;
-  const moreSummaryText = activeUpcomingCount > 0
-    ? `My Week (${activeUpcomingCount} Scheduled) & Weekly Walk`
-    : 'This Week\u2019s Walk & Upcoming Church Calendar';
-  const moreDrawerBody = el("div", { class: "porch-more-body block-gap-sm" });
-  const moreDrawer = el("details", {
-    class: "card card-spaced porch-more-drawer",
-    ...(activeUpcomingCount > 0 ? { open: "" } : {})
-  }, [
-    el("summary", { class: "low-overwhelm-summary" }, [
-      el("span", { text: "\u{1F4C5} " + moreSummaryText }),
-      el("span", { class: "badge badge-harbor", text: activeUpcomingCount > 0 ? (activeUpcomingCount + " Active") : "Open \u25BE" })
-    ]),
-    moreDrawerBody
-  ]);
-  container.appendChild(moreDrawer);
-  renderThisWeeksWalkCard(moreDrawerBody, { neighborName: porchNeighbors[0] || '' });
-
-  // 5. This Week & Your Next 7–14 Days
-  const activeUpcoming = state.myUpcoming.filter(u => u.status === 'active' && u.daysOut <= state.horizonDays);
-  const churchEvents = getVisibleChurchEvents().slice(0, 3);
-  const remindersMap = loadJsonKey(CAL_REMINDERS_KEY, {});
-
-  const horizonToggle = el('div', { class: 'seg-toggle', role: 'group', 'aria-label': 'Upcoming horizon' }, [
-    el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(state.horizonDays === 7), text: '7 Days', onClick: () => setHorizonDays(7) }),
-    el('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(state.horizonDays === 14), text: '14 Days', onClick: () => setHorizonDays(14) })
-  ]);
-
-  const upcomingRows = el('div', { class: 'data-list' },
-    activeUpcoming.length
-      ? activeUpcoming.map(u => el('div', { class: 'data-row' }, [
-          el('div', {}, [
-            el('strong', { text: u.title }),
-            el('p', { class: 'muted', text: u.when })
-          ]),
-          el('div', { class: 'stack-row' }, [
-            el('button', {
-              type: 'button',
-              class: 'btn btn-neutral btn-sm',
-              title: 'Save to phone calendar (.ics)',
-              text: '📅 .ics',
-              onClick: () => downloadIcsFile(u.title, u.when, u.daysOut)
-            }),
-            u.type === 'serve'
-              ? el('button', {
-                  type: 'button',
-                  class: 'btn btn-emerald btn-sm',
-                  text: 'Finished & Prayed ✓',
-                  onClick: () => openPostHelpPulse('helper', u.title)
-                })
-              : null,
-            u.type === 'serve'
-              ? el('button', {
-                  type: 'button',
-                  class: 'btn btn-neutral btn-sm',
-                  text: t('handoff_btn', 'Need a Backup'),
-                  onClick: () => {
-                    u.status = 'handed_off';
-                    showToast('Spot reopened cleanly — a backup helper and Care Lead have been notified.');
-                    notify();
-                  }
-                })
-              : el('span', { class: 'badge badge-emerald', text: 'Seat Saved ✓' })
-          ].filter(Boolean))
-        ]))
-      : [
-          el('div', { class: 'empty-state' }, [
-            spotArt('welcome-porch', { variant: 'two-tone' }),
-            el('strong', { text: `Your Next ${state.horizonDays} Days Are Wide Open` }),
-            el('p', {
-              class: 'muted',
-              text: `${l1Local.openNeeds.filter(n => n.status === 'open').length} neighbor favors are open in Pitch In whenever you have time to pitch in.`
-            })
-          ])
-        ]
-  );
-
-  const churchCalRows = churchEvents.length
-    ? el('div', { class: 'data-list block-gap-md' }, [
-        el('div', { class: 'card-head' }, [
-          el('strong', { text: `Coming Up at ${tenant.name}` }),
-          el('button', {
-            type: 'button',
-            class: 'btn btn-neutral btn-sm',
-            text: 'Full Calendar →',
-            onClick: () => {
-              state.tab = 'gather';
-              l1Local.gatherSub = 'weekend';
-              notify();
-            }
-          })
-        ]),
-        ...churchEvents.map(ev => {
-          const whenStr = formatCalendarEventWhen(ev.startsAt, ev.allDay);
-          const reminded = Boolean(remindersMap[ev.id]);
-          return el('div', { class: 'data-row' }, [
-            el('div', {}, [
-              el('strong', { text: ev.title }),
-              el('p', { class: 'muted', text: `${whenStr}${ev.locationLabel ? ` · ${ev.locationLabel}` : ''}` })
-            ]),
-            el('div', { class: 'stack-row' }, [
-              el('button', {
-                type: 'button',
-                class: reminded ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-                text: reminded ? 'Reminder Set ✓' : 'Remind 24h',
-                onClick: () => toggleCalendarEventReminder(ev)
-              }),
-              el('button', {
-                type: 'button',
-                class: 'btn btn-neutral btn-sm',
-                text: '📅 .ics',
-                onClick: () => downloadIcsFile(ev.title, whenStr, 2, ev.startsAt)
-              })
-            ])
-          ]);
-        })
-      ])
-    : null;
-
-  container.appendChild(el('div', { id: 'l1-this-week', class: 'card' }, [
-    el('div', { class: 'card-head' }, [
-      el('div', { class: 'stack-row' }, [
-        el('h2', { text: t('upcoming_title', `This Week & Your Next ${state.horizonDays} Days`, { days: state.horizonDays }) }),
-        state.quietWeek ? el('span', { class: 'badge badge-emerald', text: 'Quiet Week Active' }) : null
-      ]),
-      el('div', { class: 'stack-row' }, [
-        makeInfoPinBtn('door_help', 'How Splice protects your privacy'),
-        horizonToggle
-      ])
-    ]),
-    upcomingRows,
-    churchCalRows,
-    churchEvents.length
-      ? createTrustFooter({
-          source: cfg.calendarIcsUrl ? 'Synced from Church Calendar' : `${tenant.name} Schedule`,
-          freshness: navigator.onLine === false
-            ? 'Saved offline'
-            : (cfg.calendarLastSyncedAt ? `Updated ${cfg.calendarLastSyncedAt.slice(0, 10)}` : 'Live')
-        })
-      : null
-  ].filter(Boolean)));
+  // 1-Screen Porch 4-Tile Quick Row (#l1-this-week preserved synchronously!)
+  renderGuiTileShelf(container, {
+    shelfTitle: "Quick Porch Tools",
+    compact: true,
+    tiles: [
+      { id: "l1-this-week", icon: "📅", title: "This Week", hint: activeUpcoming.length ? `${activeUpcoming.length} scheduled · Calendar` : "Schedule & weekly walk", badge: state.quietWeek ? "Quiet Week" : (activeUpcoming.length ? `${activeUpcoming.length} Active` : ""), badgeClass: "badge-emerald", info: "Check your claimed stops, church calendar events, or 15-minute weekly neighbor practice.", onOpen: openThisWeekMicroSheet },
+      { id: "l1-quick-bedside", icon: "🏥", title: "Bedside Board", hint: "3 jumbo hospital buttons", info: "Switch to high-contrast 3-Button Hospital Bedside Mode for tired eyes.", onOpen: () => { state.bedsideMode = true; notify(); } },
+      { id: "l1-quick-verify-seal", icon: "✅", title: "Verify Text", hint: "Anti-scam pastor seal", info: "Confirm whether a text or email really came from your church (pastors never ask for gift cards).", onOpen: () => openVerifyChurchMessageSheet() },
+      !isMyCareStarterComplete() ? { id: "l1-quick-setup-home", icon: "💛", title: "60-Sec Fit", hint: "Set pace, area & gifts", info: "Choose your neighborhood, quiet hours, and 7-deck household gifts.", onOpen: () => { state.tab = "mycare"; l1Local.mycareSub = "card"; notify(); } } : { id: "l1-quick-good-news", icon: "🙌", title: "Praise Wall", hint: "Answered prayers & thanks", info: "Read or share an answered prayer with your church family.", onOpen: () => openCoreDoor("prayer") }
+    ]
+  });
 }
 
 // ===== SERVE & SHARE TAB =====
@@ -2779,7 +2706,7 @@ function renderMyCare(container) {
       shelfTitle: 'Household Readiness, Pass & Privacy Controls',
       tiles: [
         { id: 'l1-mycare-boundaries', icon: '🔔', title: 'Quiet Hours & Texts', hint: 'Message pace, sleep hours & data', info: 'Control how often Splice messages you, set night/Sabbath quiet hours, or export/clear your personal data.', renderSheet: box => renderAlertsAndBoundariesView(box) },
-        { id: 'l1-tile-emergency-binder', icon: '🔐', title: 'Emergency Binder', hint: 'Encrypted meds, contacts & shutoffs', info: 'Private zero-knowledge household binder encrypted on your device for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
+        { id: 'l1-tile-emergency-binder', icon: '🔐', title: 'Emergency Binder', hint: 'Encrypted meds, contacts & shutoffs', info: 'Private device-locked family emergency binder saved on your phone for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
         { id: 'l1-tile-pass-doctor-cal', icon: '🪪', title: 'Pass, Calendar & Doctor', hint: 'Helper badge, webcal & 3 doctor Qs', info: 'Sync your commitments to Apple/Google Calendar, view your Verified Helper badge, or jot 3 questions before a clinic appointment.', renderSheet: box => renderMyPassCalendarBadgeAndDoctorCard(box) },
         { id: 'l1-tile-peace-anon-repair', icon: '☕', title: 'Peace Link & Repair', hint: 'Distant-family status & app check', info: 'Share a read-only green morning status link with out-of-state family, mint an anonymous member proof, or run a 1-tap app health check.', renderSheet: box => { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(box); const d = box.querySelector('details'); if (d) d.open = true; } }
       ]
@@ -2857,9 +2784,14 @@ function renderMyCare(container) {
     return;
   }
 
+  renderUniversalPersonaQuickBar(container);
   renderSevenDeckHouseholdVisualStudio(container);
   const myCareCardMount = el('div', { id: 'l1-mycare-card-mount' });
-  container.appendChild(myCareCardMount);
+  const summaryDock = el('details', { class: 'vms-shield-pill block-gap-md' }, [
+    el('summary', { text: '📋 Whole-Life Story, Two-Church Snowbird Pass & Pace Summary ▾' }),
+    myCareCardMount
+  ]);
+  container.appendChild(summaryDock);
   renderMyCareCardView(myCareCardMount);
 
   const recentServes = (p.servedTimestamps || []).filter(ts => ts >= Date.now() - 14 * 86400000).length;

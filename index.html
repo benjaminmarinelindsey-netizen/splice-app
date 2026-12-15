@@ -48,7 +48,7 @@
 
   <div id="practiceRibbon" class="status-ribbon ribbon-amber pilot-lens-ribbon" data-nosnippet hidden role="status">
     <span>Practice Mode (Safe to Click — No Real Texts or Alerts Will Send)</span>
-    <button type="button" class="btn btn-neutral btn-sm" data-action="open-reset-sheet">Reset / Blank Slate</button>
+    <div class="stack-row"><button type="button" class="btn btn-amber btn-sm" data-action="open-splice-launchpad">🚀 Splice Launchpad</button><button type="button" class="btn btn-neutral btn-sm" data-action="open-reset-sheet">Reset / Blank Slate</button></div>
   </div>
 
   <div id="updateBanner" class="status-ribbon ribbon-harbor" data-nosnippet hidden role="status">
@@ -89,6 +89,8 @@
         <button type="button" class="btn btn-harbor btn-sm" id="responderBadgeBtn" data-action="open-responder-qr" hidden>
           Field ID
         </button>
+
+        <button type="button" class="btn btn-neutral btn-sm" id="headerLangBtn" data-action="open-lang-picker" aria-label="Choose language / Idioma" title="Switch language (8 languages)">🌐</button>
 
         <div class="menu-anchor">
           <button type="button" class="btn btn-neutral btn-sm appearance-trigger" id="appearanceBtn" data-action="toggle-appearance-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Text size, theme, and display settings">

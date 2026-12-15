@@ -1,3 +1,4 @@
+import { openSpliceLaunchpadSheet, renderLaunchpadPinnedStrip, getLaunchpadState } from './w19-launchpad-personas.js';
 import { renderWaveAndMentorPanel } from './l3-wave-mentor.js';
 import { renderReconPanel } from './l3-recon-leads.js';
 import { renderStatusPulseStrip, renderTwoLinePriorityList, renderGuiTileShelf, openMountedComponentSheet, openResetAndBlankTemplateSheet } from './w17-gui-cockpit.js';
@@ -1850,10 +1851,10 @@ export function renderLayer3(container, tabId) {
   const openQ = (state.careQueue || []).filter(q => q.status === "open" || q.status === "triage_hold");
 
   renderStatusPulseStrip(container, [
-    { icon: "🔒", value: "E2EE", label: "Pastor Inbox", onClick: () => openOrdainedPastorSanctuaryInboxSheet() },
+    { icon: "🔒", value: "Locked", label: "Pastor Inbox", onClick: () => openOrdainedPastorSanctuaryInboxSheet() },
     { icon: "📡", value: blank ? 0 : 3, label: "Blind Spots", tone: blank ? "" : "amber", onClick: () => openMountedComponentSheet({ title: "Household Care Stories & Blind-Spot Radar", renderFn: b => { renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } }) },
     { icon: "📊", value: "93%", label: "Flock Health", onClick: () => openMountedComponentSheet({ title: "7-Role Ministry Health & 1-Page Board Packet", renderFn: b => renderSevenRolePastoralAnalyticsCard(b) }) },
-    { icon: "🎛️", value: cfg.aiFreeDeterministicMode ? "AI-Free" : "Steady", label: "Setup & Pace", onClick: () => setTab("setup") }
+    { icon: "🎛️", value: cfg.aiFreeDeterministicMode ? "Classic" : "Steady", label: "Setup & Pace", onClick: () => setTab("setup") }
   ]);
 
   if (tabId === "mission") {
@@ -1862,7 +1863,7 @@ export function renderLayer3(container, tabId) {
       emptyTitle: "Community Map & Corridor Readiness Active",
       emptyHint: "Open Neighborhood Map or any partner tile below to coordinate local corridors, schools, and storm waves.",
       rows: [
-        { isDemoSeed: true, icon: "🗺️", title: `${tenant.name} Privacy-Shielded Area Map`, meta: "Zero private home pins · Weather, AQI & 6 civic landmarks", pill: "Zero-PII", pillClass: "badge-emerald", onClick: () => openMountedComponentSheet({ title: "Neighborhood Map & Local Landmarks", orientation: "Privacy-shielded corridor view — private home addresses are never plotted.", renderFn: b => renderMissionFieldWorkspace(b) }) },
+        { isDemoSeed: true, icon: "🗺️", title: `${tenant.name} Privacy-Shielded Area Map`, meta: "Zero private home pins · Weather, AQI & 6 civic landmarks", pill: "Private", pillClass: "badge-emerald", onClick: () => openMountedComponentSheet({ title: "Neighborhood Map & Local Landmarks", orientation: "Privacy-shielded corridor view — private home addresses are never plotted.", renderFn: b => renderMissionFieldWorkspace(b) }) },
         { isDemoSeed: true, icon: "🏫", title: "6 Adopted Schools, Clinics & Senior Landmarks", meta: "Zero-name school counselor bridge & seasonal drop schedule", pill: "6 Active", onClick: () => openMountedComponentSheet({ title: "6 Adopted Landmarks & Zero-Name School Bridge", renderFn: b => renderMissionFieldWorkspace(b) }) }
       ]
     });
@@ -1894,23 +1895,29 @@ export function renderLayer3(container, tabId) {
   }
 
   if (tabId === "setup") {
+    renderLaunchpadPinnedStrip(container, {
+      onOpenLaunchpad: () => openSpliceLaunchpadSheet({ renderLegacyPrintKit: b => renderLaunchStudio(b) })
+    });
     renderGuiTileShelf(container, {
-      shelfTitle: "Church Setup, Governance, Trust & Reset (Most Used First)",
+      shelfTitle: "Splice Launchpad, Setup, App Tab & Reset (Most Used First)",
       tiles: [
-        { id: "l3-tile-first-seeds", icon: "🚀", title: "First 3 Seeds & AI", hint: "90-sec launch, AI-Free & archive", info: "Seed 1 table + 1 easy favor before Sunday, toggle 100% AI-Free Deterministic Mode, print your Board AI Covenant, or export a Complete Zero-Lock-In Church Archive.", renderSheet: b => renderGovernanceArchiveAndSeedLaunchCard(b) },
-        { id: "l3-tile-tempo-country", icon: "⛈️", title: "Tempo & Country", hint: "Flu, smoke, storm & global packs", info: "Flip zero-contact porch coolers for cold/flu, high-smoke indoor shifts, storm pre-checks, or UK/CA/EU/AU/NZ country packs & 4-sec blackout QR sync.", renderSheet: b => renderCongregationTempoAndGlobalPackCard(b) },
-        { id: "l3-governance", aliasIds: ["l3-setup-identity", "l3-coexist", "l3-terminology", "l3-keys"], icon: "📍", title: "Identity, ZIP & Keys", hint: "Name, ZIP playbooks, roles & locks", info: "Set church name, Care Desk phone, 5-digit ZIP regional playbooks, custom terminology, response goals, and team role keys.", renderSheet: b => renderSetup(b, tenant, cfg) },
-        { id: "l3-multisite", aliasIds: ["l3-connectors"], icon: "🔄", title: "Church App & PCO", hint: "2-min Care Tab, .ics, CSV & Foster", info: "Embed alongside Planning Center, Subsplash, or Tithe.ly in 2 minutes, sync .ics calendars, or import CarePortal foster gear with zero child names.", renderSheet: b => { renderEnterpriseTrustBillingFederationAndLiveSealDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; renderChmsConnectors(b); } },
-        { id: "l3-tile-trust-billing", icon: "🏛️", title: "/trust, Pay & Seal", hint: "Board pack, ACH, 2-elder & seal", info: "Open /trust (CAIQ-Lite + DPA), select Annual Check/ACH + 501(c)(3) tax-exempt billing with 30-day grace, reset keys via 2 elders, or seal live production.", renderSheet: b => { renderEnterpriseTrustBillingFederationAndLiveSealDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } },
-        { id: "l3-tile-building-kiosk", icon: "🔧", title: "Building & Kiosk", hint: "Shutoff QR labels & lobby tablet", info: "Print boiler/water shutoff QR labels for trustees, launch Fellowship-Hall Shared Kiosk Mode, or manage landline senior allowlists.", renderSheet: b => renderBuildingVaultKioskAndSundayCommsCard(b) },
-        { id: "l3-launch-studio", icon: "🖨️", title: "Print & QR Kit", hint: "Fridge magnets, slides & pew cards", info: "Ready-to-print fridge cards, bulletin inserts, and QR welcome sheets.", renderSheet: b => renderLaunchStudio(b) },
-        { id: "l3-tile-reset-blank", icon: "🧹", title: "Reset / Blank Slate", hint: "Wipe trial or start 0-row church", badge: blank ? "Blank Active" : "Trial Safe", badgeClass: blank ? "badge-emerald" : "badge-amber", info: "Reset Practice Demo back to a fresh walkthrough, or zero out all sample rows to start a clean production template.", onOpen: () => openResetAndBlankTemplateSheet() }
+        { id: "l3-launch-studio", icon: "🚀", title: "Splice Launchpad", hint: "Crawl · Walk · Run rollout & QR kit", badge: getLaunchpadState().activePhase.toUpperCase(), badgeClass: "badge-emerald", info: "Tailor Splice to your church’s people, resources, pace, and custom endstate — plus Sunday invitation scripts and printable QR cards.", onOpen: () => openSpliceLaunchpadSheet({ renderLegacyPrintKit: b => renderLaunchStudio(b) }) },
+        { id: "l3-tile-first-seeds", icon: "🌱", title: "First 3 Seeds & Mode", hint: "90-sec seed, Classic Mode & archive", info: "Seed 1 table + 1 easy favor before Sunday, toggle Classic Mode (AI Off), or export a Complete Church Archive.", renderSheet: b => renderGovernanceArchiveAndSeedLaunchCard(b) },
+        { id: "l3-governance", aliasIds: ["l3-setup-identity", "l3-coexist", "l3-terminology", "l3-keys"], icon: "📍", title: "Identity, ZIP & Keys", hint: "Name, ZIP playbooks, roles & locks", info: "Set church name, Care Desk phone, 5-digit ZIP regional playbooks, custom wording, response goals, and team role keys.", renderSheet: b => renderSetup(b, tenant, cfg) },
+        { id: "l3-multisite", aliasIds: ["l3-connectors"], icon: "🔄", title: "Church App & PCO", hint: "2-min Care Tab, .ics, CSV & Foster", info: "Add a Care Tab inside Planning Center, Subsplash, or Tithe.ly in 2 minutes, sync .ics calendars, or stage foster gear with no child names.", renderSheet: b => { renderEnterpriseTrustBillingFederationAndLiveSealDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; renderChmsConnectors(b); } },
+        { id: "l3-tile-tempo-country", icon: "⛈️", title: "Season & Country", hint: "Flu, smoke, storm & global packs", info: "Flip porch-cooler mode for cold/flu, high-smoke indoor shifts, storm pre-checks, or UK/CA/EU/AU/NZ country packs.", renderSheet: b => renderCongregationTempoAndGlobalPackCard(b) },
+        { id: "l3-tile-trust-billing", icon: "🏛️", title: "/trust, Pay & Seal", hint: "Board pack, ACH, 2-elder & seal", info: "Open /trust privacy & board pack, select Annual Check/ACH 501(c)(3) billing, or seal live production.", renderSheet: b => { renderEnterpriseTrustBillingFederationAndLiveSealDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } },
+        { id: "l3-tile-building-kiosk", icon: "🔧", title: "Building & Kiosk", hint: "Shutoff QR labels & lobby tablet", info: "Print water/boiler shutoff QR labels for trustees, open Fellowship-Hall Shared Tablet Mode, or manage landline senior check-ins.", renderSheet: b => renderBuildingVaultKioskAndSundayCommsCard(b) },
+        { id: "l3-tile-reset-blank", icon: "🧹", title: "Reset / Blank Slate", hint: "Wipe trial or start 0-row church", badge: blank ? "Blank Active" : "Trial Safe", badgeClass: blank ? "badge-emerald" : "badge-amber", info: "Reset Practice Demo back to a fresh walkthrough, or zero out all sample rows to start a clean congregation template.", onOpen: () => openResetAndBlankTemplateSheet() }
       ]
     });
     return;
   }
 
   // Default Tab: Shepherd Brief (Daily Pastoral Priority View)
+  renderLaunchpadPinnedStrip(container, {
+    onOpenLaunchpad: () => openSpliceLaunchpadSheet({ renderLegacyPrintKit: b => renderLaunchStudio(b) })
+  });
   renderTwoLinePriorityList(container, {
     heading: "Today’s 3-Touch Shepherd Shortlist",
     emptyTitle: "Quiet Morning on Your Shepherd Desk",

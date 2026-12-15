@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 41-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 44-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -585,6 +585,48 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 42: v25.1.0 100% 34-Crisis -> 3-Lane / 20+ Sub-Road Deterministic Routing & Atomic Facet Firewall Lock
+{
+  if (!fs.existsSync("js/services/household-match-validator.js")) {
+    errors.push("[GATE 42 \u00B7 MISSING_MATCH_VALIDATOR] js/services/household-match-validator.js must exist");
+  } else {
+    const valRaw = fs.readFileSync("js/services/household-match-validator.js", "utf8");
+    const crisesList = JSON.parse(fs.readFileSync("data/crisis_checklists.json", "utf8"));
+    for (const cr of crisesList) {
+      if (!valRaw.includes(cr.id)) {
+        errors.push(`[GATE 42 \u00B7 UNMAPPED_CRISIS_ID] crisis_checklists.json "${cr.id}" is missing from household-match-validator.js`);
+      }
+    }
+  }
+}
+
+// GATE 43: v25.1.0 Sub-Window Container Queries (@container subsheet), Wider-View Toggle & Tap-to-Expand Prose Lock
+{
+  const cssRaw = fs.readFileSync("assets/splice.css", "utf8");
+  const w18Raw = fs.readFileSync("js/layers/w18-visual-micro-sheets.js", "utf8");
+  if (!cssRaw.includes("container-name: subsheet") || !w18Raw.includes("Read full details") || !w18Raw.includes("Wider View")) {
+    errors.push("[GATE 43 \u00B7 SUBWINDOW_ACCESSIBILITY_MISSING] Sub-windows must enforce @container subsheet, Wider View toggle, and Read full details expander");
+  }
+}
+
+// GATE 44: v25.1.0 Adaptive Crawl->Walk->Run Splice Launchpad, Universal Personas & Anti-Pidgin Locale Lock
+{
+  if (!fs.existsSync("js/layers/w19-launchpad-personas.js")) {
+    errors.push("[GATE 44 \u00B7 MISSING_SPLICE_LAUNCHPAD] js/layers/w19-launchpad-personas.js must exist");
+  }
+  const idxRaw = fs.readFileSync("index.html", "utf8");
+  if (!idxRaw.includes("open-splice-launchpad") || !idxRaw.includes("headerLangBtn")) {
+    errors.push("[GATE 44 \u00B7 MISSING_HEADER_LANG_OR_LAUNCHPAD] index.html must expose 🚀 Splice Launchpad and header 🌐 Language button");
+  }
+  for (const lc of ["es", "so", "hmn", "vi", "ar", "ru", "zh"]) {
+    const rawLoc = fs.readFileSync(`data/locales/${lc}.json`, "utf8");
+    if (/ · (?:Español|Soomaali|Hmoob|Tiếng Việt|العربية|Рус|中文)/.test(rawLoc)) {
+      errors.push(`[GATE 44 \u00B7 PIDGIN_LOCALE_SUFFIX] data/locales/${lc}.json contains forbidden fallback language-name suffixes`);
+    }
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -603,6 +645,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 41 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 44 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

@@ -1,3 +1,4 @@
+import { openSpliceLaunchpadSheet, openHeaderLanguagePickerSheet, triggerImmediateSafeQuickExit } from './layers/w19-launchpad-personas.js';
 import { mountFloatingQuickNavPill } from './layers/w18-visual-micro-sheets.js';
 import { openRegisteredGuiTileById, openResetAndBlankTemplateSheet } from './layers/w17-gui-cockpit.js';
 import { renderClinicSchoolWelcomeView, initBuildDClientCapabilities } from './layers/w16-build-d-enterprise-freeze.js';
@@ -2124,7 +2125,7 @@ function buildMobileSectionJumpBar(activeTabId) {
   const nestedSections = getNestedSectionsForLayer(state.layer);
   const sectionMeta = nestedSections.find(s => s.tabId === activeTabId);
   const anchors = sectionMeta?.anchors || [];
-  if (!anchors.length) return null;
+  if (!anchors.length || (state.layer === "l1" && ["serve", "gather", "mycare"].includes(activeTabId))) return null;
 
   const makeJumpAction = anchor => () => {
     activeForChurchesLanding = false;
@@ -2966,8 +2967,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.0.0") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "25.0.0");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.1.0") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "25.1.0");
       } catch {}
       window.location.reload();
     });
@@ -3325,6 +3326,12 @@ if (typeof document !== "undefined") {
   document.addEventListener("click", ev => {
     const btn = ev.target?.closest?.("[data-action='open-reset-sheet']");
     if (btn) { ev.preventDefault(); openResetAndBlankTemplateSheet(); }
+    const lpBtn = ev.target?.closest?.("[data-action='open-splice-launchpad']");
+    if (lpBtn) { ev.preventDefault(); openSpliceLaunchpadSheet(); }
+    const lgBtn = ev.target?.closest?.("[data-action='open-lang-picker']");
+    if (lgBtn) { ev.preventDefault(); openHeaderLanguagePickerSheet({ onPicked: () => paintActiveView({ preserveScroll: true }) }); }
+    const qeBtn = ev.target?.closest?.("[data-action='quick-exit-safe']");
+    if (qeBtn) { ev.preventDefault(); triggerImmediateSafeQuickExit(); }
   });
   let _lastAnnouncedRoute = "";
   subscribe(() => {

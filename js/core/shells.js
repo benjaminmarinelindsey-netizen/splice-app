@@ -14,6 +14,8 @@ import {
 import { setCalmMode } from './state.js';
 import { emitBus } from './bus.js';
 
+const _rafShell = cb => (typeof globalThis.requestAnimationFrame === 'function' ? globalThis._rafShell(cb) : setTimeout(cb, 0));
+
 export const DIGNITY_PLEDGE_TEXT =
   'Protect their dignity: no photos of homes or faces, no social-media posts about who you helped, and no sharing details outside the care circle.';
 
@@ -319,7 +321,7 @@ export function closeShell(force = false) {
 
   document.dispatchEvent(new CustomEvent('splice:shell-closed'));
 
-  requestAnimationFrame(() => {
+  _rafShell(() => {
     if (Math.abs(window.scrollY - restoreY) > 4) {
       window.scrollTo({ top: restoreY, behavior: 'auto' });
     }
@@ -623,7 +625,7 @@ function mountShell({
   };
 
   armShellCloseGuard();
-  requestAnimationFrame(() => closeBtn.focus({ preventScroll: true }));
+  _rafShell(() => closeBtn.focus({ preventScroll: true }));
   return panel;
 }
 

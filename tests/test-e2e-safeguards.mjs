@@ -2800,4 +2800,122 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   }
 }
 
-console.log('ALL SPLICE v25.0-A (GUI ALL-THE-WAY-DOWN MICRO-SHEETS, 800+ PHRASE 8-LANGUAGE ENGINE, 7-DECK BUSINESS/HIRING STUDIO, 4-TAB VISUAL TOGETHER, SAME-WINDOW STOP CHAINING & ALL 41 GATES) TESTS PASSED.');
+
+// 51. v25.1.0 (v25.0-A.1): 34-Crisis -> 3-Lane / 23-Sub-Road Firewall, Atomic Facet Collision Blocks, 2500-Day Seal Fuzz, Pastor Scam Analyzer & Headless Sub-Window DOM Click-Through (v2510Launchpad34CrisisValidatorAtomicFacetsAndSubWindowFixVerified)
+{
+  const val51 = await import('../js/services/household-match-validator.js');
+  const w18_51 = await import('../js/layers/w18-visual-micro-sheets.js');
+  const lp51 = await import('../js/layers/w19-launchpad-personas.js');
+  const sh51 = await import('../js/core/shells.js');
+  const crises51 = JSON.parse(fs.readFileSync(path.join(root, 'data/crisis_checklists.json'), 'utf8'));
+
+  // 51a. Every single one of the 34 crises maps deterministically to Lane A, B, or C (0 UNMAPPED)
+  assert.equal(crises51.length, 34, "Must verify all 34 crises in crisis_checklists.json");
+  for (const cr of crises51) {
+    const route = val51.classifyCrisisRouting(cr.id);
+    assert.notEqual(route.lane, "UNMAPPED", `Crisis "${cr.id}" must map to a deterministic routing lane`);
+  }
+  assert.equal(val51.classifyCrisisRouting("domestic_safety").allowPeerMentorMatch, false, "Acute domestic safety crisis must NEVER peer-match");
+  assert.equal(val51.classifyCrisisRouting("utility_shutoff").lane, "B_PRACTICAL_RELIEF", "Utility shutoff must route to practical/vendor relief");
+  assert.equal(val51.classifyCrisisRouting("miscarriage_infant_loss").allowPeerMentorMatch, true, "Infant loss must route to exact sub-road peer accompaniment");
+
+  // 51b. Hard Atomic Compatibility Firewall Rejects Mismatched Languages, Raw-Grief Mentors, Sedan-for-Rigid-Wheelchair & DIY-on-Licensed-Hazard
+  assert.equal(val51.validateAtomicHouseholdCompatibility({ requiredLanguage: "hmn" }, { languages: { ru: "everyday" } }).compatible, false);
+  assert.equal(val51.validateAtomicHouseholdCompatibility({ requiredLanguage: "es", requiresCertifiedMedical: true }, { languages: { es: "everyday" } }).compatible, false);
+  assert.equal(val51.validateAtomicHouseholdCompatibility({ requiredLanguage: "es", requiresCertifiedMedical: true }, { languages: { es: "cert_medical" } }).compatible, true);
+  assert.equal(val51.validateAtomicHouseholdCompatibility({ crisisId: "sudden_loss", matchType: "peer_road" }, { subRoads: { subroad_loss_spouse: "walking_now" } }).compatible, false);
+  assert.equal(val51.validateAtomicHouseholdCompatibility({ mobilityNeed: "rigid_or_power_wheelchair" }, { vehicleFit: "sedan_walker" }).compatible, false);
+  assert.equal(val51.validateAtomicHouseholdCompatibility({ anaphylaxisAllergens: ["peanut"] }, { anaphylaxisSafeFor: ["gluten"] }).compatible, false);
+  assert.equal(val51.validateAtomicHouseholdCompatibility({ requiresLicensedTrade: true }, { tradeCredential: "handy_diy" }).compatible, false);
+
+  // 51c. 2,500-Day Unsigned Seal Fuzz + Pastor Gift-Card Impersonation Scam Analyzer (#107) + Math.sumPrecise (#112)
+  const initLp = lp51.getLaunchpadState();
+  assert.ok(lp51.LAUNCHPAD_MILESTONES.some(m => m.phase === "crawl") && lp51.LAUNCHPAD_MILESTONES.some(m => m.phase === "walk") && lp51.LAUNCHPAD_MILESTONES.some(m => m.phase === "run"));
+  assert.ok(["crawl", "walk", "run"].includes(initLp.activePhase));
+  assert.equal(val51.sumCentsPrecise([58400, 12550, 450]), 71400);
+  for (const slug of ["meadowbrook", "oak-harbor", "st-michael", "harbor-fellowship", "demo"]) {
+    for (let day = 20500; day < 21000; day++) {
+      const seal = val51.computeChurchAuthenticitySeal(slug, day, "desk_salt_1");
+      assert.match(seal, /^[A-Z][a-z]+ [A-Z][a-z]+$/, `Seal failed for ${slug}:${day} -> ${seal}`);
+    }
+  }
+  const scamCheck = val51.analyzeSuspiciousChurchMessage("Blessings, I am stuck in a meeting and can't talk. Can you buy Apple gift cards and send a photo of the back PIN? Keep this between us.");
+  assert.equal(scamCheck.riskLevel, "high_scam");
+  assert.ok(scamCheck.matchedIds.includes("gift_card_or_pin") && scamCheck.matchedIds.includes("call_avoidance_pretext"));
+  const cautionCheck = val51.analyzeSuspiciousChurchMessage("Hi, this is Pastor Tom, I changed my number today.");
+  assert.equal(cautionCheck.riskLevel, "caution_verify");
+
+  // 51d. Headless DOM Execution Verification (Without Global requestAnimationFrame!) Across Launchpad, Anti-Scam Sheet, 7 Atomic Decks & Sub-Window Expanders
+  {
+    const prevDoc51 = globalThis.document, prevWin51 = globalThis.window, prevLS51 = globalThis.localStorage, prevSS51 = globalThis.sessionStorage;
+    const mk51 = tag => {
+      const ls = new Map();
+      const n = {
+        nodeType: 1, tagName: String(tag || "DIV").toUpperCase(), id: "", className: "", _t: "", hidden: false, value: "", dataset: {},
+        style: { setProperty() {}, removeProperty() {} }, attributes: new Map(), children: [], parentElement: null, isConnected: true, offsetParent: {},
+        get textContent() { return this._t + this.children.map(c => c.textContent || "").join(""); },
+        set textContent(v) { this._t = String(v ?? ""); this.children = []; },
+        classList: {
+          add(...cs) { const s = new Set(String(n.className).split(/\s+/).filter(Boolean)); for (const c of cs) s.add(c); n.className = [...s].join(" "); },
+          remove(...cs) { const s = new Set(String(n.className).split(/\s+/).filter(Boolean)); for (const c of cs) s.delete(c); n.className = [...s].join(" "); },
+          contains(c) { return String(n.className).split(/\s+/).includes(c); },
+          toggle(c, f) { const on = f === undefined ? !this.contains(c) : Boolean(f); if (on) this.add(c); else this.remove(c); return on; }
+        },
+        setAttribute(k, v) { this.attributes.set(k, String(v)); if (k === "id") this.id = String(v); if (k === "class") this.className = String(v); },
+        getAttribute(k) { return k === "id" ? (this.id || null) : (this.attributes.get(k) ?? null); },
+        removeAttribute(k) { this.attributes.delete(k); if (k === "id") this.id = ""; },
+        addEventListener(t, fn) { if (!ls.has(t)) ls.set(t, []); ls.get(t).push(fn); },
+        removeEventListener() {},
+        click() { for (const fn of (ls.get("click") || [])) fn({ preventDefault() {}, stopPropagation() {}, target: this, currentTarget: this }); },
+        focus() {}, scrollIntoView() {},
+        get firstChild() { return this.children[0] || null; },
+        get nextSibling() { if (!this.parentElement) return null; const i = this.parentElement.children.indexOf(this); return this.parentElement.children[i + 1] || null; },
+        appendChild(c) { if (!c) return c; if (typeof c === "object") { if (c.parentElement) c.parentElement.removeChild(c); c.parentElement = this; } this.children.push(c); return c; },
+        insertBefore(nn, ref) { if (!nn) return nn; if (nn.parentElement) nn.parentElement.removeChild(nn); nn.parentElement = this; const i = ref ? this.children.indexOf(ref) : -1; if (i === -1) this.children.push(nn); else this.children.splice(i, 0, nn); return nn; },
+        append(...ns) { for (const x of ns) if (x != null && x !== false) this.appendChild(typeof x === "object" ? x : { nodeType: 3, textContent: String(x) }); },
+        replaceChildren(...ns) { this.children = []; this._t = ""; this.append(...ns); },
+        removeChild(c) { this.children = this.children.filter(x => x !== c); return c; },
+        remove() { if (this.parentElement) this.parentElement.removeChild(this); },
+        closest(sel) { let cur = this; while (cur) { if (sel.startsWith(".") && cur.classList?.contains(sel.slice(1))) return cur; cur = cur.parentElement; } return null; },
+        querySelector(sel) { return this.querySelectorAll(sel)[0] || null; },
+        querySelectorAll(sel) {
+          const out = [];
+          const match = el => sel.startsWith("#") ? el.id === sel.slice(1) : (sel.startsWith(".") ? el.classList.contains(sel.slice(1)) : el.tagName === sel.toUpperCase());
+          const walk = node => { for (const ch of (node.children || [])) { if (ch.nodeType === 1) { if (match(ch)) out.push(ch); walk(ch); } } };
+          walk(this);
+          return out;
+        }
+      };
+      return n;
+    };
+    const body51 = mk51("body");
+    for (const id of ["mainView", "shellHost", "shellBackdrop", "toastStack", "srAnnouncer"]) { const s = mk51("div"); s.id = id; body51.appendChild(s); }
+    const ms51 = new Map();
+    globalThis.localStorage = { get length() { return ms51.size; }, key(i) { return [...ms51.keys()][i] ?? null; }, getItem(k) { return ms51.get(k) ?? null; }, setItem(k, v) { ms51.set(k, String(v)); }, removeItem(k) { ms51.delete(k); }, clear() { ms51.clear(); } };
+    globalThis.sessionStorage = globalThis.localStorage;
+    globalThis.window = { location: { origin: "https://www.splicetogether.com", href: "https://www.splicetogether.com/", pathname: "/", search: "", hash: "", replace() {} }, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, removeEventListener() {}, setTimeout: () => 0, clearTimeout() {}, scrollY: 0, scrollTo() {} };
+    globalThis.document = { documentElement: mk51("html"), body: body51, activeElement: null, createElement: mk51, createElementNS: (_n, t) => mk51(t), createTextNode: t => ({ nodeType: 3, textContent: String(t ?? "") }), getElementById: id => body51.querySelector("#" + id), querySelector: s => body51.querySelector(s), querySelectorAll: s => body51.querySelectorAll(s), addEventListener() {}, removeEventListener() {}, dispatchEvent() {} };
+    try {
+      lp51.openSpliceLaunchpadSheet({ renderLegacyPrintKit: b => b.appendChild(mk51("div")) });
+      for (const tb of body51.querySelectorAll(".vms-seg-btn")) tb.click();
+      lp51.openVerifyChurchMessageSheet();
+      for (const tb of body51.querySelectorAll(".vms-seg-btn")) tb.click();
+      lp51.openWhatServerKnowsDaylightSheet();
+      const pBox = mk51("div");
+      lp51.renderUniversalPersonaQuickBar(pBox);
+      for (const pill of pBox.querySelectorAll(".vms-subfacet-pill")) pill.click();
+      for (const dk of w18_51.SEVEN_HOUSEHOLD_VISUAL_DECKS) {
+        w18_51.openSingleHouseholdDeckMicroSheet(dk.id);
+        const chip = body51.querySelector(".vms-tap-chip");
+        if (chip) chip.click();
+        const sub = body51.querySelector(".vms-subfacet-pill");
+        if (sub) sub.click();
+      }
+      sh51.closeShell(true);
+    } finally {
+      globalThis.document = prevDoc51; globalThis.window = prevWin51; globalThis.localStorage = prevLS51; globalThis.sessionStorage = prevSS51;
+    }
+  }
+}
+
+console.log('ALL SPLICE v25.1.0 (SPLICE LAUNCHPAD CRAWL-WALK-RUN, 34-CRISIS ATOMIC MATCH FIREWALL, 2500-DAY UNSIGNED SEAL + PASTOR SCAM SCANNER, CONTAINER-QUERIED SUB-WINDOWS, CLEAN 8-LANGUAGE PACKS & ALL 44 GATES) TESTS PASSED.');
