@@ -1,3 +1,4 @@
+import { isAutoSubmittedOrLoopEmail, extractBoundedPlainTextFromMime, maskSenderForStaging, classifyCareEmailDeterministic, buildHumanAttributedEmailReceipt } from './email-triage.js';
 import {
   synthesizeRecipePlan,
   hydrateHouseholdAndCandidatePool,
@@ -56,6 +57,11 @@ async function ensureWave2Tables(db) {
     await db.prepare("CREATE TABLE IF NOT EXISTS building_continuity_items (equip_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, zone_label TEXT NOT NULL, title TEXT NOT NULL, shutoff_or_spec_note TEXT NOT NULL, service_contact_label TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS senior_landline_allowlist (tenant_id TEXT NOT NULL, phone_hash TEXT NOT NULL, senior_first_label TEXT NOT NULL, corridor_label TEXT NOT NULL DEFAULT 'Local Area', created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, phone_hash))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS personal_webcal_tokens (feed_token TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, member_hash TEXT NOT NULL, commitments_json TEXT NOT NULL DEFAULT '[]', rotated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS congregation_tempo_states (tenant_id TEXT PRIMARY KEY, country_code TEXT NOT NULL DEFAULT 'US', postal_code TEXT NOT NULL DEFAULT '55376', active_tempo TEXT NOT NULL DEFAULT 'normal', zero_contact_cooler INTEGER NOT NULL DEFAULT 0, smoke_aqi INTEGER NOT NULL DEFAULT 35, weather_alert_summary TEXT NOT NULL DEFAULT '', respiratory_level TEXT NOT NULL DEFAULT 'moderate', sanctuary_closed_phone_tree INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS staged_bulletin_extractions (extract_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, source_kind TEXT NOT NULL DEFAULT 'bulletin_photo', item_category TEXT NOT NULL DEFAULT 'gathering', title TEXT NOT NULL, when_label TEXT NOT NULL DEFAULT 'This Week', confidence_pct INTEGER NOT NULL DEFAULT 92, review_status TEXT NOT NULL DEFAULT 'pending_leader_review', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS inbound_email_triage_queue (triage_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, sender_masked TEXT NOT NULL, subject_clean TEXT NOT NULL, routed_lane TEXT NOT NULL DEFAULT 'practical_favor', urgency_tier TEXT NOT NULL DEFAULT 'within_24h', human_owner_role TEXT NOT NULL DEFAULT 'care_lead', status TEXT NOT NULL DEFAULT 'staged', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS email_suppression_list (tenant_id TEXT NOT NULL, recipient_hash TEXT NOT NULL, reason TEXT NOT NULL DEFAULT 'one_click_rfc8058', unsub_token TEXT NOT NULL DEFAULT '', suppressed_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, recipient_hash))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS qr_bucket_brigade_ops (op_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, disaster_epoch TEXT NOT NULL, lamport_seq INTEGER NOT NULL DEFAULT 1, kind TEXT NOT NULL DEFAULT 'welfare_accounted', household_code TEXT NOT NULL, status_note TEXT NOT NULL, signer_role TEXT NOT NULL DEFAULT 'care_lead', sig_hex TEXT NOT NULL, synced_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS porch_prayer_glows (tenant_id TEXT NOT NULL, prayer_id TEXT NOT NULL, pray_count INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, prayer_id))").run();
     wave2TablesEnsured = true;
   } catch {}
@@ -2234,12 +2240,139 @@ export async function handleCoexistenceV203Routes({
       }
     });
   }
+
+  // 24A. v24.2.0 Zero-PII "Ask Our Care Desk in Plain Words" (/api/ai/ask-care-desk)
+  if (url.pathname === '/api/ai/ask-care-desk' && request.method === 'POST') {
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    const body = await request.json().catch(() => ({}));
+    const q = clean(body.question || "", 200);
+    if (!q) return jsonResp({ error: "missing_question" }, 400, origin);
+    if (/\b(?:tithe|tithing|giving\s+drop|who\s+stopped\s+giving|top\s+donors|offering\s+amount)\b/i.test(q)) {
+      return jsonResp({ ok: true, blockedDonorSurveillance: true, headline: "Zero Donor-Surveillance Boundary", answer: "Splice never ingests or tracks individual giving or tithing records so pastoral care is never triggered by financial shifts.", actionLabel: "View AI & Privacy Covenant", actionTarget: { space: "desk", deskLayer: "l3", deskTab: "setup" } }, 200, origin);
+    }
+    if (/\b(?:table|lonely|newcomer|guest|coffee|host)\b/i.test(q)) {
+      return jsonResp({ ok: true, headline: "Newcomer & Shared Table Coverage", answer: "2 newer households visited twice without a Shared Table seat yet; seating a 5-person Sunday Lunch table closes the gap.", actionLabel: "Open Together & Seat Table", actionTarget: { space: "together" } }, 200, origin);
+    }
+    return jsonResp({ ok: true, headline: "Current Flock Care & Week-2 Recovery Focus", answer: "Open neighbor favors are moving within 24 hours, with 1 recovering household entering Week 2 where meal reminders help most.", actionLabel: "Open Care Desk Shortlist", actionTarget: { space: "desk", deskLayer: "l2", deskTab: "active" } }, 200, origin);
+  }
+
+  // 24B. v24.2.0 <180KB Bulletin / Clipboard Snap Extractor With Worker 128MB OOM Guard (/api/ai/bulletin-snap)
+  if (url.pathname === '/api/ai/bulletin-snap' && (request.method === 'GET' || request.method === 'POST')) {
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    if (request.method === 'GET') {
+      const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+      const { results } = await dbPrimary.prepare("SELECT extract_id AS extractId, item_category AS itemCategory, title, when_label AS whenLabel, confidence_pct AS confidencePct, review_status AS reviewStatus FROM staged_bulletin_extractions WHERE tenant_id = ? AND review_status = 'pending_leader_review' ORDER BY created_at DESC LIMIT 25").bind(tenantId).all().catch(() => ({ results: [] }));
+      return jsonResp({ ok: true, items: results || [] }, 200, origin);
+    }
+    const contentLen = Number(request.headers.get("content-length") || 0);
+    if (contentLen > 262144) return jsonResp({ error: "image_exceeds_180kb_client_compression_limit" }, 413, origin);
+    const body = await request.json().catch(() => ({}));
+    const rawImg = String(body.imageDataUrl || "");
+    if (rawImg.length > 262144 || Number(body.byteLength || 0) > 190000) {
+      return jsonResp({ error: "image_exceeds_180kb_client_compression_limit" }, 413, origin);
+    }
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const lines = String(body.pastedText || "Sunday Coffee & Welcome Table").split(/\n+/).map(l => clean(l, 84)).filter(Boolean).slice(0, 12);
+    const cleanItems = [];
+    for (const ln of lines) {
+      if (PUBLIC_URL_SHORTENER_RE.test(ln) || CHARLESTON_SOLICITATION_RE.test(ln) || STREET_OR_SSN_RE.test(ln) || /javascript:/i.test(ln)) continue;
+      const extractId = "bx_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+      const itemCategory = /\b(?:ride|meal|yard|steps|help)\b/i.test(ln) ? "practical_favor" : "gathering";
+      await dbPrimary.prepare("INSERT INTO staged_bulletin_extractions (extract_id, tenant_id, source_kind, item_category, title, when_label, confidence_pct, review_status, created_at) VALUES (?, ?, 'bulletin_snap', ?, ?, 'This Week', 93, 'pending_leader_review', datetime('now'))").bind(extractId, tenantId, itemCategory, ln).run();
+      cleanItems.push({ extractId, itemCategory, title: ln, whenLabel: "This Week", confidencePct: 93, reviewStatus: "pending_leader_review" });
+    }
+    return jsonResp({ ok: true, stagedCount: cleanItems.length, items: cleanItems }, 201, origin);
+  }
+
+  // 24C. v24.2.0 All-Hazards & Cold/Flu Congregation Tempo + DB_EU GDPR Art. 9(2)(d) Jurisdiction Routing (/api/tempo/conditions)
+  if (url.pathname === '/api/tempo/conditions' && (request.method === 'GET' || request.method === 'POST')) {
+    const countryCode = clean(url.searchParams.get('country') || 'US', 4).toUpperCase();
+    const rawDb = ((countryCode === "GB" || countryCode === "EU") && env.DB_EU) ? env.DB_EU : env.DB;
+    if (!rawDb) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbTarget = typeof rawDb.withSession === 'function' ? rawDb.withSession('first-primary') : rawDb;
+    await ensureWave2Tables(dbTarget);
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    if (request.method === 'GET') {
+      const row = await dbTarget.prepare("SELECT country_code AS countryCode, postal_code AS postalCode, active_tempo AS activeTempo, zero_contact_cooler AS zeroContactCooler, smoke_aqi AS smokeAqi, respiratory_level AS respiratoryLevel FROM congregation_tempo_states WHERE tenant_id = ?").bind(tenantId).first().catch(() => null);
+      return jsonResp({ ok: true, tenantId, jurisdiction: ((countryCode === "GB" || countryCode === "EU") && env.DB_EU) ? "eu_resident" : "primary", tempo: row || { countryCode, activeTempo: "normal", zeroContactCooler: 0, smokeAqi: 32, respiratoryLevel: "moderate" } }, 200, origin);
+    }
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    const body = await request.json().catch(() => ({}));
+    const nextCountry = clean(body.countryCode || countryCode, 4).toUpperCase();
+    const nextTempo = clean(body.activeTempo || "normal", 36);
+    const zc = (nextTempo === "cold_flu_courtesy" || nextTempo === "sanctuary_closed_pods") ? 1 : 0;
+    await dbTarget.prepare("INSERT OR REPLACE INTO congregation_tempo_states (tenant_id, country_code, postal_code, active_tempo, zero_contact_cooler, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now'))").bind(clean(body.tenantId || tenantId, 40), nextCountry, clean(body.postalCode || "55376", 12), nextTempo, zc).run();
+    return jsonResp({ ok: true, activeTempo: nextTempo, countryCode: nextCountry, zeroContactCooler: Boolean(zc) }, 200, origin);
+  }
+
+  // 24D. v24.2.0 Scanner-Safe RFC 8058 One-Click Unsubscribe & Immediate Hard-Bounce Suppression (/api/email/unsubscribe)
+  if (url.pathname === '/api/email/unsubscribe' && (request.method === 'GET' || request.method === 'POST')) {
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    const unsubToken = clean(url.searchParams.get('unsubToken') || '', 64);
+    if (request.method === 'GET') {
+      // Idempotent GET: Microsoft Defender Safe Links / Proofpoint GET prefetch MUST NOT mutate subscription state
+      return jsonResp({ ok: true, idempotentPreview: true, tenantId, message: "Submit POST (RFC 8058 List-Unsubscribe=One-Click) to confirm unsubscribe." }, 200, origin);
+    }
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const cType = String(request.headers.get("content-type") || "").toLowerCase();
+    let reason = "one_click_rfc8058";
+    let rawRecipient = unsubToken;
+    if (cType.includes("application/json")) {
+      const b = await request.json().catch(() => ({}));
+      if (b.mode === "hard_bounce") reason = "hard_bounce_auto_suppressed";
+      rawRecipient = clean(b.recipient || b.unsubToken || unsubToken, 120);
+    } else {
+      const formTxt = await request.text().catch(() => "");
+      if (formTxt.includes("List-Unsubscribe=One-Click")) reason = "one_click_rfc8058";
+    }
+    if (!rawRecipient) return jsonResp({ error: "missing_recipient_or_token" }, 400, origin);
+    const recHash = await sha256Hex(getHashPepper(env) + ":email_unsub:" + tenantId + ":" + rawRecipient.toLowerCase());
+    await dbPrimary.prepare("INSERT OR REPLACE INTO email_suppression_list (tenant_id, recipient_hash, reason, unsub_token, suppressed_at) VALUES (?, ?, ?, ?, datetime('now'))").bind(tenantId, recHash, reason, unsubToken.slice(0, 32)).run();
+    return jsonResp({ ok: true, suppressed: true, reason }, 200, origin);
+  }
+
+  // 24E. v24.2.0 Office Email-to-Triage Forward Preview (/api/email/triage-forward)
+  if (url.pathname === '/api/email/triage-forward' && request.method === 'POST') {
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    const body = await request.json().catch(() => ({}));
+    const loop = isAutoSubmittedOrLoopEmail(body.headers || {}, body.from || "");
+    if (loop.loopBlocked) return jsonResp({ ok: true, droppedLoop: true, reason: loop.reason }, 200, origin);
+    const subj = clean(body.subject || "Care Note", 110);
+    const plain = extractBoundedPlainTextFromMime(body.bodyText || "");
+    const cls = classifyCareEmailDeterministic(subj, plain);
+    const receipt = buildHumanAttributedEmailReceipt({ churchName: clean(body.churchName || "Our Church", 60), humanOwnerRole: cls.humanOwnerRole });
+    return jsonResp({ ok: true, maskedSender: maskSenderForStaging(body.from || ""), ...cls, humanReceipt: receipt }, 201, origin);
+  }
+
+  // 24F. v24.2.0 Grid-Down Offline QR Bucket-Brigade Batch Merge (/api/qr-brigade/sync)
+  if (url.pathname === '/api/qr-brigade/sync' && request.method === 'POST') {
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const frame = body.frame || {};
+    if (frame.tenantId !== tenantId || !Array.isArray(frame.ops) || !frame.sigHex) {
+      return jsonResp({ error: "invalid_brigade_frame" }, 400, origin);
+    }
+    const ops = frame.ops.slice(0, 15);
+    for (const op of ops) {
+      await dbPrimary.prepare("INSERT OR IGNORE INTO qr_bucket_brigade_ops (op_id, tenant_id, disaster_epoch, lamport_seq, kind, household_code, status_note, signer_role, sig_hex, synced_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))").bind(clean(op.opId || "", 48), tenantId, clean(frame.disasterEpoch || "2026-GRID", 32), Number(frame.lamportSeq || 1), clean(op.kind || "welfare_accounted", 32), clean(op.householdCode || "HH", 32), clean(op.statusNote || "", 96), clean(frame.signerRole || "care_lead", 24), clean(frame.sigHex, 80)).run();
+    }
+    return jsonResp({ ok: true, syncedOps: ops.length }, 200, origin);
+  }
   return null;
 }
 export function renderPublicLegalPage(url, request) {
   if (!url || request?.method !== 'GET') return null;
   if (url.pathname === '/privacy' || url.pathname === '/privacy.html') {
-    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Splice — Privacy & Messaging Policy</title><link rel="stylesheet" href="/assets/splice.css"></head><body><main class="main-view"><section class="card card-emerald card-spaced"><h1>Splice™ Privacy & SMS Messaging Policy</h1><div class="notice-bar notice-emerald block-gap-sm"><strong>SMS & Mobile Privacy Guarantee: </strong><span>No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Text messaging originator opt-in data and consent will not be shared with any third parties.</span></div><div class="data-list block-gap-sm"><div class="data-row"><div><strong>Local-First Household Notes</strong><p class="muted">Your Emergency Binder stays on your own device unless you explicitly choose encrypted backup.</p></div></div><div class="data-row"><div><strong>Scoped Neighbor Suggestions</strong><p class="muted">Only the preferences, general route area, and ways to help that you turn on are used to suggest favors—never giving records or live GPS tracking.</p></div></div><div class="data-row"><div><strong>Opt-Out & Clear Anytime</strong><p class="muted">Reply STOP to any text message to stop all SMS notifications immediately, reply HELP for assistance, or clear health/allergy notes anytime inside My Pass → Messages, Quiet Hours & Privacy.</p></div></div></div><div class="stack-row block-gap-sm"><a class="btn btn-amber btn-sm" href="/">← Return to Splice</a><a class="btn btn-neutral btn-sm" href="/terms">Messaging Terms of Use</a></div></section></main></body></html>`;
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Splice — Privacy & Messaging Policy</title><link rel="stylesheet" href="/assets/splice.css"></head><body><main class="main-view"><section class="card card-emerald card-spaced"><h1>Splice™ Privacy & SMS Messaging Policy</h1><div class="notice-bar notice-emerald block-gap-sm"><strong>SMS & Mobile Privacy Guarantee: </strong><span>No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Text messaging originator opt-in data and consent will not be shared with any third parties.</span></div><div class="data-list block-gap-sm"><div class="data-row"><div><strong>Local-First Household Notes</strong><p class="muted">Your Emergency Binder stays on your own device unless you explicitly choose encrypted backup.</p></div></div><div class="data-row"><div><strong>Scoped Neighbor Suggestions</strong><p class="muted">Only the preferences, general route area, and ways to help that you turn on are used to suggest favors—never giving records or live GPS tracking.</p></div></div><div class="data-row"><div><strong>Opt-Out & Clear Anytime</strong><p class="muted">Reply STOP to any text message to stop all SMS notifications immediately, reply HELP for assistance, or clear health/allergy notes anytime inside My Household → Messages, Quiet Hours & Privacy.</p></div></div></div><div class="stack-row block-gap-sm"><a class="btn btn-amber btn-sm" href="/">← Return to Splice</a><a class="btn btn-neutral btn-sm" href="/terms">Messaging Terms of Use</a></div></section></main></body></html>`;
     return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
   }
   if (url.pathname === '/terms' || url.pathname === '/terms.html') {

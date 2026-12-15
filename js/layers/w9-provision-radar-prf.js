@@ -1,3 +1,4 @@
+import { copyTextReliable } from '../core/webview-safe-io.js';
 /**
  * Splice\u2122 v23.2.0 \u2014 60-Second Self-Serve Church Porch Provisioner (With Step-0 Website Auto-Fill),
  * Pastor / Care Lead Key Unlock, Dynamic ?church=<slug> Hydrator & Zero-SMS Push Enabler
@@ -329,9 +330,11 @@ export function openPastorKeyUnlockSheet() {
 
 export async function enableDeclarativeCarePushAlerts() {
   const tenant = getTenant();
-  if (typeof window === "undefined" || !("Notification" in window)) {
-    showToast("Add Splice to your phone Home Screen first to enable instant zero-SMS care alerts.");
-    return { ok: false };
+  const hasPushManager = typeof window !== "undefined" && ("PushManager" in window || Boolean(window.pushManager));
+  if (typeof window === "undefined" || !("Notification" in window) || !hasPushManager) {
+    const webcalFallbackUrl = "webcal://www.splicetogether.com/api/calendar/personal.ics?tenant=" + encodeURIComponent(tenant.id) + "&feedToken=wc_auto_" + tenant.id;
+    await copyTextReliable(webcalFallbackUrl, { toastMsg: "Web Push unavailable on this browser/region — copied Live Calendar Reminder Feed instead \u2713" });
+    return { ok: true, webcalFallbackActive: true, webcalUrl: webcalFallbackUrl };
   }
   let perm = Notification.permission;
   if (perm === "default") {

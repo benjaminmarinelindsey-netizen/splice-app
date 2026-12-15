@@ -1,3 +1,4 @@
+import { renderActiveTempoBannerIfNeeded, renderSickHelperBatonPassAndShareBar } from './w14-build-b-ai-tempo-global.js';
 import { resolvePostalToRegionAndPlaybooks, checkHighHazardVolunteerBoundary } from '../services/zip-climate-resolver.js';
 import { renderMilkRunBatchChainerCard, renderSoloParentAndVillageSkillsCard, renderSeasonalSurplusPoolCard, renderBlindTableAndRouteHubCard, renderNeuroWelcomeAndRespiteCard } from './w11-wave3-village-tables.js';
 import { renderHospitalBedsideView, renderJustSayItIntentBar, openPrivatePastorSanctuarySheet } from './w10-wave2-caregiving.js';
@@ -1959,6 +1960,7 @@ function renderHome(container, tenant) {
     renderHospitalBedsideView(container, { onOpenPastorSanctuary: () => openPrivatePastorSanctuarySheet() });
     return;
   }
+  renderActiveTempoBannerIfNeeded(container);
   renderJustSayItIntentBar(container, { openCoreDoor });
   container.appendChild(botanicalDivider());
 

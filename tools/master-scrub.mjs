@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 29-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 31-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -162,7 +162,7 @@ const queryParsers =
   (fs.existsSync('js/app.js') ? fs.readFileSync('js/app.js', 'utf8') : '') + '\n' +
   (fs.existsSync('js/core/api.js') ? fs.readFileSync('js/core/api.js', 'utf8') : '');
 
-const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code', 'lane', 'claimHash', 'syncToken', 'verifyToken', 'feedToken']);
+const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code', 'lane', 'claimHash', 'syncToken', 'verifyToken', 'feedToken', 'country', 'postal', 'unsubToken', 'text']);
 for (const file of ['index.html', ...walk('js', ['.js'])].filter(f => fs.existsSync(f))) {
   const src = fs.readFileSync(file, 'utf8');
   for (const m of src.matchAll(/[?&]([a-zA-Z_][a-zA-Z0-9_]*)=/g)) {
@@ -421,6 +421,33 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 30: Build B Zero-PII Ask-Care-Desk, <180KB Bulletin Snap OOM Guard, Lobby Care Arc, Email Loop Firewall & RFC 8058 One-Click Unsubscribe Lock
+{
+  const cxRaw = fs.readFileSync("cloudflare/coexistence-v203.js", "utf8");
+  const wkRaw = fs.readFileSync("cloudflare/worker.js", "utf8");
+  for (const ep of ["/api/ai/ask-care-desk", "/api/ai/bulletin-snap", "/api/tempo/conditions", "/api/email/unsubscribe", "/api/email/triage-forward", "/api/qr-brigade/sync"]) {
+    if (!cxRaw.includes(ep)) errors.push(`[GATE 30 \u00B7 MISSING_BUILD_B_ROUTE] cloudflare/coexistence-v203.js missing ${ep}`);
+  }
+  if (!cxRaw.includes("image_exceeds_180kb_client_compression_limit")) {
+    errors.push("[GATE 30 \u00B7 WORKER_OOM_GUARD] /api/ai/bulletin-snap must enforce <180KB payload ceiling against Error 1102");
+  }
+  if (!fs.existsSync("cloudflare/email-triage.js") || !wkRaw.includes("async email(message, env, ctx)")) {
+    errors.push("[GATE 30 \u00B7 EMAIL_TRIAGE_WORKER] cloudflare/email-triage.js and worker.js async email() handler must be wired");
+  }
+}
+
+// GATE 31: Build B All-Hazards/Cold-Flu Tempo, 4-Sec Blackout QR Signature Engine, ISO-3166 Country Packs & EU/iOS Webcal Push Fallback Lock
+{
+  if (!fs.existsSync("js/services/country-tempo-ai.js") || !fs.existsSync("js/services/qr-bucket-brigade.js") || !fs.existsSync("js/layers/w14-build-b-ai-tempo-global.js")) {
+    errors.push("[GATE 31 \u00B7 MISSING_BUILD_B_MODULES] country-tempo-ai, qr-bucket-brigade, and w14-build-b-ai-tempo-global must exist");
+  }
+  const w9Raw = fs.readFileSync("js/layers/w9-provision-radar-prf.js", "utf8");
+  if (!w9Raw.includes("webcalFallbackActive")) {
+    errors.push("[GATE 31 \u00B7 EU_IOS_PUSH_FALLBACK] w9-provision-radar-prf.js must provide live webcal:// fallback when PushManager is absent");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -439,6 +466,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 29 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 31 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

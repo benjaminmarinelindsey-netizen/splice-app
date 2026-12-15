@@ -1,3 +1,4 @@
+import { renderAskCareDeskAndLobbyCatchBar } from './w14-build-b-ai-tempo-global.js';
 import { renderSevenRolePastoralAnalyticsCard } from './w13-build-a-analytics-pantry.js';
 import { renderHandsFreeAudioBriefAndHuddleBar, renderWave4CareFundStewardshipCard } from './w12-wave4-stewardship-os.js';
 import { renderShepherdInvolvementDialCard } from './w10-wave2-caregiving.js';
@@ -1309,6 +1310,7 @@ function renderFieldOpsWorkspace(container) {
 export function renderLayer2(container, tabId) {
   if (tabId === 'active') {
     renderHandsFreeAudioBriefAndHuddleBar(container);
+    renderAskCareDeskAndLobbyCatchBar(container);
     renderShepherdInvolvementDialCard(container, { isOrdainedPastor: false });
     renderCareDeskInboxZeroCard(container);
     renderSevenRolePastoralAnalyticsCard(container);

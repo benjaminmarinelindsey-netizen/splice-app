@@ -1,3 +1,4 @@
+import { handleInboundCareEmail } from './email-triage.js';
 /**
  * Splice™ v20.0 — Production Cloudflare Worker API, Cron Engine & Durable Workflows
  *
@@ -37,7 +38,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, crawlPublicChurchWebsite } from './watchtower.js';
 
-const BUILD_VERSION = 'v24.1.0';
+const BUILD_VERSION = 'v24.2.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1281,6 +1282,7 @@ export default {
         wave3VillageMilkrunTablesV2402Ready: true,
         wave4StewardshipKioskMerkleV2403Ready: true,
         buildAFoundationAnalyticsPantryV2410Ready: true,
+        buildBAiTempoEmailGlobalV2420Ready: true,
         latencyMs: Date.now() - t0,
         checkedAt: new Date().toISOString()
       }, 200, origin);
@@ -2096,5 +2098,9 @@ export default {
     };
 
     ctx.waitUntil(runTask());
+  },
+
+  async email(message, env, ctx) {
+    ctx.waitUntil(handleInboundCareEmail(message, env).catch(() => {}));
   }
 };

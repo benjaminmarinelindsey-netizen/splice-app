@@ -470,3 +470,11 @@ export function apiSaveBuildingContinuityItem(payload) { return requestJson('/ap
 export function apiFetchLandlineAllowlist(tenantId) { return requestJson('/api/landline/allowlist?tenant=' + encodeURIComponent(tenantId)); }
 export function apiAddLandlineAllowlistEntry(payload) { return requestJson('/api/landline/allowlist', { method: 'POST', body: payload }); }
 export function apiMintOrRotatePersonalWebcal(payload) { return requestJson('/api/calendar/webcal-token', { method: 'POST', body: payload }); }
+
+export function apiAskCareDeskPlainWords(payload) { return requestJson('/api/ai/ask-care-desk', { method: 'POST', body: payload }); }
+export function apiSubmitBulletinPhotoSnap(payload) { return requestJson('/api/ai/bulletin-snap', { method: 'POST', body: payload }); }
+export function apiFetchStagedBulletinSnaps(tenantId) { return requestJson('/api/ai/bulletin-snap?tenant=' + encodeURIComponent(tenantId)); }
+export function apiFetchCongregationTempo(tenantId, country = 'US') { return requestJson('/api/tempo/conditions?tenant=' + encodeURIComponent(tenantId) + '&country=' + encodeURIComponent(country)); }
+export function apiSaveCongregationTempo(payload) { return requestJson('/api/tempo/conditions', { method: 'POST', body: payload }); }
+export function apiForwardOfficeEmailPreview(payload) { return requestJson('/api/email/triage-forward', { method: 'POST', body: payload }); }
+export function apiSyncQrBucketBrigadeBatch(payload) { return requestJson('/api/qr-brigade/sync', { method: 'POST', body: payload }); }

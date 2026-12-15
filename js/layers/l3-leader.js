@@ -1,3 +1,4 @@
+import { renderAskCareDeskAndLobbyCatchBar, renderCongregationTempoAndGlobalPackCard } from './w14-build-b-ai-tempo-global.js';
 import { createSafePhotoInput } from '../core/webview-safe-io.js';
 import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
 import { renderSevenRolePastoralAnalyticsCard, renderGovernanceArchiveAndSeedLaunchCard } from './w13-build-a-analytics-pantry.js';
@@ -804,6 +805,7 @@ function openPrintablePackOption(optionKey) {
 
 // ===== 11. WORKSPACE 1: L3 PASTOR HOME =====
 function renderOverview(container, tenant, cfg) {
+  renderAskCareDeskAndLobbyCatchBar(container);
   renderPastorSituationRoom(container);
   renderSevenRolePastoralAnalyticsCard(container);
   const phoneMissing = isPlaceholderPhone(tenant.carePhone);
@@ -1458,6 +1460,7 @@ function renderCoexistenceAndTerminologyCard(tenant, cfg) {
 
 // ===== 16. WORKSPACE 4: CHURCH SETUP & GOVERNANCE =====
 function renderSetup(container, tenant, cfg) {
+  renderCongregationTempoAndGlobalPackCard(container);
   renderGovernanceArchiveAndSeedLaunchCard(container);
   renderBuildingVaultKioskAndSundayCommsCard(container);
   renderLaunchStudio(container, tenant, cfg);

@@ -1,3 +1,4 @@
+import { rewriteAwkwardAskLocally, getCountryLifelinesAndPack } from '../services/country-tempo-ai.js';
 import { copyTextReliable, shareOrDownloadSvgAsPng } from '../core/webview-safe-io.js';
 /**
  * Splice\u2122 v24.0.1 \u2014 Wave 2 Shepherd Involvement Dial, Plain-Words Care Bar,
@@ -93,8 +94,8 @@ export function renderHospitalBedsideView(container, { onOpenPastorSanctuary = n
       ])
     ]),
     el('div', { class: 'stack-row block-gap-md' }, [
-      el('a', { class: 'btn btn-rose btn-sm', href: 'tel:911', text: 'Emergency: Call 911' }),
-      el('a', { class: 'btn btn-neutral btn-sm', href: 'tel:988', text: '988 Crisis Lifeline' }),
+      el('a', { class: 'btn btn-rose btn-sm', href: 'tel:' + getCountryLifelinesAndPack(getConfig().countryCode || 'US').emergencyNumber, text: 'Emergency: Call ' + getCountryLifelinesAndPack(getConfig().countryCode || 'US').emergencyNumber }),
+      el('a', { class: 'btn btn-neutral btn-sm', href: 'tel:' + getCountryLifelinesAndPack(getConfig().countryCode || 'US').crisisLifelineNumber, text: getCountryLifelinesAndPack(getConfig().countryCode || 'US').crisisLifelineLabel }),
       typeof onOpenPastorSanctuary === 'function' ? el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Private Note to Pastor (' + tenant.name + ')', onClick: onOpenPastorSanctuary }) : null
     ])
   ]));
@@ -127,8 +128,8 @@ export function renderJustSayItIntentBar(container, { openCoreDoor = null } = {}
         el('strong', { text: 'Immediate Support Available Right Now: ' }),
         el('span', { text: 'If anyone is in danger or medical distress, tap 911 or 988 immediately, or open Urgent Crisis Guides.' }),
         el('div', { class: 'stack-row block-gap-sm' }, [
-          el('a', { class: 'btn btn-rose btn-sm', href: 'tel:911', text: 'Call 911' }),
-          el('a', { class: 'btn btn-amber btn-sm', href: 'tel:988', text: 'Call / Text 988' }),
+          el('a', { class: 'btn btn-rose btn-sm', href: 'tel:' + getCountryLifelinesAndPack(getConfig().countryCode || 'US').emergencyNumber, text: 'Call ' + getCountryLifelinesAndPack(getConfig().countryCode || 'US').emergencyNumber }),
+          el('a', { class: 'btn btn-amber btn-sm', href: 'tel:' + getCountryLifelinesAndPack(getConfig().countryCode || 'US').crisisLifelineNumber, text: getCountryLifelinesAndPack(getConfig().countryCode || 'US').crisisLifelineLabel }),
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '3-Button Hospital View', onClick: () => setBedsideMode(true) }),
           typeof openCoreDoor === 'function' ? el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Urgent Crisis Guides \u2192', onClick: () => openCoreDoor('crisis') }) : null
         ])
@@ -206,6 +207,20 @@ export function renderJustSayItIntentBar(container, { openCoreDoor = null } = {}
   };
 
   inputEl.addEventListener("input", buildDraftPreview);
+  const wordSimplyBtn = el("button", {
+    type: "button",
+    class: "chip-btn chip-compact",
+    text: "\u2728 Help Me Word This Simply",
+    onClick: async () => {
+      const raw = inputEl.value.trim() || "need a quick practical neighbor hand this week";
+      const rw = await rewriteAwkwardAskLocally(raw, { aiFreeMode: Boolean(getConfig().aiFreeDeterministicMode) });
+      if (rw.ok && rw.rewritten) {
+        inputEl.value = rw.rewritten;
+        buildDraftPreview();
+        showToast("Drafted simple, clear wording — edit any word before sending \u2713");
+      }
+    }
+  });
 
   let voiceBtn = null;
   if (SpeechCtor) {
@@ -238,6 +253,7 @@ export function renderJustSayItIntentBar(container, { openCoreDoor = null } = {}
 
   container.appendChild(el('section', { class: 'card intent-bar-card card-spaced', role: 'region', 'aria-label': 'Plain-words care starter' }, [
     el('div', { class: 'intent-bar-row' }, [inputEl, voiceBtn].filter(Boolean)),
+    el("div", { class: "stack-row block-gap-sm" }, [wordSimplyBtn]),
     draftMount
   ]));
 }
