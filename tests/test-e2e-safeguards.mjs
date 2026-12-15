@@ -2483,4 +2483,83 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.equal(euDbUsed, true);
 }
 
-console.log('ALL SPLICE v24.2.0 (BUILD B: ASK CARE DESK, <180KB BULLETIN SNAP, LOBBY CARE ARC, EMAIL LOOP FIREWALL, RFC 8058 UNSUBSCRIBE, ALL-HAZARDS/FLU TEMPO, 4-SEC QR BRIGADE & ISO-3166 COUNTRY PACKS) TESTS PASSED.');
+
+// 47. v24.3.0 Build C: Pew Safeguarding Velocity Cap, <100-Member Cloak, Anaphylaxis Sealed-Only, Day-Of Relay, Crisis Quarterback Firewall & Leader-Only Care Story (v2430BuildCPewSafeguardingDayOfRelayQuarterbackAndCareStoryVerified)
+{
+  const ps47 = await import('../js/services/pew-safeguarding-connection.js');
+  const cx47 = await import('../cloudflare/coexistence-v203.js');
+
+  // 47a. Pew Safeguarding: Anti-Fixation <=2/30d Cap, Solo-Adult Indoor Pair, One-Way Quiet Avoid & Severe Anaphylaxis Factory-Sealed Lock
+  assert.equal(ps47.evaluatePewSafeguardingClaim({ helperHash: "h1", householdRef: "hh1", recent30dClaimsForHousehold: 2, isLeader: false }).code, "anti_fixation_velocity_cap");
+  assert.equal(ps47.evaluatePewSafeguardingClaim({ helperHash: "h1", householdRef: "hh1", isIndoorVisit: true, isSoloAdultHousehold: true, isPairedOrSameGender: false }).code, "solo_indoor_pair_required");
+  assert.equal(ps47.evaluatePewSafeguardingClaim({ isSevereAnaphylaxis: true, offerType: "home_cooked" }).code, "anaphylaxis_factory_sealed_required");
+  assert.equal(ps47.evaluatePewSafeguardingClaim({ isSevereAnaphylaxis: true, offerType: "factory_sealed" }).allowed, true);
+  const quietBlock = ps47.evaluatePewSafeguardingClaim({ helperHash: "h_eager", quietAvoidList: ["h_eager"] });
+  assert.equal(quietBlock.allowed, false);
+  assert.equal(quietBlock.code, "neutral_filled_redirect", "Quiet avoid must return neutral non-confrontational redirect");
+
+  // 47b. Small-Church <100-Member Corridor & Clinical-Noun Cloak
+  const cloaked = ps47.cloakSmallChurchPublicCard({ title: "Tuesday chemotherapy ride to clinic", corridorLabel: "North Ridge", activeMemberCount: 55, isClaimedByScreenedHelper: false });
+  assert.equal(cloaked.cloaked, true);
+  assert.ok(!cloaked.displayTitle.toLowerCase().includes("chemotherapy"), "Clinical specialty nouns must be cloaked in <100-member churches");
+  assert.ok(!cloaked.displayArea.includes("North Ridge"), "Corridor sub-label must cloak until claimed in small churches");
+
+  // 47c. Day-Of T-90m Ride Rescue, Auto-Waitlist Promotion, 14-Day Crisis Quarterback Scope & 365-Day Grief Milestones
+  const rideAlert = ps47.evaluateDayOfStopReliability({ minutesUntilStop: 75, confirmedStatus: "pending", isRideOrTimeCritical: true });
+  assert.equal(rideAlert.trigger90mDeaconRescue, true);
+  const promoted = ps47.promoteWaitlistChairAutomatically([{ id: "a", status: "confirmed" }, { id: "b", status: "waitlist" }], 2);
+  assert.equal(promoted.promoted.length, 1);
+  const qb = ps47.mintOwnerCrisisQuarterbackEnvelope({ ownerMemberHash: "mem_owner_1", quarterbackLabel: "Sister Rachel" });
+  assert.equal(qb.ok, true);
+  assert.equal(qb.scope.canReadPastorNotes, false);
+  assert.equal(qb.scope.canReadEmergencyBinder, false);
+  assert.equal(ps47.compute365DayGriefContinuityMilestones({ lossDateIso: "2026-12-01" }).length, 4);
+  assert.equal(ps47.buildFourUpHandwrittenCardBatch([{ firstLabel: "Evelyn", settingKind: "nursing_care" }])[0].cardSlot, 1);
+
+  // 47d. Edge Verification: Peer Member Blocked (403) From Household Care Story Timeline & Quarterback Revocation Enforced
+  const qbRows = new Map();
+  const velRows = new Map();
+  const db47 = {
+    withSession() { return this; },
+    prepare(sql) {
+      return {
+        _a: [], bind(...a) { this._a = a; return this; },
+        async run() {
+          if (sql.includes("INSERT OR REPLACE INTO crisis_quarterback_tokens")) qbRows.set(this._a[0], { qbToken: this._a[0], quarterbackLabel: this._a[3], scopeJson: this._a[4], revoked: 0 });
+          else if (sql.includes("UPDATE crisis_quarterback_tokens SET revoked = 1")) { const r = qbRows.get(this._a[0]); if (r) r.revoked = 1; }
+          else if (sql.includes("INSERT OR REPLACE INTO helper_household_velocity")) velRows.set(this._a[1], { cnt: this._a[3] });
+          return { success: true };
+        },
+        async first() {
+          if (sql.includes("FROM crisis_quarterback_tokens")) return qbRows.get(this._a[0]) || null;
+          if (sql.includes("FROM helper_household_velocity")) return velRows.get(this._a[1]) || null;
+          return null;
+        },
+        async all() { return { results: [] }; }
+      };
+    }
+  };
+  const call47 = (p, method, body, isLeader = false) => {
+    const u = new URL("https://www.splicetogether.com" + p);
+    return cx47.handleCoexistenceV203Routes({
+      request: new Request(u, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined }),
+      url: u, env: { DB: db47, HASH_PEPPER: "p47" }, origin: "https://www.splicetogether.com",
+      viewerRole: isLeader ? "ordained_pastor" : "member", isLeader,
+      jsonResp: (d, s = 200) => new Response(JSON.stringify(d), { status: s }),
+      sanitizeText: (s, m = 160) => String(s ?? "").trim().slice(0, m),
+      getHashPepper: e => e.HASH_PEPPER, sha256Hex: async s => s
+    });
+  };
+  const peerTimeline403 = await call47("/api/desk/household-timeline?tenant=westbridge&householdKey=arthur_m", "GET", null, false);
+  assert.equal(peerTimeline403.status, 403, "Peer members must never access leader-only Household Care Story timelines");
+  const leaderTimeline200 = await call47("/api/desk/household-timeline?tenant=westbridge&householdKey=arthur_m", "GET", null, true);
+  assert.equal(leaderTimeline200.status, 200);
+  await call47("/api/quarterback/token", "POST", { tenantId: "westbridge", qbToken: "qb_test_1", ownerMemberHash: "mem_1", quarterbackLabel: "Rachel" });
+  const qbOk = await (await call47("/api/quarterback/token?qbToken=qb_test_1", "GET")).json();
+  assert.equal(qbOk.scope.canReadPastorNotes, false);
+  await call47("/api/quarterback/token", "POST", { tenantId: "westbridge", qbToken: "qb_test_1", action: "revoke" });
+  const qbRevoked = await call47("/api/quarterback/token?qbToken=qb_test_1", "GET");
+  assert.equal(qbRevoked.status, 403, "Revoked Crisis Quarterback token must immediately deny access");
+}
+
+console.log('ALL SPLICE v24.3.0 (BUILD C: PEW SAFEGUARDING VELOCITY CAP, <100-MEMBER CLOAK, SEVERE ANAPHYLAXIS LOCK, DAY-OF PORCH RELAY, CRISIS QUARTERBACK FIREWALL, CARE STORY TIMELINE & BEYOND-THE-WALLS FLOCK) TESTS PASSED.');

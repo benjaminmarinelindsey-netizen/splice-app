@@ -57,6 +57,11 @@ async function ensureWave2Tables(db) {
     await db.prepare("CREATE TABLE IF NOT EXISTS building_continuity_items (equip_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, zone_label TEXT NOT NULL, title TEXT NOT NULL, shutoff_or_spec_note TEXT NOT NULL, service_contact_label TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS senior_landline_allowlist (tenant_id TEXT NOT NULL, phone_hash TEXT NOT NULL, senior_first_label TEXT NOT NULL, corridor_label TEXT NOT NULL DEFAULT 'Local Area', created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, phone_hash))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS personal_webcal_tokens (feed_token TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, member_hash TEXT NOT NULL, commitments_json TEXT NOT NULL DEFAULT '[]', rotated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS helper_household_velocity (tenant_id TEXT NOT NULL, helper_hash TEXT NOT NULL, household_ref TEXT NOT NULL, claim_count_30d INTEGER NOT NULL DEFAULT 1, last_claimed_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, helper_hash, household_ref))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS day_of_stop_relays (tenant_id TEXT NOT NULL, stop_id TEXT NOT NULL, is_ride_critical INTEGER NOT NULL DEFAULT 0, confirm_status TEXT NOT NULL DEFAULT 'pending', relay_chip TEXT NOT NULL DEFAULT '', dates_shifted_hours INTEGER NOT NULL DEFAULT 0, due_at TEXT NOT NULL DEFAULT (datetime('now', '+4 hours')), updated_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (tenant_id, stop_id))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS crisis_quarterback_tokens (qb_token TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, owner_member_hash TEXT NOT NULL, quarterback_label TEXT NOT NULL, scope_json TEXT NOT NULL DEFAULT '{\"meals\":true,\"errands\":true,\"comfortBoundaries\":true,\"canReadPastorNotes\":false,\"canReadEmergencyBinder\":false}', revoked INTEGER NOT NULL DEFAULT 0, expires_at TEXT NOT NULL DEFAULT (datetime('now', '+14 days')), created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS leader_household_timelines (entry_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, household_key TEXT NOT NULL, household_label TEXT NOT NULL, event_kind TEXT NOT NULL DEFAULT 'care_touch', summary_line TEXT NOT NULL, next_milestone_date TEXT NOT NULL DEFAULT '', recorded_by_role TEXT NOT NULL DEFAULT 'pastor', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS deacon_beyond_walls_flock (member_slot_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, flock_group TEXT NOT NULL DEFAULT 'Deacon Flock A', first_label TEXT NOT NULL, setting_kind TEXT NOT NULL DEFAULT 'nursing_care', comfort_cue TEXT NOT NULL DEFAULT '', sacramental_communion_requested INTEGER NOT NULL DEFAULT 0, assigned_deacon_label TEXT NOT NULL DEFAULT 'Deacon Team', last_visit_at TEXT NOT NULL DEFAULT (date('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS congregation_tempo_states (tenant_id TEXT PRIMARY KEY, country_code TEXT NOT NULL DEFAULT 'US', postal_code TEXT NOT NULL DEFAULT '55376', active_tempo TEXT NOT NULL DEFAULT 'normal', zero_contact_cooler INTEGER NOT NULL DEFAULT 0, smoke_aqi INTEGER NOT NULL DEFAULT 35, weather_alert_summary TEXT NOT NULL DEFAULT '', respiratory_level TEXT NOT NULL DEFAULT 'moderate', sanctuary_closed_phone_tree INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS staged_bulletin_extractions (extract_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, source_kind TEXT NOT NULL DEFAULT 'bulletin_photo', item_category TEXT NOT NULL DEFAULT 'gathering', title TEXT NOT NULL, when_label TEXT NOT NULL DEFAULT 'This Week', confidence_pct INTEGER NOT NULL DEFAULT 92, review_status TEXT NOT NULL DEFAULT 'pending_leader_review', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS inbound_email_triage_queue (triage_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, sender_masked TEXT NOT NULL, subject_clean TEXT NOT NULL, routed_lane TEXT NOT NULL DEFAULT 'practical_favor', urgency_tier TEXT NOT NULL DEFAULT 'within_24h', human_owner_role TEXT NOT NULL DEFAULT 'care_lead', status TEXT NOT NULL DEFAULT 'staged', created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
@@ -191,6 +196,29 @@ export async function checkUnclaimedSafetyNetEvents(env, queueTaskFn) {
     }
   }
   return { escalatedUnclaimed: rows.length };
+}
+
+export async function checkSixHourSilentDeaconBackstop(env, queueTaskFn) {
+  if (!env?.DB) return { backstopped6h: 0, rescuedRides90m: 0 };
+  const { results } = await env.DB.prepare(
+    `SELECT id, tenant_id, title FROM care_events WHERE status = 'open' AND lane = 'help' AND escalated_at IS NULL AND created_at <= datetime('now', '-6 hours') LIMIT 40`
+  ).all().catch(() => ({ results: [] }));
+  const rows = results || [];
+  for (const ev of rows) {
+    if (typeof queueTaskFn === "function") {
+      await queueTaskFn(env, ev.tenant_id, "silent_6h_deacon_backstop", ev.id, `6h Silent Deacon Backstop: "${ev.title}" quietly pinged to 2 standby deacons before stalling`);
+    }
+  }
+  const rideRows = await env.DB.prepare(
+    `SELECT tenant_id, stop_id FROM day_of_stop_relays WHERE is_ride_critical = 1 AND confirm_status != 'confirmed' AND due_at <= datetime('now', '+90 minutes') LIMIT 25`
+  ).all().catch(() => ({ results: [] }));
+  const rList = rideRows?.results || [];
+  for (const r of rList) {
+    if (typeof queueTaskFn === "function") {
+      await queueTaskFn(env, r.tenant_id, "t90m_ride_rescue", r.stop_id, `T-90m Ride Rescue: Stop ${r.stop_id} unconfirmed — alerting backup driver deacon`);
+    }
+  }
+  return { backstopped6h: rows.length, rescuedRides90m: rList.length };
 }
 
 export async function handleCoexistenceV203Routes({
@@ -2366,6 +2394,115 @@ export async function handleCoexistenceV203Routes({
       await dbPrimary.prepare("INSERT OR IGNORE INTO qr_bucket_brigade_ops (op_id, tenant_id, disaster_epoch, lamport_seq, kind, household_code, status_note, signer_role, sig_hex, synced_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))").bind(clean(op.opId || "", 48), tenantId, clean(frame.disasterEpoch || "2026-GRID", 32), Number(frame.lamportSeq || 1), clean(op.kind || "welfare_accounted", 32), clean(op.householdCode || "HH", 32), clean(op.statusNote || "", 96), clean(frame.signerRole || "care_lead", 24), clean(frame.sigHex, 80)).run();
     }
     return jsonResp({ ok: true, syncedOps: ops.length }, 200, origin);
+  }
+
+  // 25A. v24.3.0 Pew Safeguarding Velocity Cap (<=2/30d), Solo-Adult Indoor Pair & Severe Anaphylaxis Check (/api/safeguarding/claim-check)
+  if (url.pathname === '/api/safeguarding/claim-check' && request.method === 'POST') {
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const helperHash = clean(body.helperHash || 'helper_anon', 64);
+    const householdRef = clean(body.householdRef || 'hh_default', 64);
+    if (body.isSevereAnaphylaxis && body.offerType === "home_cooked") {
+      return jsonResp({ ok: false, allowed: false, code: "anaphylaxis_factory_sealed_required" }, 409, origin);
+    }
+    if (body.isIndoorVisit && body.isSoloAdultHousehold && !body.isPairedOrSameGender) {
+      return jsonResp({ ok: false, allowed: false, code: "solo_indoor_pair_required" }, 409, origin);
+    }
+    const row = await dbPrimary.prepare("SELECT claim_count_30d AS cnt FROM helper_household_velocity WHERE tenant_id = ? AND helper_hash = ? AND household_ref = ?").bind(tenantId, helperHash, householdRef).first().catch(() => null);
+    const curCnt = Number(row?.cnt || 0);
+    if (!isLeader && curCnt >= 2 && !body.isPairedOrSameGender) {
+      return jsonResp({ ok: false, allowed: false, code: "anti_fixation_velocity_cap", claimCount30d: curCnt }, 409, origin);
+    }
+    await dbPrimary.prepare("INSERT OR REPLACE INTO helper_household_velocity (tenant_id, helper_hash, household_ref, claim_count_30d, last_claimed_at) VALUES (?, ?, ?, ?, datetime('now'))").bind(tenantId, helperHash, householdRef, curCnt + 1).run();
+    return jsonResp({ ok: true, allowed: true, claimCount30d: curCnt + 1 }, 200, origin);
+  }
+
+  // 25B. v24.3.0 Day-Of T-4h Confirm, T-90m Ride Rescue, Dates-Shifted Cascade & 4-Chip Zero-Phone Porch Relay (/api/stops/day-of-relay)
+  if (url.pathname === '/api/stops/day-of-relay' && (request.method === 'GET' || request.method === 'POST')) {
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    if (request.method === 'GET') {
+      const stopId = clean(url.searchParams.get('stopId') || 'active_stop', 48);
+      const row = await dbPrimary.prepare("SELECT confirm_status AS confirmStatus, relay_chip AS relayChip, dates_shifted_hours AS datesShiftedHours FROM day_of_stop_relays WHERE tenant_id = ? AND stop_id = ?").bind(tenantId, stopId).first().catch(() => null);
+      return jsonResp({ ok: true, relay: row || { confirmStatus: "pending", relayChip: "", datesShiftedHours: 0 } }, 200, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    const tId = clean(body.tenantId || tenantId, 40);
+    const stopId = clean(body.stopId || 'active_stop', 48);
+    const confirmStatus = clean(body.confirmStatus || 'confirmed', 24);
+    const relayChip = clean(body.relayChip || '', 32);
+    const shifted = Math.max(0, Math.min(336, Number(body.datesShiftedHours || 0)));
+    await dbPrimary.prepare("INSERT OR REPLACE INTO day_of_stop_relays (tenant_id, stop_id, is_ride_critical, confirm_status, relay_chip, dates_shifted_hours, updated_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))").bind(tId, stopId, body.isRideCritical ? 1 : 0, confirmStatus, relayChip, shifted).run();
+    return jsonResp({ ok: true, stopId, confirmStatus, relayChip, datesShiftedHours: shifted }, 200, origin);
+  }
+
+  // 25C. v24.3.0 14-Day Owner-Minted Crisis Quarterback Co-Pilot Token (Hard-Walled Off From Pastor Notes & ZK Binder) (/api/quarterback/token)
+  if (url.pathname === '/api/quarterback/token' && (request.method === 'GET' || request.method === 'POST')) {
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    if (request.method === 'GET') {
+      const qbToken = clean(url.searchParams.get('qbToken') || '', 48);
+      const row = await dbPrimary.prepare("SELECT qb_token AS qbToken, quarterback_label AS quarterbackLabel, scope_json AS scopeJson, revoked, expires_at AS expiresAt FROM crisis_quarterback_tokens WHERE qb_token = ?").bind(qbToken).first().catch(() => null);
+      if (!row || Number(row.revoked) === 1) return jsonResp({ error: "quarterback_token_revoked_or_invalid" }, 403, origin);
+      const parsedScope = JSON.parse(row.scopeJson || "{}");
+      return jsonResp({ ok: true, qbToken: row.qbToken, quarterbackLabel: row.quarterbackLabel, scope: { ...parsedScope, canReadPastorNotes: false, canReadEmergencyBinder: false } }, 200, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    const tenantId = clean(body.tenantId || 'westbridge', 40);
+    const qbToken = clean(body.qbToken || ('qb_' + Date.now().toString(36)), 48);
+    if (body.action === "revoke") {
+      await dbPrimary.prepare("UPDATE crisis_quarterback_tokens SET revoked = 1 WHERE qb_token = ? AND tenant_id = ?").bind(qbToken, tenantId).run();
+      return jsonResp({ ok: true, qbToken, revoked: true }, 200, origin);
+    }
+    if (!body.ownerMemberHash) return jsonResp({ error: "owner_device_required" }, 400, origin);
+    const lockedScope = JSON.stringify({ meals: true, errands: true, comfortBoundaries: true, canReadPastorNotes: false, canReadEmergencyBinder: false });
+    await dbPrimary.prepare("INSERT OR REPLACE INTO crisis_quarterback_tokens (qb_token, tenant_id, owner_member_hash, quarterback_label, scope_json, revoked, expires_at, created_at) VALUES (?, ?, ?, ?, ?, 0, datetime('now', '+14 days'), datetime('now'))").bind(qbToken, tenantId, clean(body.ownerMemberHash, 64), clean(body.quarterbackLabel || "Family Point Person", 48), lockedScope).run();
+    return jsonResp({ ok: true, qbToken, canReadPastorNotes: false, canReadEmergencyBinder: false }, 201, origin);
+  }
+
+  // 25D. v24.3.0 Leader-Only (403 Peer-Blocked) Per-Household Care Story Timeline (/api/desk/household-timeline)
+  if (url.pathname === '/api/desk/household-timeline' && (request.method === 'GET' || request.method === 'POST')) {
+    if (!isLeader) return jsonResp({ error: "leader_only_care_story_forbidden" }, 403, origin);
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    if (request.method === 'GET') {
+      const hhKey = clean(url.searchParams.get('householdKey') || 'arthur_m', 48);
+      const { results } = await dbPrimary.prepare("SELECT entry_id AS entryId, household_key AS householdKey, household_label AS householdLabel, event_kind AS eventKind, summary_line AS summaryLine, created_at AS createdAt FROM leader_household_timelines WHERE tenant_id = ? AND household_key = ? ORDER BY created_at DESC LIMIT 30").bind(tenantId, hhKey).all().catch(() => ({ results: [] }));
+      return jsonResp({ ok: true, entries: results || [] }, 200, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    const entryId = "cs_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    const tId = clean(body.tenantId || tenantId, 40);
+    const hhKey = clean(body.householdKey || "arthur_m", 48);
+    const summaryLine = clean(body.summaryLine || "", 160);
+    if (!summaryLine) return jsonResp({ error: "missing_summary_line" }, 400, origin);
+    await dbPrimary.prepare("INSERT INTO leader_household_timelines (entry_id, tenant_id, household_key, household_label, event_kind, summary_line, recorded_by_role, created_at) VALUES (?, ?, ?, ?, 'care_touch', ?, ?, datetime('now'))").bind(entryId, tId, hhKey, clean(body.householdLabel || hhKey, 56), summaryLine, clean(viewerRole, 24)).run();
+    return jsonResp({ ok: true, entryId }, 201, origin);
+  }
+
+  // 25E. v24.3.0 8-Name Beyond-the-Walls Deacon Flock & Homebound Communion Roster (/api/desk/beyond-walls-flock)
+  if (url.pathname === '/api/desk/beyond-walls-flock' && (request.method === 'GET' || request.method === 'POST')) {
+    if (!isLeader) return jsonResp({ error: "leader_session_required" }, 403, origin);
+    if (!env.DB) return jsonResp({ error: "db_unavailable" }, 503, origin);
+    const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+    await ensureWave2Tables(dbPrimary);
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 40);
+    if (request.method === 'GET') {
+      const { results } = await dbPrimary.prepare("SELECT member_slot_id AS memberSlotId, first_label AS firstLabel, setting_kind AS settingKind, comfort_cue AS comfortCue, sacramental_communion_requested AS communion, last_visit_at AS lastVisitAt FROM deacon_beyond_walls_flock WHERE tenant_id = ? LIMIT 40").bind(tenantId).all().catch(() => ({ results: [] }));
+      return jsonResp({ ok: true, flock: results || [] }, 200, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    const slotId = clean(body.memberSlotId || ("bw_" + Date.now().toString(36)), 40);
+    await dbPrimary.prepare("INSERT OR REPLACE INTO deacon_beyond_walls_flock (member_slot_id, tenant_id, first_label, setting_kind, comfort_cue, sacramental_communion_requested, last_visit_at) VALUES (?, ?, ?, ?, ?, ?, date('now'))").bind(slotId, clean(body.tenantId || tenantId, 40), clean(body.firstLabel || "Flock Member", 48), clean(body.settingKind || "nursing_care", 32), clean(body.comfortCue || "", 140), body.communion ? 1 : 0).run();
+    return jsonResp({ ok: true, memberSlotId: slotId }, 200, origin);
   }
   return null;
 }

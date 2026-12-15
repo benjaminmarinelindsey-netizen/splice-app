@@ -478,3 +478,13 @@ export function apiFetchCongregationTempo(tenantId, country = 'US') { return req
 export function apiSaveCongregationTempo(payload) { return requestJson('/api/tempo/conditions', { method: 'POST', body: payload }); }
 export function apiForwardOfficeEmailPreview(payload) { return requestJson('/api/email/triage-forward', { method: 'POST', body: payload }); }
 export function apiSyncQrBucketBrigadeBatch(payload) { return requestJson('/api/qr-brigade/sync', { method: 'POST', body: payload }); }
+
+export function apiCheckPewSafeguardingClaim(payload) { return requestJson('/api/safeguarding/claim-check', { method: 'POST', body: payload }); }
+export function apiFetchDayOfStopRelay(tenantId, stopId = 'active_stop') { return requestJson('/api/stops/day-of-relay?tenant=' + encodeURIComponent(tenantId) + '&stopId=' + encodeURIComponent(stopId)); }
+export function apiPostDayOfStopRelay(payload) { return requestJson('/api/stops/day-of-relay', { method: 'POST', body: payload }); }
+export function apiVerifyCrisisQuarterbackToken(qbToken) { return requestJson('/api/quarterback/token?qbToken=' + encodeURIComponent(qbToken)); }
+export function apiMintOrRevokeCrisisQuarterback(payload) { return requestJson('/api/quarterback/token', { method: 'POST', body: payload }); }
+export function apiFetchLeaderHouseholdTimeline(tenantId, householdKey = 'arthur_m') { return requestJson('/api/desk/household-timeline?tenant=' + encodeURIComponent(tenantId) + '&householdKey=' + encodeURIComponent(householdKey)); }
+export function apiAddLeaderHouseholdTimelineEntry(payload) { return requestJson('/api/desk/household-timeline', { method: 'POST', body: payload }); }
+export function apiFetchBeyondWallsFlock(tenantId) { return requestJson('/api/desk/beyond-walls-flock?tenant=' + encodeURIComponent(tenantId)); }
+export function apiSaveBeyondWallsFlockSlot(payload) { return requestJson('/api/desk/beyond-walls-flock', { method: 'POST', body: payload }); }

@@ -4161,3 +4161,15 @@ input, textarea, select, button {
     border: 2px solid ButtonText;
   }
 }
+
+/* 27. v24.3.0 Build C: 0-Pixel Expandable Pantry Drawers (CSS Wrapped 2026 :open & @starting-style) */
+.pantry-drawer > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.pantry-drawer > summary::-webkit-details-marker {
+  display: none;
+}
+.pantry-drawer:open {
+  border-color: var(--brand, #1B5E43);
+}

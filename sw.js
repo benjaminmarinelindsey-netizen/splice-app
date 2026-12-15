@@ -1,7 +1,7 @@
 /**
  * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
  */
-const CACHE_NAME = 'splice-v24.2.0';
+const CACHE_NAME = 'splice-v24.3.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -70,6 +70,8 @@ const PRECACHE_URLS = [
   '/js/services/country-tempo-ai.js',
   '/js/services/qr-bucket-brigade.js',
   '/js/layers/w14-build-b-ai-tempo-global.js',
+  '/js/services/pew-safeguarding-connection.js',
+  '/js/layers/w15-build-c-connection-safeguarding.js',
   '/js/layers/l1-post-help.js',
   '/js/layers/l1-service-sync.js',
   '/js/layers/l1-resiliency.js',

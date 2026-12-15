@@ -20,12 +20,7 @@ import { handleInboundCareEmail } from './email-triage.js';
  */
 
 import { WorkflowEntrypoint } from 'cloudflare:workers';
-import { handleCoexistenceV203Routes,
-  evaluateServerPeerCooldown,
-  checkUnclaimedSafetyNetEvents,
-  containsUnder13PayloadOrText,
-  MULTILINGUAL_TCPA_OPT_OUT_KEYWORDS
-  , verifySignedMemberToken, renderPublicLegalPage } from './coexistence-v203.js';
+import { handleCoexistenceV203Routes, evaluateServerPeerCooldown, checkUnclaimedSafetyNetEvents, containsUnder13PayloadOrText, MULTILINGUAL_TCPA_OPT_OUT_KEYWORDS, verifySignedMemberToken, renderPublicLegalPage, checkSixHourSilentDeaconBackstop } from './coexistence-v203.js';
 
 const verifiedMemberByReq = new WeakMap();
 import {
@@ -38,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, crawlPublicChurchWebsite } from './watchtower.js';
 
-const BUILD_VERSION = 'v24.2.0';
+const BUILD_VERSION = 'v24.3.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1283,6 +1278,7 @@ export default {
         wave4StewardshipKioskMerkleV2403Ready: true,
         buildAFoundationAnalyticsPantryV2410Ready: true,
         buildBAiTempoEmailGlobalV2420Ready: true,
+        buildCSafeguardingConnectionTimelineV2430Ready: true,
         latencyMs: Date.now() - t0,
         checkedAt: new Date().toISOString()
       }, 200, origin);
@@ -2054,6 +2050,7 @@ export default {
 
       if (cron === '0 */6 * * *') {
         const spatial = await runPersonalBaselineDriftCheck(env);
+        await checkSixHourSilentDeaconBackstop(env, queueAutomationTask).catch(() => {});
         await checkUnclaimedSafetyNetEvents(env, queueAutomationTask).catch(() => {});
         await appendAuditChainBatch(
           env,

@@ -2958,8 +2958,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.2.0") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "24.2.0");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.3.0") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "24.3.0");
       } catch {}
       window.location.reload();
     });
@@ -3232,6 +3232,8 @@ if (typeof window !== "undefined") {
 if (typeof window !== "undefined") {
   window.addEventListener("DOMContentLoaded", () => {
     const bp = new URLSearchParams(INITIAL_BOOT_SEARCH || window.location.search || "");
+    const qbBoot = bp.get("quarterback");
+    if (qbBoot) setTimeout(() => showToast("Crisis Quarterback 14-day family co-pilot view active \u2713"), 220);
     const vvTok = bp.get("vendor_verify");
     if (vvTok) {
       setTimeout(() => { openVendorBillConfirmPortalSheet(vvTok); }, 180);

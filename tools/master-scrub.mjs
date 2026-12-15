@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 31-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 33-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -162,7 +162,7 @@ const queryParsers =
   (fs.existsSync('js/app.js') ? fs.readFileSync('js/app.js', 'utf8') : '') + '\n' +
   (fs.existsSync('js/core/api.js') ? fs.readFileSync('js/core/api.js', 'utf8') : '');
 
-const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code', 'lane', 'claimHash', 'syncToken', 'verifyToken', 'feedToken', 'country', 'postal', 'unsubToken', 'text']);
+const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code', 'lane', 'claimHash', 'syncToken', 'verifyToken', 'feedToken', 'country', 'postal', 'unsubToken', 'text', 'stopId', 'qbToken', 'householdKey']);
 for (const file of ['index.html', ...walk('js', ['.js'])].filter(f => fs.existsSync(f))) {
   const src = fs.readFileSync(file, 'utf8');
   for (const m of src.matchAll(/[?&]([a-zA-Z_][a-zA-Z0-9_]*)=/g)) {
@@ -448,6 +448,29 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 32: Build C Pew Safeguarding Anti-Fixation Velocity Cap, <100-Member Corridor Cloak, Severe Anaphylaxis Sealed-Only & Hour-6 Silent Deacon Backstop Lock
+{
+  const cxRaw = fs.readFileSync("cloudflare/coexistence-v203.js", "utf8");
+  if (!cxRaw.includes("/api/safeguarding/claim-check") || !cxRaw.includes("checkSixHourSilentDeaconBackstop")) {
+    errors.push("[GATE 32 \u00B7 MISSING_SAFEGUARDING_OR_6H_BACKSTOP] coexistence-v203.js must enforce /api/safeguarding/claim-check and checkSixHourSilentDeaconBackstop");
+  }
+  if (!fs.existsSync("js/services/pew-safeguarding-connection.js") || !fs.existsSync("js/layers/w15-build-c-connection-safeguarding.js")) {
+    errors.push("[GATE 32 \u00B7 MISSING_BUILD_C_MODULES] pew-safeguarding-connection and w15-build-c-connection-safeguarding must exist");
+  }
+}
+
+// GATE 33: Build C Day-Of Porch Relay, 14-Day Crisis Quarterback Sanctuary/Binder Firewall, Leader-Only 403 Household Care Story & Beyond-the-Walls Deacon Flock Lock
+{
+  const cxRaw = fs.readFileSync("cloudflare/coexistence-v203.js", "utf8");
+  for (const ep of ["/api/stops/day-of-relay", "/api/quarterback/token", "/api/desk/household-timeline", "/api/desk/beyond-walls-flock"]) {
+    if (!cxRaw.includes(ep)) errors.push(`[GATE 33 \u00B7 MISSING_BUILD_C_ROUTE] coexistence-v203.js missing ${ep}`);
+  }
+  if (!cxRaw.includes("leader_only_care_story_forbidden") || !cxRaw.includes("canReadPastorNotes: false")) {
+    errors.push("[GATE 33 \u00B7 TIMELINE_OR_QB_FIREWALL] Care Story timeline must enforce 403 peer block and Quarterback must block pastor notes/binder");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -466,6 +489,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 31 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 33 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

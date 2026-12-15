@@ -1,3 +1,4 @@
+import { renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer } from './w15-build-c-connection-safeguarding.js';
 import { renderAskCareDeskAndLobbyCatchBar, renderCongregationTempoAndGlobalPackCard } from './w14-build-b-ai-tempo-global.js';
 import { createSafePhotoInput } from '../core/webview-safe-io.js';
 import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
@@ -807,6 +808,7 @@ function openPrintablePackOption(optionKey) {
 function renderOverview(container, tenant, cfg) {
   renderAskCareDeskAndLobbyCatchBar(container);
   renderPastorSituationRoom(container);
+  renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(container);
   renderSevenRolePastoralAnalyticsCard(container);
   const phoneMissing = isPlaceholderPhone(tenant.carePhone);
 

@@ -1,3 +1,4 @@
+import { renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer } from './w15-build-c-connection-safeguarding.js';
 import { renderAskCareDeskAndLobbyCatchBar } from './w14-build-b-ai-tempo-global.js';
 import { renderSevenRolePastoralAnalyticsCard } from './w13-build-a-analytics-pantry.js';
 import { renderHandsFreeAudioBriefAndHuddleBar, renderWave4CareFundStewardshipCard } from './w12-wave4-stewardship-os.js';
@@ -1313,6 +1314,7 @@ export function renderLayer2(container, tabId) {
     renderAskCareDeskAndLobbyCatchBar(container);
     renderShepherdInvolvementDialCard(container, { isOrdainedPastor: false });
     renderCareDeskInboxZeroCard(container);
+    renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(container);
     renderSevenRolePastoralAnalyticsCard(container);
     const fullBoardHost = el('div', { class: 'block-gap-sm' });
     renderActiveQueue(fullBoardHost);
