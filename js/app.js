@@ -1,4 +1,7 @@
-import { initSpliceTrustedTypesPolicy } from './core/trusted-types.js';
+import { initSpliceTrustedTypesPolicy, toTrustedScriptUrl } from './core/trusted-types.js';
+import { registerHesitationCallbackHandler } from './core/shells.js';
+import { applyDocumentLanguageAttributes } from './core/i18n.js';
+import { renderZeroShellExternalClaimView } from './layers/w13-build-a-analytics-pantry.js';
 import { renderFellowshipKioskView, openVendorBillConfirmPortalSheet } from './layers/w12-wave4-stewardship-os.js';
 initSpliceTrustedTypesPolicy();
 import {
@@ -436,6 +439,8 @@ function scrollToSectionAnchor(anchorId, matchText = '', attemptsLeft = 6) {
   }
 
   if (target) {
+    let p = target.parentElement;
+    while (p) { if (p.tagName === "DETAILS") p.open = true; p = p.parentElement; }
     for (let anc = target; anc; anc = anc.parentElement) {
       if (anc.tagName === 'DETAILS') anc.open = true;
     }
@@ -1313,7 +1318,7 @@ function renderAvatarMenu() {
     menu.appendChild(el('button', {
       type: 'button',
       class: 'btn btn-neutral btn-sm',
-      text: '📲 Carry My Pass to Home-Screen Icon (6-Digit Code)',
+      text: '📲 Carry My Household to Home-Screen Icon (6-Digit Code)',
       onClick: () => { closeMenus(); openIosPassHandoffSheet(); }
     }));
   }
@@ -1536,7 +1541,7 @@ export function openConsumerHealthDataNotice() {
         el('div', { class: 'data-row' }, [el('span', { text: '1. Only What Helps Neighbors Serve Safely: Food allergies, step-free porch notes, and recovery preferences you explicitly confirm.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: '2. Unbundled Opt-In Consent: Saving notes on your Care Pass and sharing them with an assigned Care Helper are separate switches you control.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: '3. Never Sold, Never Profiled for Ads: Zero advertising pixels, zero data brokers, and zero home GPS pins.' })]),
-        el('div', { class: 'data-row' }, [el('span', { text: '4. Clear Anytime: Remove your health or allergy notes anytime in My Pass → Messages, Quiet Hours & Privacy.' })])
+        el('div', { class: 'data-row' }, [el('span', { text: '4. Clear Anytime: Remove your health or allergy notes anytime in My Household → Messages, Quiet Hours & Privacy.' })])
       ])
     ],
     footerNodes: [
@@ -2137,8 +2142,9 @@ function buildMobileSectionJumpBar(activeTabId) {
     requestAnimationFrame(() => scrollToSectionAnchor(anchor.id, anchor.matchText || anchor.label));
   };
 
-  const primaryAnchors = anchors.slice(0, 3);
-  const overflowAnchors = anchors.slice(3);
+  const maxPrimary = anchors.length <= 4 ? 4 : 3;
+  const primaryAnchors = anchors.slice(0, maxPrimary);
+  const overflowAnchors = anchors.slice(maxPrimary);
 
   const bar = el('nav', {
     class: 'mobile-jump-strip',
@@ -2403,7 +2409,15 @@ function paintActiveView({ preserveScroll = false } = {}) {
 
   main.replaceChildren(rootMount);
 
-  if (activeForChurchesLanding) renderForChurchesLanding(layerContent);
+  const bootQ = new URLSearchParams(INITIAL_BOOT_SEARCH || "");
+  const extCareId = !window.__spliceZeroShellDismissed ? (bootQ.get("carepage") || bootQ.get("table") || "") : "";
+  if (extCareId && bootQ.get("shell") !== "full") {
+    renderZeroShellExternalClaimView(layerContent, {
+      kind: bootQ.get("table") ? "table" : "carepage",
+      targetId: extCareId,
+      onExitToFullPorch: () => { window.__spliceZeroShellDismissed = true; paintActiveView(); }
+    });
+  } else if (activeForChurchesLanding) renderForChurchesLanding(layerContent);
   else if (state.layer === 'guest' && state.entryMode === 'kiosk') renderFellowshipKioskView(layerContent);
   else if (state.layer === 'guest') renderGuestPorch(layerContent);
   else if (state.layer === 'l1') renderLayer1(layerContent, tabDef.id);
@@ -2620,7 +2634,7 @@ document.addEventListener('click', e => {
 export function openKeyboardShortcutsSheet() {
   const shortcuts = [
     ['Ctrl/Cmd + K  or  /', 'Find Anything / Quick Jump'],
-    ['1 \u2013 5', 'Switch directly to Unified Spaces 1\u20135 (Porch \u00B7 Pitch In \u00B7 Together \u00B7 My Pass \u00B7 Desk)'],
+    ['1 \u2013 5', 'Switch directly to Unified Spaces 1\u20135 (Porch \u00B7 Pitch In \u00B7 Together \u00B7 My Household \u00B7 Desk)'],
     ['N', 'Open Practical Help (Member) or Active Triage (Leaders)'],
     ['T', 'Toggle Warm Daylight / Evening Dark theme'],
     ['?', 'Open this Keyboard Shortcut Cheat-Sheet'],
@@ -2740,7 +2754,7 @@ function showUpdateBanner(worker) {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register(toTrustedScriptUrl('/sw.js'), { updateViaCache: 'none' }).then(reg => {
       if (reg.waiting) showUpdateBanner(reg.waiting);
       reg.addEventListener('updatefound', () => {
         const installing = reg.installing;
@@ -2878,7 +2892,7 @@ export function openIosPassHandoffSheet() {
         el('button', {
           type: 'button',
           class: 'btn btn-harbor btn-sm',
-          text: 'Restore My Pass ✓',
+          text: 'Restore My Household ✓',
           onClick: async () => {
             const c = codeIn.value.trim();
             if (!/^[0-9]{6}$/.test(c)) { showToast("Enter all 6 digits."); return; }
@@ -2944,8 +2958,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.0.3") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "24.0.3");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "24.1.0") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "24.1.0");
       } catch {}
       window.location.reload();
     });
@@ -3230,6 +3244,64 @@ if (typeof window !== "undefined") {
           showToast("Drafted shared note onto your Care Porch \u2713");
         }, 200);
       }
+    }
+  });
+}
+
+// ===== v24.1.0 BUILD A: HESITATION CALLBACK, ?rescue=1 SELF-HEAL, LIVE LANGUAGE SYNC & COARSE KEYBOARD DOCK GUARD =====
+const __spliceBuildAWired = true;
+registerHesitationCallbackHandler(({ name, phone }) => {
+  pushCareQueueItem({ label: `1-Tap Callback Requested: ${name} (${phone}) — "Hard to put into words"`, tier: "Care Lead Personal Call", category: "care" });
+});
+
+if (typeof window !== "undefined") {
+  const curParams = new URLSearchParams(window.location.search || "");
+  if (curParams.get("rescue") === "1") {
+    (async () => {
+      try {
+        await fetch("/api/rescue").catch(() => {});
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch {}
+      window.location.replace("/?rescued=1");
+    })();
+  }
+  if (curParams.get("rescued") === "1") {
+    window.addEventListener("load", () => {
+      showToast("App cache refreshed cleanly \u2713");
+      try { window.history.replaceState(null, "", window.location.pathname); } catch {}
+    });
+  }
+  if (curParams.get("autoprint") === "1") {
+    window.addEventListener("load", () => setTimeout(() => window.print(), 350));
+  }
+  // Coarse-pointer virtual-keyboard dock guard (WCAG 2.4.11 Focus Not Obscured)
+  if (window.visualViewport) {
+    const syncKb = () => {
+      const isCoarse = window.matchMedia?.("(pointer: coarse)").matches;
+      const activeTag = document.activeElement?.tagName || "";
+      const textFocused = activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT";
+      const shrunk = (window.innerHeight - window.visualViewport.height) > 110;
+      document.documentElement.classList.toggle("keyboard-open", Boolean(isCoarse && textFocused && shrunk));
+    };
+    window.visualViewport.addEventListener("resize", syncKb);
+    document.addEventListener("focusin", syncKb);
+    document.addEventListener("focusout", () => setTimeout(syncKb, 80));
+  }
+  // Ensure language changes load locale dictionary & update RTL/LTR immediately
+  let _lastLang = state.lang || "en";
+  subscribe(() => {
+    const nextLang = state.lang || "en";
+    if (nextLang !== _lastLang) {
+      _lastLang = nextLang;
+      applyDocumentLanguageAttributes(nextLang);
+      loadLocaleDictionary(nextLang).then(() => paintActiveView({ preserveScroll: true }));
     }
   });
 }

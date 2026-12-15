@@ -57,7 +57,7 @@ function openPrintableRecoveryKeyCard(recoveryWords) {
     items: [
       { label: 'Your 12-Word Recovery Key', detail: recoveryWords },
       { label: 'How It Protects Your Family', detail: 'Your emergency binder is locked on your phone before backup. Only your household passcode, these 12 words, or a Trusted Family Key you issue can open it.' },
-      { label: 'If a Phone Is Lost in a Storm or Hospital Trip', detail: 'Open Splice on any phone or computer, tap My Pass -> Private Emergency Binder, and enter these 12 words.' }
+      { label: 'If a Phone Is Lost in a Storm or Hospital Trip', detail: 'Open Splice on any phone or computer, tap My Household -> Private Emergency Binder, and enter these 12 words.' }
     ]
   });
 }

@@ -12,18 +12,18 @@ const CLAIM_WORDS = Object.freeze([
 ]);
 
 export const TWELVE_PRIVATE_STRUGGLE_LANES = Object.freeze([
-  { id: 'identity_dysphoria', label: 'Identity, Gender Questions or Detransition', note: 'Unhurried pastoral listening in full biblical conviction and personal grace.' },
-  { id: 'parenting_identity_faith', label: 'Parenting a Child Through Identity or Faith Struggles', note: 'Confidential wisdom and steady support for moms and dads.' },
-  { id: 'betting_debt_shame', label: 'Online Sports Betting, Day-Trading or Hidden Debt', note: 'Practical confidential next steps before financial pressure snowballs.' },
-  { id: 'compulsion_recovery', label: 'Pornography, Substance or Digital Compulsion', note: 'Private pastoral conversation and vetted recovery walking partners.' },
-  { id: 'church_hurt_doubt', label: 'Past Church Hurt, Spiritual Burnout or Honest Doubt', note: 'Safe space to talk honestly with zero pressure or defensiveness.' },
-  { id: 'neuro_special_needs', label: 'Autism, ADHD or Special-Needs Family Exhaustion', note: 'Practical Sunday accommodations and respite support.' },
-  { id: 'infertility_loss_grief', label: 'Miscarriage, Infertility or Past Abortion Grief', note: 'Gentle, confidential care with male or female pastoral listeners.' },
-  { id: 'marriage_domestic_safety', label: 'Marriage Crisis or Home Safety Concern', note: 'Individual safety-first listening (never forced joint sessions).' },
-  { id: 'solo_parent_divorce', label: 'Divorce Recovery or Solo-Parent Exhaustion', note: 'Confidential encouragement plus practical village backup.' },
-  { id: 'veteran_first_responder', label: 'Military, Veteran or First-Responder Heavy Memories', note: 'Confidential pastoral ear and option to meet a fellow veteran.' },
-  { id: 'chronic_caregiver', label: 'Serious Diagnosis, Dementia or Caregiver Fatigue', note: 'Steady accompaniment and 2-hour screened caregiver relief.' },
-  { id: 'estrangement_loneliness', label: 'Adult Family Estrangement or Deep Loneliness', note: 'Warm human connection and a quiet place at the table.' }
+  { id: 'chronic_caregiver', label: '1. Serious Diagnosis, Hospital, Dementia or Caregiver Fatigue', note: 'Steady pastoral accompaniment and 2-hour screened caregiver relief.' },
+  { id: 'infertility_loss_grief', label: '2. Grief, Miscarriage, Infertility or Heavy Loss', note: 'Gentle, confidential care with male or female pastoral listeners.' },
+  { id: 'marriage_domestic_safety', label: '3. Marriage Strain or Home Safety Concern', note: 'Individual safety-first listening (never forced joint sessions).' },
+  { id: 'solo_parent_divorce', label: '4. Parenting Strain, Divorce Recovery or Solo-Parent Exhaustion', note: 'Confidential encouragement plus practical village backup.' },
+  { id: 'estrangement_loneliness', label: '5. Anxiety, Exhaustion, Estrangement or Deep Loneliness', note: 'Warm human connection and a quiet place at the table.' },
+  { id: 'church_hurt_doubt', label: '6. Faith Questions, Honest Doubt or Past Church Hurt', note: 'Safe space to talk honestly with zero pressure or defensiveness.' },
+  { id: 'betting_debt_shame', label: '7. Financial Strain, Hidden Debt or Online Betting', note: 'Practical confidential next steps before financial pressure snowballs.' },
+  { id: 'compulsion_recovery', label: '8. Substance, Pornography or Digital Compulsion', note: 'Private pastoral conversation with unwaived clergy confidentiality.' },
+  { id: 'neuro_special_needs', label: '9. Autism, ADHD or Special-Needs Family Exhaustion', note: 'Practical Sunday quiet-entry accommodations and respite support.' },
+  { id: 'veteran_first_responder', label: '10. Military, Veteran or First-Responder Heavy Memories', note: 'Confidential pastoral ear without institutional red tape.' },
+  { id: 'parenting_identity_faith', label: '11. Parenting a Child Through Identity or Faith Struggles', note: 'Confidential wisdom and steady support for moms and dads.' },
+  { id: 'identity_dysphoria', label: '12. Personal Identity, Gender Questions or Detransition', note: 'Unhurried pastoral listening in full biblical conviction and personal grace.' }
 ]);
 
 export const FIVE_CARE_TIDE_SEASONS = Object.freeze([
@@ -111,7 +111,7 @@ export async function unwrapClergyPrivateKey(wrappedSlots = [], pastorKeyInput =
   return null;
 }
 
-export async function encryptNoteForOrdainedPastor({ publicJwk, claimPass, messageText, firstNameOrAlias = "A Neighbor", safeReplyNote = "" }) {
+export async function encryptNoteForOrdainedPastor({ publicJwk, claimPass, messageText, firstNameOrAlias = "A Neighbor", safeReplyNote = "", topicCode = "general_pastoral", listenerPref = "any_pastor" }) {
   const pastorPub = await crypto.subtle.importKey("jwk", publicJwk, { name: "ECDH", namedCurve: "P-256" }, false, []);
   const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]);
   const ephPubJwk = await crypto.subtle.exportKey("jwk", eph.publicKey);
@@ -121,6 +121,8 @@ export async function encryptNoteForOrdainedPastor({ publicJwk, claimPass, messa
     alias: String(firstNameOrAlias || "A Neighbor").slice(0, 40),
     message: String(messageText || "").slice(0, 900),
     safeReplyNote: String(safeReplyNote || "").slice(0, 140),
+    topicCode: String(topicCode || "general_pastoral").slice(0, 48),
+    listenerPref: String(listenerPref || "any_pastor").slice(0, 24),
     claimPass: String(claimPass || ""),
     sentAt: new Date().toISOString()
   });

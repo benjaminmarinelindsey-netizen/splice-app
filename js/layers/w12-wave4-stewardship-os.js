@@ -1,3 +1,4 @@
+import { copyTextReliable, shareOrDownloadSvgAsPng, printSafeOrOpenTopWindow } from '../core/webview-safe-io.js';
 /**
  * Splice™ v24.0.3 — Wave 4 Direct-to-Vendor 20-Min Bill-Verify, Two-Key Elder Threshold, Merkle Stewardship Verifier,
  * Church Building QR Continuity Vault, ?mode=kiosk Ephemeral Tablet Mode, Landline Senior Allowlist,
@@ -327,7 +328,7 @@ export function renderBuildingVaultKioskAndSundayCommsCard(container) {
           ]),
           el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Print Boiler-Room QR", onClick: () => {
             const qrNode = createQrCodeCardBlock({ url: "https://www.splicetogether.com/?church=" + encodeURIComponent(tenant.id) + "#equip-" + eq.equipId, title: eq.title, caption: eq.zoneLabel + " \u00B7 " + eq.specNote });
-            openSheet({ title: "Printable Equipment QR Label", subtitle: tenant.name + " Building Continuity Vault", bodyNodes: [qrNode], footerNodes: [el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Print Label", onClick: () => window.print() })] });
+            openSheet({ title: "Printable Equipment QR Label", subtitle: tenant.name + " Building Continuity Vault", bodyNodes: [qrNode], footerNodes: [el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Print Label", onClick: () => printSafeOrOpenTopWindow() })] });
           } })
         ])),
         el("div", { class: "data-row wp-check-row" }, [
@@ -431,9 +432,7 @@ function openSundaySlideAndBulletinSheet() {
     footerNodes: [
       el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Copy Bulletin Paragraph", onClick: () => { navigator.clipboard?.writeText?.(bulletinParagraph); showToast("Bulletin paragraph copied \u2713"); } }),
       el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Download 1920\u00D71080 Slide (.svg) \u2713", onClick: () => {
-        const a = document.createElement("a"); a.href = dataUri; a.download = "sunday-care-celebration-1920x1080.svg";
-        document.body.appendChild(a); a.click(); a.remove();
-        showToast("Downloaded 1920x1080 Sunday Celebration Slide \u2713");
+        shareOrDownloadSvgAsPng(svg, { filename: "sunday-care-celebration-1920x1080.png", title: "Sunday Celebration Slide", width: 1920, height: 1080 });
       } })
     ]
   });
@@ -519,7 +518,7 @@ export function renderFellowshipKioskView(container) {
 }
 
 // ----------------------------------------------------------------------------
-// E. My Pass: Rotatable Privacy-Safe webcal:// Feed, Wallet/QR Screening Badge & 3-Question Doctor Appointment Companion
+// E. My Household: Rotatable Privacy-Safe webcal:// Feed, Wallet/QR Screening Badge & 3-Question Doctor Appointment Companion
 // ----------------------------------------------------------------------------
 export function renderMyPassCalendarBadgeAndDoctorCard(container) {
   if (!container) return;
@@ -577,7 +576,7 @@ export function renderMyPassCalendarBadgeAndDoctorCard(container) {
       subtitle: "Stored 100% on your own device so clinic visits feel calm and unhurried.",
       bodyNodes: [el("div", { class: "data-list" }, [q1, q2, q3])],
       footerNodes: [
-        el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Print Pocket Card", onClick: () => window.print() }),
+        el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Print Pocket Card", onClick: () => printSafeOrOpenTopWindow() }),
         el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Save On Device \u2713", onClick: () => {
           idbSet(DOCTOR_QUESTIONS_KEY, [q1.value.trim(), q2.value.trim(), q3.value.trim()]);
           closeShell(true); showToast("Saved your 3 clinic questions on this device \u2713");

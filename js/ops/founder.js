@@ -63,7 +63,7 @@ export const DEFAULT_PRACTICE_WATCHTOWER_DECISIONS = Object.freeze([
 ]);
 
 function formatVersionLabel() {
-  return '24.0.3';
+  return '24.1.0';
 }
 
 function getDismissedSet() {
@@ -319,7 +319,7 @@ export function openFounderOps() {
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Sunday Pew QR', onClick: () => jumpTo('guest', 'welcome') }),
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Porch (Member)', onClick: () => jumpTo('l1', 'home') }),
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Pitch In (+ Helper)', onClick: () => jumpTo('l15', 'queue') }),
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'My Pass', onClick: () => jumpTo('l1', 'mycare') }),
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'My Household', onClick: () => jumpTo('l1', 'mycare') }),
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Care Team Desk', onClick: () => jumpTo('l2', 'active') }),
           el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Pastor & Elders Desk', onClick: () => jumpTo('l3', 'overview') })
         ]),

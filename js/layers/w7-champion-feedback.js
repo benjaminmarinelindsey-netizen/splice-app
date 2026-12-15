@@ -86,7 +86,7 @@ export function openPastorChampionKitSheet({ onOpenForPastors = null } = {}) {
     clear(splitBox);
     splitBox.append(
       el('div', { class: 'card' }, [
-        el('span', { class: 'badge badge-emerald', text: '1. What a Member Sets on My Pass' }),
+        el('span', { class: 'badge badge-emerald', text: '1. What a Member Sets on My Household' }),
         el('p', { class: 'block-gap-sm', text: '\u{1F6E0}\uFE0F Electrical, Plumbing & Furnace Troubleshooting' }),
         el('button', {
           type: 'button',
@@ -406,7 +406,7 @@ export function openTwoLaneFeedbackSheet({ defaultLane = "church_desk", onOpenDo
             senderRole: roleMap[state.layer] || "member",
             senderLabel: nameIn.value.trim() || "Anonymous Member",
             messageText: text,
-            telemetry: { build: "v24.0.3", space: state.space, theme: state.theme, fontScale: state.fontScale, device: dev.formFactor || "web" },
+            telemetry: { build: "v24.1.0", space: state.space, theme: state.theme, fontScale: state.fontScale, device: dev.formFactor || "web" },
             status: "open",
             createdAt: "Just now"
           };

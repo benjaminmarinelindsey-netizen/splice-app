@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 24.03;
+export const SPLICE_VERSION = 24.1;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -128,7 +128,7 @@ export const LAYERS = {
       {
         id: 'mycare',
         icon: '💛',
-        label: 'My Pass',
+        label: 'My Household',
         purpose: 'Update your Care & Serve Pass, choose how often we message you, and keep your private household binders ready.'
       }
     ]
@@ -1606,7 +1606,7 @@ export const UNIFIED_SPACES = Object.freeze([
   {
     id: 'mypass',
     icon: '\u{1F49B}',
-    label: 'My Pass',
+    label: 'My Household',
     i18nKey: 'space_mypass',
     purposeKey: 'purpose_space_mypass',
     purpose: 'Set when we can reach out, share whole-life skills across the 7 areas, and keep drop-off notes and offline binders ready.'
@@ -1614,7 +1614,7 @@ export const UNIFIED_SPACES = Object.freeze([
   {
     id: 'desk',
     icon: '\u{1F9ED}',
-    label: 'Desk',
+    label: 'Care Desk',
     i18nKey: 'space_desk',
     purposeKey: 'purpose_space_desk',
     leaderOnly: true,
@@ -1640,6 +1640,9 @@ export const LEGACY_ROUTE_MAP = Object.freeze({
   'open-tables': { space: 'together', layer: 'l1', tab: 'gather', sub: 'weekend' },
   mypass: { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'card' },
   'my-pass': { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'card' },
+  'my-household': { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'card' },
+  myhousehold: { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'card' },
+  'my-preferences': { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'boundaries' },
   mycare: { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'card' },
   'strengths-interests': { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'card' },
   shape: { space: 'mypass', layer: 'l1', tab: 'mycare', sub: 'card' },

@@ -176,7 +176,123 @@ const EXTENDED_KEYS = {
   }
 };
 
+const SPACE_AND_CHROME_PHRASES = {
+  "en": {
+    "space_porch": "Porch",
+    "space_pitchin": "Pitch In",
+    "space_together": "Together",
+    "space_mypass": "My Household",
+    "space_desk": "Care Desk",
+    "door_help_title": "Ask for Practical Help",
+    "door_prayer_title": "Prayer & Good News",
+    "door_pastor_title": "Private Pastor Talk",
+    "door_crisis_title": "Urgent Crisis & Care Guides",
+    "open_needs_title": "Open Neighbor Needs",
+    "open_tables_title": "Shared Tables",
+    "host_table_btn": "+ Host a Shared Table"
+  },
+  "es": {
+    "space_porch": "Pórtico",
+    "space_pitchin": "Ayudar",
+    "space_together": "Juntos",
+    "space_mypass": "Mi Hogar",
+    "space_desk": "Mesa de Cuidado",
+    "door_help_title": "Pedir Ayuda Práctica",
+    "door_prayer_title": "Oración y Buenas Noticias",
+    "door_pastor_title": "Nota Privada al Pastor",
+    "door_crisis_title": "Crisis Urgente y Guías",
+    "open_needs_title": "Necesidades Abiertas de Vecinos",
+    "open_tables_title": "Mesas Compartidas",
+    "host_table_btn": "+ Abrir una Mesa Compartida"
+  },
+  "so": {
+    "space_porch": "Barxadda",
+    "space_pitchin": "Caawi",
+    "space_together": "Wadajir",
+    "space_mypass": "Qoyskayga",
+    "space_desk": "Miiska Daryeelka",
+    "door_help_title": "Codso Caawimo Waxtar Leh",
+    "door_prayer_title": "Duco & War Wanaagsan",
+    "door_pastor_title": "Wadahadal Qarsoodi oo Wadaadka",
+    "door_crisis_title": "Gurmad Degdeg & Hagayaal",
+    "open_needs_title": "Baahiyaha Furan ee Deriska",
+    "open_tables_title": "Miisaska La Wadaago",
+    "host_table_btn": "+ Martigeli Miis Wadaag"
+  },
+  "hmn": {
+    "space_porch": "Ntug Tsev",
+    "space_pitchin": "Pab Zog",
+    "space_together": "Ua Ke",
+    "space_mypass": "Kuv Tsev Neeg",
+    "space_desk": "Chaw Saib Xyuas",
+    "door_help_title": "Thov Kev Pab Tiag",
+    "door_prayer_title": "Thov Vajtswv & Xov Zoo",
+    "door_pastor_title": "Nrog Xibfwb Tham Ntiag Tug",
+    "door_crisis_title": "Xwm Txheej Ceev & Kev Pab",
+    "open_needs_title": "Cov Kev Pab Uas Qhib",
+    "open_tables_title": "Rooj Noj Mov Sib Koom",
+    "host_table_btn": "+ Qhib Rooj Noj Mov"
+  },
+  "vi": {
+    "space_porch": "Hiên Nhà",
+    "space_pitchin": "Chung Tay",
+    "space_together": "Cùng Nhau",
+    "space_mypass": "Gia Đình Tôi",
+    "space_desk": "Bàn Chăm Sóc",
+    "door_help_title": "Nhờ Giúp Đỡ Thiết Thực",
+    "door_prayer_title": "Cầu Nguyện & Tin Vui",
+    "door_pastor_title": "Trò Chuyện Riêng Với Mục Sư",
+    "door_crisis_title": "Khẩn Cấp & Hướng Dẫn Chăm Sóc",
+    "open_needs_title": "Nhu Cầu Hàng Xóm Đang Mở",
+    "open_tables_title": "Bàn Ăn Chung",
+    "host_table_btn": "+ Mở Bàn Ăn Chung"
+  },
+  "ar": {
+    "space_porch": "الشرفة",
+    "space_pitchin": "شارك بالخدمة",
+    "space_together": "معاً",
+    "space_mypass": "أسرتي",
+    "space_desk": "مكتب الرعاية",
+    "door_help_title": "طلب مساعدة عملية",
+    "door_prayer_title": "الصلاة والأخبار السارة",
+    "door_pastor_title": "رسالة خاصة للراعي",
+    "door_crisis_title": "الطوارئ وأدلة الرعاية العاجلة",
+    "open_needs_title": "احتياجات الجيران المفتوحة",
+    "open_tables_title": "الموائد المشتركة",
+    "host_table_btn": "+ استضافة مائدة مشتركة"
+  },
+  "ru": {
+    "space_porch": "Крыльцо",
+    "space_pitchin": "Помочь",
+    "space_together": "Вместе",
+    "space_mypass": "Моя Семья",
+    "space_desk": "Стол Заботы",
+    "door_help_title": "Попросить практическую помощь",
+    "door_prayer_title": "Молитва и добрые вести",
+    "door_pastor_title": "Личный разговор с пастором",
+    "door_crisis_title": "Срочная помощь в кризисе",
+    "open_needs_title": "Открытые нужды соседей",
+    "open_tables_title": "Общие столы",
+    "host_table_btn": "+ Пригласить за общий стол"
+  },
+  "zh": {
+    "space_porch": "门廊主页",
+    "space_pitchin": "搭把手",
+    "space_together": "相聚同桌",
+    "space_mypass": "我的家庭",
+    "space_desk": "关怀工作台",
+    "door_help_title": "请求实际邻里帮助",
+    "door_prayer_title": "代祷与感恩好消息",
+    "door_pastor_title": "牧师私密交谈",
+    "door_crisis_title": "紧急危机与关怀指南",
+    "open_needs_title": "待认领邻里需要",
+    "open_tables_title": "共享餐桌",
+    "host_table_btn": "+ 发起共享餐桌"
+  }
+};
+
 for (const [lang, baseObj] of Object.entries(basePacks)) {
+  EXTENDED_KEYS[lang] = { ...(EXTENDED_KEYS[lang] || {}), ...(SPACE_AND_CHROME_PHRASES[lang] || {}) };
   const merged = { ...baseObj, ...(EXTENDED_KEYS[lang] || {}) };
   fs.writeFileSync(path.join(outDir, `${lang}.json`), `${JSON.stringify(merged, null, 2)}\n`, 'utf8');
 }

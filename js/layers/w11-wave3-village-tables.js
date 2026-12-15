@@ -1,3 +1,4 @@
+import { shareOrDownloadSvgAsPng } from '../core/webview-safe-io.js';
 /**
  * Splice™ v24.0.2 — Wave 3 Solo-Parent Village Backup (Two-Adult Homework Tables, 60-Min Blitz, Bleacher Pod),
  * 35-Min Saturday Milk-Run Chainer, Blind-Table 4-6 Matchmaker, SVG Postcards, Inline Polls, Neuro-Welcome Passport,
@@ -360,12 +361,8 @@ function openSvgInvitePostcardSheet() {
     ],
     footerNodes: [
       el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Download / Text Invite Card \u2713", onClick: () => {
-        const a = document.createElement("a");
-        a.href = previewImg.src;
-        a.download = "splice-gathering-invite.svg";
-        document.body.appendChild(a); a.click(); a.remove();
-        closeShell(true);
-        showToast("Invite postcard saved \u2014 ready to drop into any text message \u2713");
+        const svg = buildInvitePostcardSvgString({ themeId, churchName: tenant.name, title: titleIn.value, whenWhere: whenIn.value, kidsCareBadge: kidsSel.value });
+        shareOrDownloadSvgAsPng(svg, { filename: "splice-gathering-invite.png", title: titleIn.value, width: 1280, height: 720 }).then(() => closeShell(true));
       } })
     ]
   });

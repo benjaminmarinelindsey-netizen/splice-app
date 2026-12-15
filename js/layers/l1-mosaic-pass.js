@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Splice™ v20.5.0 — 2-Zone Living Mosaic Pass & Statutory Health/Matching Controls
  * Tier 3 Layer Companion Module (zero innerHTML, zero inline styles, 3-tier acyclic).
  */
@@ -273,7 +273,7 @@ function openArchetypePreviewSheet(archetypeId, { getDeckState, saveDeckState, o
       el('button', {
         type: 'button',
         class: 'btn btn-amber',
-        text: 'Confirm & Add to My Pass ✓',
+        text: 'Confirm & Add to My Household ✓',
         onClick: () => {
           const cur = getDeckState();
           for (const [dId, list] of Object.entries(arch.deckChips || {})) {

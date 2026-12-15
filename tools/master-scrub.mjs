@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 27-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 29-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -386,6 +386,41 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 28: Build A "My Household" / "Care Desk" Promulgation, 8-Language DOM Hook, ZIP-to-Climate Playbooks, Live Hesitation Lifeline & 7-Role Analytics Lock
+{
+  for (const jf of walk("js", [".js"])) {
+    const raw = fs.readFileSync(jf, "utf8");
+    if (/\bMy Pass\b/.test(raw)) errors.push(`[GATE 28 \u00B7 STALE_MY_PASS_LABEL] ${jf.replace(/\\/g, "/")} still exposes retired "My Pass" label (use "My Household")`);
+  }
+  const domRaw = fs.readFileSync("js/core/dom.js", "utf8");
+  const shRaw = fs.readFileSync("js/core/shells.js", "utf8");
+  if (!domRaw.includes("registerDomTranslator")) errors.push("[GATE 28 \u00B7 MISSING_DOM_I18N_HOOK] js/core/dom.js must wire zero-import registerDomTranslator");
+  if (!shRaw.includes("Have Someone Call Me")) errors.push("[GATE 28 \u00B7 DEAD_LIFELINE_GUARD] js/core/shells.js attachHesitationLifeline must always render live 1-tap callback fallback");
+  if (!fs.existsSync("js/services/zip-climate-resolver.js") || !fs.existsSync("js/services/pantry-analytics.js") || !fs.existsSync("js/layers/w13-build-a-analytics-pantry.js")) {
+    errors.push("[GATE 28 \u00B7 MISSING_BUILD_A_MODULES] zip-climate-resolver, pantry-analytics, and w13-build-a-analytics-pantry must exist");
+  }
+}
+
+// GATE 29: Build A 720-Audit Subpoena Metadata Seal, TrustedScriptURL SW Register, WebView-Safe IO, High-Hazard Firewall & /api/rescue Self-Heal Lock
+{
+  const cxRaw = fs.readFileSync("cloudflare/coexistence-v203.js", "utf8");
+  const appRaw = fs.readFileSync("js/app.js", "utf8");
+  const w10Raw = fs.readFileSync("js/layers/w10-wave2-caregiving.js", "utf8");
+  if (!cxRaw.includes("'sealed_clergy'") || !cxRaw.includes("/api/rescue")) {
+    errors.push("[GATE 29 \u00B7 SUBPOENA_OR_RESCUE_MISSING] cloudflare/coexistence-v203.js must enforce sealed_clergy D1 metadata and /api/rescue Clear-Site-Data");
+  }
+  if (w10Raw.includes("peerCb")) {
+    errors.push("[GATE 29 \u00B7 PRIVILEGE_WAIVER_LEAK] w10-wave2-caregiving.js must not attach lay peer-matching inside clergy sanctuary submissions");
+  }
+  if (!appRaw.includes("toTrustedScriptUrl('/sw.js')")) {
+    errors.push("[GATE 29 \u00B7 TRUSTED_TYPES_SW_LOCK] js/app.js must wrap /sw.js in toTrustedScriptUrl()");
+  }
+  if (!fs.existsSync("js/core/webview-safe-io.js")) {
+    errors.push("[GATE 29 \u00B7 MISSING_WEBVIEW_IO] js/core/webview-safe-io.js must exist");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -404,6 +439,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 27 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 29 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

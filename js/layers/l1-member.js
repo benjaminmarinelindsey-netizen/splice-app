@@ -1,3 +1,4 @@
+import { resolvePostalToRegionAndPlaybooks, checkHighHazardVolunteerBoundary } from '../services/zip-climate-resolver.js';
 import { renderMilkRunBatchChainerCard, renderSoloParentAndVillageSkillsCard, renderSeasonalSurplusPoolCard, renderBlindTableAndRouteHubCard, renderNeuroWelcomeAndRespiteCard } from './w11-wave3-village-tables.js';
 import { renderHospitalBedsideView, renderJustSayItIntentBar, openPrivatePastorSanctuarySheet } from './w10-wave2-caregiving.js';
 import { renderFriendshipAndFamilyBridgeCard } from './w8-friendship-family-bridge.js';
@@ -877,7 +878,7 @@ export function openLivingProfileTile(tileId) {
   syncProfileToBus(state.profile);
   state.tab = 'mycare';
   l1Local.mycareSub = 'card';
-  showToast(`Opened My Pass & Serve Card (${tileId}).`);
+  showToast(`Opened My Household & Serve Card (${tileId}).`);
   notify();
 }
 
@@ -1808,7 +1809,7 @@ export async function openCoreDoor(doorType) {
             ]),
             el('label', { class: 'check-tile' }, [
               syncBackCb,
-              el('span', { text: 'Save these drop-off notes to My Pass so they pre-fill automatically next time.' })
+              el('span', { text: 'Save these drop-off notes to My Household so they pre-fill automatically next time.' })
             ])
           ]);
         }
@@ -2051,7 +2052,7 @@ function renderHome(container, tenant) {
           el('button', {
             type: 'button',
             class: 'btn btn-amber btn-sm',
-            text: 'Open My Pass →',
+            text: 'Open My Household →',
             onClick: () => {
               state.tab = 'mycare';
               l1Local.mycareSub = 'card';
@@ -2376,7 +2377,8 @@ function renderServe(container) {
       ])
     ));
 
-    const seasonalList = el('div', { class: 'data-list block-gap-sm' }, SEASONAL_SHED_CALL.map(sc =>
+    const activeRegionalShed = resolvePostalToRegionAndPlaybooks(cfg.zipCode || cfg.churchZip || "55376", cfg.stateCodeOverride || "").seasonalShedItems;
+    const seasonalList = el('div', { class: 'data-list block-gap-sm' }, (activeRegionalShed.length ? activeRegionalShed : SEASONAL_SHED_CALL).map(sc =>
       el('div', { class: 'data-row' }, [
         el('div', {}, [
           el('strong', { text: sc.item }),
@@ -3041,7 +3043,7 @@ function renderMyCare(container) {
     : (l1Local.mycareSub === 'shelf' || l1Local.mycareSub === 'grow' ? 'growth' : l1Local.mycareSub);
 
   container.appendChild(buildSubBar([
-    { key: 'card', label: '💛 My Pass & Serve Card' },
+    { key: 'card', label: '💛 My Household & Serve Card' },
     { key: 'boundaries', label: '🛡️ Messages, Quiet Hours & Privacy' },
     { key: 'growth', label: '📖 Faith & Household Readiness' }
   ], normalizedSub, k => { l1Local.mycareSub = k; notify(); }));

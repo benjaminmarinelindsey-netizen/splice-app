@@ -1,3 +1,6 @@
+import { createSafePhotoInput } from '../core/webview-safe-io.js';
+import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
+import { renderSevenRolePastoralAnalyticsCard, renderGovernanceArchiveAndSeedLaunchCard } from './w13-build-a-analytics-pantry.js';
 import { renderHandsFreeAudioBriefAndHuddleBar, renderBuildingVaultKioskAndSundayCommsCard } from './w12-wave4-stewardship-os.js';
 import { renderShepherdInvolvementDialCard } from './w10-wave2-caregiving.js';
 import { renderPastorMorningCoffeeBrief } from './w1-signature-cards.js';
@@ -87,7 +90,7 @@ function openPublicCovenantSheet(tenant) {
       { label: '2. Zero Giving or Donor Profiling', detail: 'Splice never connects to giving records, tithe history, or wealth scores. Care is offered strictly on real household need.' },
       { label: '3. Anonymous-Until-Claimed & 7-Day Address Auto-Delete', detail: 'Practical requests stay anonymous by default until a neighbor commits, and street addresses erase automatically 7 days after completion.' },
       { label: '4. Pastors-Only Private Conversations', detail: 'Private Pastor Talk routes solely to Ordained Pastors and is permanently excluded from lay Care Team queues, administrative exports, and Break-Glass emergency grants.' },
-      { label: '5. Coexistence & Data Ownership', detail: 'Works alongside your existing church app or directory without moving giving or check-in. Download or delete your personal info anytime in My Pass → Messages, Quiet Hours & Privacy.' }
+      { label: '5. Coexistence & Data Ownership', detail: 'Works alongside your existing church app or directory without moving giving or check-in. Download or delete your personal info anytime in My Household → Messages, Quiet Hours & Privacy.' }
     ]
   });
 }
@@ -802,6 +805,7 @@ function openPrintablePackOption(optionKey) {
 // ===== 11. WORKSPACE 1: L3 PASTOR HOME =====
 function renderOverview(container, tenant, cfg) {
   renderPastorSituationRoom(container);
+  renderSevenRolePastoralAnalyticsCard(container);
   const phoneMissing = isPlaceholderPhone(tenant.carePhone);
 
   if (phoneMissing) {
@@ -1454,6 +1458,7 @@ function renderCoexistenceAndTerminologyCard(tenant, cfg) {
 
 // ===== 16. WORKSPACE 4: CHURCH SETUP & GOVERNANCE =====
 function renderSetup(container, tenant, cfg) {
+  renderGovernanceArchiveAndSeedLaunchCard(container);
   renderBuildingVaultKioskAndSundayCommsCard(container);
   renderLaunchStudio(container, tenant, cfg);
   renderWelcomePackageSetupCard(container);
@@ -1481,10 +1486,26 @@ function renderSetup(container, tenant, cfg) {
 
   const zipIn = el('input', {
     class: 'input',
-    maxlength: '5',
-    placeholder: '5-Digit ZIP (e.g., 55376)',
+    maxlength: '10',
+    placeholder: 'ZIP or Postcode (e.g., 55376, 33602, K1A 0B1)',
     value: cfg.zipCode || cfg.churchZip || '55376'
   });
+  const zipPlaybookPreview = el("div", { class: "notice-bar notice-emerald block-gap-sm" });
+  const refreshZipPlaybookPreview = (emitToast = false) => {
+    const resolved = resolvePostalToRegionAndPlaybooks(zipIn.value, cfg.manualStateLock ? stateCodeIn.value : "");
+    if (!cfg.manualStateLock && resolved.stateCode) stateCodeIn.value = resolved.stateCode;
+    zipPlaybookPreview.textContent = "Active Regional Playbooks (" + resolved.stateCode + " \u00B7 " + resolved.climateLabel + "): " + resolved.topHazards.join(" \u00B7 ");
+    if (emitToast) {
+      updateTenantConfig({ zipCode: resolved.postalCode, churchZip: resolved.postalCode, stateCodeOverride: stateCodeIn.value, climateProfileId: resolved.climateProfileId });
+      showToast("Updated regional playbooks & seasonal standby gear for " + resolved.postalCode + " (" + resolved.stateCode + ") \u2713");
+    }
+  };
+  zipIn.addEventListener("change", () => refreshZipPlaybookPreview(true));
+  stateCodeIn.addEventListener("change", () => {
+    updateTenantConfig({ stateCodeOverride: stateCodeIn.value.trim().toUpperCase(), manualStateLock: true });
+    refreshZipPlaybookPreview(true);
+  });
+  refreshZipPlaybookPreview(false);
 
   const areaSel = el('select', { class: 'select', 'aria-label': 'Area terminology' }, AREA_LABELS.map(lbl =>
     el('option', { value: lbl, text: lbl, selected: getAreaLabel() === lbl })
@@ -1502,11 +1523,7 @@ function renderSetup(container, tenant, cfg) {
     showToast(`Church accent updated: ${ACCENT_LABELS[accentSel.value] || accentSel.value}`);
   });
 
-  const porchFileIn = el('input', {
-    type: 'file',
-    accept: 'image/jpeg,image/png,image/webp',
-    'aria-label': 'Upload church front porch photo'
-  });
+  const porchFileIn = createSafePhotoInput({ accept: 'image/jpeg,image/png,image/webp', ariaLabel: 'Upload church front porch photo' });
   porchFileIn.addEventListener('change', async () => {
     const file = porchFileIn.files?.[0];
     if (!file) return;

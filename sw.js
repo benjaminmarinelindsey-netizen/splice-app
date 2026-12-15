@@ -1,7 +1,7 @@
 /**
  * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
  */
-const CACHE_NAME = 'splice-v24.0.3';
+const CACHE_NAME = 'splice-v24.1.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -16,6 +16,7 @@ const PRECACHE_URLS = [
   '/assets/fonts/Inter-Variable.woff2',
   '/js/core/pwa-capture.js',
   '/js/core/trusted-types.js',
+  '/js/core/webview-safe-io.js',
   '/js/app.js',
   '/js/core/theme-boot.js',
   '/js/core/art.js',
@@ -63,6 +64,9 @@ const PRECACHE_URLS = [
   '/js/layers/w11-wave3-village-tables.js',
   '/js/services/stewardship-merkle-kiosk.js',
   '/js/layers/w12-wave4-stewardship-os.js',
+  '/js/services/zip-climate-resolver.js',
+  '/js/services/pantry-analytics.js',
+  '/js/layers/w13-build-a-analytics-pantry.js',
   '/js/layers/l1-post-help.js',
   '/js/layers/l1-service-sync.js',
   '/js/layers/l1-resiliency.js',
@@ -115,11 +119,21 @@ self.addEventListener('install', event => {
   }
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.all(PRECACHE_URLS.map(async u => {
+    const CORE_SHELL = new Set(["/", "/index.html", "/manifest.json", "/assets/splice.css", "/assets/splice-arch.svg", "/js/app.js", "/js/core/pwa-capture.js", "/js/core/trusted-types.js", "/js/core/webview-safe-io.js", "/js/core/dom.js", "/js/core/device.js", "/js/core/state.js", "/js/core/shells.js", "/js/core/data.js", "/js/core/i18n.js"]);
+    const coreList = PRECACHE_URLS.filter(u => CORE_SHELL.has(u));
+    const restList = PRECACHE_URLS.filter(u => !CORE_SHELL.has(u));
+    await Promise.all(coreList.map(async u => {
       const resp = await fetch(new Request(u, { cache: "reload" }));
-      if (!resp.ok) throw new Error("Precache HTTP " + resp.status + " on " + u);
+      if (!resp.ok || resp.status !== 200) throw new Error("Core Precache HTTP " + resp.status + " on " + u);
       await cache.put(u, resp);
     }));
+    for (let i = 0; i < restList.length; i += 8) {
+      const batch = restList.slice(i, i + 8);
+      await Promise.allSettled(batch.map(async u => {
+        const resp = await fetch(new Request(u, { cache: "reload" }));
+        if (resp && resp.ok && resp.status === 200) await cache.put(u, resp);
+      }));
+    }
     await self.skipWaiting();
   })());
 });

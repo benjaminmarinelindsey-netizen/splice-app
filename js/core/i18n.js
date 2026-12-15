@@ -1,6 +1,6 @@
 import { state, getConfig, getTenant } from './state.js';
 import { loadI18nPacks } from './data.js';
-import { el, nativeShareOrCopy, showToast } from './dom.js';
+import { el, nativeShareOrCopy, showToast, registerDomTranslator } from './dom.js';
 import { openSheet, closeShell } from './shells.js';
 
 export const SUPPORTED_LANGUAGES = [
@@ -124,7 +124,10 @@ export async function loadLocaleDictionary(lang = state.lang || 'en') {
 
 export async function initI18n() {
   packs = await loadI18nPacks();
-  await loadLocaleDictionary(state.lang || 'en');
+  await loadLocaleDictionary("en");
+  await loadLocaleDictionary(state.lang || "en");
+  rebuildReversePhraseMap(state.lang || "en");
+  applyDocumentLanguageAttributes(state.lang || "en");
   return packs;
 }
 
@@ -293,4 +296,66 @@ export function openSendInNeighborsLanguageSheet({
       })
     ]
   });
+}
+const reversePhraseMapByLang = new Map();
+function rebuildReversePhraseMap(langCode) {
+  const code = String(langCode || "en").toLowerCase();
+  if (code === "en") return null;
+  const enDict = { ...(packs?.en || {}), ...(localeOverlays.get("en") || {}) };
+  const targetDict = { ...(packs?.[code] || {}), ...(localeOverlays.get(code) || {}) };
+  const map = new Map();
+  for (const [k, enVal] of Object.entries(enDict)) {
+    const trVal = targetDict[k];
+    if (typeof enVal === "string" && typeof trVal === "string" && enVal.trim() && trVal.trim() && !enVal.includes("{")) {
+      map.set(enVal.trim(), trVal);
+    }
+  }
+  reversePhraseMapByLang.set(code, map);
+  return map;
+}
+
+export function applyDocumentLanguageAttributes(code = state.lang || "en") {
+  if (typeof document === "undefined") return;
+  const meta = getLanguageMeta(code);
+  document.documentElement.lang = meta.code;
+  document.documentElement.dir = meta.rtl ? "rtl" : "ltr";
+}
+
+function translateUiStringSync(rawStr) {
+  const lang = state.lang || "en";
+  if (!lang || lang === "en" || !rawStr) return rawStr;
+  let map = reversePhraseMapByLang.get(lang);
+  if (!map) map = rebuildReversePhraseMap(lang);
+  if (!map) return rawStr;
+  const trimmed = String(rawStr).trim();
+  if (map.has(trimmed)) return String(rawStr).replace(trimmed, map.get(trimmed));
+  // Handle emoji-prefixed tab/button labels cleanly (e.g., "💛 My Household")
+  for (const [enPhrase, trPhrase] of map.entries()) {
+    if (enPhrase.length >= 5 && trimmed.endsWith(enPhrase) && trimmed.length <= enPhrase.length + 5) {
+      return String(rawStr).replace(enPhrase, trPhrase);
+    }
+  }
+  return rawStr;
+}
+
+registerDomTranslator(translateUiStringSync);
+
+// Built-In Browser W3C Translator API (Chrome 138+ / Edge 148+ $0 On-Device SLM) With Safe Fallback
+export async function translateOnDeviceOrEdge(text, targetLang = state.lang, category = "general") {
+  const clean = String(text || "").trim();
+  const lang = String(targetLang || "en").toLowerCase();
+  if (!clean || lang === "en" || isTranslationBlockedCategory(category) || getConfig().aiFreeDeterministicMode) {
+    return { text: clean, translated: false, engine: "none" };
+  }
+  const { masked, tokens } = protectContactTokens(clean);
+  const GlobalTranslator = typeof self !== "undefined" ? (self.Translator || self.ai?.translator) : null;
+  if (GlobalTranslator && typeof GlobalTranslator.create === "function") {
+    try {
+      const tr = await GlobalTranslator.create({ sourceLanguage: "en", targetLanguage: lang });
+      const out = await tr.translate(masked);
+      if (out) return { text: restoreContactTokens(out, tokens), translated: true, engine: "on_device_w3c" };
+    } catch { /* fall back to edge KV translator */ }
+  }
+  const edge = await translateCustomChurchText(clean, lang, category);
+  return { ...edge, engine: edge.translated ? "edge_kv" : "none" };
 }

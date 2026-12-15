@@ -1,3 +1,4 @@
+import { copyTextReliable, shareOrDownloadSvgAsPng } from '../core/webview-safe-io.js';
 /**
  * Splice\u2122 v24.0.1 \u2014 Wave 2 Shepherd Involvement Dial, Plain-Words Care Bar,
  * Zero-Account Encrypted Pastor Note (12 Modern Struggles), 3-Button Hospital Bedside View & Multi-Season Care Tide Tools.
@@ -351,8 +352,6 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = "identity
     const aliasIn = el('input', { class: 'input', maxlength: '36', placeholder: 'First name or nickname only (no phone or email needed)' });
     const msgIn = el('textarea', { class: 'textarea', rows: '4', maxlength: '800', placeholder: 'Share as much or as little as feels safe \u2014 or simply ask to meet for quiet coffee\u2026' });
     const safeIn = el('input', { class: 'input', maxlength: '120', placeholder: 'Optional: Only if you want a call/coffee, share a safe time window (otherwise check back with your 4-word pass)' });
-    const peerCb = el('input', { type: 'checkbox', checked: peerWalkedOptIn ? '' : null });
-    peerCb.addEventListener("change", () => { peerWalkedOptIn = peerCb.checked; });
 
     host.append(
       el('div', { class: 'field' }, [el('label', { text: 'Area You Are Walking Through (12 Private Lanes)' }), topicSel, topicHint]),
@@ -360,7 +359,6 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = "identity
       el('div', { class: 'field' }, [el('label', { text: 'First Name or Nickname (Zero Account Required)' }), aliasIn]),
       el('div', { class: 'field' }, [el('label', { text: 'Your Private Encrypted Note' }), msgIn]),
       el('div', { class: 'field' }, [el('label', { text: 'Optional Safe Callback / Coffee Window (Leave Blank to Reply via 4-Word Pass Only)' }), safeIn]),
-      el('label', { class: 'check-tile' }, [peerCb, el('span', { text: 'Optional: I\u2019m open to my pastor privately asking if a trusted church member who has personally walked this exact road would meet me for coffee (my identity stays hidden until I say yes).' })]),
       createPredictabilityReceipt({
         seenBy: "Encrypted strictly for an ordained pastor at " + tenant.name + " (zero lay volunteers, zero AI scanning)",
         replyChannel: "Read the pastor\u2019s personal reply right here using your private 4-word pass",
@@ -374,6 +372,11 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = "identity
           text: '\u{1F512} Encrypt & Send Private Note \u2192',
           onClick: async () => {
             if (!msgIn.value.trim()) { showToast("Write a short note or coffee request first."); return; }
+            if (!cfg.practiceMode && !hasLiveEdgeClergyKey) {
+              showToast("Your pastor has not activated encrypted key setup yet — opening standard private callback instead.");
+              if (typeof onOpenClassicWizard === "function") { closeShell(true); onOpenClassicWizard(); }
+              return;
+            }
             const claimPass = generateFourWordClaimPass();
             const claimHash = await hashClaimPassHex(claimPass, tenant.id);
             const enc = await encryptNoteForOrdainedPastor({
@@ -381,16 +384,18 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = "identity
               claimPass,
               messageText: msgIn.value.trim(),
               firstNameOrAlias: aliasIn.value.trim() || "A Neighbor",
-              safeReplyNote: safeIn.value.trim()
+              safeReplyNote: safeIn.value.trim(),
+              topicCode: selectedTopic,
+              listenerPref
             });
             idbSet(SAVED_CLAIM_PASS_KEY, claimPass);
             if (!cfg.practiceMode && (typeof navigator === "undefined" || navigator.onLine !== false)) {
               await apiSubmitPastorSanctuaryNote({
                 tenantId: tenant.id,
                 claimHash,
-                topicCode: selectedTopic,
-                listenerPref,
-                peerWalkedOptIn,
+                topicCode: "sealed_clergy",
+                listenerPref: "clergy_only",
+                peerWalkedOptIn: false,
                 ephPubJwk: enc.ephPubJwk,
                 ivB64: enc.ivB64,
                 ciphertextB64: enc.ciphertextB64
@@ -407,7 +412,12 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = "identity
               el("p", { class: "muted", text: "Write down or screenshot these 4 words. You can check your pastor\u2019s personal reply anytime without an account or phone number:" }),
               el("div", { class: "notice-bar notice-amber block-gap-sm" }, [el("strong", { text: claimPass })]),
               el("div", { class: "stack-row block-gap-sm" }, [
-                el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Copy 4-Word Pass", onClick: () => { navigator.clipboard?.writeText?.(claimPass); showToast("Copied 4-word pass \u2713"); } }),
+                el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Copy 4-Word Pass", onClick: () => { copyTextReliable(claimPass, { toastMsg: "Copied 4-word pass \u2713", fallbackHost: host }); } }),
+                el("button", { type: "button", class: "btn btn-harbor btn-sm", text: "Save Pass Card (PNG)", onClick: () => {
+                  const O = String.fromCharCode(60), C = String.fromCharCode(62);
+                  const svg = [O + 'svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420"' + C, O + 'rect width="800" height="420" rx="24" fill="#FAF7F0" stroke="#1B5E43" stroke-width="5"/' + C, O + 'text x="48" y="88" fill="#18392B" font-family="Georgia,serif" font-size="30" font-weight="bold"' + C + "Private 4-Word Pastor Reply Pass" + O + "/text" + C, O + 'text x="48" y="210" fill="#B7791F" font-family="monospace" font-size="38" font-weight="bold"' + C + claimPass + O + "/text" + C, O + 'text x="48" y="330" fill="#1E2A23" font-family="system-ui,sans-serif" font-size="18"' + C + "Keep private — check your pastor\u2019s reply anytime with zero account." + O + "/text" + C, O + "/svg" + C].join("");
+                  shareOrDownloadSvgAsPng(svg, { filename: "pastor-4-word-pass.png", title: "Private 4-Word Pass", width: 800, height: 420, previewHost: host });
+                } }),
                 el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Done", onClick: () => closeShell(true) })
               ])
             ]));
@@ -625,12 +635,14 @@ export async function openOrdainedPastorSanctuaryInboxSheet() {
     for (const n of notes) {
       let dec = null;
       try { dec = await decryptNoteAsOrdainedPastor({ clergyPrivateKey: unlockedKey, ephPubJwk: n.ephPubJwk, ivB64: n.ivB64, ciphertextB64: n.ciphertextB64 }); } catch {}
-      const laneObj = TWELVE_PRIVATE_STRUGGLE_LANES.find(x => x.id === n.topicCode);
+      const effectiveTopic = dec?.topicCode || n.topicCode;
+      const effectiveListener = dec?.listenerPref || n.listenerPref;
+      const laneObj = TWELVE_PRIVATE_STRUGGLE_LANES.find(x => x.id === effectiveTopic);
       const replyIn = el("textarea", { class: "textarea", rows: "2", maxlength: "700", placeholder: "Write a warm, unhurried encrypted reply to their 4-word claim pass\u2026" });
       host.appendChild(el("div", { class: "card" }, [
         el("div", { class: "wp-hero-top" }, [
-          el("strong", { text: (dec?.alias || "Encrypted Note") + " \u00B7 " + (laneObj?.label || n.topicCode) }),
-          el("span", { class: n.status === "replied" ? "badge badge-emerald" : "badge badge-amber", text: n.status === "replied" ? "Replied \u2713" : n.listenerPref })
+          el("strong", { text: (dec?.alias || "Encrypted Note") + " \u00B7 " + (laneObj?.label || effectiveTopic) }),
+          el("span", { class: n.status === "replied" ? "badge badge-emerald" : "badge badge-amber", text: n.status === "replied" ? "Replied \u2713" : effectiveListener })
         ]),
         el("p", { class: "block-gap-sm", text: dec ? dec.message : "[Encrypted with a prior key rotation]" }),
         dec?.safeReplyNote ? el("p", { class: "muted", text: "Safe contact window: " + dec.safeReplyNote }) : null,
@@ -776,7 +788,7 @@ function openTwoRingJournalSheet(onPosted) {
 }
 
 // ----------------------------------------------------------------------------
-// F. My Pass Protected Recovery Shield & Day-21 1-Tap Gratitude Echo
+// F. My Household Protected Recovery Shield & Day-21 1-Tap Gratitude Echo
 // ----------------------------------------------------------------------------
 export function renderMyPassRecoveryAndGratitudeStrip(container) {
   if (!container) return;
@@ -792,9 +804,9 @@ export function renderMyPassRecoveryAndGratitudeStrip(container) {
     container.appendChild(el('div', { class: 'card card-amber card-spaced' }, [
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
-          el('span', { class: 'badge badge-amber', text: 'On Your Timeline \u00B7 Zero Guilt' }),
+          el('span', { class: 'badge badge-amber', text: 'On Your Timeline \u00B7 At Your Own Pace' }),
           el('strong', { class: 'block-gap-sm', text: 'Send a 1-Tap Thank-You Echo to Neighbors Who Helped Recently' }),
-          el('p', { class: 'muted', text: 'Sends a warm private thank-you note to each helper\u2019s My Pass \u2014 zero individual cards required while you were tired.' })
+          el('p', { class: 'muted', text: 'Sends a warm private thank-you note to each helper\u2019s My Household \u2014 zero individual cards required while you were tired.' })
         ]),
         el('button', {
           type: 'button',

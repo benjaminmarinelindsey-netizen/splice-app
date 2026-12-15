@@ -491,7 +491,7 @@ function renderPastorWholeFlockFinder(host) {
       return blob.includes(term);
     });
     if (!matches.length) {
-      resultsBox.appendChild(el("p", { class: "muted", text: "No matches yet — members can add past careers or hobbies in 60 seconds on My Pass." }));
+      resultsBox.appendChild(el("p", { class: "muted", text: "No matches yet — members can add past careers or hobbies in 60 seconds on My Household." }));
       return;
     }
     for (const m of matches) {

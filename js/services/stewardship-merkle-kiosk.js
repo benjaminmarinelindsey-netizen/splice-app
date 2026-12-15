@@ -102,7 +102,7 @@ export function buildPrivacySafePersonalIcs({ churchName = "Local Church", commi
   for (const [idx, c] of (Array.isArray(commitments) ? commitments : []).entries()) {
     const rawTitle = String(c.title || "Neighbor Care Stop").slice(0, 70);
     const over = detectPeerOvershare(rawTitle + " " + String(c.corridor || ""), { maxChars: 160 });
-    const safeSummary = over.flagged ? "Neighbor Care Stop (Open My Pass for Private Details)" : rawTitle;
+    const safeSummary = over.flagged ? "Neighbor Care Stop (Open My Household for Private Details)" : rawTitle;
     const safeArea = over.flagged ? "Local Corridor" : String(c.corridor || "Local Corridor").slice(0, 40);
     const startMs = Date.now() + (Number(c.daysOut ?? (idx + 1)) * 86400000);
     const dtStart = new Date(startMs).toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";

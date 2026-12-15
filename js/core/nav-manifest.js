@@ -48,7 +48,7 @@ export const L1_SUB_PILLS = {
   mycare: [
     {
       id: 'card',
-      label: 'My Pass & Serve Card',
+      label: 'My Household & Serve Card',
       purpose: 'Share how your household enjoys helping—and how neighbors can best support you when a heavy week hits.'
     },
     {
@@ -101,9 +101,9 @@ export const NESTED_RAIL_SECTIONS = {
     {
       tabId: 'mycare',
       icon: '💛',
-      label: 'My Pass',
+      label: 'My Household',
       anchors: [
-        { id: 'l1-mycare-card', sub: 'card', label: 'My Pass & Serve Card' },
+        { id: 'l1-mycare-card', sub: 'card', label: 'My Household & Serve Card' },
         { id: 'l1-mycare-boundaries', sub: 'boundaries', label: 'Messages, Quiet Hours & Privacy' },
         { id: 'l1-mycare-growth', sub: 'growth', label: 'Faith & Household Readiness' }
       ]
@@ -353,8 +353,8 @@ export const NAV_MANIFEST = [
     tab: 'mycare',
     sub: 'card',
     path: 'L1 > My Care & Growth > My Care Card',
-    displayGroup: 'My Pass',
-    label: 'My Pass & Serve Card — Skills, Porch Preferences & Pace',
+    displayGroup: 'My Household',
+    label: 'My Household & Serve Card — Skills, Porch Preferences & Pace',
     keywords: 'my care card 7 decks skills tools languages hospitality hard roads how this week feels',
     action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'card' }
   },
@@ -365,7 +365,7 @@ export const NAV_MANIFEST = [
     tab: 'mycare',
     sub: 'boundaries',
     path: 'L1 > My Care & Growth > Alerts & Boundaries',
-    displayGroup: 'My Pass',
+    displayGroup: 'My Household',
     label: 'Messages, Quiet Hours & Privacy Controls',
     keywords: 'messages how often quiet hours rest day sabbath quiet week privacy download delete leave cleanly',
     action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'boundaries' }
@@ -377,7 +377,7 @@ export const NAV_MANIFEST = [
     tab: 'mycare',
     sub: 'growth',
     path: 'L1 > My Care & Growth > Resiliency & Growth',
-    displayGroup: 'My Pass',
+    displayGroup: 'My Household',
     label: 'Faith Shelf, Mentoring & Household Peace-of-Mind Binder',
     keywords: 'faith shelf scripture prayer pause mentoring storm ready emergency fridge binder legacy wishes',
     action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'growth' }

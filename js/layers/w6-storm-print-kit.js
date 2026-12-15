@@ -104,7 +104,7 @@ export function openPrintableLaunchKitSheet(format = "pew") {
       subtitle: "Ready-to-paste announcement for Sunday bulletins, slides, or Church Center / Subsplash",
       items: [
         { label: "Need a Practical Hand or Prayer This Week?", detail: "Meals after a hospital stay, snow clearing, clinic rides, or a private conversation with a pastor: visit " + careUrl },
-        { label: "Have 20 Minutes Along Your Way?", detail: "Set your pace and share past work or everyday skills on My Pass \u2014 pause anytime during busy weeks." },
+        { label: "Have 20 Minutes Along Your Way?", detail: "Set your pace and share past work or everyday skills on My Household \u2014 pause anytime during busy weeks." },
         { label: "Church Invite Code", detail: (tenant.inviteCode || "WESTBRIDGE-CARE") + " \u00B7 Care Desk: " + phoneLine }
       ]
     },

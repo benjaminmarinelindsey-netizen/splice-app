@@ -1,3 +1,4 @@
+import { printSafeOrOpenTopWindow } from './webview-safe-io.js';
 import { createQrCodeCardBlock } from './qr-svg.js';
 /**
  * Splice™ v21.2.0 — Adaptive Multi-Detent Bottom Sheets, Master-Detail Drawers,
@@ -143,6 +144,11 @@ export function createPredictabilityReceipt({
   ]);
 }
 
+let _onGlobalHesitationCallback = null;
+export function registerHesitationCallbackHandler(fn) {
+  _onGlobalHesitationCallback = typeof fn === "function" ? fn : null;
+}
+
 export function attachHesitationLifeline(hostEl, {
   afterMs = 45000,
   carePhone = '',
@@ -151,20 +157,36 @@ export function attachHesitationLifeline(hostEl, {
   onRequestCallback = null
 } = {}) {
   if (!hostEl) return () => {};
+  const inlineFormHost = el("div", { class: "block-gap-sm", hidden: true });
+  const openInlineCallback = () => {
+    if (typeof onRequestCallback === "function") { onRequestCallback(); return; }
+    inlineFormHost.hidden = false;
+    clear(inlineFormHost);
+    const savedName = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem("splice_session_first_name") || "") : "";
+    const savedPhone = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem("splice_session_phone") || "") : "";
+    const nIn = el("input", { class: "input", maxlength: "40", value: savedName, placeholder: "Your First Name" });
+    const pIn = el("input", { class: "input", type: "tel", maxlength: "24", value: savedPhone, placeholder: "Best Phone Number to Call" });
+    inlineFormHost.appendChild(el("div", { class: "data-list" }, [
+      nIn, pIn,
+      el("button", { type: "button", class: "btn btn-emerald btn-sm", text: "Have Someone Call Me ✓", onClick: () => {
+        if (!pIn.value.trim()) { showToast("Enter a phone number so a Care Lead can call you."); return; }
+        try { sessionStorage.setItem("splice_session_first_name", nIn.value.trim()); sessionStorage.setItem("splice_session_phone", pIn.value.trim()); } catch {}
+        if (_onGlobalHesitationCallback) _onGlobalHesitationCallback({ name: nIn.value.trim() || "Neighbor", phone: pIn.value.trim() });
+        closeShell(true);
+        showToast("Got it — a caring person will call you directly so you do not have to type another word ✓");
+      } })
+    ]));
+  };
+  const hasLiveDialPhone = Boolean(carePhone && !String(carePhone).includes("555-"));
   const bar = el('div', { class: 'notice-bar notice-amber block-gap-sm', hidden: true }, [
     el('div', { class: 'stack-row' }, [
       el('span', { text: message }),
-      onRequestCallback
-        ? el('button', {
-            type: 'button',
-            class: 'btn btn-amber btn-sm',
-            text: actionLabel,
-            onClick: () => onRequestCallback()
-          })
-        : (carePhone && !String(carePhone).includes('555-')
-            ? el('a', { href: `tel:${String(carePhone).replace(/[^\d+]/g, '')}`, class: 'btn btn-amber btn-sm', text: actionLabel })
-            : null)
-    ])
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '📞 Have Someone Call Me (1 Tap)', onClick: openInlineCallback }),
+      hasLiveDialPhone
+        ? el('a', { href: `tel:${String(carePhone).replace(/[^\d+]/g, '')}`, class: 'btn btn-neutral btn-sm', text: actionLabel })
+        : null
+    ].filter(Boolean)),
+    inlineFormHost
   ]);
   hostEl.appendChild(bar);
 
@@ -812,7 +834,7 @@ export function openQuickCard({
         })
       : null,
     printable
-      ? el('button', { type: 'button', class: 'btn btn-harbor', text: 'Print Card', onClick: () => window.print() })
+      ? el('button', { type: 'button', class: 'btn btn-harbor', text: 'Print Card', onClick: () => printSafeOrOpenTopWindow() })
       : null,
     el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
   ].filter(Boolean);

@@ -1881,7 +1881,7 @@ export async function handleCoexistenceV203Routes({
     if (env.DB) {
       const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
       await ensureWave2Tables(dbPrimary);
-      await dbPrimary.prepare('INSERT OR REPLACE INTO pastor_sanctuary_notes (claim_hash, tenant_id, topic_code, listener_pref, peer_walked_opt_in, eph_pub_jwk_json, iv_b64, ciphertext_b64, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'unread\', datetime(\'now\'))').bind(claimHash, tenantId, clean(body.topicCode || 'general_pastoral', 48), clean(body.listenerPref || 'any_pastor', 24), body.peerWalkedOptIn ? 1 : 0, ephJson, ivB64.slice(0, 64), ciphertextB64.slice(0, 4096)).run();
+      await dbPrimary.prepare("INSERT OR REPLACE INTO pastor_sanctuary_notes (claim_hash, tenant_id, topic_code, listener_pref, peer_walked_opt_in, eph_pub_jwk_json, iv_b64, ciphertext_b64, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'unread', date('now'))").bind(claimHash, tenantId, 'sealed_clergy', 'clergy_only', 0, ephJson, ivB64.slice(0, 64), ciphertextB64.slice(0, 4096)).run();
     }
     return jsonResp({ ok: true, tenantId, claimHash }, 201, origin);
   }
@@ -2220,6 +2220,19 @@ export async function handleCoexistenceV203Routes({
     });
     icsLines.push("END:VCALENDAR");
     return new Response(icsLines.join("\r\n") + "\r\n", { status: 200, headers: { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "no-store" } });
+  }
+
+  // 23A. v24.1.0 Emergency Browser Cache Self-Heal Endpoint (/api/rescue — Clear-Site-Data: "cache")
+  if (url.pathname === '/api/rescue' && request.method === 'GET') {
+    return new Response(JSON.stringify({ ok: true, cacheCleared: true }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Clear-Site-Data": "\"cache\"",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff"
+      }
+    });
   }
   return null;
 }

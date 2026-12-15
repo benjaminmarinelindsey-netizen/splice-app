@@ -1,3 +1,4 @@
+import { renderSevenRolePastoralAnalyticsCard } from './w13-build-a-analytics-pantry.js';
 import { renderHandsFreeAudioBriefAndHuddleBar, renderWave4CareFundStewardshipCard } from './w12-wave4-stewardship-os.js';
 import { renderShepherdInvolvementDialCard } from './w10-wave2-caregiving.js';
 import { renderCareDeskInboxZeroCard } from './w1-signature-cards.js';
@@ -1310,6 +1311,7 @@ export function renderLayer2(container, tabId) {
     renderHandsFreeAudioBriefAndHuddleBar(container);
     renderShepherdInvolvementDialCard(container, { isOrdainedPastor: false });
     renderCareDeskInboxZeroCard(container);
+    renderSevenRolePastoralAnalyticsCard(container);
     const fullBoardHost = el('div', { class: 'block-gap-sm' });
     renderActiveQueue(fullBoardHost);
     container.appendChild(el('details', { class: 'card card-spaced' }, [

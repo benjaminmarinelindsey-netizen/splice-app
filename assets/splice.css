@@ -3957,17 +3957,13 @@ body.shell-open,
 @container workspace (min-width: 640px) {
   #l1-core-doors.hero-doors {
     display: grid;
-    grid-template-columns: 1.22fr 1fr;
+    grid-template-columns: 1.12fr 1fr;
     gap: 12px;
     align-items: stretch;
-  }
-  #l1-core-doors.hero-doors > .door-card:first-child {
-    grid-row: span 2;
-    justify-content: space-between;
-    padding: 18px 20px;
+    reading-flow: grid-rows;
   }
   #l1-core-doors.hero-doors > .door-card:first-child .door-title {
-    font-size: 1.24rem;
+    font-size: 1.16rem;
   }
 }
 .porch-more-drawer > summary { list-style: none; }
@@ -4118,3 +4114,50 @@ body.embed-mode, :root[data-embed="1"] {
 .kiosk-surface .bedside-pillow-btn { min-height: 96px; }
 .kiosk-surface .bedside-pillow-btn strong { font-size: 1.18rem; }
 .kiosk-large-input { min-height: 54px; font-size: 1.06rem; }
+
+/* 26. v24.1.0 Build A: Step-Spotlight Field Hierarchy, 7-Role SVG Sparklines, Keyboard Dock Guard & WCAG 2.2 AA Polish */
+.sr-only-copy-buffer {
+  position: fixed;
+  inset-block-start: -9999px;
+  inset-inline-start: -9999px;
+  opacity: 0;
+  pointer-events: none;
+}
+.field {
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid transparent;
+  transition: border-color 0.16s ease;
+}
+.field > label {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.field:focus-within {
+  border-inline-start-color: var(--amber, #C9822B);
+}
+.field:has(input:not(:placeholder-shown)),
+.field:has(textarea:not(:placeholder-shown)) {
+  border-inline-start-color: var(--emerald, #1B5E43);
+}
+input, textarea, select, button {
+  scroll-margin-block: 80px 96px;
+}
+.chip-compact {
+  min-height: 32px;
+  min-width: 32px;
+}
+.pastoral-sparkline-svg {
+  color: var(--brand, #1B5E43);
+  flex-shrink: 0;
+  max-width: 100%;
+}
+:root.keyboard-open .bottom-nav {
+  transform: translateY(110%);
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .card, .door-card, .btn, .chip-btn, input, select, textarea {
+    border: 2px solid ButtonText;
+  }
+}

@@ -1,5 +1,14 @@
 import { triggerTactileHaptic, getDeviceProfile } from './device.js';
 
+let _domTranslator = null;
+export function registerDomTranslator(fn) {
+  _domTranslator = typeof fn === "function" ? fn : null;
+}
+function _trDom(val) {
+  const s = String(val);
+  return _domTranslator ? _domTranslator(s) : s;
+}
+
 function _rawEl(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -7,7 +16,9 @@ function _rawEl(tag, attrs = {}, children = []) {
     if (k === 'class') {
       node.className = v;
     } else if (k === 'text') {
-      node.textContent = String(v);
+      node.textContent = _trDom(v);
+    } else if (k === 'placeholder' || k === 'title' || k === 'aria-label') {
+      node.setAttribute(k, _trDom(v));
     } else if (k === 'dataset' && typeof v === 'object') {
       for (const [dk, dv] of Object.entries(v)) node.dataset[dk] = String(dv);
     } else if (k.startsWith('on') && typeof v === 'function') {
@@ -28,9 +39,9 @@ function _rawEl(tag, attrs = {}, children = []) {
   const list = Array.isArray(children) ? children : [children];
   for (const child of list) {
     if (child === null || child === undefined || child === false) continue;
-    node.appendChild(typeof child === 'string' || typeof child === 'number'
-      ? document.createTextNode(String(child))
-      : child);
+    node.appendChild(typeof child === 'string'
+      ? document.createTextNode(_trDom(child))
+      : (typeof child === 'number' ? document.createTextNode(String(child)) : child));
   }
   return node;
 }

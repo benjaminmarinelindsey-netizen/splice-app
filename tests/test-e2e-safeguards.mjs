@@ -1149,7 +1149,7 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
     await myCareMod.renderMyCareCardView(mountHost);
     await new Promise(r => setTimeout(r, 25));
     assert.ok(mountHost.children.length >= 2, "My Care view must mount header + active card children (got " + mountHost.children.length + ")");
-    assert.ok(mountHost.textContent.includes("My Pass & Whole-Life Skills"), "My Pass view must render Whole-Life header");
+    assert.ok(mountHost.textContent.includes("My Household & Whole-Life Skills"), "My Pass view must render Whole-Life header");
   } finally {
     globalThis.document = prevDoc;
     globalThis.fetch = prevFetch;
@@ -2306,4 +2306,85 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.ok(icsText.includes("BEGIN:VCALENDAR") && !icsText.includes("802 Pine Ave"));
 }
 
-console.log('ALL SPLICE v24.0.3 (WAVES 1-4 FULL v24.0 RELEASE: STEWARDSHIP MERKLE VERIFIER, 20-MIN VENDOR VERIFY, TWO-KEY ELDER VAULT, BUILDING QR CONTINUITY, KIOSK, WEBCAL & TRUSTED TYPES) TESTS PASSED.');
+
+// 45. v24.1.0 Build A: ZIP-to-Climate Playbooks, 7-Role Analytics, 0-Pixel Pantry, High-Hazard Firewall, Subpoena Metadata Seal & Route Aliases (v2410BuildAFoundationAnalyticsZipI18nAndSubpoenaSealVerified)
+{
+  const zc45 = await import('../js/services/zip-climate-resolver.js');
+  const pa45 = await import('../js/services/pantry-analytics.js');
+  const sc45 = await import('../js/services/pastor-sanctuary-crypto.js');
+  const st45 = await import('../js/core/state.js');
+  const cx45 = await import('../cloudflare/coexistence-v203.js');
+
+  // 45a. 5-Digit ZIP & Global Postcodes Auto-Derive State + Regional Climate/Hazard Playbooks
+  const mn = zc45.resolvePostalToRegionAndPlaybooks("55376");
+  assert.equal(mn.stateCode, "MN");
+  assert.equal(mn.climateProfileId, "northern_winter_frost");
+  const fl = zc45.resolvePostalToRegionAndPlaybooks("33602");
+  assert.equal(fl.stateCode, "FL");
+  assert.equal(fl.climateProfileId, "gulf_atlantic_hurricane");
+  const ca = zc45.resolvePostalToRegionAndPlaybooks("95928");
+  assert.equal(ca.stateCode, "CA");
+  assert.equal(ca.climateProfileId, "western_wildfire_heat");
+  const pa = zc45.resolvePostalToRegionAndPlaybooks("17701");
+  assert.equal(pa.stateCode, "PA");
+  assert.equal(pa.climateProfileId, "heartland_tornado_ridge");
+
+  // 45b. Permit & High-Hazard Volunteer Liability Firewall Blocks Breaker Panels, Gas Lines & Brake Hydraulics
+  assert.equal(zc45.checkHighHazardVolunteerBoundary("Need help rewiring 240v breaker panel").blockedForPeerDispatch, true);
+  assert.equal(zc45.checkHighHazardVolunteerBoundary("Replace porch light bulb and furnace filter").blockedForPeerDispatch, false);
+
+  // 45c. 0-Pixel Pantry Enforces 3-Card Contextual Slot Budget & 7-Role Pastoral Analytics Covers All 7 Ministry Seats
+  const pantryView = pa45.queryActivePantryCapabilities({ space: "pitchin", memberCount: 180, postalCode: "33602" });
+  assert.ok(pantryView.visibleActive.length <= 3, "6/3/1 slot budget must cap active contextual cards at 3");
+  assert.ok(pantryView.dormantZeroPixelCount >= 6, "Unmatched pantry capabilities must consume 0 DOM pixels");
+  assert.equal(pa45.SEVEN_PASTORAL_ANALYTICS_ROLES.length, 7);
+  for (const role of pa45.SEVEN_PASTORAL_ANALYTICS_ROLES) {
+    assert.equal(role.series13w.length, 13, "Every role must carry a 13-week trend series");
+  }
+
+  // 45d. Subpoena-Proof Clergy Metadata Seal: Topic & Listener Pref Encrypted Inside AES-GCM; D1 Stores Only sealed_clergy + Day Bucket
+  assert.equal(sc45.TWELVE_PRIVATE_STRUGGLE_LANES[0].id, "chronic_caregiver", "Frequency-first ordering must put Diagnosis/Hospital/Caregiver #1");
+  const env45 = await sc45.mintClergySanctuaryKeyEnvelope("PK-SEAL-8899-1122");
+  const pass45 = sc45.generateFourWordClaimPass();
+  const hash45 = await sc45.hashClaimPassHex(pass45, "westbridge");
+  const enc45 = await sc45.encryptNoteForOrdainedPastor({
+    publicJwk: env45.publicJwk, claimPass: pass45, messageText: "Confidential confession", firstNameOrAlias: "Alex",
+    topicCode: "betting_debt_shame", listenerPref: "male_pastor"
+  });
+  const priv45 = await sc45.unwrapClergyPrivateKey(env45.wrappedSlots, "PK-SEAL-8899-1122");
+  const dec45 = await sc45.decryptNoteAsOrdainedPastor({ clergyPrivateKey: priv45, ...enc45 });
+  assert.equal(dec45.topicCode, "betting_debt_shame", "Ordained pastor decrypts topicCode locally from AES-GCM payload");
+  assert.equal(dec45.listenerPref, "male_pastor");
+
+  let capturedBind = null;
+  const db45 = {
+    withSession() { return this; },
+    prepare(sql) {
+      return {
+        bind(...a) { if (sql.includes("INSERT OR REPLACE INTO pastor_sanctuary_notes")) capturedBind = { sql, args: a }; return this; },
+        async run() { return { success: true }; },
+        async first() { return null; },
+        async all() { return { results: [] }; }
+      };
+    }
+  };
+  const u45 = new URL("https://www.splicetogether.com/api/pastor-sanctuary/submit");
+  await cx45.handleCoexistenceV203Routes({
+    request: new Request(u45, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenantId: "westbridge", claimHash: hash45, topicCode: "betting_debt_shame", peerWalkedOptIn: true, ...enc45 }) }),
+    url: u45, env: { DB: db45, HASH_PEPPER: "p45" }, origin: "https://www.splicetogether.com",
+    viewerRole: "guest", isLeader: false,
+    jsonResp: (d, s = 200) => new Response(JSON.stringify(d), { status: s }),
+    sanitizeText: (s, m = 160) => String(s ?? "").trim().slice(0, m),
+    getHashPepper: e => e.HASH_PEPPER, sha256Hex: async s => s
+  });
+  assert.ok(capturedBind.args[2] === "sealed_clergy" && capturedBind.args[3] === "clergy_only" && capturedBind.args[4] === 0 && capturedBind.sql.includes("date('now')"), "D1 insert must bind sealed_clergy, clergy_only, peerWalked=0, and UTC day bucket");
+
+  // 45e. My Household & Care Desk Display Labels + Backward-Compatible Route Aliases
+  const spaces45 = st45.UNIFIED_SPACES;
+  assert.equal(spaces45.find(s => s.id === "mypass")?.label, "My Household");
+  assert.equal(spaces45.find(s => s.id === "desk")?.label, "Care Desk");
+  assert.equal(st45.LEGACY_ROUTE_MAP["my-household"]?.space, "mypass");
+  assert.equal(st45.LEGACY_ROUTE_MAP["my-pass"]?.space, "mypass");
+}
+
+console.log('ALL SPLICE v24.1.0 (BUILD A: MY HOUSEHOLD & CARE DESK, 8-LANG DOM ENGINE, ZIP-TO-CLIMATE PLAYBOOKS, 0-PIXEL PANTRY, 7-ROLE PASTORAL ANALYTICS, SUBPOENA SEAL & WEBVIEW-SAFE IO) TESTS PASSED.');

@@ -62,9 +62,9 @@
       ]
     },
     {
-      "name": "My Household Pass",
-      "short_name": "My Pass",
-      "url": "/?go=my-pass",
+      "name": "My Household & Pace",
+      "short_name": "My Household",
+      "url": "/?go=my-household",
       "icons": [
         {
           "src": "/assets/splice-arch.svg",
