@@ -1503,8 +1503,6 @@ export async function openCoreDoor(doorType) {
     doorType = "pastor_wizard";
   }
   if (doorType === 'pastor') {
-    openPrivatePastorSanctuarySheet();
-    return;
     await openPrivatePastorSanctuarySheet({ onOpenClassicWizard: () => openCoreDoor('pastor_classic') });
     return;
   }

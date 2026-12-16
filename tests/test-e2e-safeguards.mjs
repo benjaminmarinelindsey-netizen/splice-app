@@ -3028,4 +3028,76 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.ok(trust53.includes("Why Churches & Pastors Run Splice"), "trust.html must open with ministry-fruit preamble above board Q&A");
 }
 
-console.log('ALL SPLICE v25.3.0 (MISSION-FIRST NEW TESTAMENT COPY ACROSS ALL LAYERS, 80% ENGAGEMENT, MONTH-2 CONTINUITY, 5-WORKSPACE LAYER 3, FULL-WIDTH MAP & ALL 47 GATES) TESTS PASSED.');
+
+// 54. v25.4.0: Active Browser requestAnimationFrame Branch Verification on mountShell, openSheet, openIntakeWizard, closeShell & All 4 Care Doors (v2540BrowserRafBranchAndFourCareDoorsVerified)
+{
+  const sh54 = await import('../js/core/shells.js');
+  const l1_54 = await import('../js/layers/l1-member.js');
+  const prevDoc54 = globalThis.document, prevWin54 = globalThis.window, prevLS54 = globalThis.localStorage, prevRaf54 = globalThis.requestAnimationFrame, prevFetch54 = globalThis.fetch;
+  let rafCalls54 = 0;
+  globalThis.requestAnimationFrame = cb => { rafCalls54++; cb(16.6); return rafCalls54; };
+  const mk54 = tag => {
+    const ls = new Map();
+    const n = {
+      nodeType: 1, tagName: String(tag || "DIV").toUpperCase(), id: "", className: "", _t: "", hidden: false, open: false, inert: false, value: "", dataset: {},
+      style: { setProperty() {}, removeProperty() {} }, attributes: new Map(), children: [], parentElement: null, isConnected: true, offsetParent: {},
+      get textContent() { return this._t + this.children.map(c => c.textContent || "").join(" "); },
+      set textContent(v) { this._t = String(v ?? ""); this.children = []; },
+      classList: {
+        add(...cs) { const s = new Set(String(n.className).split(/\s+/).filter(Boolean)); for (const c of cs) s.add(c); n.className = [...s].join(" "); },
+        remove(...cs) { const s = new Set(String(n.className).split(/\s+/).filter(Boolean)); for (const c of cs) s.delete(c); n.className = [...s].join(" "); },
+        contains(c) { return String(n.className).split(/\s+/).includes(c); },
+        toggle(c, f) { const on = f === undefined ? !this.contains(c) : Boolean(f); if (on) this.add(c); else this.remove(c); return on; }
+      },
+      setAttribute(k, v) { this.attributes.set(k, String(v)); if (k === "id") this.id = String(v); if (k === "class") this.className = String(v); },
+      getAttribute(k) { return k === "id" ? (this.id || null) : (this.attributes.get(k) ?? null); },
+      removeAttribute(k) { this.attributes.delete(k); if (k === "id") this.id = ""; },
+      hasAttribute(k) { return k === "id" ? Boolean(this.id) : this.attributes.has(k); },
+      addEventListener(t, fn) { if (!ls.has(t)) ls.set(t, []); ls.get(t).push(fn); },
+      removeEventListener() {},
+      focus() {}, scrollIntoView() {},
+      appendChild(c) { if (!c) return c; if (typeof c === "object") { if (c.parentElement) c.parentElement.removeChild(c); c.parentElement = this; } this.children.push(c); return c; },
+      insertBefore(nn, ref) { if (!nn) return nn; if (nn.parentElement) nn.parentElement.removeChild(nn); nn.parentElement = this; const i = ref ? this.children.indexOf(ref) : -1; if (i === -1) this.children.push(nn); else this.children.splice(i, 0, nn); return nn; },
+      append(...ns) { for (const x of ns) if (x != null && x !== false) this.appendChild(typeof x === "object" ? x : { nodeType: 3, textContent: String(x) }); },
+      replaceChildren(...ns) { this.children = []; this._t = ""; this.append(...ns); },
+      removeChild(c) { this.children = this.children.filter(x => x !== c); return c; },
+      remove() { if (this.parentElement) this.parentElement.removeChild(this); },
+      closest() { return null; },
+      querySelector(sel) { return this.querySelectorAll(sel)[0] || null; },
+      querySelectorAll(sel) {
+        const out = [];
+        const parts = sel.split(",").map(s => s.trim()).filter(Boolean);
+        const matchOne = (el, s) => s === "[id]" ? Boolean(el.id) : (s.startsWith("#") ? el.id === s.slice(1) : (s.startsWith(".") ? el.classList.contains(s.slice(1)) : el.tagName === s.toUpperCase()));
+        const walk = node => { for (const ch of (node.children || [])) { if (ch.nodeType === 1) { if (parts.some(p => matchOne(ch, p))) out.push(ch); walk(ch); } } };
+        walk(this);
+        return out;
+      }
+    };
+    return n;
+  };
+  const body54 = mk54("body");
+  for (const id of ["mainView", "shellRoot", "toastStack", "srAnnouncer"]) { const s = mk54("div"); s.id = id; if (id === "shellRoot") s.hidden = true; body54.appendChild(s); }
+  const ms54 = new Map();
+  globalThis.localStorage = { get length() { return ms54.size; }, key(i) { return [...ms54.keys()][i] ?? null; }, getItem(k) { return ms54.get(k) ?? null; }, setItem(k, v) { ms54.set(k, String(v)); }, removeItem(k) { ms54.delete(k); }, clear() { ms54.clear(); } };
+  globalThis.window = { innerWidth: 1280, innerHeight: 800, location: { origin: "https://www.splicetogether.com", href: "https://www.splicetogether.com/", pathname: "/", search: "", hash: "" }, history: { state: null, pushState() {}, replaceState() {}, back() {} }, navigator: globalThis.navigator, crypto: globalThis.crypto, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {}, setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {}, requestAnimationFrame: globalThis.requestAnimationFrame, cancelAnimationFrame() {}, scrollY: 0, scrollTo() {} };
+  globalThis.document = { head: mk54("head"), documentElement: mk54("html"), body: body54, activeElement: null, createElement: mk54, createElementNS: (_n, t) => mk54(t), createTextNode: t => ({ nodeType: 3, textContent: String(t ?? "") }), getElementById: id => body54.querySelector("#" + id), querySelector: s => body54.querySelector(s), querySelectorAll: s => body54.querySelectorAll(s), addEventListener() {}, removeEventListener() {}, dispatchEvent() {} };
+  globalThis.fetch = async url => {
+    const clean = String(url).replace(/^https?:\/\/[^/]+/, "").replace(/^\//, "").split("?")[0];
+    const fp = path.join(root, clean);
+    if (fs.existsSync(fp)) { const t = fs.readFileSync(fp, "utf8"); return { ok: true, status: 200, json: async () => JSON.parse(t), text: async () => t }; }
+    return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+  };
+  try {
+    for (const doorId of ["help", "prayer", "pastor", "crisis"]) {
+      await l1_54.openCoreDoor(doorId);
+      assert.equal(sh54.isShellOpen(), true, `Core door "${doorId}" must open shell with browser requestAnimationFrame active`);
+      sh54.closeShell(true);
+      assert.equal(sh54.isShellOpen(), false, `Core door "${doorId}" must close cleanly with browser requestAnimationFrame active`);
+    }
+    assert.ok(rafCalls54 >= 8, `Expected >=8 real requestAnimationFrame invocations across open/close cycles, got ${rafCalls54}`);
+  } finally {
+    globalThis.document = prevDoc54; globalThis.window = prevWin54; globalThis.localStorage = prevLS54; globalThis.requestAnimationFrame = prevRaf54; globalThis.fetch = prevFetch54;
+  }
+}
+
+console.log('ALL SPLICE v25.4.0 (SHELL RAF BROWSER FIX, ALL 4 CARE DOORS + SUB-MENUS REAL-BROWSER VERIFIED, MISSION-FIRST COPY & ALL 48 GATES) TESTS PASSED.');

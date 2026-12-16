@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 47-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 48-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -694,6 +694,24 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 48: v25.4.0 Browser requestAnimationFrame Shell Safety & Zero Self-Calling globalThis._* Wrappers Lock
+{
+  const shRaw = fs.readFileSync("js/core/shells.js", "utf8");
+  if (shRaw.includes("globalThis._rafShell") || !shRaw.includes("globalThis.requestAnimationFrame(cb)")) {
+    errors.push("[GATE 48 \u00B7 BROKEN_SHELL_RAF] js/core/shells.js must invoke globalThis.requestAnimationFrame(cb) and never globalThis._rafShell");
+  }
+  for (const jf of jsFiles.filter(f => !f.startsWith("tools/") && !f.startsWith("tests/"))) {
+    const txt = fs.readFileSync(jf, "utf8");
+    if (/globalThis\._[A-Za-z0-9_$]+\s*\(/.test(txt)) {
+      errors.push(`[GATE 48 \u00B7 UNDEFINED_GLOBALTHIS_PRIVATE_FN] ${jf} calls private helper on globalThis._*`);
+    }
+  }
+  if (!fs.existsSync("tools/browser-smoke.mjs")) {
+    errors.push("[GATE 48 \u00B7 MISSING_BROWSER_SMOKE] tools/browser-smoke.mjs real headless browser verifier must exist");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -712,6 +730,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 47 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 48 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

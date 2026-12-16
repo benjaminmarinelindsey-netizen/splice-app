@@ -14,7 +14,7 @@ import {
 import { setCalmMode } from './state.js';
 import { emitBus } from './bus.js';
 
-const _rafShell = cb => (typeof globalThis.requestAnimationFrame === 'function' ? globalThis._rafShell(cb) : setTimeout(cb, 0));
+const _rafShell = cb => (typeof globalThis.requestAnimationFrame === 'function' ? globalThis.requestAnimationFrame(cb) : setTimeout(cb, 0));
 
 export const DIGNITY_PLEDGE_TEXT =
   'Protect their dignity: no photos of homes or faces, no social-media posts about who you helped, and no sharing details outside the care circle.';

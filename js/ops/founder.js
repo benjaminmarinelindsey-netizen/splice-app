@@ -63,7 +63,7 @@ export const DEFAULT_PRACTICE_WATCHTOWER_DECISIONS = Object.freeze([
 ]);
 
 function formatVersionLabel() {
-  return '25.3.0';
+  return '25.4.0';
 }
 
 function getDismissedSet() {

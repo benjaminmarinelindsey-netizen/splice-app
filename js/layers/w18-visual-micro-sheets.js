@@ -385,7 +385,7 @@ export function openSegmentedVisualMicroSheet({
  */
 export function compactifySheetMountToVisualTabs(mountBox) {
   if (!mountBox || !mountBox.children) return;
-  if (mountBox.dataset?.vmsSkipTabs === "1") {
+  if (mountBox.dataset?.vmsSkipTabs === "1" || mountBox.getAttribute?.("data-vms-skip-tabs") === "1") {
     setTimeout(() => attachSubWindowToolbarAndExpanders(mountBox), 0);
     return;
   }

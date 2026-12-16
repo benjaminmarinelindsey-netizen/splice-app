@@ -144,7 +144,7 @@ if (typeof document !== "undefined") {
 
 export function openMountedComponentSheet({ title, orientation = '', renderFn, detent = 'full', wideView = false, skipAutoTabs = false }) {
   restoreStashedBackgroundTileIds();
-  const mountBox = el('div', { class: wideView ? 'gui-sheet-mount gui-sheet-mount-wide' : 'gui-sheet-mount', dataset: skipAutoTabs ? { vmsSkipTabs: '1' } : {} });
+  const mountBox = el('div', { class: wideView ? 'gui-sheet-mount gui-sheet-mount-wide' : 'gui-sheet-mount', ...(skipAutoTabs ? { 'data-vms-skip-tabs': '1' } : {}) });
   if (orientation) {
     mountBox.appendChild(el('div', { class: 'notice-bar notice-emerald block-gap-end', text: orientation }));
   }
