@@ -163,6 +163,7 @@ export function attachHesitationLifeline(hostEl, {
   const openInlineCallback = () => {
     if (typeof onRequestCallback === "function") { onRequestCallback(); return; }
     inlineFormHost.hidden = false;
+    showToast("Callback option opened below — enter a phone number if you would like a call.");
     clear(inlineFormHost);
     const savedName = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem("splice_session_first_name") || "") : "";
     const savedPhone = typeof sessionStorage !== "undefined" ? (sessionStorage.getItem("splice_session_phone") || "") : "";
