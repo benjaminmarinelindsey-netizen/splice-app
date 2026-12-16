@@ -2222,6 +2222,10 @@ function buildDesktopRail(layerDef, activeTabId) {
         activeForChurchesLanding = false;
         activeRailAnchorId = '';
         setSpace(sp.id);
+        if (sp.id === 'porch') {
+          setLayer('l1', 'home');
+          scrollToWorkspaceTop({ smooth: !prefersReducedMotion() });
+        }
       }
     }, [
       el('span', { text: sp.icon, 'aria-hidden': 'true' }),
@@ -2249,10 +2253,11 @@ function buildDesktopRail(layerDef, activeTabId) {
             }
             if (anchor.sub && state.layer === 'l1') {
               activeRailSubByTab[activeTabId] = anchor.sub;
-              activeRailAnchorId = '';
+              activeRailAnchorId = anchor.id || '';
               setTab(activeTabId);
-              setLayer1SubView(activeTabId, anchor.sub);
+              setLayer1SubView(activeTabId, anchor.sub, { forceNotify: true });
               scrollToWorkspaceTop({ smooth: !prefersReducedMotion() });
+              if (anchor.id) requestAnimationFrame(() => scrollToSectionAnchor(anchor.id, anchor.label || ''));
               return;
             }
             activeRailAnchorId = anchor.id || '';

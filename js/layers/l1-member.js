@@ -2846,12 +2846,12 @@ function renderMyCare(container) {
   ]));
 }
 
-export function setLayer1SubView(tab, sub, { silent = false } = {}) {
+export function setLayer1SubView(tab, sub, { silent = false, forceNotify = false } = {}) {
   let changed = false;
   if (tab === 'serve' && sub && l1Local.serveSub !== sub) { l1Local.serveSub = sub; changed = true; }
   if (tab === 'gather' && sub && l1Local.gatherSub !== sub) { l1Local.gatherSub = sub; changed = true; }
   if (tab === 'mycare' && sub && l1Local.mycareSub !== sub) { l1Local.mycareSub = sub; changed = true; }
-  if (changed && !silent) notify();
+  if (!silent && (changed || forceNotify)) notify();
 }
 
 export function renderLayer1(container, tabId) {
