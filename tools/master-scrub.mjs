@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 44-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 46-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -627,6 +627,55 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 45: v25.2.0 5-Workspace Unwelded Layer 3, Dedicated Shepherd’s Drift (L2+L3), Full-Width Community Map & Plain-English /trust Pack Lock
+{
+  const stRaw = fs.readFileSync("js/core/state.js", "utf8");
+  const l3Raw = fs.readFileSync("js/layers/l3-leader.js", "utf8");
+  const l2Raw = fs.readFileSync("js/layers/l2-care.js", "utf8");
+  const trustRaw = fs.readFileSync("trust.html", "utf8");
+  if (!stRaw.includes("id: 'board'") || !l3Raw.includes('tabId === "board"')) {
+    errors.push("[GATE 45 \u00B7 MISSING_L3_BOARD_WORKSPACE] Layer 3 must divide cleanly across 5 workspaces including Team & Board");
+  }
+  if (!l3Raw.includes('title: "Shepherd’s Drift"') || !l2Raw.includes('title: "Shepherd’s Drift"')) {
+    errors.push("[GATE 45 \u00B7 MISSING_SHEPHERDS_DRIFT_TILE] Both L2 and L3 must expose dedicated Shepherd’s Drift tiles");
+  }
+  if (!l3Raw.includes("gis-inline-fullwidth-mount") || !trustRaw.includes("6 Plain-English Answers for Your Church Board")) {
+    errors.push("[GATE 45 \u00B7 MAP_OR_TRUST_REGRESSION] Full-width inline map and 6-question Elder Board trust.html summary must exist");
+  }
+}
+
+// GATE 46: v25.2.0 Zero Mystery Auto-Tab Labels ("Tool 2" / "Section 2"), Zero Feature-List Tile Hints & Zero Raw Acronym Button Titles
+{
+  const w18Raw = fs.readFileSync("js/layers/w18-visual-micro-sheets.js", "utf8");
+  if (/`(?:Tool|Section|View)\s+\$\{/.test(w18Raw)) {
+    errors.push("[GATE 46 \u00B7 MYSTERY_FALLBACK_TAB_LABEL] w18-visual-micro-sheets.js must never emit generic Tool N / Section N / View N fallback labels");
+  }
+  const tileFiles = [
+    "js/layers/l1-member.js",
+    "js/layers/l15-helper.js",
+    "js/layers/l2-care.js",
+    "js/layers/l3-leader.js",
+    "js/layers/w18-visual-micro-sheets.js"
+  ];
+  for (const tf of tileFiles) {
+    const lines = fs.readFileSync(tf, "utf8").split("\n");
+    lines.forEach((ln, idx) => {
+      if (!/\btitle\s*:\s*['"`]/.test(ln) || !/\bhint\s*:\s*['"`]/.test(ln)) return;
+      const hm = ln.match(/\bhint\s*:\s*(?:'([^']*)'|"([^"]*)")/);
+      const tm = ln.match(/\btitle\s*:\s*(?:'([^']*)'|"([^"]*)")/);
+      const hintVal = hm ? (hm[1] ?? hm[2] ?? "") : "";
+      const titleVal = tm ? (tm[1] ?? tm[2] ?? "") : "";
+      if (/[,·&]/.test(hintVal)) {
+        errors.push(`[GATE 46 \u00B7 LIST_ON_BUTTON_HINT] ${tf}:${idx + 1} tile "${titleVal}" hint contains a multi-item list ("${hintVal}")`);
+      }
+      if (/\/trust\b|\b(?:PCO|LIHEAP|VSO|QBO|CAIQ|DPA|E2EE|Zero-PII|Zero-Knowledge|1099)\b/.test(titleVal + " " + hintVal)) {
+        errors.push(`[GATE 46 \u00B7 JARGON_ON_TILE_FACE] ${tf}:${idx + 1} tile "${titleVal}" exposes raw acronym/slug on button face`);
+      }
+    });
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -645,6 +694,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 44 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 46 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

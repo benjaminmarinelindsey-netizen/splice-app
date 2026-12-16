@@ -254,7 +254,7 @@ function openExitThemeSheet(onSaved) {
 
 export function renderShepherdsWatch(container) {
   const card = el('div', { class: 'card card-emerald block-gap-md' }, [
-    el('p', { class: 'muted', text: "Loading Shepherd's Watch…" })
+    el('p', { class: 'muted', text: "Loading Shepherd’s Drift…" })
   ]);
   container.appendChild(card);
 
@@ -277,7 +277,7 @@ export function renderShepherdsWatch(container) {
 
       card.appendChild(el('div', { class: 'card-head' }, [
         el('div', {}, [
-          el('h2', { text: "Shepherd's Watch — Noticing Quiet Drift Early" }),
+          el('h2', { text: "🧭 Shepherd’s Drift — Gentle Rhythm-Shift Check-Ins" }),
           el('p', {
             class: 'muted',
             text: 'Compared only against each household’s own Personal Rhythm Baseline (honors 2-of-5 Sundays, shared custody & shift work — zero giving data).'

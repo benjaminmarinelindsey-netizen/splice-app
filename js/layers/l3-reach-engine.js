@@ -769,11 +769,17 @@ export function renderMissionFieldWorkspace(container) {
       onSchoolBridge: hub => openZeroNameSchoolBridge(hub)
     });
 
-    renderCommunityIntelligence(host, reachData);
+    const intelDetails = el("details", { class: "vms-shield-pill block-gap-md" }, [
+      el("summary", { text: "📊 County Public-Health Baseline & 6 Adopted Civic Partners ▾" })
+    ]);
+    const intelBody = el("div", { class: "block-gap-sm" });
+    intelDetails.appendChild(intelBody);
+    host.appendChild(intelDetails);
+    renderCommunityIntelligence(intelBody, reachData);
 
     const hubs = reachData.institutionalHubs || [];
     const scheduledDrops = getScheduledHubDrops();
-    host.appendChild(el('div', { id: 'l3-hubs', class: 'card card-harbor card-spaced' }, [
+    intelBody.appendChild(el('div', { id: 'l3-hubs', class: 'card card-harbor card-spaced' }, [
       el('div', { class: 'card-head' }, [
         el('h2', { text: `6 Adopted ${getAreaLabel()} Landmarks & Civic Partners` }),
         el('span', { class: 'badge badge-harbor', text: 'Zero-Name School Bridge' })

@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 25.1;
+export const SPLICE_VERSION = 25.2;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -206,19 +206,25 @@ export const LAYERS = {
       {
         id: 'mission',
         icon: '🗺',
-        label: 'Community Map',
+        label: 'Map & Weather',
         purpose: 'View privacy-shielded neighborhood needs alongside real local landmarks, Neighborhood Care Leads, and storm shelters.'
       },
       {
         id: 'outreach',
         icon: '🌍',
-        label: 'Outreach & Guides',
+        label: 'Sunday & Bridges',
         purpose: 'Shape guides in your pastoral voice, plan seasonal neighborhood care, and coordinate with nearby partner churches.'
       },
       {
+        id: 'board',
+        icon: '🏛️',
+        label: 'Team & Board',
+        purpose: 'Protect pastoral margin, balance team coverage, review 7-role ministry health, and share the Elder Board Trust Pack.'
+      },
+      {
         id: 'setup',
-        icon: '⚙',
-        label: 'Church Setup',
+        icon: '🚀',
+        label: 'Launchpad & Setup',
         purpose: 'Complete the 3-minute church setup, add a Care Tab to your existing church app, and manage role permissions.'
       }
     ]

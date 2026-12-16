@@ -427,7 +427,7 @@ export function renderAcuityCapacityBalancerCard(container) {
   draw();
 }
 
-function renderPastorWholeFlockFinder(host) {
+export function renderPastorWholeFlockFinder(host) {
   const SAMPLE_FLOCK = [
     { name: "Ruth & Tom M.", currentRole: "Retired Teacher & Retired Machinist", pace: "Open", chapters: ["Teaching & Tutoring", "Manufacturing & Welding", "Sewing & Quilting"], certs: ["🎓 Licensed K-6 Reading Specialist"], skills: ["Teaching, Tutoring & ESL", "Sewing, Quilting & Alterations", "Welding, Machining & Small-Engine Repair"], pinchOnly: [], learning: [], languages: ["English", "Spanish"], friendsKnown: 6 },
     { name: "Maya L.", currentRole: "Stay-at-Home Mom (Former Pediatric RN)", pace: "Keep It Light (1/mo)", chapters: ["Nursing & Medical", "Parenting & Homemaking"], certs: ["🎓 Registered Nurse (RN)"], skills: ["72-Hour Hospital-to-Home Check", "Raising Kids & New-Parent Encouragement", "Allergy-Safe Meals"], pinchOnly: ["Medical Billing & Hospital Financial-Aid Forms"], learning: [], languages: ["English"], friendsKnown: 4 },

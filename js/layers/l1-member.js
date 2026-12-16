@@ -2160,10 +2160,10 @@ function renderHome(container, tenant) {
     shelfTitle: "Quick Porch Tools",
     compact: true,
     tiles: [
-      { id: "l1-this-week", icon: "📅", title: "This Week", hint: activeUpcoming.length ? `${activeUpcoming.length} scheduled · Calendar` : "Schedule & weekly walk", badge: state.quietWeek ? "Quiet Week" : (activeUpcoming.length ? `${activeUpcoming.length} Active` : ""), badgeClass: "badge-emerald", info: "Check your claimed stops, church calendar events, or 15-minute weekly neighbor practice.", onOpen: openThisWeekMicroSheet },
+      { id: "l1-this-week", icon: "📅", title: "This Week", hint: activeUpcoming.length ? `${activeUpcoming.length} items on your calendar` : "Your schedule for the week", badge: state.quietWeek ? "Quiet Week" : (activeUpcoming.length ? `${activeUpcoming.length} Active` : ""), badgeClass: "badge-emerald", info: "Check your claimed stops, church calendar events, or 15-minute weekly neighbor practice.", onOpen: openThisWeekMicroSheet },
       { id: "l1-quick-bedside", icon: "🏥", title: "Bedside Board", hint: "3 jumbo hospital buttons", info: "Switch to high-contrast 3-Button Hospital Bedside Mode for tired eyes.", onOpen: () => { state.bedsideMode = true; notify(); } },
-      { id: "l1-quick-verify-seal", icon: "✅", title: "Verify Text", hint: "Anti-scam pastor seal", info: "Confirm whether a text or email really came from your church (pastors never ask for gift cards).", onOpen: () => openVerifyChurchMessageSheet() },
-      !isMyCareStarterComplete() ? { id: "l1-quick-setup-home", icon: "💛", title: "60-Sec Fit", hint: "Set pace, area & gifts", info: "Choose your neighborhood, quiet hours, and 7-deck household gifts.", onOpen: () => { state.tab = "mycare"; l1Local.mycareSub = "card"; notify(); } } : { id: "l1-quick-good-news", icon: "🙌", title: "Praise Wall", hint: "Answered prayers & thanks", info: "Read or share an answered prayer with your church family.", onOpen: () => openCoreDoor("prayer") }
+      { id: "l1-quick-verify-seal", icon: "✅", title: "Verify Text", hint: "Check if a church message is real", info: "Confirm whether a text or email really came from your church (pastors never ask for gift cards).", onOpen: () => openVerifyChurchMessageSheet() },
+      !isMyCareStarterComplete() ? { id: "l1-quick-setup-home", icon: "💛", title: "60-Sec Fit", hint: "Set your neighborhood and quiet pace", info: "Choose your neighborhood, quiet hours, and 7-deck household gifts.", onOpen: () => { state.tab = "mycare"; l1Local.mycareSub = "card"; notify(); } } : { id: "l1-quick-good-news", icon: "🙌", title: "Praise Wall", hint: "Celebrate answered prayers together", info: "Read or share an answered prayer with your church family.", onOpen: () => openCoreDoor("prayer") }
     ]
   });
 }
@@ -2191,7 +2191,7 @@ function renderServe(container) {
     renderGuiTileShelf(container, {
       shelfTitle: 'Workplace, Hiring & Trade Mentoring',
       tiles: [
-        { id: 'l1-biz-hiring-quick-tile', icon: '🏢', title: 'Business & Hiring Lead', hint: 'Owner, hiring, shadow or crew QB', badge: state.profile?.businessOwner ? 'Active ✓' : 'Pastor Only', badgeClass: 'badge-emerald', info: 'Let your pastor & Care Lead know privately if you own a business, hire locally, or host 2-4 hr career shadowing (zero fundraising ever).', onOpen: () => openSingleHouseholdDeckMicroSheet('business_hiring_leadership') },
+        { id: 'l1-biz-hiring-quick-tile', icon: '🏢', title: 'Business & Hiring Lead', hint: 'Share job openings or mentor workers', badge: state.profile?.businessOwner ? 'Active ✓' : 'Pastor Only', badgeClass: 'badge-emerald', info: 'Let your pastor & Care Lead know privately if you own a business, hire locally, or host 2-4 hr career shadowing (zero fundraising ever).', onOpen: () => openSingleHouseholdDeckMicroSheet('business_hiring_leadership') },
         { id: 'l1-mentoring-quick-jump', icon: '🧭', title: '1-on-1 Mentoring', hint: '90-day coffee walking partner', info: 'Open Together -> Circles & Mentoring to find or offer a 90-day walking partner.', onOpen: () => { l1Local.gatherSub = 'circles'; setTab('gather'); } }
       ]
     });
@@ -2667,8 +2667,8 @@ function renderGather(container) {
       renderGuiTileShelf(box, {
         shelfTitle: "Care Tide Actions & Comfort Settings",
         tiles: [
-          { id: "l1-tide-start-tile", icon: "➕", title: "Start Care Tide", hint: "14-day meals, vigil or foster", info: "Create a calm 14-day recovery or new-baby calendar for a household.", onOpen: () => openCreateCarePageSheet() },
-          { id: "l1-tide-comfort-tile", icon: "🚪", title: "Porch & Allergy Rules", hint: "No-knock cooler & severe allergy", info: "Set cooler drop rules, no-flowers scent boundaries, and severe anaphylaxis locks.", renderSheet: b => { renderComfortBoundariesSoftSocializingAndFrontYardDrawer(b); } }
+          { id: "l1-tide-start-tile", icon: "➕", title: "Start Care Tide", hint: "14-day meal schedule for a household", info: "Create a calm 14-day recovery or new-baby calendar for a household.", onOpen: () => openCreateCarePageSheet() },
+          { id: "l1-tide-comfort-tile", icon: "🚪", title: "Porch & Allergy Rules", hint: "Set cooler and allergy instructions", info: "Set cooler drop rules, no-flowers scent boundaries, and severe anaphylaxis locks.", renderSheet: b => { renderComfortBoundariesSoftSocializingAndFrontYardDrawer(b); } }
         ]
       });
     },
@@ -2705,10 +2705,10 @@ function renderMyCare(container) {
     renderGuiTileShelf(container, {
       shelfTitle: 'Household Readiness, Pass & Privacy Controls',
       tiles: [
-        { id: 'l1-mycare-boundaries', icon: '🔔', title: 'Quiet Hours & Texts', hint: 'Message pace, sleep hours & data', info: 'Control how often Splice messages you, set night/Sabbath quiet hours, or export/clear your personal data.', renderSheet: box => renderAlertsAndBoundariesView(box) },
-        { id: 'l1-tile-emergency-binder', icon: '🔐', title: 'Emergency Binder', hint: 'Encrypted meds, contacts & shutoffs', info: 'Private device-locked family emergency binder saved on your phone for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
-        { id: 'l1-tile-pass-doctor-cal', icon: '🪪', title: 'Pass, Calendar & Doctor', hint: 'Helper badge, webcal & 3 doctor Qs', info: 'Sync your commitments to Apple/Google Calendar, view your Verified Helper badge, or jot 3 questions before a clinic appointment.', renderSheet: box => renderMyPassCalendarBadgeAndDoctorCard(box) },
-        { id: 'l1-tile-peace-anon-repair', icon: '☕', title: 'Peace Link & Repair', hint: 'Distant-family status & app check', info: 'Share a read-only green morning status link with out-of-state family, mint an anonymous member proof, or run a 1-tap app health check.', renderSheet: box => { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(box); const d = box.querySelector('details'); if (d) d.open = true; } }
+        { id: 'l1-mycare-boundaries', icon: '🔔', title: 'Quiet Hours & Texts', hint: 'Protect your sleep and rest hours', info: 'Control how often Splice messages you, set night/Sabbath quiet hours, or export/clear your personal data.', renderSheet: box => renderAlertsAndBoundariesView(box) },
+        { id: 'l1-tile-emergency-binder', icon: '🔐', title: 'Emergency Binder', hint: 'Device-locked family medical notes', info: 'Private device-locked family emergency binder saved on your phone for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
+        { id: 'l1-tile-pass-doctor-cal', icon: '🪪', title: 'Helper Pass & Calendar', hint: 'Sync claimed stops to your phone', info: 'Sync your commitments to Apple/Google Calendar, view your Verified Helper badge, or jot 3 questions before a clinic appointment.', renderSheet: box => renderMyPassCalendarBadgeAndDoctorCard(box) },
+        { id: 'l1-tile-peace-anon-repair', icon: '☕', title: 'Family Peace Link', hint: 'Share an I-am-okay link with family', info: 'Share a read-only green morning status link with out-of-state family, mint an anonymous member proof, or run a 1-tap app health check.', renderSheet: box => { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(box); const d = box.querySelector('details'); if (d) d.open = true; } }
       ]
     });
     return;
@@ -2720,7 +2720,7 @@ function renderMyCare(container) {
     renderGuiTileShelf(container, {
       shelfTitle: 'Personal Walk, Keepsakes & Preparedness Guides',
       tiles: [
-        { id: 'l1-tile-resiliency-guides', icon: '🧭', title: 'Preparedness & Moments', hint: 'Storm readiness & shared keepsakes', info: 'Step-by-step household storm/hospital readiness checklists and your private Moments Shared gratitude keepsake.', renderSheet: box => renderResiliencyAndGrowthSuite(box) },
+        { id: 'l1-tile-resiliency-guides', icon: '🧭', title: 'Storm Readiness Guides', hint: 'Simple checklists before weather hits', info: 'Step-by-step household storm/hospital readiness checklists and your private Moments Shared gratitude keepsake.', renderSheet: box => renderResiliencyAndGrowthSuite(box) },
         { id: 'l1-tile-mentoring-jump', icon: '🤝', title: 'Mentoring Partners', hint: '90-day 1-on-1 coffee companion', info: 'Jump directly to Together -> Tables & Mentoring to request or offer a 1-on-1 walking partner.', onOpen: () => { l1Local.gatherSub = 'weekend'; setTab('gather'); } }
       ]
     });

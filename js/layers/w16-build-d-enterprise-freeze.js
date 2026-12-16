@@ -414,11 +414,11 @@ export function renderEnterpriseTrustBillingFederationAndLiveSealDrawer(containe
     body.append(
       el('div', { class: 'data-row wp-check-row' }, [
         el('div', {}, [
-          el('strong', { text: '🏛️ Elder Board /trust Security Pack, Annual Check/ACH & 30-Day Zero-Lockout Grace' }),
+          el('strong', { text: '🏛️ Elder Board Security Review Pack, 501(c)(3) Annual Check/ACH & 30-Day Quiet Grace' }),
           el('p', { class: 'muted', text: `CSA CAIQ-Lite + DPA + 1-Vendor Cloudflare Subprocessor · ${billEval.billingCycle === 'annual_ach_check' ? '$218/yr Annual Check/ACH' : '$19/mo Founding Card'} · 501(c)(3) Sales-Tax Exempt (${billEval.stateCode}) · 30-Day Quiet Treasurer Grace.` })
         ]),
         el('div', { class: 'stack-row' }, [
-          el('a', { class: 'btn btn-harbor btn-sm', href: '/trust', target: '_blank', rel: 'noopener', text: 'Open /trust Board Pack ↗' }),
+          el('a', { class: 'btn btn-harbor btn-sm', href: '/trust', target: '_blank', rel: 'noopener', text: 'Open Board Trust Page ↗' }),
           el('button', {
             type: 'button',
             class: 'btn btn-neutral btn-sm',
@@ -433,7 +433,7 @@ export function renderEnterpriseTrustBillingFederationAndLiveSealDrawer(containe
       ]),
       el('div', { class: 'data-row wp-check-row' }, [
         el('div', {}, [
-          el('strong', { text: '🔄 45-Sec Planning Center (PCO) Write-Back, CarePortal Foster Import & Clinic Welcome Card' }),
+          el('strong', { text: '🔄 Church App Write-Back, CarePortal 72-Hr Foster Gear & Clinic Welcome Sheet' }),
           el('p', { class: 'muted', text: 'Posts 1-line "Care Touch Completed" timestamps back to PCO, imports CarePortal child-welfare needs with zero child names, and shares your clinic Third-Place card.' })
         ]),
         el('div', { class: 'stack-row' }, [
@@ -457,7 +457,7 @@ export function renderEnterpriseTrustBillingFederationAndLiveSealDrawer(containe
       ]),
       el('div', { class: 'data-row wp-check-row' }, [
         el('div', {}, [
-          el('strong', { text: '🤝 Zero-PII Sister-Church Mutual-Aid Bridge & 2-Elder Peer Key Reset' }),
+          el('strong', { text: '🤝 Neighboring Church Equipment Aid & 2-Elder Key Recovery' }),
           el('p', { class: 'muted', text: 'Request a loaner wheelchair ramp or storm crew from a neighboring covenant church with zero shared member lists — and reset lost Care Lead keys via 2 elders.' })
         ]),
         el('div', { class: 'stack-row' }, [
@@ -502,7 +502,7 @@ export function renderEnterpriseTrustBillingFederationAndLiveSealDrawer(containe
   drawer.append(
     el('summary', { class: 'wp-hero-top' }, [
       el('div', {}, [
-        el('strong', { text: '🏛️ /trust Board Pack, Tax-Exempt/ACH Grace, PCO & CarePortal Bridge, Sister-Church Aid & Live Seal' }),
+        el('strong', { text: '🏛️ Elder Board Trust Pack, 501(c)(3) Billing Grace & Live Porch Seal' }),
         el('p', { class: 'muted', text: 'Enterprise security artifacts, zero-PII regional mutual aid, 2-elder self-service key recovery, and 80ms live Sunday huddle sync.' })
       ]),
       el('span', { class: 'badge badge-harbor', text: 'Board & Network ▾' })
@@ -526,4 +526,42 @@ export function initBuildDClientCapabilities() {
       showToast(`Staged assistive draft ("${cleanSummary}") — tap Send on Porch to confirm ✓`);
     }
   });
+}
+export function renderElderBoardTrustAndBillingOnly(container) {
+  if (!container) return;
+  const cfg = getConfig();
+  const billPref = idbGet(BILLING_SETUP_KEY, { billingCycle: "annual_ach_check", taxExempt501c3: true });
+  const draw = () => {
+    clear(container);
+    const curCfg = getConfig();
+    const curBill = idbGet(BILLING_SETUP_KEY, billPref);
+    container.appendChild(el("section", { class: "card card-emerald" }, [
+      el("div", { class: "stack-row" }, [
+        el("span", { class: "badge badge-emerald", text: "Shareable With Elders, Deacons & Treasurer" }),
+        el("span", { class: "badge badge-harbor", text: "30-Day Quiet Billing Grace" })
+      ]),
+      el("h2", { class: "block-gap-sm", text: "🏛️ Elder Board Security Review Page & 501(c)(3) Ministry Plan" }),
+      el("p", { class: "muted", text: "Send the public, no-login Board Review Page to elders or volunteer IT reviewers to verify 100% church data ownership, 7-day street-address purging, zero tithing database access, and locked Pastor Notes." }),
+      el("div", { class: "stack-row block-gap-md" }, [
+        el("a", { class: "btn btn-amber btn-sm", href: "/trust", target: "_blank", rel: "noopener", text: "Open Board Review Page ↗" }),
+        el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Copy Link for Elder Board", onClick: () => copyTextReliable("https://www.splicetogether.com/trust", { toastMsg: "Copied Elder Board Review link ✓" }) }),
+        el("button", { type: "button", class: "btn btn-neutral btn-sm", text: curBill.billingCycle === "annual_ach_check" ? "Plan: Annual Check/ACH ($218/yr) ✓" : "Switch to Annual Check/ACH", onClick: () => { idbSet(BILLING_SETUP_KEY, { ...curBill, billingCycle: curBill.billingCycle === "annual_ach_check" ? "monthly_card" : "annual_ach_check" }); draw(); showToast("Updated 501(c)(3) billing preference ✓"); } }),
+        el("button", { type: "button", class: curCfg.liveSealed ? "btn btn-emerald btn-sm" : "btn btn-harbor btn-sm", text: curCfg.liveSealed ? "🔒 Live Porch Sealed ✓" : "Seal Live Porch (Hide Demo Rows)", onClick: () => { const next = !curCfg.liveSealed; updateTenantConfig({ liveSealed: next, practiceMode: !next }); draw(); showToast(next ? "Live Porch Sealed ✓" : "Practice Mode re-enabled."); } })
+      ])
+    ]));
+  };
+  draw();
+}
+
+export function renderFosterAndClinicBridgeOnly(container) {
+  if (!container) return;
+  const tenant = getTenant();
+  container.appendChild(el("section", { class: "card card-harbor" }, [
+    el("h2", { text: "🏫 School, Clinic & 72-Hour Foster Welcome Bridge" }),
+    el("p", { class: "muted", text: "Stage CarePortal foster-family gear needs with zero child names or photos, or copy a no-cost community table invitation sheet for local school counselors and clinic social workers." }),
+    el("div", { class: "stack-row block-gap-md" }, [
+      el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Stage 72-Hr Foster Gear (No Child Names)", onClick: () => { const cp = sanitizeCarePortalFosterImport({ requestCode: "CP-7204", itemsNeeded: "Twin bed frame, winter coat size 7 & 3 freezer dinners" }); pushCareQueueItem({ label: cp.publicCardTitle, tier: "72-Hr Foster Welcome", category: "meals" }); showToast("Staged 72-Hr Foster Welcome (child names stripped) ✓"); } }),
+      el("button", { type: "button", class: "btn btn-emerald btn-sm", text: "Copy School & Clinic Welcome Link", onClick: () => copyTextReliable(`https://www.splicetogether.com/?church=${encodeURIComponent(tenant.id)}&welcome_rx=community`, { toastMsg: "Copied School & Clinic Welcome Sheet link ✓" }) })
+    ])
+  ]));
 }

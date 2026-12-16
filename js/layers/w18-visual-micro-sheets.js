@@ -22,7 +22,7 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
     id: 'business_hiring_leadership',
     icon: '🏢',
     title: 'Business & Hiring',
-    hint: 'Owner, hiring, shadow & crew lead',
+    hint: 'Share job openings or career advice',
     privacyBadge: '🔒 Pastor & Care Lead Only · Zero Fundraising',
     shieldNote: 'Visible strictly to Pastors & Care Leads for warm peer introductions — never published in a directory, never used for fundraising, and standard employer hiring rules always apply.',
     chips: [
@@ -38,8 +38,8 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
   {
     id: 'trades_pro_advice',
     icon: '🛠️',
-    title: 'Trades & Pro Advice',
-    hint: 'DIY vs licensed pro, nurse, tax & tech',
+    title: 'Trades & Practical Skills',
+    hint: 'Hands-on repairs or practical know-how',
     privacyBadge: '🛡️ Double-Blind · No Sales Pitches',
     shieldNote: 'Separates friendly DIY upkeep from licensed trades so permitted electrical, gas, or structural hazards only route to licensed pros.',
     chips: [
@@ -47,7 +47,7 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
       { id: 'plumb_elec_hvac', icon: '⚡', label: 'Plumbing, Electrical or Furnace Diagnostic', subPrompt: 'Credential Level', subOptions: ['🔧 Basic DIY Filter/Faucet', '🪪 Licensed HVAC / Plumber / Electrician'] },
       { id: 'auto_diag', icon: '🚗', label: 'Auto Check, Battery, Brakes & Diagnostics', subPrompt: 'Credential Level', subOptions: ['🔧 Everyday DIY Jump/Scan', '🪪 Certified Mechanic / Shop'] },
       { id: 'rn_clinic_prep', icon: '🩺', label: 'RN / EMT / Hospital Discharge & Bill Prep', subPrompt: 'Focus (Non-Clinical Orientation)', subOptions: ['72-Hr Home Discharge Setup', '501(r) Hospital Bill-Relief Forms', 'Dementia / Home-Care Navigation'] },
-      { id: 'budget_tax', icon: '📊', label: 'Budget, Mortgage, VSO Benefits & Free Tax Prep' },
+      { id: 'budget_tax', icon: '📊', label: 'Budget, Mortgage, Veteran Benefits & Tax Prep' },
       { id: 'senior_tech', icon: '💻', label: 'Wi-Fi, Printer & Scam-Shield Tech Help' },
       { id: 'tutor_iep', icon: '📚', label: 'Reading/Math Tutoring & Special-Ed IEP Guide' },
       { id: 'legal_lease_20m', icon: '⚖️', label: '20-Min Legal, Notary or Lease Orientation' },
@@ -58,7 +58,7 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
     id: 'vehicles_storm_gear',
     icon: '🧰',
     title: 'Vehicles & Storm Gear',
-    hint: 'Trunk mobility fit, lift limit & gear',
+    hint: 'Ride space and standby storm gear',
     privacyBadge: '🔒 Stays in Your Garage Until Asked',
     shieldNote: 'Matches exact wheelchair/walker trunk fit and driver lifting comfort so no ride or move ever misfires at the curb.',
     chips: [
@@ -75,8 +75,8 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
   {
     id: 'languages_civic_bridges',
     icon: '🌍',
-    title: 'Languages & Civic Ties',
-    hint: 'Exact language x tier & local bridges',
+    title: 'Languages & Community Ties',
+    hint: 'Languages spoken and local bridges',
     privacyBadge: '🌍 Monthly Cap Protected · Exact Language Match',
     shieldNote: 'Each language stores its own fluency/certification tier so bilingual members are never over-tapped or placed in clinical/legal roles without credentials.',
     chips: [
@@ -99,7 +99,7 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
     id: 'roads_walked_peers',
     icon: '🕯️',
     title: 'Roads Walked (23 Exact)',
-    hint: '1-to-1 lived roads + readiness season',
+    hint: 'Walk beside someone in a hard season',
     privacyBadge: '🔒 Pastor Eyes Only · Explicit Opt-In',
     shieldNote: 'Matches 1-to-1 with lived-experience crises. Marking "Walking Through Now" alerts your pastor quietly for care while blocking mentor requests.',
     isSubRoadDeck: true,
@@ -114,8 +114,8 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
   {
     id: 'hosting_commute_routes',
     icon: '🍲',
-    title: 'Hosting & Routes',
-    hint: 'Shared table, safe cook & daily routes',
+    title: 'Hosting & Daily Routes',
+    hint: 'Open a dinner chair or commute drop',
     privacyBadge: '☕ Low-Pressure Hospitality',
     shieldNote: 'Matches 15-minute drops along corridors you already drive and pairs exact clean-kitchen prep with household diets.',
     chips: [
@@ -132,8 +132,8 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
   {
     id: 'doorstep_diet_access',
     icon: '🏡',
-    title: 'Doorstep, Diet & Access',
-    hint: '24"+ drop, exact allergies & 6 access tags',
+    title: 'Doorstep & Access Needs',
+    hint: 'Porch drop height and Sunday seating',
     privacyBadge: '🛡️ Shared Only With Matched Helper',
     shieldNote: 'Separates every allergy, medical texture, porch reach height, and Sunday disability/ASL accommodation into exact mismatch-proof signals.',
     chips: [
@@ -385,56 +385,69 @@ export function openSegmentedVisualMicroSheet({
  */
 export function compactifySheetMountToVisualTabs(mountBox) {
   if (!mountBox || !mountBox.children) return;
-  const contentBox = mountBox.querySelector?.('.data-list') || mountBox;
+  if (mountBox.dataset?.vmsSkipTabs === "1") {
+    setTimeout(() => attachSubWindowToolbarAndExpanders(mountBox), 0);
+    return;
+  }
+  const contentBox = mountBox.querySelector?.(".data-list") || mountBox;
   const rawChildren = Array.from(contentBox.children || []).filter(n => n && n.nodeType === 1 && !n.hidden);
 
   for (const blk of rawChildren) {
-    if (blk.tagName === 'DETAILS') blk.open = true;
+    if (blk.tagName === "DETAILS") blk.open = true;
   }
 
-  const isPinnedNotice = n => {
-    const cls = String(n.className || '');
-    return cls.includes('notice-bar') || cls.includes('predictability-box') || n.dataset?.vmsPin === 'top';
+  const extractExplicitHeading = node => {
+    const explicit = String(node.dataset?.vmsTab || "").trim();
+    if (explicit) return explicit;
+    const hNode = node.querySelector?.("h2, h3, summary strong");
+    const txt = String(hNode?.textContent || "")
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}▾]/gu, "")
+      .trim();
+    return txt.length >= 4 ? txt.split(/\s+/).slice(0, 4).join(" ") : "";
   };
 
-  const pinnedTop = rawChildren.filter(isPinnedNotice);
-  const cardBlocks = rawChildren.filter(n => !isPinnedNotice(n));
+  const isPinnedTop = n => {
+    const cls = String(n.className || "");
+    return cls.includes("notice-bar") || cls.includes("predictability-box") || n.dataset?.vmsPin === "top" || !extractExplicitHeading(n);
+  };
 
-  if (cardBlocks.length <= 1) {
-    contentBox.classList?.add?.('vms-stage');
+  const pinnedTop = rawChildren.filter(isPinnedTop);
+  const namedCards = rawChildren.filter(n => !isPinnedTop(n));
+
+  // Never chop single-tool views or views without >=2 explicit human headings (eliminates mystery "Tool 2" / "Section 2" tabs forever!)
+  if (namedCards.length <= 1) {
+    contentBox.classList?.add?.("vms-stage");
     setTimeout(() => attachSubWindowToolbarAndExpanders(mountBox), 0);
     return;
   }
 
   let activeIdx = 0;
-  const icons = ['⚡', '🛠️', '📋', '🛡️', '📊'];
-  const tabDefs = cardBlocks.slice(0, 5).map((node, idx) => {
-    const headingNode = node.querySelector?.('h2, h3, summary strong, strong');
-    const rawHeading = String(node.dataset?.vmsTab || headingNode?.textContent || `Section ${idx + 1}`)
-      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}▾]/gu, '')
-      .trim();
-    const readableLabel = rawHeading.split(/\s+/).slice(0, 4).join(' ') || `Section ${idx + 1}`;
-    return { idx, icon: icons[idx % icons.length], label: readableLabel, node };
-  });
+  const icons = ["⚡", "🛠️", "📋", "🛡️", "📊"];
+  const tabDefs = namedCards.slice(0, 5).map((node, idx) => ({
+    idx,
+    icon: icons[idx % icons.length],
+    label: extractExplicitHeading(node),
+    node
+  }));
 
-  const segHost = el('div', { class: 'vms-seg-bar block-gap-end', role: 'tablist' });
-  const stageHost = el('div', { class: 'vms-stage' });
+  const segHost = el("div", { class: "vms-seg-bar block-gap-end", role: "tablist" });
+  const stageHost = el("div", { class: "vms-stage" });
 
   const syncTabs = () => {
     clear(segHost);
     for (const td of tabDefs) {
-      segHost.appendChild(el('button', {
-        type: 'button',
-        role: 'tab',
-        class: 'vms-seg-btn' + (td.idx === activeIdx ? ' is-active' : ''),
-        'aria-selected': String(td.idx === activeIdx),
+      segHost.appendChild(el("button", {
+        type: "button",
+        role: "tab",
+        class: "vms-seg-btn" + (td.idx === activeIdx ? " is-active" : ""),
+        "aria-selected": String(td.idx === activeIdx),
         onClick: () => { activeIdx = td.idx; syncTabs(); }
       }, [
-        el('span', { class: 'vms-seg-icon', 'aria-hidden': 'true', text: td.icon }),
-        el('span', { class: 'vms-seg-lbl', text: td.label })
+        el("span", { class: "vms-seg-icon", "aria-hidden": "true", text: td.icon }),
+        el("span", { class: "vms-seg-lbl", text: td.label })
       ]));
     }
-    cardBlocks.forEach((n, i) => {
+    namedCards.forEach((n, i) => {
       n.hidden = i < tabDefs.length ? (i !== activeIdx) : false;
     });
   };
@@ -442,7 +455,7 @@ export function compactifySheetMountToVisualTabs(mountBox) {
   syncTabs();
   clear(contentBox);
   for (const pin of pinnedTop) contentBox.appendChild(pin);
-  stageHost.append(...cardBlocks);
+  stageHost.append(...namedCards);
   contentBox.append(segHost, stageHost);
   setTimeout(() => attachSubWindowToolbarAndExpanders(mountBox), 0);
 }
@@ -666,7 +679,7 @@ export function renderVisualTogetherFourTabs(container, {
       stage.appendChild(grid);
 
       const quickLaunch = el('div', { class: 'gui-tile-grid' }, [
-        { icon: '➕', title: 'Host a Table', hint: 'Coffee, walk or supper for 4–6', fn: onOpenHostTable },
+        { icon: '➕', title: 'Host a Table', hint: 'Open 4 to 6 casual chairs', fn: onOpenHostTable },
         { icon: '🎲', title: 'Surprise Table 4–6', hint: 'Meet new church neighbors', fn: onOpenBlindTable }
       ].map(q => el('div', { class: 'gui-tile-cell' }, [
         el('button', { type: 'button', class: 'gui-tile-btn', onClick: q.fn }, [
@@ -692,9 +705,9 @@ export function renderVisualTogetherFourTabs(container, {
   if (norm === 'sunday') {
     const sunWrap = el('div', { id: 'l1-gather-sunday' });
     const sundayTiles = el('div', { class: 'gui-tile-grid block-gap-end' }, [
-      { icon: '🪑', title: 'Meet at Door', hint: 'Friendly greeter & saved seat', fn: onOpenWalkInDoor },
-      { icon: '🚗', title: 'Sunday Ride', hint: 'Walker/wheelchair trunk match', fn: onOpenSundayRide },
-      { icon: '🎧', title: 'Quiet / Sensory', hint: 'Low-light seat & calm entry', fn: onOpenQuietSensory }
+      { icon: '🪑', title: 'Meet at Door', hint: 'Friendly greeter waiting at the door', fn: onOpenWalkInDoor },
+      { icon: '🚗', title: 'Sunday Ride', hint: 'Matched to walker or wheelchair space', fn: onOpenSundayRide },
+      { icon: '🎧', title: 'Quiet / Sensory', hint: 'Calm low-light sanctuary seating', fn: onOpenQuietSensory }
     ].map(item => el('div', { class: 'gui-tile-cell' }, [
       el('button', { type: 'button', class: 'gui-tile-btn', onClick: item.fn }, [
         el('span', { class: 'gui-tile-icon', 'aria-hidden': 'true', text: item.icon }),
@@ -734,8 +747,8 @@ export function renderVisualTogetherFourTabs(container, {
     { icon: '👋', title: 'Common Ground', hint: '2 shared life-stage interests', fn: onOpenCommonGround },
     { icon: '👶', title: 'Parent Bridge', hint: 'Kids in same Sunday class', fn: onOpenParentBridge },
     { icon: '🏡', title: 'Block Neighbor Kit', hint: 'Meet your closest 5 homes', fn: onOpenBlockKit },
-    { icon: '🛟', title: '2-Hr Caregiver Break', hint: 'Screened pair & $2,625 GUIDE check', fn: onOpenRespite },
-    { icon: '🙌', title: 'Good News Wall', hint: 'Answered prayer & thanks', fn: onOpenGoodNews }
+    { icon: '🛟', title: '2-Hr Caregiver Break', hint: 'Screened pair gives caregivers a break', fn: onOpenRespite },
+    { icon: '🙌', title: 'Good News Wall', hint: 'Read answered prayers from neighbors', fn: onOpenGoodNews }
   ].map(c => el('div', { class: 'gui-tile-cell' }, [
     el('button', { type: 'button', class: 'gui-tile-btn', onClick: c.fn }, [
       el('span', { class: 'gui-tile-icon', 'aria-hidden': 'true', text: c.icon }),

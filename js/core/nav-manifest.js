@@ -179,45 +179,57 @@ export const NESTED_RAIL_SECTIONS = {
   l3: [
     {
       tabId: 'overview',
-      icon: '📊',
+      icon: '🩺',
       label: 'Pastor Home',
       anchors: [
-        { id: 'l3-pulse', label: 'Monday 3-2-1 Shortlist & On-Call', matchText: 'Pulse' },
-        { id: 'l3-delegation', label: 'Team Delegation & Sabbath Shield', matchText: 'Delegation' },
-        { id: 'l3-watch', label: 'Quiet Reconnection & Steady Helpers', matchText: 'Watch' },
-        { id: 'l3-board', label: 'Monthly Board Summary & Stage Pulse', matchText: 'Summary' }
+        { id: 'l3-tile-clergy-inbox', label: 'Private Pastor Notes', matchText: 'Notes' },
+        { id: 'l3-watch', label: 'Shepherd’s Drift Check-Ins', matchText: 'Drift' },
+        { id: 'l3-care-story-and-blindspots', label: 'Hospital Walk-In Care Briefs', matchText: 'Briefs' },
+        { id: 'l3-beyond-walls-flock-pantry', label: 'Shut-In & Nursing Card Sheet', matchText: 'Shut-In' }
       ]
     },
     {
       tabId: 'mission',
-      icon: '🗺',
-      label: 'Community Map & Partners',
+      icon: '🗺️',
+      label: 'Map & Weather',
       anchors: [
-        { id: 'l3-map', label: 'Neighborhood Map & Local Landmarks', matchText: 'Map' },
-        { id: 'l3-scouts', label: 'Neighborhood Care Leads', matchText: 'Care Leads' },
-        { id: 'l3-waves', label: '3-Wave Storm & Crisis Response', matchText: 'Wave' },
-        { id: 'l3-rollcall', label: 'Severe Weather Check-In & Shelters', matchText: 'Weather' }
+        { id: 'l3-map', label: 'Interactive Neighborhood Map', matchText: 'Map' },
+        { id: 'l3-scouts', label: 'Area Care Leads', matchText: 'Leads' },
+        { id: 'l3-waves', label: '3-Wave Storm Response', matchText: 'Storm' },
+        { id: 'l3-rollcall', label: 'Weather Outage Roll Call', matchText: 'Weather' }
       ]
     },
     {
       tabId: 'outreach',
-      icon: '🌍',
-      label: 'Outreach & Guides',
+      icon: '⛪',
+      label: 'Sunday & Bridges',
       anchors: [
-        { id: 'l3-playbooks', label: 'Pastor Voice, Guides & Faith Shelf', matchText: 'Voice' },
-        { id: 'l3-calendar', label: '12-Month Community Care Planner', matchText: 'Calendar' },
-        { id: 'l3-hubs', label: 'Schools, Clinics & Language Bridges', matchText: 'Hubs' },
-        { id: 'l3-mesh', label: 'Neighboring Churches & Print Cards', matchText: 'Regional' }
+        { id: 'l3-tile-sunday-slide', label: 'Sunday Slide & Pew Cards', matchText: 'Sunday' },
+        { id: 'l3-playbooks', label: 'Pastor Voice & Faith Shelf', matchText: 'Voice' },
+        { id: 'l3-hubs', label: 'School & Foster Bridge', matchText: 'School' },
+        { id: 'l3-calendar', label: '12-Month Care Planner', matchText: 'Planner' }
+      ]
+    },
+    {
+      tabId: 'board',
+      icon: '🏛️',
+      label: 'Team & Board',
+      anchors: [
+        { id: 'l3-tile-involvement-dial', label: 'Pastor Care Control Dial', matchText: 'Control' },
+        { id: 'l3-pulse', label: 'On-Call & Staff Rest Shield', matchText: 'Rest' },
+        { id: 'l3-seven-role-analytics', label: '7-Role Ministry Health', matchText: 'Health' },
+        { id: 'l3-tile-trust-billing', label: 'Elder Board Trust Pack', matchText: 'Board' }
       ]
     },
     {
       tabId: 'setup',
-      icon: '⚙',
-      label: 'Church Setup & App Hub',
+      icon: '🚀',
+      label: 'Launchpad & Setup',
       anchors: [
-        { id: 'l3-launch-studio', label: '3-Minute Church Setup & Quiet Seed', matchText: 'Church' },
-        { id: 'l3-multisite', label: 'Add Care Tab to Your Church App', matchText: 'Connect' },
-        { id: 'l3-governance', label: 'Roles, Privacy Locks & Retention', matchText: 'Keys' }
+        { id: 'l3-launch-studio', label: 'Splice Launchpad Rollout', matchText: 'Launchpad' },
+        { id: 'l3-multisite', label: 'Add Care Tab to Church App', matchText: 'App' },
+        { id: 'l3-tile-capabilities', label: 'Care Category Switches', matchText: 'Switches' },
+        { id: 'l3-governance', label: 'Team Keys & Building QRs', matchText: 'Keys' }
       ]
     }
   ]

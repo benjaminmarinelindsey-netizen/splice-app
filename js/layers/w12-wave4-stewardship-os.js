@@ -585,3 +585,17 @@ export function renderMyPassCalendarBadgeAndDoctorCard(container) {
     });
   }
 }
+
+export function renderSundaySlideAndPewCardsOnly(container) {
+  if (!container) return;
+  const tenant = getTenant();
+  const pewUrl = "https://www.splicetogether.com/?mode=pew&church=" + encodeURIComponent(tenant.id);
+  container.appendChild(el("section", { class: "card card-harbor" }, [
+    el("h2", { text: "📺 Sunday Celebration Slide & Pew Welcome Cards" }),
+    el("p", { class: "muted", text: "Download a ready-to-show 1920×1080 widescreen slide (no names or addresses shown), copy a 3-line bulletin note, or link pew QR/NFC stickers." }),
+    el("div", { class: "stack-row block-gap-md" }, [
+      el("button", { type: "button", class: "btn btn-amber btn-sm", text: "📺 Open 1920×1080 Slide & Bulletin Copy", onClick: () => openSundaySlideAndBulletinSheet() }),
+      el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "📋 Copy Pew Welcome Link", onClick: () => { navigator.clipboard?.writeText?.(pewUrl); showToast("Copied Pew Welcome Link ✓"); } })
+    ])
+  ]));
+}

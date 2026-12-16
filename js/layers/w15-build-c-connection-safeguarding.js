@@ -631,7 +631,7 @@ export function renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(container)
   container.appendChild(flockDrawer);
 }
 
-function openSecretaryPhoneIntakeSheet() {
+export function openSecretaryPhoneIntakeSheet() {
   const callerIn = el('input', { class: 'input', maxlength: '56', placeholder: 'Caller Name & Landline/Cell (e.g., Mrs. Gable · 763-...)' });
   const laneSel = el('select', { class: 'select', 'aria-label': 'Phone intake routing lane' }, [
     el('option', { value: 'favor', text: '1. Practical 20-Min Neighbor Favor or Meal Tide' }),
@@ -712,4 +712,19 @@ function openLogCareStoryEntrySheet() {
       })
     ]
   });
+}
+export function renderWalkInBriefsOnly(container) {
+  if (!container) return;
+  const tmp = el("div");
+  renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(tmp);
+  const story = tmp.querySelector("#l3-care-story-and-blindspots");
+  if (story) container.appendChild(story);
+}
+
+export function renderShutInFlockOnly(container) {
+  if (!container) return;
+  const tmp = el("div");
+  renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(tmp);
+  const flock = tmp.querySelector("#l3-beyond-walls-flock-pantry");
+  if (flock) { flock.open = true; container.appendChild(flock); }
 }

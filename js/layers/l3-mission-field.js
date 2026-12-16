@@ -227,7 +227,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
   const landmarkCacheKey = `${LANDMARK_CACHE_PREFIX}${churchZip}`;
 
   const ui = {
-    viewMode: 'map',
+    viewMode: 'diagram',
     zoneTab: 'landmarks', // 'landmarks' | 'needs' | 'scouts' | 'relief'
     landmarkGroup: 'all',
     landmarkQuery: '',
@@ -262,7 +262,8 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
   const getAllLandmarks = () =>
     mergeCivicLandmarks(baseHubs, gisEnvCache?.l?.landmarks || DEFAULT_LOCAL_LANDMARKS);
 
-  const card = el('div', { id: 'l3-map', class: 'card card-harbor card-spaced' });
+  const alreadyHasMapId = Boolean(container?.id === 'l3-map' || container?.closest?.('#l3-map'));
+  const card = el('div', { id: alreadyHasMapId ? null : 'l3-map', class: 'card card-harbor card-spaced gis-fullstage-card' });
   const liveBarHost = el('div', {});
   const headerHost = el('div', {});
   const snapshotHost = el('div', {});
@@ -328,14 +329,20 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
         el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'How Privacy Works', onClick: openMapPrivacyPin }),
         el('button', {
           type: 'button',
+          class: ui.viewMode === 'diagram' ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
+          text: '🗺️ Area & Landmarks Map',
+          onClick: () => { ui.viewMode = 'diagram'; drawMapWorkspace(); }
+        }),
+        el('button', {
+          type: 'button',
           class: ui.viewMode === 'map' ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
-          text: 'Street & Area Map',
+          text: '🌍 Live Street Map',
           onClick: () => { ui.viewMode = 'map'; drawMapWorkspace(); }
         }),
         el('button', {
           type: 'button',
           class: ui.viewMode === 'list' ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
-          text: 'Plain-English List',
+          text: '📋 Simple Area List',
           onClick: () => { ui.viewMode = 'list'; drawMapWorkspace(); }
         })
       ])
@@ -369,36 +376,38 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
     clear(decisionHost);
     const assets = getMemberAssetsSummary();
     const decisions = buildDecisionCards(corridors, baseHubs, templates, assets, handlers);
-
-    decisionHost.appendChild(el('strong', { class: 'block-gap-md', text: '3 Practical Ways Our Church Can Step In This Month' }));
-    decisionHost.appendChild(el('div', { class: 'decision-cards-grid block-gap-sm' }, decisions.map(dc =>
-      el('div', { class: `decision-card ${dc.tone}` }, [
-        el('div', { class: 'stack-row' }, [
-          el('span', { class: dc.badgeCls, text: dc.badge }),
-          el('strong', { text: dc.title })
+    const cardsGrid = el("div", { class: "decision-cards-grid block-gap-sm" }, decisions.map(dc =>
+      el("div", { class: `decision-card ${dc.tone}` }, [
+        el("div", { class: "stack-row" }, [
+          el("span", { class: dc.badgeCls, text: dc.badge }),
+          el("strong", { text: dc.title })
         ]),
-        el('p', { class: 'muted', text: dc.body }),
-        el('div', { class: 'stack-row' }, [
-          el('button', {
-            type: 'button',
-            class: 'btn btn-neutral btn-sm',
-            text: 'Highlight Area',
+        el("p", { class: "muted", text: dc.body }),
+        el("div", { class: "stack-row" }, [
+          el("button", {
+            type: "button",
+            class: "btn btn-neutral btn-sm",
+            text: "Highlight Area",
             onClick: () => {
-              ui.viewMode = 'map';
+              ui.viewMode = "diagram";
               ui.selectedHubId = null;
               if (dc.corridorId) ui.selectedHexId = dc.corridorId;
               drawMapWorkspace();
             }
           }),
-          el('button', {
-            type: 'button',
-            class: 'btn btn-amber btn-sm',
+          el("button", {
+            type: "button",
+            class: "btn btn-amber btn-sm",
             text: dc.actLabel,
             onClick: dc.onAct
           })
         ])
       ])
-    )));
+    ));
+    decisionHost.appendChild(el("details", { class: "schematic-collapse block-gap-md" }, [
+      el("summary", { class: "schematic-summary", text: "✨ 3 Practical Ways Our Church Can Step In This Month ▾" }),
+      cardsGrid
+    ]));
   };
 
   // Renders ONLY the bottom 4-tab workspace so switching tabs never flickers or reloads the live street map
@@ -449,7 +458,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
         (!ui.landmarkQuery || `${lm.name} ${lm.category}`.toLowerCase().includes(ui.landmarkQuery.toLowerCase()))
       );
 
-      const visibleSlice = ui.showAllLandmarks ? filtered : filtered.slice(0, 16);
+      const visibleSlice = ui.showAllLandmarks ? filtered : filtered.slice(0, 6);
 
       bottomTabsHost.appendChild(filterPills);
       bottomTabsHost.appendChild(el('div', { class: 'data-list block-gap-sm' }, visibleSlice.map(lm => {
@@ -481,13 +490,13 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
         ]);
       })));
 
-      if (filtered.length > 16) {
+      if (filtered.length > 6) {
         bottomTabsHost.appendChild(el('div', { class: 'stack-row block-gap-sm' }, [
           el('button', {
             type: 'button',
             class: 'btn btn-neutral btn-sm',
             text: ui.showAllLandmarks
-              ? 'Show Compact List (Top 16)'
+              ? 'Show Compact List (Top 6)'
               : `Show All ${filtered.length} Mapped Landmarks`,
             onClick: () => {
               ui.showAllLandmarks = !ui.showAllLandmarks;
@@ -532,46 +541,36 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
     const lowSignalActive = Boolean(window.__SPLICE_LOW_SIGNAL__ || state.lowSignal);
 
     const layerDefs = [
-      { key: 'hubs', label: `1. Landmarks (${allLandmarks.length})` },
-      { key: 'demographics', label: '2. Where Care Is Needed' },
-      { key: 'readiness', label: '3. Nearby Helpers' },
-      { key: 'isochrones', label: `4. Distance Rings (${ringMeta.ringLabels.join('/')})` },
-      { key: 'storm', label: '5. Weather Watch' }
+      { key: "hubs", label: `🏛️ Landmarks (${allLandmarks.length})` },
+      { key: "demographics", label: "💛 Care Priority" },
+      { key: "readiness", label: "🤝 Nearby Helpers" },
+      { key: "isochrones", label: `⭕ Distance (${ringMeta.ringLabels.join("/")})` },
+      { key: "storm", label: "❄️ Weather Watch" }
     ];
-
-    const setVulnFloor = (nextVal) => {
-      const y = window.scrollY;
-      ui.vulnFloor = Math.max(0, Math.min(75, Math.round(Number(nextVal) / 5) * 5));
+    const setVulnFloor = nextVal => {
+      ui.vulnFloor = Math.max(0, Math.min(75, Number(nextVal) || 0));
       drawMapWorkspace();
-      window.scrollTo({ top: y, behavior: 'auto' });
     };
-
-    const slider = el('input', {
-      type: 'range',
-      class: 'gis-slider',
-      min: '0',
-      max: '75',
-      step: '5',
-      value: String(ui.vulnFloor),
-      'aria-label': 'Filter areas by care priority'
-    });
-    slider.addEventListener('change', () => setVulnFloor(slider.value));
-
-    mapWorkspaceHost.appendChild(el('div', { class: 'gis-toolbar block-gap-sm' }, [
-      el('div', { class: 'gis-layer-pills' }, layerDefs.map(ld =>
-        el('button', {
-          type: 'button',
-          class: ui.layers[ld.key] ? 'btn btn-harbor btn-sm' : 'btn btn-neutral btn-sm',
-          text: ui.layers[ld.key] ? `${ld.label} ✓` : ld.label,
+    mapWorkspaceHost.appendChild(el("div", { class: "gis-toolbar block-gap-sm" }, [
+      el("div", { class: "gis-layer-pills" }, layerDefs.map(ld =>
+        el("button", {
+          type: "button",
+          class: ui.layers[ld.key] ? "vms-subfacet-pill is-on" : "vms-subfacet-pill",
+          "aria-pressed": String(Boolean(ui.layers[ld.key])),
+          text: ld.label,
           onClick: () => { ui.layers[ld.key] = !ui.layers[ld.key]; drawMapWorkspace(); }
         })
       )),
-      el('div', { class: 'gis-slider-wrap' }, [
-        el('span', { class: 'muted', text: `Focus Priority >= ${ui.vulnFloor}%` }),
-        el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '-5%', 'aria-label': 'Lower priority filter', onClick: () => setVulnFloor(ui.vulnFloor - 5) }),
-        slider,
-        el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '+5%', 'aria-label': 'Raise priority filter', onClick: () => setVulnFloor(ui.vulnFloor + 5) })
-      ])
+      el("div", { class: "gis-layer-pills" }, [
+        [0, "All Areas"],
+        [45, "Higher Need"],
+        [60, "Top Priority"]
+      ].map(([fl, lbl]) => el("button", {
+        type: "button",
+        class: ui.vulnFloor === fl ? "btn btn-amber btn-sm" : "btn btn-neutral btn-sm",
+        text: lbl,
+        onClick: () => setVulnFloor(fl)
+      })))
     ]));
 
     mapWorkspaceHost.appendChild(el('details', { class: 'schematic-collapse' }, [
@@ -612,38 +611,33 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
       return;
     }
 
-    const schematicDetails = el('details', { class: 'schematic-collapse' }, [
-      el('summary', { class: 'schematic-summary', text: 'Offline Area Map & Area Reference Codes (Works Without Signal)' })
-    ]);
-
-    if (lowSignalActive) {
-      schematicDetails.open = true;
-      mapWorkspaceHost.appendChild(el('div', {
-        class: 'notice-bar notice-amber block-gap-sm',
-        text: '1-Bar Rural Signal Mode active — street map tiles paused to save data. Using Offline Area Map below.'
-      }));
-      mapWorkspaceHost.appendChild(schematicDetails);
-    } else {
-      const streetStage = el('div', { class: 'tactical-map-stage' });
-      mapWorkspaceHost.appendChild(streetStage);
-      mapWorkspaceHost.appendChild(schematicDetails);
-
-      activeMapCtrl = mountTacticalStreetMap({
-        hostEl: streetStage,
-        corridors: corridors.map(c => ({ ...c, vulnScore: c.vulnerabilityScore ?? c.vulnScore ?? 40 })),
-        hubs: allLandmarks,
-        rings: ringMeta.rings,
-        layers: ui.layers,
-        vulnFloor: ui.vulnFloor,
-        onFallback: () => { schematicDetails.open = true; }
-      });
+    const schematicHost = el("div", { class: "gis-diagram-open-wrap block-gap-sm" });
+    if (ui.viewMode === "map") {
+      if (lowSignalActive) {
+        mapWorkspaceHost.appendChild(el("div", {
+          class: "notice-bar notice-amber block-gap-sm",
+          text: "1-Bar Rural Signal Mode active — live street tiles paused to save data. Showing Neighborhood Area Map below."
+        }));
+      } else {
+        const streetStage = el("div", { class: "tactical-map-stage block-gap-sm" });
+        mapWorkspaceHost.appendChild(streetStage);
+        activeMapCtrl = mountTacticalStreetMap({
+          hostEl: streetStage,
+          corridors: corridors.map(c => ({ ...c, vulnScore: c.vulnerabilityScore ?? c.vulnScore ?? 40 })),
+          hubs: allLandmarks,
+          rings: ringMeta.rings,
+          layers: ui.layers,
+          vulnFloor: ui.vulnFloor,
+          onFallback: () => {}
+        });
+      }
     }
-
-    const svg = svgEl('svg', {
-      class: 'gis-svg',
-      viewBox: '0 0 580 340',
-      role: 'img',
-      'aria-label': 'Offline Neighborhood Care Area Map'
+    mapWorkspaceHost.appendChild(schematicHost);
+    const svg = svgEl("svg", {
+      class: "gis-svg",
+      viewBox: "0 0 640 360",
+      role: "img",
+      "aria-label": "Interactive Neighborhood Care & Landmarks Map"
     });
 
     svg.appendChild(svgEl('path', { class: 'gis-road', d: 'M 30 65 Q 260 135 555 215' }));
@@ -684,7 +678,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
       poly.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectThis(); } });
       svg.appendChild(poly);
 
-      svg.appendChild(svgEl('text', { class: 'gis-hex-label', x: hex.cx, y: hex.cy - 6 }, [hex.name.split(' / ')[0].slice(0, 18)]));
+      svg.appendChild(svgEl('text', { class: 'gis-hex-label', x: hex.cx, y: hex.cy - 7 }, [hex.name.split(' / ')[0].slice(0, 26)]));
       svg.appendChild(svgEl('text', { class: 'gis-hex-sub', x: hex.cx, y: hex.cy + 10 }, [
         ui.layers.readiness && hex.isCareDesert ? 'NEEDS HELPERS' : `Priority ${hex.vulnerabilityScore}%`
       ]));
@@ -698,7 +692,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
           class: 'gis-hub-pin',
           cx: h.svgX,
           cy: h.svgY,
-          r: 8,
+          r: 10,
           tabindex: '0',
           role: 'button',
           'aria-label': `Local Landmark: ${h.name}`
@@ -785,13 +779,13 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
       ]));
     }
 
-    schematicDetails.appendChild(el('div', { class: 'gis-stage' }, [
+    schematicHost.appendChild(el('div', { class: 'gis-stage' }, [
       el('div', { class: 'gis-canvas-wrap' }, [svg]),
       inspector
     ]));
-    schematicDetails.appendChild(el('p', {
-      class: 'muted',
-      text: 'Map attribution: OpenFreeMap © OpenMapTiles · Data from OpenStreetMap contributors.'
+    schematicHost.appendChild(el('p', {
+      class: 'muted block-gap-sm',
+      text: 'Tap any neighborhood area or landmark circle on the map to inspect local needs and plan care · Private home addresses are never plotted.'
     }));
   };
 

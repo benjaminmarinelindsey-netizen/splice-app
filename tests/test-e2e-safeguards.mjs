@@ -2703,6 +2703,7 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
       setAttribute(k, v) { this.attributes.set(k, String(v)); if (k === "id") this.id = String(v); if (k === "class") this.className = String(v); },
       getAttribute(k) { return this.attributes.get(k) ?? null; },
       removeAttribute(k) { this.attributes.delete(k); if (k === "id") this.id = ""; },
+      hasAttribute(k) { return k === "id" ? Boolean(this.id) : this.attributes.has(k); },
       addEventListener() {}, removeEventListener() {}, closest() { return null; }, focus() {}, scrollIntoView() {},
       appendChild(c) { if (!c) return c; if (typeof c === "object") c.parentElement = this; this.children.push(c); return c; },
       append(...ns) { for (const n of ns) if (n) this.appendChild(n); },
@@ -2918,4 +2919,95 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   }
 }
 
-console.log('ALL SPLICE v25.1.0 (SPLICE LAUNCHPAD CRAWL-WALK-RUN, 34-CRISIS ATOMIC MATCH FIREWALL, 2500-DAY UNSIGNED SEAL + PASTOR SCAM SCANNER, CONTAINER-QUERIED SUB-WINDOWS, CLEAN 8-LANGUAGE PACKS & ALL 44 GATES) TESTS PASSED.');
+
+// 52. v25.2.0: 5-Workspace Unwelded Layer 3 + Role Filter Pills, Zero "Tool 2"/"Section 2" Mystery Tabs, Full-Width Community Map, Shepherd’s Drift & Clean Tile Hints (v2520FiveWorkspaceL3UnweldedTilesZeroTool2FullWidthMapVerified)
+{
+  const st52 = await import('../js/core/state.js');
+  const nm52 = await import('../js/core/nav-manifest.js');
+  const l3_52 = await import('../js/layers/l3-leader.js');
+  const l2_52 = await import('../js/layers/l2-care.js');
+  const mf_52 = await import('../js/layers/l3-mission-field.js');
+  const sh52 = await import('../js/core/shells.js');
+
+  assert.deepEqual(st52.LAYERS.l3.tabs.map(t => t.id), ["overview", "mission", "outreach", "board", "setup"]);
+  assert.deepEqual(nm52.NESTED_RAIL_SECTIONS.l3.map(s => s.tabId), ["overview", "mission", "outreach", "board", "setup"]);
+
+  const prevDoc52 = globalThis.document, prevWin52 = globalThis.window, prevLS52 = globalThis.localStorage;
+  const mk52 = tag => {
+    const ls = new Map();
+    const n = {
+      nodeType: 1, tagName: String(tag || "DIV").toUpperCase(), id: "", className: "", _t: "", hidden: false, open: false, value: "", dataset: {},
+      style: { setProperty() {}, removeProperty() {} }, attributes: new Map(), children: [], parentElement: null, isConnected: true, offsetParent: {},
+      get textContent() { return this._t + this.children.map(c => c.textContent || "").join(" "); },
+      set textContent(v) { this._t = String(v ?? ""); this.children = []; },
+      classList: {
+        add(...cs) { const s = new Set(String(n.className).split(/\s+/).filter(Boolean)); for (const c of cs) s.add(c); n.className = [...s].join(" "); },
+        remove(...cs) { const s = new Set(String(n.className).split(/\s+/).filter(Boolean)); for (const c of cs) s.delete(c); n.className = [...s].join(" "); },
+        contains(c) { return String(n.className).split(/\s+/).includes(c); },
+        toggle(c, f) { const on = f === undefined ? !this.contains(c) : Boolean(f); if (on) this.add(c); else this.remove(c); return on; }
+      },
+      setAttribute(k, v) { this.attributes.set(k, String(v)); if (k === "id") this.id = String(v); if (k === "class") this.className = String(v); },
+      getAttribute(k) { return k === "id" ? (this.id || null) : (this.attributes.get(k) ?? null); },
+      removeAttribute(k) { this.attributes.delete(k); if (k === "id") this.id = ""; },
+      addEventListener(t, fn) { if (!ls.has(t)) ls.set(t, []); ls.get(t).push(fn); },
+      removeEventListener() {},
+      click() { for (const fn of (ls.get("click") || [])) fn({ preventDefault() {}, stopPropagation() {}, target: this, currentTarget: this }); },
+      focus() {}, scrollIntoView() {},
+      get firstChild() { return this.children[0] || null; },
+      get nextSibling() { if (!this.parentElement) return null; const i = this.parentElement.children.indexOf(this); return this.parentElement.children[i + 1] || null; },
+      appendChild(c) { if (!c) return c; if (typeof c === "object") { if (c.parentElement) c.parentElement.removeChild(c); c.parentElement = this; } this.children.push(c); return c; },
+      insertBefore(nn, ref) { if (!nn) return nn; if (nn.parentElement) nn.parentElement.removeChild(nn); nn.parentElement = this; const i = ref ? this.children.indexOf(ref) : -1; if (i === -1) this.children.push(nn); else this.children.splice(i, 0, nn); return nn; },
+      append(...ns) { for (const x of ns) if (x != null && x !== false) this.appendChild(typeof x === "object" ? x : { nodeType: 3, textContent: String(x) }); },
+      replaceChildren(...ns) { this.children = []; this._t = ""; this.append(...ns); },
+      removeChild(c) { this.children = this.children.filter(x => x !== c); return c; },
+      remove() { if (this.parentElement) this.parentElement.removeChild(this); },
+      closest(sel) { let cur = this; while (cur) { if (sel === "#l3-map" && cur.id === "l3-map") return cur; if (sel.startsWith(".") && cur.classList?.contains(sel.slice(1))) return cur; cur = cur.parentElement; } return null; },
+      querySelector(sel) { return this.querySelectorAll(sel)[0] || null; },
+      querySelectorAll(sel) {
+        const out = [];
+        const match = el => sel === "[id]" ? Boolean(el.id) : (sel.startsWith("#") ? el.id === sel.slice(1) : (sel.startsWith(".") ? el.classList.contains(sel.slice(1)) : el.tagName === sel.toUpperCase()));
+        const walk = node => { for (const ch of (node.children || [])) { if (ch.nodeType === 1) { if (match(ch)) out.push(ch); walk(ch); } } };
+        walk(this);
+        return out;
+      }
+    };
+    return n;
+  };
+  const body52 = mk52("body");
+  for (const id of ["mainView", "shellHost", "shellBackdrop", "toastStack", "srAnnouncer"]) { const s = mk52("div"); s.id = id; body52.appendChild(s); }
+  const ms52 = new Map();
+  globalThis.localStorage = { get length() { return ms52.size; }, key(i) { return [...ms52.keys()][i] ?? null; }, getItem(k) { return ms52.get(k) ?? null; }, setItem(k, v) { ms52.set(k, String(v)); }, removeItem(k) { ms52.delete(k); }, clear() { ms52.clear(); } };
+  globalThis.window = { __SPLICE_LOW_SIGNAL__: true, location: { origin: "https://www.splicetogether.com", href: "https://www.splicetogether.com/", pathname: "/", search: "", hash: "" }, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, removeEventListener() {}, setTimeout: () => 0, clearTimeout() {}, scrollY: 0, scrollTo() {} };
+  globalThis.document = { head: mk52("head"), documentElement: mk52("html"), body: body52, activeElement: null, createElement: mk52, createElementNS: (_n, t) => mk52(t), createTextNode: t => ({ nodeType: 3, textContent: String(t ?? "") }), getElementById: id => body52.querySelector("#" + id), querySelector: s => body52.querySelector(s), querySelectorAll: s => body52.querySelectorAll(s), addEventListener() {}, removeEventListener() {}, dispatchEvent() {} };
+  try {
+    // Click every tile across all 4 Layer-2 tabs and all 5 Layer-3 workspaces and assert ZERO "Tool 2" / "Section 2" mystery labels ever render!
+    for (const l2Tab of ["active", "carefund", "drift", "fieldops"]) {
+      const h2 = mk52("div");
+      l2_52.renderLayer2(h2, l2Tab);
+      for (const btn of h2.querySelectorAll(".gui-tile-btn")) {
+        btn.click();
+        assert.equal(/\b(?:Tool|Section)\s+[0-9]\b/.test(body52.textContent), false, `Mystery Tool/Section label rendered in L2/${l2Tab}`);
+      }
+    }
+    for (const l3Tab of ["overview", "mission", "outreach", "board", "setup"]) {
+      const h3 = mk52("div");
+      l3_52.renderLayer3(h3, l3Tab);
+      for (const btn of h3.querySelectorAll(".gui-tile-btn")) {
+        btn.click();
+        assert.equal(/\b(?:Tool|Section)\s+[0-9]\b/.test(body52.textContent), false, `Mystery Tool/Section label rendered in L3/${l3Tab}`);
+      }
+    }
+    const mapHost = mk52("div");
+    l3_52.renderLayer3(mapHost, "mission");
+    const mapWrap = mapHost.querySelector("#l3-map");
+    const reachSample = JSON.parse(fs.readFileSync(path.join(root, "data/reach_playbooks.json"), "utf8"));
+    mf_52.renderMissionFieldGis(mapWrap, reachSample, {});
+    assert.equal(mapHost.querySelectorAll("#l3-map").length, 1);
+    assert.ok(mapWrap.querySelector(".gis-svg") && mapWrap.querySelector(".gis-inspector"));
+    sh52.closeShell(true);
+  } finally {
+    globalThis.document = prevDoc52; globalThis.window = prevWin52; globalThis.localStorage = prevLS52;
+  }
+}
+
+console.log('ALL SPLICE v25.2.0 (5-WORKSPACE UNWELDED LAYER 3, ZERO MYSTERY TOOL-2 LABELS, ZERO BUTTON FEATURE LISTS, FULL-WIDTH COMMUNITY MAP, SHEPHERDS DRIFT, ELDER BOARD TRUST PACK & ALL 46 GATES) TESTS PASSED.');

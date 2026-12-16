@@ -142,9 +142,9 @@ if (typeof document !== "undefined") {
   document.addEventListener("splice:shell-closed", restoreStashedBackgroundTileIds);
 }
 
-export function openMountedComponentSheet({ title, orientation = '', renderFn, detent = 'full' }) {
+export function openMountedComponentSheet({ title, orientation = '', renderFn, detent = 'full', wideView = false, skipAutoTabs = false }) {
   restoreStashedBackgroundTileIds();
-  const mountBox = el('div', { class: 'gui-sheet-mount' });
+  const mountBox = el('div', { class: wideView ? 'gui-sheet-mount gui-sheet-mount-wide' : 'gui-sheet-mount', dataset: skipAutoTabs ? { vmsSkipTabs: '1' } : {} });
   if (orientation) {
     mountBox.appendChild(el('div', { class: 'notice-bar notice-emerald block-gap-end', text: orientation }));
   }
@@ -158,7 +158,7 @@ export function openMountedComponentSheet({ title, orientation = '', renderFn, d
     const mainEl = document.getElementById("mainView");
     for (const inner of contentBox.querySelectorAll("[id]")) {
       if (!inner.id || !mainEl?.querySelector) continue;
-      const bgHit = mainEl.querySelector(`#${CSS?.escape ? CSS.escape(inner.id) : inner.id}`);
+      const bgHit = mainEl.querySelector(`#${globalThis.CSS?.escape ? globalThis.CSS.escape(inner.id) : inner.id}`);
       if (bgHit && bgHit !== inner) {
         bgHit.setAttribute("data-gui-stashed-id", bgHit.id);
         bgHit.removeAttribute("id");
@@ -168,12 +168,16 @@ export function openMountedComponentSheet({ title, orientation = '', renderFn, d
   openSheet({
     title,
     subtitle: '',
-    detent: 'auto',
+    detent: wideView ? 'full' : 'auto',
     bodyNodes: [mountBox],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Done ✓', onClick: () => closeShell(true) })
     ]
   });
+  if (wideView) {
+    const panel = mountBox.closest?.(".shell-panel");
+    if (panel) panel.classList?.add?.("is-wide-view");
+  }
 }
 
 export function renderGuiTileShelf(container, { shelfTitle = 'Tools & Workflows', tiles = [] } = {}) {
@@ -192,7 +196,9 @@ export function renderGuiTileShelf(container, { shelfTitle = 'Tools & Workflows'
         openMountedComponentSheet({
           title: tile.sheetTitle || tile.title,
           orientation: tile.info || tile.hint || '',
-          renderFn: tile.renderSheet
+          renderFn: tile.renderSheet,
+          wideView: Boolean(tile.wideView),
+          skipAutoTabs: Boolean(tile.skipAutoTabs ?? true)
         });
       }
     };
@@ -235,7 +241,7 @@ export function renderGuiTileShelf(container, { shelfTitle = 'Tools & Workflows'
       onClick: e => {
         e.stopPropagation();
         // Fallback for older embedded WebViews without native commandfor
-        if (!('commandForElement' in HTMLButtonElement.prototype) && typeof popEl.togglePopover === 'function') {
+        if ((typeof HTMLButtonElement === 'undefined' || !('commandForElement' in HTMLButtonElement.prototype)) && typeof popEl.togglePopover === 'function') {
           try {
             const openNow = popEl.togglePopover();
             infoBtn.setAttribute("aria-expanded", String(Boolean(openNow)));
