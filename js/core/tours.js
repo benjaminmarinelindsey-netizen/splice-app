@@ -133,7 +133,7 @@ export const CARD_GUIDE_REGISTRY = [
   },
   {
     match: 'Community Map|Mission Field Map|Neighborhood Care Leads|3-Wave Relief|Weather Roll Call',
-    title: 'Privacy-Shielded Community Map & Local Landmarks',
+    title: 'Community Map — Spotting Overlooked Local Outreach',
     what: 'Combines live NWS weather alerts, public Census/211 pressure, adopted civic landmarks, and Neighborhood Care Lead corridor status.',
     when: 'Use when planning seasonal neighborhood care, staging winter storm or heat-wave check-ins, or supporting local schools and senior homes.',
     how: 'Toggle map layers, assign Neighborhood Care Leads to corridors, launch 3-Wave storm response, or queue a Zero-Name School Supply Bridge drop.',

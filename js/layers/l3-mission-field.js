@@ -319,10 +319,10 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
 
     headerHost.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: `Community Map — ${getAreaLabel()} Care Overview` }),
+        el('h2', { text: `Community Map — Where ${getAreaLabel()} Neighbors Need Us Most` }),
         el('p', {
           class: 'muted',
-          text: `${ringMeta.label} (${ringMeta.ringDesc}) · ${prof.sourceScope} · Public landmarks only (zero home addresses).`
+          text: `Uncover overlooked opportunities to serve solo seniors, tight-budget renters, schools, and nursing homes across ${ringMeta.label} (${prof.sourceScope} · public landmarks only, zero home pins).`
         })
       ]),
       el('div', { class: 'stack-row' }, [

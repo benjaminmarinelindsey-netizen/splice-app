@@ -464,7 +464,7 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = TWELVE_PR
   paint();
   openSheet({
     title: "Private Note to an Ordained Pastor",
-    subtitle: "Zero account required \u00B7 End-to-end encrypted for clergy eyes only \u00B7 Never shared with volunteers",
+    subtitle: "Read only by an ordained pastor so you can speak honestly \u00B7 Device-locked & never visible to volunteers",
     detent: "full",
     calm: true,
     bodyNodes: [host]
@@ -699,7 +699,7 @@ export async function openOrdainedPastorSanctuaryInboxSheet() {
 
   await draw();
   openSheet({
-    title: "Ordained Pastor Encrypted Notes Inbox",
+    title: "Ordained Pastor Private Care Inbox",
     subtitle: "Clergy eyes only \u00B7 Replies encrypt directly back to the seeker\u2019s 4-word pass",
     detent: "full",
     bodyNodes: [host]

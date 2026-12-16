@@ -73,7 +73,7 @@ export function openPastorChampionKitSheet({ onOpenForPastors = null } = {}) {
 
   const buildDraft = () => {
     const greet = pastorNameIn.value.trim() ? ("Hi " + pastorNameIn.value.trim() + ",") : "Hi Pastor,";
-    return greet + " I came across Splice and immediately thought of our church family. It gives us an ad-free meal & practical care porch right inside our existing church app (zero giving fees, zero passwords for meal helpers, and built-in rest caps so the same 10 volunteers never burn out). It is $0 under 50 members or $19/mo for a whole congregation: " + overviewUrl;
+    return greet + " I came across Splice and immediately thought of our church family. It helps the quiet 80% of a church step into meaningful 20-minute neighbor care, keeps hurting families from being forgotten after the first month, turns Sunday visitors into real weekday friends, and spots quiet drift before families slip out the back door—right inside our current church app so it takes logistics off your plate ($0 under 50 members, or $19/mo starting with a free 90-day pilot): " + overviewUrl;
   };
   msgArea.value = buildDraft();
   pastorNameIn.addEventListener("input", () => { msgArea.value = buildDraft(); });
@@ -406,7 +406,7 @@ export function openTwoLaneFeedbackSheet({ defaultLane = "church_desk", onOpenDo
             senderRole: roleMap[state.layer] || "member",
             senderLabel: nameIn.value.trim() || "Anonymous Member",
             messageText: text,
-            telemetry: { build: "v25.2.0", space: state.space, theme: state.theme, fontScale: state.fontScale, device: dev.formFactor || "web" },
+            telemetry: { build: "v25.3.0", space: state.space, theme: state.theme, fontScale: state.fontScale, device: dev.formFactor || "web" },
             status: "open",
             createdAt: "Just now"
           };

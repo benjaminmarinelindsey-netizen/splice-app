@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, crawlPublicChurchWebsite } from './watchtower.js';
 
-const BUILD_VERSION = 'v25.2.0';
+const BUILD_VERSION = 'v25.3.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1284,6 +1284,7 @@ export default {
         v2500StageAGuiMicroSheets8Lang7DecksReady: true,
         v2510LaunchpadAtomicFacetsSubWindowFixReady: true,
         v2520FiveWorkspaceL3UnweldedTilesMapAndDriftReady: true,
+        v2530MissionFirstNewTestamentCopyAllLayersReady: true,
         latencyMs: Date.now() - t0,
         checkedAt: new Date().toISOString()
       }, 200, origin);

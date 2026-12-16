@@ -258,7 +258,7 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
 
   openSegmentedVisualMicroSheet({
     title: `🚀 Splice Launchpad — ${tenant.name}`,
-    shieldText: 'Your church sets the pace and endstate. Tools marked "Not Needed Here" step out of daily menus and can be turned back on in 1 tap anytime.',
+    shieldText: 'Engage the quiet 80% of your church, sustain hurting families past Month 1, and protect pastoral time for ministry—rolling out at your own Crawl → Walk → Run pace.',
     tabs
   });
 }

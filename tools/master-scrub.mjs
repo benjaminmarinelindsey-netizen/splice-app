@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 46-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 47-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -676,6 +676,24 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 47: v25.3.0 Mission-First Front Page, Clean Zero-Bullet Porch Doors & All-Layer Ministry Heartbeat Lock
+{
+  const idxRaw = fs.readFileSync("index.html", "utf8");
+  const stRaw = fs.readFileSync("js/core/state.js", "utf8");
+  const l1Raw = fs.readFileSync("js/layers/l1-member.js", "utf8");
+  const enRaw = fs.existsSync("data/locales/en.json") ? fs.readFileSync("data/locales/en.json", "utf8") : "{}";
+  if (/seoHeroTitle[^>]*>\s*Privacy-Shielded/i.test(idxRaw)) {
+    errors.push("[GATE 47 \u00B7 PLUMBING_FIRST_HERO] index.html #seoHeroTitle must lead with church-family mission rather than Privacy-Shielded plumbing");
+  }
+  if (!idxRaw.includes("quiet 80%") || !stRaw.includes("Day 30, Day 60, Day 90") || !stRaw.includes("not just the same 20%")) {
+    errors.push("[GATE 47 \u00B7 MISSING_MISSION_HEARTBEAT] Front page and layer purposes must highlight 80% engagement and Month-2 care continuity");
+  }
+  if (l1Raw.includes("Meals · Rides · Groceries · Yard") || enRaw.includes("Meals · Rides · Groceries · Yard")) {
+    errors.push("[GATE 47 \u00B7 BULLET_LIST_ON_PORCH_DOORS] Porch 4 Care Doors and en.json must not render · bullet lists inside door buttons");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -694,6 +712,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 46 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 47 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

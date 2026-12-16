@@ -797,7 +797,7 @@ function openSafeValleyBridge() {
 
   openSheet({
     title: 'Talk With Someone Who Has Walked This Road',
-    subtitle: '2-tap private introduction · Zero personal story stored in the app.',
+    subtitle: 'Warm 1-to-1 introduction to someone in our church who has walked this same road.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'notice-bar', text: 'How This Protects Both People: (1) A Pastor or Care Lead checks in briefly first. (2) A steady peer receives a nameless preview with private Pass/Accept. (3) Starts with one simple coffee conversation, with an easy Warm Hand-Back to a Pastor anytime.' }),
@@ -1149,7 +1149,7 @@ function openHostTableSheet() {
 
   openSheet({
     title: 'Host a Shared Table',
-    subtitle: 'Open 2–8 extra chairs for newcomers, singles, couples, and families — Address Shield active.',
+    subtitle: 'Open 2–8 extra chairs so newcomers, singles, and families build real weekday friendships (address shared only with confirmed guests).',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'stack-row' }, [
@@ -1702,7 +1702,7 @@ export async function openCoreDoor(doorType) {
 
   openIntakeWizard({
     title: t('door_help_title', 'Ask for Practical Help'),
-    subtitle: `Neighborly care · ${careTeamTerm} check-in: ${helpSla} · Street address erases 7 days after completion.`,
+    subtitle: `Our church family is glad to step in (${careTeamTerm} check-in: ${helpSla} · address shared only with your matched helper).`,
     draftKey: 'practical_help',
     hesitationPhone: tenant.carePhone,
     steps: [
@@ -2025,32 +2025,32 @@ function renderHome(container, tenant) {
       cls: 'door-card door-amber',
       icon: '🤝',
       title: t('door_help_title', 'Ask for Practical Help'),
-      sub: t('door_help_sub', 'Meals · Rides · Groceries · Yard'),
-      trust: `Anonymous until claimed · ${getResponseWindow('help')}`
+      sub: t('door_help_sub', 'A neighborly hand with meals or errands'),
+      trust: `Our church shows up · ${getResponseWindow('help')}`
     },
     {
       id: 'prayer',
       cls: 'door-card door-emerald',
       icon: '🕊',
       title: t('door_prayer_title', 'Prayer & Good News'),
-      sub: t('door_prayer_sub', 'Private Prayer · Praise Wall'),
-      trust: cfg.prayerModerationMode === 'queue' ? 'Private or Reviewed Wall' : 'Private or Church Wall'
+      sub: t('door_prayer_sub', 'Let your church family pray with you'),
+      trust: cfg.prayerModerationMode === 'queue' ? 'Lifted up privately or on our church wall' : 'Lifted up in prayer & praise'
     },
     {
       id: 'pastor',
       cls: 'door-card door-harbor',
       icon: '🛡',
       title: t('door_pastor_title', 'Private Pastor Talk'),
-      sub: t('door_pastor_sub', 'Encrypted Note or Direct Call'),
-      trust: `Ordained Pastors Only · ${pastorSla}`
+      sub: t('door_pastor_sub', 'Personal conversation with a pastor'),
+      trust: `Strictly between you and a pastor · ${pastorSla}`
     },
     {
       id: 'crisis',
       cls: 'door-card door-rose',
       icon: '✚',
       title: t('door_crisis_title', 'Urgent Crisis & Care Guides'),
-      sub: t('door_crisis_sub', '911 / 988 · Step-by-Step Guides'),
-      trust: `Calm Mode · 911 / 988 · ${crisisSla}`
+      sub: t('door_crisis_sub', 'Immediate lifelines and calm next steps'),
+      trust: `Nobody walks alone · 911 / 988 · ${crisisSla}`
     }
   ];
 

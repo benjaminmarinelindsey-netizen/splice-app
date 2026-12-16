@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 25.2;
+export const SPLICE_VERSION = 25.3;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -99,7 +99,7 @@ export const LAYERS = {
         id: 'welcome',
         icon: '👋',
         label: 'Welcome',
-        purpose: 'Say hello, share a prayer request, or ask a question about faith in 15 seconds—no account required.'
+        purpose: 'Meet a friendly face on Sunday, share a prayer request, or grab a weekday coffee chair—no sign-up hurdles.'
       }
     ]
   },
@@ -111,25 +111,25 @@ export const LAYERS = {
         id: 'home',
         icon: '🏠',
         label: 'Home',
-        purpose: 'Ask for a practical hand, share prayer or good news, talk privately with a pastor, or see this week at church.'
+        purpose: 'Lean on your church family in a hard week, lift up prayer or good news, talk with a pastor, and stay connected past week one.'
       },
       {
         id: 'serve',
         icon: '🤝',
         label: 'Pitch In',
-        purpose: 'Help a neighbor on your schedule, borrow from the church tool shed, or offer practical everyday advice.'
+        purpose: 'Put your everyday skills, tools, and 20-minute windows to meaningful work—so the whole church shares the joy of helping, not just the same 20%.'
       },
       {
         id: 'gather',
         icon: '🍽',
         label: 'People & Groups',
-        purpose: 'Share an unhurried meal, rally around a recovering family’s Care Page, or connect with nearby households.'
+        purpose: 'Move from Sunday rows to genuine weekday friendships—pull up a chair at a 4–6 person supper, walk 1-on-1 with a mentor, or support a family’s Care Tide.'
       },
       {
         id: 'mycare',
         icon: '💛',
         label: 'My Household',
-        purpose: 'Update your Care & Serve Pass, choose how often we message you, and keep your private household binders ready.'
+        purpose: 'Share the practical gifts, trades, and hard roads you’ve walked so Care Leads can invite you when your experience can bless another home—at your pace.'
       }
     ]
   },
@@ -141,7 +141,7 @@ export const LAYERS = {
         id: 'queue',
         icon: '🗓',
         label: 'My Households',
-        purpose: 'Keep up with the households entrusted to you, view logistical care history, and remember tender dates.'
+        purpose: 'Walk faithfully beside 1–2 recovering or grieving households at Day 30, Day 60, Day 90, and the first anniversary—when everyone else assumes someone else has it covered.'
       },
       {
         id: 'kit',
@@ -171,25 +171,25 @@ export const LAYERS = {
         id: 'active',
         icon: '🚨',
         label: 'Needs Attention Now',
-        purpose: 'Coordinate incoming care requests, match newcomers with 90-day sponsors, and guide families from crisis to strength.'
+        purpose: 'Show up when families need their church most—catch every request within hours, connect newcomers with 90-day friends, and sustain care past Month 1.'
       },
       {
         id: 'carefund',
         icon: '💛',
         label: 'Care Fund & Safety',
-        purpose: 'Issue direct-to-vendor relief and counseling scholarships with built-in 2026 IRS guards and volunteer screening checks.'
+        purpose: 'Keep families housed and lights on through direct bill relief while unlocking local utility and veteran grants that stretch church generosity 5x further.'
       },
       {
         id: 'drift',
         icon: '🧭',
         label: 'Care Watch & Visits',
-        purpose: 'Coordinate hospital and homebound visits while reaching out gently to households we haven’t seen lately.'
+        purpose: 'Follow through after hospital stays and reach out warmly when a household quietly steps back—months before they drift out the back door.'
       },
       {
         id: 'fieldops',
         icon: '📘',
         label: 'Squads & Coverage',
-        purpose: 'Support 12-home Neighborhood Care Squads, fill weekend team spots, and equip apprentices to co-lead.'
+        purpose: 'Engage the whole congregation across 12-home neighborhood squads and pace-protected weekend shifts so your reliable 20% never burn out.'
       }
     ]
   },
@@ -201,31 +201,31 @@ export const LAYERS = {
         id: 'overview',
         icon: '📊',
         label: 'Pastor Home',
-        purpose: 'Start your week with the 5-minute Monday 3-2-1 shortlist, protect pastoral rest, and share monthly care impact.'
+        purpose: 'Focus on why you love ministry—see today’s 3 highest-impact pastoral touches, walk into hospital rooms prepared, and mobilize hidden gifts in your pews.'
       },
       {
         id: 'mission',
         icon: '🗺',
         label: 'Map & Weather',
-        purpose: 'View privacy-shielded neighborhood needs alongside real local landmarks, Neighborhood Care Leads, and storm shelters.'
+        purpose: 'See where hurting neighbors, solo seniors, schools, and senior homes around your town are missing connection—so outreach is guided by real local need.'
       },
       {
         id: 'outreach',
         icon: '🌍',
         label: 'Sunday & Bridges',
-        purpose: 'Shape guides in your pastoral voice, plan seasonal neighborhood care, and coordinate with nearby partner churches.'
+        purpose: 'Welcome Sunday visitors into real weekday friendships, encourage families in your own pastoral voice, and partner practically with local schools and clinics.'
       },
       {
         id: 'board',
         icon: '🏛️',
         label: 'Team & Board',
-        purpose: 'Protect pastoral margin, balance team coverage, review 7-role ministry health, and share the Elder Board Trust Pack.'
+        purpose: 'Guard pastoral time for prayer and preaching, balance team workloads across all 7 ministry lanes, and hand elders a clear 1-page ministry & stewardship report.'
       },
       {
         id: 'setup',
         icon: '🚀',
         label: 'Launchpad & Setup',
-        purpose: 'Complete the 3-minute church setup, add a Care Tab to your existing church app, and manage role permissions.'
+        purpose: 'Grow a New Testament care culture at your church’s Crawl → Walk → Run pace, add a Care Tab to your current church app in 2 minutes, and match real volunteer capacity.'
       }
     ]
   }

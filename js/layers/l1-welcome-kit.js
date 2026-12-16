@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Splice™ v20.5.0 — Restored Hybrid Digital & Physical Visitor Welcome Package
  * Tier 3 Layer Companion Module (zero innerHTML, zero inline styles, 3-tier acyclic).
  * Connects Guest Porch selections directly to D1 `guest_welcomes.requested_gift`.
@@ -181,7 +181,7 @@ export function openInstantDigitalWelcomeKitSheet({ pickupCode = '' } = {}) {
 
   openSheet({
     title: `${tenant.name} — Digital Welcome Kit & 7-Day Devotional`,
-    subtitle: 'Works offline anytime · Zero account required',
+    subtitle: 'Unhurried 30-day welcome, coffee table invite & 7-day devotional — works offline anytime',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         pickupCode

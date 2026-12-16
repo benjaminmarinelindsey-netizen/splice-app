@@ -1446,9 +1446,9 @@ export function renderLayer15(container, tabId) {
     { icon: "💚", value: "Ready", label: "Soul-Care", onClick: () => openMountedComponentSheet({ title: "Pocket Guides, Card Relay & Soul-Care Partner", renderFn: b => renderFieldKitAndReflection(b, tenant, cfg) }) }
   ]);
   renderTwoLinePriorityList(container, {
-    heading: "My Upcoming Household Check-Ins",
+    heading: "Households Counting on Steady Month-2 Care",
     emptyTitle: "No Assigned Check-Ins Due Today",
-    emptyHint: "When your Care Lead pairs you with a recovering or homebound household, visits appear here.",
+    emptyHint: "When your Care Lead pairs you with a grieving or recovering home, Day 30, 60, 90, and 1-year check-ins appear here so no one is forgotten after week two.",
     rows: [
       { isDemoSeed: true, icon: "🍲", title: "Northside Recovery Household", meta: "Blue cooler by garage · Nut-free · Due Thu PM", pill: "Due Thu", onClick: () => openMountedComponentSheet({ title: "Household Continuity & Log Touch", renderFn: b => renderLongTailQueue(b, tenant, cfg) }) },
       { isDemoSeed: true, icon: "🕯️", title: "1-Year Loss Remembrance Check", meta: "10-min phone or porch note · Zero pressure", pill: "Milestone", pillClass: "badge-amber", onClick: () => openMountedComponentSheet({ title: "Milestone & Tender-Date Check-Ins", renderFn: b => renderLongTailQueue(b, tenant, cfg) }) }

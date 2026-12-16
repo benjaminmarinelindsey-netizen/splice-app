@@ -301,7 +301,7 @@ export function renderZeroShellExternalClaimView(container, { kind = 'carepage',
     if (claimed) {
       card.append(
         el('span', { class: 'badge badge-emerald', text: 'Spot Covered — Thank You! ✓' }),
-        el('h2', { class: 'block-gap-sm', text: 'You’re Locked In — Zero Account Required' }),
+        el('h2', { class: 'block-gap-sm', text: 'You’re Locked In — Thank You for Showing Up for a Neighbor' }),
         el('p', { class: 'muted', text: 'Your phone number stays hidden from the public calendar. Disposable containers are encouraged so the family has zero dishes to return.' }),
         el('div', { class: 'stack-row block-gap-md' }, [
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Print Drop-Off Reminder', onClick: () => printSafeOrOpenTopWindow() }),

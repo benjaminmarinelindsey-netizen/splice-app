@@ -277,10 +277,10 @@ export function renderShepherdsWatch(container) {
 
       card.appendChild(el('div', { class: 'card-head' }, [
         el('div', {}, [
-          el('h2', { text: "🧭 Shepherd’s Drift — Gentle Rhythm-Shift Check-Ins" }),
+          el('h2', { text: "🧭 Shepherd’s Drift — Catching Quiet Drift Before the Back Door Closes" }),
           el('p', {
             class: 'muted',
-            text: 'Compared only against each household’s own Personal Rhythm Baseline (honors 2-of-5 Sundays, shared custody & shift work — zero giving data).'
+            text: 'Notices quiet stepping back in weeks—not 6 to 12 months later—so a friend can send a warm coffee invite while relationships are still close (honors 2-of-5 Sundays, shift work & rest weeks).'
           })
         ]),
         el('div', { class: 'stack-row' }, [

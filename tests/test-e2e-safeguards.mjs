@@ -3010,4 +3010,22 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   }
 }
 
-console.log('ALL SPLICE v25.2.0 (5-WORKSPACE UNWELDED LAYER 3, ZERO MYSTERY TOOL-2 LABELS, ZERO BUTTON FEATURE LISTS, FULL-WIDTH COMMUNITY MAP, SHEPHERDS DRIFT, ELDER BOARD TRUST PACK & ALL 46 GATES) TESTS PASSED.');
+
+// 53. v25.3.0: Mission-First Copy Across Front Page, Porch Doors, 80% Pitch-In, Weekday Friendships, Month-2 Care Helper, Shepherd’s Drift, Community Map & /trust (v2530MissionFirstCopyAcrossAllLayersVerified)
+{
+  const st53 = await import('../js/core/state.js');
+  const idx53 = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const trust53 = fs.readFileSync(path.join(root, "trust.html"), "utf8");
+  const en53 = JSON.parse(fs.readFileSync(path.join(root, "data/locales/en.json"), "utf8"));
+
+  assert.ok(idx53.includes("Help Your Church Show Up Like Family"), "Front-page hero must lead with church family mission");
+  assert.ok(idx53.includes("1. Engage 80%") && idx53.includes("2. Month-2 Care") && idx53.includes("3. Friendships") && idx53.includes("4. Pastor Heart"));
+  assert.equal(/[,·]/.test(en53.door_help_sub || ""), false, "en.json door_help_sub must not contain bullet or comma lists");
+  assert.equal(/[,·]/.test(en53.door_pastor_sub || ""), false, "en.json door_pastor_sub must not contain bullet or comma lists");
+  assert.ok(st53.LAYERS.l1.tabs.find(t => t.id === "serve").purpose.includes("20%"), "Pitch In purpose must highlight sharing work beyond the 20%");
+  assert.ok(st53.LAYERS.l15.tabs.find(t => t.id === "queue").purpose.includes("Day 30, Day 60, Day 90"), "Care Helper purpose must highlight Month-2 continuity");
+  assert.ok(st53.LAYERS.l3.tabs.find(t => t.id === "mission").purpose.includes("missing connection"), "Map purpose must highlight spotting missed local outreach");
+  assert.ok(trust53.includes("Why Churches & Pastors Run Splice"), "trust.html must open with ministry-fruit preamble above board Q&A");
+}
+
+console.log('ALL SPLICE v25.3.0 (MISSION-FIRST NEW TESTAMENT COPY ACROSS ALL LAYERS, 80% ENGAGEMENT, MONTH-2 CONTINUITY, 5-WORKSPACE LAYER 3, FULL-WIDTH MAP & ALL 47 GATES) TESTS PASSED.');
