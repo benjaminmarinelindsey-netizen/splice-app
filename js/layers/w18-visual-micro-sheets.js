@@ -808,7 +808,7 @@ export function mountFloatingQuickNavPill({ onOpenCrisisDoor, onSelectSubView } 
     pill.hidden = Boolean(shellOpen || kbOpen || (window.scrollY || 0) < 150);
   };
   window.addEventListener('scroll', syncVisibility, { passive: true });
-  document.addEventListener('splice:shell-closed', syncVisibility);
+  document.addEventListener('splice:shell-closed', () => { window.removeEventListener('scroll', syncVisibility); syncVisibility(); }, { once: true });
 }
 
 function openQuickSpaceAndTabSwitcherSheet() {

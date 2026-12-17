@@ -16,7 +16,7 @@ const CORE = {
   space_porch: { en: 'Porch', es: 'Porche', so: 'Barxadda', hmn: 'Chaw Tos', vi: 'Hiên Nhà', ar: 'الشرفة', ru: 'Крыльцо', zh: '门廊主页' },
   space_pitchin: { en: 'Pitch In', es: 'Colaborar', so: 'Ka Qaybgal', hmn: 'Pab Sib Koom', vi: 'Chung Tay', ar: 'شارك بالخدمة', ru: 'Помочь', zh: '搭把手' },
   space_together: { en: 'Together', es: 'Juntos', so: 'Wadajir', hmn: 'Ua Ke', vi: 'Cùng Nhau', ar: 'معاً', ru: 'Вместе', zh: '相聚同桌' },
-  space_mypass: { en: 'My Household', es: 'Mi Hogar', so: 'Qoyskayga', hmn: 'Kuv Tsev Neeg', vi: 'Gia Đình Tôi', ar: 'أسرتي', ru: 'Моя Семья', zh: '我的家庭' },
+  space_mypass: { en: 'My House', es: 'Mi Casa', so: 'Gurigaayga', hmn: 'Kuv Lub Tsev', vi: 'Nhà Tôi', ar: 'بيتي', ru: 'Мой Дом', zh: '我家' },
   space_desk: { en: 'Care Desk', es: 'Mesa de Cuidado', so: 'Miiska Daryeelka', hmn: 'Chaw Saib Xyuas', vi: 'Bàn Chăm Sóc', ar: 'مكتب الرعاية', ru: 'Стол Заботы', zh: '关怀工作台' },
   door_help_title: { en: 'Ask for Practical Help', es: 'Pedir Ayuda Práctica', so: 'Codso Caawimo Dhab ah', hmn: 'Thov Kev Pab Tiag', vi: 'Nhờ Giúp Đỡ Thiết Thực', ar: 'طلب مساعدة عملية', ru: 'Попросить практическую помощь', zh: '请求实际帮助' },
   door_prayer_title: { en: 'Prayer & Good News', es: 'Oración y Buenas Noticias', so: 'Duco & War Wanaagsan', hmn: 'Thov Vajtswv & Xov Zoo', vi: 'Cầu Nguyện & Tin Vui', ar: 'الصلاة والأخبار السارة', ru: 'Молитва и добрые вести', zh: '代祷与感恩好消息' },

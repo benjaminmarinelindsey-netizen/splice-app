@@ -5,7 +5,7 @@
  *    $0 / Seated Margin Filter, Reverse-Offer Errand Windows, Weekday Open Shop / Men's Workbench & 6-Hr Rapid Move Crew
  * 3. Together: 4-Toggle Comfort & No-Flowers Bar, Severe Anaphylaxis Factory-Sealed Switch, "Dates Shifted" Cascade,
  *    Soft-Socializing "Come Quietly" Tables, Auto-Waitlist, 3-Chip Potluck Strip & Front-Yard Unchurched Neighbor Zero-Capture Kit
- * 4. My Household: 5-Style Temperament Wiring, Specific-Impact Echo & 3-Step Gift-Growth Badge, Snowbird / Seasonal-Away Mode & Quiet One-Way Match Filter
+ * 4. My House: 5-Style Temperament Wiring, Specific-Impact Echo & 3-Step Gift-Growth Badge, Snowbird / Seasonal-Away Mode & Quiet One-Way Match Filter
  * 5. Care Desk: Leader-Only Per-Household Care Story Timeline (10-Sec Walk-In Brief), 6:30 AM Early Bird Digest,
  *    Silent-Flock & Month-2 Grief Blind-Spot Radar, Secretary 20-Sec Phone Intake, Bi-Vocational Guard, Pastor/Spouse External Care Hatch,
  *    8-Name Beyond-the-Walls Deacon Flock + 4-Up Handwritten Card Batch, 365-Day Holiday Grief Arc & Dormant Homebound Communion Toggle

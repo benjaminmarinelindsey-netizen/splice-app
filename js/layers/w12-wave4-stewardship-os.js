@@ -284,7 +284,7 @@ async function openMerkleStewardshipReportSheet(bills = []) {
     items: [
       { label: "Verified Direct-to-Vendor Disbursements", detail: bills.length + " bill(s) \u00B7 $" + (totalCents / 100).toFixed(2) + " total" },
       { label: "IRS Pub. 3833 & Dual-Elder Controls", detail: "100% direct business payees \u00B7 $500+ Two-Key Elder threshold enforced" },
-      { label: "SHA-256 Merkle Stewardship Root", detail: rootHash }
+      { label: "Tamper-Evident Care Ledger Seal", detail: rootHash }
     ]
   });
 }
@@ -334,7 +334,7 @@ export function renderBuildingVaultKioskAndSundayCommsCard(container) {
         el("div", { class: "data-row wp-check-row" }, [
           el("div", {}, [
             el("strong", { text: "\u260E\uFE0F Verified Senior Landline Allowlist (" + landlines.length + " Household Phones Protected)" }),
-            el("p", { class: "muted", text: "Stores one-way SHA-256 phone hashes so older non-smartphone members are recognized by your Care Desk while robo-dialers are blocked." })
+            el("p", { class: "muted", text: "Stores one-way privacy codes so older non-smartphone members are recognized by your Care Desk while robo-dialers are blocked." })
           ]),
           el("div", { class: "stack-row" }, [
             el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "+ Add Building Shutoff / Spec", onClick: () => openAddBuildingSpecSheet(draw) }),
@@ -396,7 +396,7 @@ function openAddLandlineSheet(onSaved) {
   const phoneIn = el("input", { class: "input", type: "tel", maxlength: "20", placeholder: "(763) 555-0192 (hashed immediately)" });
   openSheet({
     title: "Add Verified Senior Home Landline",
-    subtitle: "Hashed with SHA-256 before saving — raw landline digits are never stored in the database.",
+    subtitle: "Scrambled into a one-way privacy code before saving — raw landline digits are never stored in the database.",
     bodyNodes: [el("div", { class: "data-list" }, [el("div", { class: "field" }, [el("label", { text: "Senior Household Label" }), nameIn]), el("div", { class: "field" }, [el("label", { text: "10-Digit Home Landline" }), phoneIn])])],
     footerNodes: [el("button", { type: "button", class: "btn btn-emerald btn-sm", text: "Hash & Allowlist Landline \u2713", onClick: async () => {
       const digits = phoneIn.value.replace(/\D/g, "");
@@ -518,7 +518,7 @@ export function renderFellowshipKioskView(container) {
 }
 
 // ----------------------------------------------------------------------------
-// E. My Household: Rotatable Privacy-Safe webcal:// Feed, Wallet/QR Screening Badge & 3-Question Doctor Appointment Companion
+// E. My House: Rotatable Privacy-Safe webcal:// Feed, Wallet/QR Screening Badge & 3-Question Doctor Appointment Companion
 // ----------------------------------------------------------------------------
 export function renderMyPassCalendarBadgeAndDoctorCard(container) {
   if (!container) return;

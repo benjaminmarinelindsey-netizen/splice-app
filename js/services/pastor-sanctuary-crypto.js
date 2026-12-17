@@ -29,7 +29,7 @@ export const TWELVE_PRIVATE_STRUGGLE_LANES = Object.freeze([
 export const FIVE_CARE_TIDE_SEASONS = Object.freeze([
   { id: 'recovery_14d', label: 'Surgery or New Baby (14-Day Meals)', badge: '14-Day Meals', defaultTasks: ['Porch cooler dinner drop', 'Quick pharmacy pickup', 'Playdate or sibling ride'] },
   { id: 'hospital_home_72h', label: '72-Hour Coming Home From Hospital', badge: '72-Hr Discharge', defaultTasks: ['Day-1 milk, bread & fruit drop', 'Prescription pickup on way home', 'Step-free entry / loaner ramp check'] },
-  { id: 'homegoing_96h', label: '96-Hour Funeral & Family Vigil Week', badge: 'Homegoing Week', defaultTasks: ['Out-of-town family supper dish', 'Fellowship-hall reception setup/cleanup', 'Paper goods & cooler ice drop'], screenedOnlyTask: 'Screened House-Sitter During Funeral Hour (Layer 1.5 / Deacons Only)' },
+  { id: 'homegoing_96h', label: '96-Hour Funeral & Family Vigil Week', badge: 'Homegoing Week', defaultTasks: ['Out-of-town family supper dish', 'Fellowship-hall reception setup/cleanup', 'Paper goods & cooler ice drop'], screenedOnlyTask: 'Screened House-Sitter During Funeral Hour (Care Helper / Deacons Only)' },
   { id: 'foster_welcome_72h', label: '72-Hour Welcome Gear & Meals (Zero Child Names)', badge: '72-Hr Foster Welcome', defaultTasks: ['Age/size coat, pajamas & diaper drop (no child names)', '3 kid-friendly freezer meals', 'Loaner crib / car-seat check'] },
   { id: 'cocare_split', label: 'Two-House or Adult-Sibling Shared Care', badge: 'Shared Co-Care', defaultTasks: ['Week-A house meal drop', 'Week-B house meal drop', 'Clinic ride & 3-question doctor recap'] }
 ]);

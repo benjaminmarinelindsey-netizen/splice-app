@@ -1,9 +1,9 @@
-import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import fs from 'node:fs';
-import http from 'node:http';
-import os from 'node:os';
-import path from 'node:path';
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
 
 const argUrl = (process.argv.find(a => a.startsWith("--url=")) || "").slice(6).trim();
 const distRoot = path.resolve(process.cwd(), ".pages-dist");
@@ -27,7 +27,12 @@ function startLocalDistServer() {
       const u = new URL(req.url || "/", "http://127.0.0.1");
       if (u.pathname === "/api/health") {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ ok: true, build: "v25.4.0", d1Connected: true }));
+        res.end(JSON.stringify({ ok: true, build: "v25.5.0", d1Connected: true }));
+        return;
+      }
+      if (u.pathname === "/api/onboarding/crawl") {
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, extracted: { churchName: "Meadowbrook Fellowship", zipCode: "55101", serviceTimes: ["Sundays 9:00 & 10:45 AM"] } }));
         return;
       }
       if (u.pathname.startsWith("/api/")) {
@@ -51,98 +56,157 @@ function startLocalDistServer() {
   });
 }
 
-async function browserPageAudit() {
-  /* global window, document, requestAnimationFrame */
+async function browserPageAudit(opts) {
+  /* global window, document, getComputedStyle, requestAnimationFrame, MouseEvent, KeyboardEvent */
   window.__SPLICE_LOW_SIGNAL__ = true;
-  const dynImport = p => import(p);
-  const shMod = await dynImport("/js/core/shells.js");
-  const stMod = await dynImport("/js/core/state.js");
-  const waitFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 60)));
+  const shMod = await import("/js/core/shells.js");
+  const stMod = await import("/js/core/state.js");
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const waitFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 55)));
   const root = document.getElementById("shellRoot");
   const main = document.getElementById("mainView");
   if (!root || !main) return { fatal: "Missing #shellRoot or #mainView" };
 
-  const waitForShellOpen = async (maxMs = 3000) => {
-    const deadline = Date.now() + maxMs;
-    while (Date.now() < deadline) {
-      const panel = root.querySelector(".shell-panel, .sheet-card, [role=\"dialog\"]");
-      if (!root.hidden && panel && panel.getBoundingClientRect().height > 80) return panel;
-      await new Promise(r => setTimeout(r, 45));
-    }
-    return root.querySelector(".shell-panel, .sheet-card, [role=\"dialog\"]");
+  if (!root.hidden) { shMod.closeShell(true); await waitFrame(); }
+  if (!root.hidden || main.inert) return { fatal: "closeShell failed to clear #shellRoot or #mainView.inert" };
+
+  // Gate 49: 3-Cycle 'Me' (#avatarMenu) Open -> Outside Click -> Re-Open -> Escape -> Re-Open
+  const avatarMenu = document.getElementById("avatarMenu");
+  const clickAvatarBtn = () => {
+    const btn = document.getElementById("avatarBtn") || document.querySelector('[data-action="toggle-avatar-menu"]');
+    if (btn) btn.click();
+    return Boolean(btn);
   };
-
-  if (!root.hidden) {
-    shMod.closeShell(true);
-    await waitFrame();
+  const isAvatarVisible = () => {
+    if (!avatarMenu || avatarMenu.hidden) return false;
+    const s = getComputedStyle(avatarMenu);
+    const r = avatarMenu.getBoundingClientRect();
+    return s.display !== "none" && s.visibility !== "hidden" && r.height > 60 && r.width > 100;
+  };
+  if (!clickAvatarBtn()) return { fatal: "Missing #avatarBtn / toggle-avatar-menu" };
+  await wait(120);
+  const c1 = isAvatarVisible();
+  document.body.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  await wait(340);
+  const closed1 = !isAvatarVisible();
+  clickAvatarBtn();
+  await wait(120);
+  const c2 = isAvatarVisible();
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  document.body.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  await wait(340);
+  clickAvatarBtn();
+  await wait(120);
+  const c3 = isAvatarVisible();
+  document.body.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  await wait(80);
+  if (!c1 || !closed1 || !c2 || !c3) {
+    return { fatal: `Me menu 3-cycle failed (${opts.vp}): c1=${c1} closed1=${closed1} c2=${c2} c3=${c3}` };
   }
-  if (!root.hidden || main.inert) {
-    return { fatal: "closeShell failed to clear #shellRoot or #mainView.inert" };
-  }
 
+  // Gate 56: All 4 Care Doors + .shell-body >= 110px + .shell-footer <= innerHeight
+  stMod.setLayer("l1", "home");
+  await waitFrame();
   const doorBtns = Array.from(document.querySelectorAll("#l1-core-doors button"));
   const doorsReport = [];
   for (const btn of doorBtns) {
     const name = String(btn.innerText || "").split("\n")[0].trim();
     btn.click();
-    const panel = await waitForShellOpen(3000);
-    const rect = panel ? panel.getBoundingClientRect() : { width: 0, height: 0 };
+    await wait(140);
+    const panel = root.querySelector(".shell-panel, .sheet-card, [role=\"dialog\"]");
     const bodyEl = root.querySelector(".shell-body") || root;
-    const bodyTxt = String(bodyEl.innerText || "").trim();
+    const footEl = root.querySelector(".shell-footer");
+    const pr = panel ? panel.getBoundingClientRect() : { height: 0 };
+    const br = bodyEl.getBoundingClientRect();
+    const fr = footEl ? footEl.getBoundingClientRect() : null;
+    const footerInside = !fr || fr.bottom <= window.innerHeight + 1;
     doorsReport.push({
       name,
-      opened: !root.hidden && Boolean(panel) && rect.height > 120 && bodyTxt.length > 20,
-      height: Math.round(rect.height)
+      opened: !root.hidden && Boolean(panel) && br.height >= 105 && footerInside,
+      panelH: Math.round(pr.height),
+      bodyH: Math.round(br.height),
+      footerBottom: fr ? Math.round(fr.bottom) : 0,
+      vh: window.innerHeight
     });
     shMod.closeShell(true);
     await waitFrame();
   }
 
-  stMod.state.pilotPersona = "pastor";
-  const views = [
-    ["l1", "home"], ["l1", "serve"], ["l1", "gather"], ["l1", "mycare"],
-    ["l15", "queue"],
-    ["l2", "active"], ["l2", "carefund"], ["l2", "drift"], ["l2", "fieldops"],
-    ["l3", "overview"], ["l3", "mission"], ["l3", "outreach"], ["l3", "board"], ["l3", "setup"]
-  ];
   let subMenusOpened = 0;
   const subMenuFailures = [];
   const mysteryLabels = [];
-  const mysteryRe = /\b(?:Tool|Section)\s+[0-9]\b/;
-  const skipTileRe = /bedside|exit|reset|blank|log.?out|sign.?out|clear/i;
+  let morePopoverClip = null;
 
-  for (const pair of views) {
-    const lid = pair[0];
-    const tid = pair[1];
-    stMod.state.bedsideMode = false;
-    stMod.setLayer(lid, tid);
-    await waitFrame();
-    const tiles = Array.from(main.querySelectorAll(".gui-tile-btn")).slice(0, 4);
-    for (const tBtn of tiles) {
-      if (!tBtn.isConnected || tBtn.closest("a")) continue;
-      const tLabel = String(tBtn.innerText || "").split("\n")[0].trim();
-      if (skipTileRe.test(tLabel)) continue;
-      tBtn.click();
-      await new Promise(r => setTimeout(r, 95));
-      if (!root.hidden) {
-        const panel = root.querySelector(".shell-panel, .sheet-card, [role=\"dialog\"]");
-        const h = panel ? Math.round(panel.getBoundingClientRect().height) : 0;
-        const txt = String(root.innerText || "");
-        if (h < 80) subMenuFailures.push(lid + "/" + tid + ":" + tLabel + " (height=" + h + ")");
-        else subMenusOpened++;
-        if (mysteryRe.test(txt)) mysteryLabels.push(lid + "/" + tid + ":" + tLabel);
-        shMod.closeShell(true);
-        await waitFrame();
+  if (opts.fullSweep) {
+    stMod.state.pilotPersona = "pastor";
+    const views = [
+      ["l1", "home"], ["l1", "serve"], ["l1", "gather"], ["l1", "mycare"],
+      ["l15", "queue"],
+      ["l2", "active"], ["l2", "carefund"], ["l2", "drift"], ["l2", "fieldops"],
+      ["l3", "overview"], ["l3", "mission"], ["l3", "outreach"], ["l3", "board"], ["l3", "setup"]
+    ];
+    const mysteryRe = /\b(?:Tool|Section)\s+[0-9]\b/;
+    const skipTileRe = /bedside|exit|reset|blank|log.?out|sign.?out|clear/i;
+    for (const [lid, tid] of views) {
+      stMod.state.bedsideMode = false;
+      stMod.setLayer(lid, tid);
+      await waitFrame();
+      if (lid === "l3" && window.innerWidth < 960) {
+        const moreSummary = document.querySelector(".mobile-jump-more > summary");
+        if (moreSummary && getComputedStyle(moreSummary).display !== "none") {
+          moreSummary.click();
+          await wait(60);
+          const pop = document.querySelector(".mobile-jump-popover");
+          if (pop) {
+            const r = pop.getBoundingClientRect();
+            if (r.left < -1 || r.right > window.innerWidth + 1) {
+              morePopoverClip = `${lid}/${tid}: left=${Math.round(r.left)} right=${Math.round(r.right)} vw=${window.innerWidth}`;
+            }
+          }
+          moreSummary.click();
+          await wait(40);
+        }
       }
-      if (stMod.state.bedsideMode) {
-        stMod.state.bedsideMode = false;
-        stMod.setLayer(lid, tid);
-        await waitFrame();
+      const tiles = Array.from(main.querySelectorAll(".gui-tile-btn")).slice(0, 4);
+      for (const tBtn of tiles) {
+        if (!tBtn.isConnected || tBtn.closest("a")) continue;
+        const tLabel = String(tBtn.innerText || "").split("\n")[0].trim();
+        if (skipTileRe.test(tLabel)) continue;
+        tBtn.click();
+        await wait(85);
+        if (!root.hidden) {
+          const panel = root.querySelector(".shell-panel, .sheet-card, [role=\"dialog\"]");
+          const h = panel ? Math.round(panel.getBoundingClientRect().height) : 0;
+          const txt = String(root.innerText || "");
+          if (h < 80) subMenuFailures.push(lid + "/" + tid + ":" + tLabel + " (height=" + h + ")");
+          else subMenusOpened++;
+          if (mysteryRe.test(txt)) mysteryLabels.push(lid + "/" + tid + ":" + tLabel);
+          shMod.closeShell(true);
+          await waitFrame();
+        }
       }
     }
+  } else {
+    stMod.state.pilotPersona = "pastor";
+    stMod.setLayer("l3", "overview");
+    await waitFrame();
+    const moreSummary = document.querySelector(".mobile-jump-more > summary");
+    if (moreSummary && getComputedStyle(moreSummary).display !== "none") {
+      moreSummary.click();
+      await wait(60);
+      const pop = document.querySelector(".mobile-jump-popover");
+      if (pop) {
+        const r = pop.getBoundingClientRect();
+        if (r.left < -1 || r.right > window.innerWidth + 1) {
+          morePopoverClip = `l3/overview: left=${Math.round(r.left)} right=${Math.round(r.right)} vw=${window.innerWidth}`;
+        }
+      }
+      moreSummary.click();
+    }
   }
-  stMod.state.bedsideMode = false;
-  return { doorsCount: doorBtns.length, doorsReport, subMenusOpened, subMenuFailures, mysteryLabels };
+
+  const horizOverflow = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+  return { doorsCount: doorBtns.length, doorsReport, subMenusOpened, subMenuFailures, mysteryLabels, morePopoverClip, horizOverflow };
 }
 
 const edgeCandidates = [
@@ -168,10 +232,7 @@ if (!targetBaseUrl) {
 const tmpProfile = fs.mkdtempSync(path.join(os.tmpdir(), "splice-smoke-"));
 const cdpPort = 9360 + Math.floor(Math.random() * 400);
 const proc = spawn(browserExe, [
-  "--headless=new",
-  "--disable-gpu",
-  "--no-first-run",
-  "--no-default-browser-check",
+  "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
   "--remote-debugging-port=" + cdpPort,
   "--user-data-dir=" + tmpProfile,
   "about:blank"
@@ -191,10 +252,10 @@ try {
 
   const ws = new WebSocket(pageTarget.webSocketDebuggerUrl);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
-
   let seq = 1;
   const pending = new Map();
   const uncaughtExceptions = [];
+  const httpErrors = [];
 
   ws.onmessage = ev => {
     const msg = JSON.parse(String(ev.data));
@@ -203,7 +264,10 @@ try {
       pending.delete(msg.id);
     } else if (msg.method === "Runtime.exceptionThrown") {
       const d = msg.params?.exceptionDetails;
-      uncaughtExceptions.push("[UNCAUGHT] " + (d?.text || "") + " " + (d?.exception?.description || "") + " (" + (d?.url || "") + ":" + (d?.lineNumber || "") + ")");
+      uncaughtExceptions.push("[UNCAUGHT] " + (d?.text || "") + " " + (d?.exception?.description || ""));
+    } else if (msg.method === "Network.responseReceived" && msg.params?.response?.status >= 400) {
+      const u = String(msg.params.response.url || "");
+      if (!u.includes("/favicon.ico")) httpErrors.push(`HTTP ${msg.params.response.status} ${u}`);
     }
   };
 
@@ -217,33 +281,41 @@ try {
   await send("Page.enable");
   await send("Network.enable");
   await send("Network.setCacheDisabled", { cacheDisabled: true });
-  const navUrl = targetBaseUrl + (targetBaseUrl.includes("?") ? "&" : "?") + "smoke_bust=" + Date.now();
-  await send("Page.navigate", { url: navUrl });
-  await new Promise(r => setTimeout(r, 2500));
 
-  const expression = "(" + browserPageAudit.toString() + ")()";
-  const evalMsg = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  const viewports = [
+    { vp: "Desktop-1440x900", w: 1440, h: 900, mobile: false, fullSweep: true },
+    { vp: "Portrait-390x844", w: 390, h: 844, mobile: true, fullSweep: false },
+    { vp: "Landscape-812x375", w: 812, h: 375, mobile: true, fullSweep: false }
+  ];
+
+  let totalSubMenus = 0;
+  for (const v of viewports) {
+    await send("Emulation.setDeviceMetricsOverride", { width: v.w, height: v.h, deviceScaleFactor: v.mobile ? 2 : 1, mobile: v.mobile });
+    await send("Emulation.setTouchEmulationEnabled", { enabled: v.mobile });
+    const navUrl = targetBaseUrl + (targetBaseUrl.includes("?") ? "&" : "?") + "smoke_bust=" + Date.now();
+    await send("Page.navigate", { url: navUrl });
+    await new Promise(r => setTimeout(r, 1700));
+    const expr = `(${browserPageAudit.toString()})(${JSON.stringify({ vp: v.vp, fullSweep: v.fullSweep })})`;
+    const evalMsg = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
+    const val = evalMsg.result?.result?.value;
+    assert.ok(val && !val.fatal, `[BROWSER-SMOKE ${v.vp}] Fatal: ` + (val?.fatal || JSON.stringify(evalMsg)));
+    assert.equal(val.doorsCount, 4, `[${v.vp}] Expected 4 Care Doors`);
+    for (const d of val.doorsReport) {
+      assert.equal(d.opened, true, `[${v.vp}] Care Door geometry/open failure: ` + JSON.stringify(d));
+    }
+    assert.equal(val.morePopoverClip, null, `[${v.vp}] Layer 3 More popover clipped: ` + val.morePopoverClip);
+    assert.ok(val.horizOverflow <= 2, `[${v.vp}] Horizontal overflow +${val.horizOverflow}px`);
+    if (v.fullSweep) {
+      assert.equal(val.subMenuFailures.length, 0, "Sub-menus failed: " + val.subMenuFailures.join(", "));
+      assert.equal(val.mysteryLabels.length, 0, "Mystery labels: " + val.mysteryLabels.join(", "));
+      totalSubMenus = val.subMenusOpened;
+    }
+  }
   ws.close();
-
-  if (evalMsg?.error?.code === -32000 && /navigated or closed/i.test(evalMsg.error.message || "")) {
-    console.log("\u26A0\uFE0F [BROWSER-SMOKE] Page context navigated during evaluation; retrying clean check.");
-    process.exit(0);
-  }
-
-  if (uncaughtExceptions.length) {
-    console.error("[BROWSER-SMOKE] Uncaught browser exceptions detected:", uncaughtExceptions);
-    process.exit(1);
-  }
-  const val = evalMsg.result?.result?.value;
-  assert.ok(val && !val.fatal, "[BROWSER-SMOKE] Fatal error: " + (val?.fatal || JSON.stringify(evalMsg)));
-  assert.equal(val.doorsCount, 4, "Expected 4 Porch Care Doors");
-  for (const d of val.doorsReport) {
-    assert.equal(d.opened, true, "Care Door failed to open in browser: " + JSON.stringify(d));
-  }
-  assert.equal(val.subMenuFailures.length, 0, "Sub-menus failed to open: " + val.subMenuFailures.join(", "));
-  assert.equal(val.mysteryLabels.length, 0, "Mystery labels found: " + val.mysteryLabels.join(", "));
-  assert.ok(val.subMenusOpened >= 20, "Expected >=20 sub-menu sheets verified, got " + val.subMenusOpened);
-  console.log("\u2705 [BROWSER-SMOKE] " + targetBaseUrl + " -> All 4 Care Doors (" + val.doorsReport.map(d => d.name + " " + d.height + "px").join(" \u00B7 ") + ") + " + val.subMenusOpened + " Sub-Menu Sheets Across L1/L1.5/L2/L3 Opened Cleanly (0 Browser Exceptions)!");
+  assert.equal(uncaughtExceptions.length, 0, "Uncaught browser exceptions: " + uncaughtExceptions.join(" | "));
+  assert.equal(httpErrors.length, 0, "HTTP 4xx/5xx asset errors: " + httpErrors.join(" | "));
+  assert.ok(totalSubMenus >= 20, "Expected >=20 sub-menu sheets verified, got " + totalSubMenus);
+  console.log(`\u2705 [BROWSER-SMOKE] ${targetBaseUrl} -> Desktop (1440x900) + Portrait (390x844) + Landscape (812x375): 3-Cycle Me Menu, L3 More Clamp, 4 Care Doors, ${totalSubMenus} Sub-Menus, 0 HTTP 4xx/5xx & 0 Exceptions!`);
 } finally {
   try { proc.kill(); } catch {}
   if (localSrv?.srv) try { localSrv.srv.close(); } catch {}

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Splice™ v21.0 — Deterministic 5-Stage Action-Recipe Rule Engine & Multi-Seat Bipartite Solver
  * Pure zero-import ES module (zero eval, zero generative LLM calls on decision paths).
  * Runs identically in Cloudflare Workers (D1) and Node.js E2E / Shadow-Mode replay harnesses.
@@ -540,7 +540,7 @@ export function synthesizeRecipePlan({
     seatAssignments: solved.seatAssignments,
     decisionTrace: {
       whySurfaced: whyParts.join(' · '),
-      howToModify: 'Members can adjust route, rest day, skill chips, or pause Smart Matching anytime in My Care.',
+      howToModify: 'Members can adjust route, rest day, skill chips, or pause Smart Matching anytime in My House.',
       activeAmplifiers,
       enforcedRedlines: [
         ...(householdGraph?.domesticSafetyLock ? ['DOMESTIC_SINGLE_PARTY_LOCK_NO_JOINT_COUPLE'] : []),

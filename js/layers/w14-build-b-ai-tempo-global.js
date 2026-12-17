@@ -462,7 +462,7 @@ async function openBlackoutQrBucketBrigadeSheet() {
   const qrNode = createQrCodeCardBlock({
     url: `https://www.splicetogether.com/?church=${encodeURIComponent(tenant.id)}#brigade`,
     title: `${tenant.name} — Signed Blackout Check-In Ledger (${savedOps.length} Ops)`,
-    caption: `Frame 1/${slices.length} · HMAC-SHA256 Signed · Zero Cell Signal Required`
+    caption: `Frame 1/${slices.length} · Verified Church Signature · Zero Cell Signal Required`
   });
   const pasteIn = el('textarea', { class: 'textarea', rows: '2', placeholder: 'Paste scanned peer JSON frame to merge offline check-ins…' });
 

@@ -1,7 +1,7 @@
 /**
  * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
  */
-const CACHE_NAME = 'splice-v25.4.0';
+const CACHE_NAME = 'splice-v25.5.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -12,8 +12,6 @@ const PRECACHE_URLS = [
   '/assets/icon-v202-icon-512.png',
   '/assets/icon-v202-icon-maskable-512.png',
   '/assets/apple-touch-icon-v202-180.png',
-  '/assets/fonts/SourceSerif4-Variable.woff2',
-  '/assets/fonts/Inter-Variable.woff2',
   '/js/core/pwa-capture.js',
   '/js/core/trusted-types.js',
   '/js/core/webview-safe-io.js',

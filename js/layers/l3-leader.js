@@ -66,7 +66,7 @@ const ACCENT_LABELS = {
 const DELEGATION_LANES = [
   { key: 'careQueue', label: 'Active Care Queue & First-90-Days Welcome Track', desc: 'Allows delegated Care Leads to coordinate meal/ride requests and newcomer welcome touches.' },
   { key: 'careFund', label: 'Care Fund Vouchers & Local 211 Stewardship', desc: 'Allows two delegated Care Leads to issue direct-to-vendor vouchers (with dual-approver lock).' },
-  { key: 'driftWatch', label: 'Care Watch & Shared Visit Loops', desc: 'Allows Care Leads to coordinate hospital/homebound loops and log Shepherd’s Watch check-ins.' },
+  { key: 'driftWatch', label: 'Care Watch & Shared Visit Loops', desc: 'Allows Care Leads to coordinate hospital/homebound loops and log Shepherd’s Drift check-ins.' },
   { key: 'teamCoverage', label: '12-Home Squads, Team Coverage & Safety Screening', desc: 'Allows ministry leads to balance 12-home squads, fill cleared Sunday spots, and track renewal dates.' },
   { key: 'prayerWall', label: 'Prayer & Good News Wall Review', desc: 'Allows Care Team moderators to review prayer and third-party good-news notes before publishing.' },
   { key: 'outreach', label: 'Outreach Playbooks & Community Landmarks', desc: 'Allows Care Leads to stage Respite Nights, Neighbor Help Days, and School Supply Bridges.' }
@@ -91,7 +91,7 @@ function openPublicCovenantSheet(tenant) {
       { label: '2. Zero Giving or Donor Profiling', detail: 'Splice never connects to giving records, tithe history, or wealth scores. Care is offered strictly on real household need.' },
       { label: '3. Anonymous-Until-Claimed & 7-Day Address Auto-Delete', detail: 'Practical requests stay anonymous by default until a neighbor commits, and street addresses erase automatically 7 days after completion.' },
       { label: '4. Pastors-Only Private Conversations', detail: 'Private Pastor Talk routes solely to Ordained Pastors and is permanently excluded from lay Care Team queues, administrative exports, and Break-Glass emergency grants.' },
-      { label: '5. Coexistence & Data Ownership', detail: 'Works alongside your existing church app or directory without moving giving or check-in. Download or delete your personal info anytime in My Household → Messages, Quiet Hours & Privacy.' }
+      { label: '5. Coexistence & Data Ownership', detail: 'Works alongside your existing church app or directory without moving giving or check-in. Download or delete your personal info anytime in My House → Messages, Quiet Hours & Privacy.' }
     ]
   });
 }
@@ -458,7 +458,7 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Open Care Desk', onClick: () => setLayer('l2', 'active') })
         ]),
         el('div', { class: 'data-row' }, [
-          el('span', { text: '2. Shepherd’s Watch: Review top 1–2 households showing a sustained rhythm shift.' }),
+          el('span', { text: '2. Shepherd’s Drift: Review top 1–2 households showing a sustained rhythm shift.' }),
           el('a', { href: '#l3-watch', class: 'btn btn-neutral btn-sm', text: 'Jump to Watch' })
         ]),
         el('div', { class: 'data-row' }, [
@@ -698,7 +698,7 @@ function openLobbyKioskSheet() {
     }
     document.removeEventListener('splice:shell-closed', stopTimer);
   };
-  document.addEventListener('splice:shell-closed', stopTimer);
+  document.addEventListener('splice:shell-closed', stopTimer, { once: true });
 
   timerId = window.setInterval(() => {
     if (!timerLabel.isConnected) {
@@ -1053,7 +1053,7 @@ function openChurchOffboardingSheet(tenant) {
       { label: '1. Export Operational & Accounting Records', detail: `Download your Operational Backup JSON (here) and your 2026 IRS Benevolence CSV (${careFundTerm} → Export One-Way Accounting CSV) for your 7-year CPA archive.` },
       { label: '2. Invite Members to Save Personal Binders', detail: 'Give members 14 days notice to download their personal Care Card or print their on-device Peace-of-Mind Binder.' },
       { label: '3. Remove App-Tab & Calendar Links', detail: 'Remove the ?embed=1 Care tab link from your church app, disconnect any read-only calendar feed, and retire chair-back QR cards.' },
-      { label: '4. Final Tenant Purge & Statutory Retention', detail: 'Upon Elder confirmation, active church tables purge cleanly while retaining legally required 7-year IRS disbursement logs, 10-year TCPA opt-out suppressions, and safety separation records.' }
+      { label: '4. Final Tenant Purge & Statutory Retention', detail: 'Upon Elder confirmation, active church tables purge cleanly while retaining legally required 7-year IRS disbursement logs, 10-year text-messaging consent opt-out suppressions, and safety separation records.' }
     ]
   });
 }
@@ -1100,7 +1100,7 @@ function renderKeysAndTrust(tenant, cfg) {
               text: 'Step Down / Offboard',
               onClick: () => openSafetyGate({
                 title: `Step Down & Offboard ${member.name}?`,
-                warning: `Immediately revokes ${member.name}’s leadership key, ends active sessions, queues a 30-day "Leader Stepped Down — Check On Group" reminder inside Shepherd’s Watch, and logs the change.`,
+                warning: `Immediately revokes ${member.name}’s leadership key, ends active sessions, queues a 30-day "Leader Stepped Down — Check On Group" reminder inside Shepherd’s Drift, and logs the change.`,
                 confirmLabel: 'Confirm Clean Offboarding',
                 onConfirm: () => {
                   updateTeamKey(member.id, { status: 'Stepped Down', sessionRevoked: true });
@@ -1476,7 +1476,7 @@ function renderSetup(container, tenant, cfg, sectionMode = 'all') {
   const phoneIn = el('input', {
     class: 'input',
     type: 'tel',
-    placeholder: 'e.g., (763) 497-1234',
+    placeholder: 'e.g., (555) 014-2800',
     value: cfg.carePhoneOverride || ''
   });
 
@@ -1496,8 +1496,8 @@ function renderSetup(container, tenant, cfg, sectionMode = 'all') {
   const zipIn = el('input', {
     class: 'input',
     maxlength: '10',
-    placeholder: 'ZIP or Postcode (e.g., 55376, 33602, K1A 0B1)',
-    value: cfg.zipCode || cfg.churchZip || '55376'
+    placeholder: 'ZIP or Postcode (e.g., 55101, 33602, K1A 0B1)',
+    value: cfg.zipCode || cfg.churchZip || '55101'
   });
   const zipPlaybookPreview = el("div", { class: "notice-bar notice-emerald block-gap-sm" });
   const refreshZipPlaybookPreview = (emitToast = false) => {
@@ -1730,7 +1730,7 @@ function renderSetup(container, tenant, cfg, sectionMode = 'all') {
               text: 'Save Identity & ZIP',
               onClick: () => {
                 const st = stateCodeIn.value.trim().toUpperCase().slice(0, 2) || 'MN';
-                const cleanZip = /^\d{5}$/.test(zipIn.value.trim()) ? zipIn.value.trim() : '55376';
+                const cleanZip = /^\d{5}$/.test(zipIn.value.trim()) ? zipIn.value.trim() : '55101';
                 updateTenantConfig({
                   churchNameOverride: churchNameIn.value.trim(),
                   stateCodeOverride: st,

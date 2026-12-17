@@ -272,7 +272,7 @@ export async function queryOvertureCivicSummary(regionCode = getActiveStateCode(
 export async function openSpatialCopilotSheet({ corridors = [], hubs = [] } = {}) {
   const stCode = getActiveStateCode();
   const cfg = getConfig();
-  const zip = cfg.zipCode || cfg.churchZip || '55376';
+  const zip = cfg.zipCode || cfg.churchZip || '55101';
 
   const bandedCorridors = (corridors || []).map(c => ({
     id: c.id,

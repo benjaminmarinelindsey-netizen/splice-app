@@ -567,7 +567,7 @@ const sampleGraph = bgMod.compileProfileToBodyGraph({
   tenantId: 'westbridge',
   memberHash: 'mbr_hash12345',
   profile: {
-    workCorridor: 'I-94 East Corridor (Rogers / Maple Grove / Twin Cities)',
+    workCorridor: 'I-94 East Corridor (Rogers / Harborview / Twin Cities)',
     monthlyCap: 4, sabbathDay: 'Sunday',
     consentHealthSave: true, allergiesNotes: 'Peanut-Free',
     consentSensitiveRoads: true,
@@ -1149,7 +1149,7 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
     await myCareMod.renderMyCareCardView(mountHost);
     await new Promise(r => setTimeout(r, 25));
     assert.ok(mountHost.children.length >= 2, "My Care view must mount header + active card children (got " + mountHost.children.length + ")");
-    assert.ok(mountHost.textContent.includes("My Household & Whole-Life Skills"), "My Pass view must render Whole-Life header");
+    assert.ok(mountHost.textContent.includes("My House & Whole-Life Skills"), "My House view must render Whole-Life header");
   } finally {
     globalThis.document = prevDoc;
     globalThis.fetch = prevFetch;
@@ -2297,8 +2297,8 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   assert.equal(merkleJson.merkleRoot.length, 64);
   assert.equal(merkleJson.signature.length, 64);
 
-  await call44("/api/landline/allowlist", "POST", { tenantId: "westbridge", rawPhone: "(763) 444-8899", seniorFirstLabel: "Mrs. Miller" });
-  assert.equal(llRows[0].phone_hash.includes("4448899"), false, "Raw phone digits must never be stored in D1 landline allowlist");
+  await call44("/api/landline/allowlist", "POST", { tenantId: "westbridge", rawPhone: "(555) 014-8899", seniorFirstLabel: "Mrs. Miller" });
+  assert.equal(llRows[0].phone_hash.includes("0148899"), false, "Raw phone digits must never be stored in D1 landline allowlist");
 
   const wc1 = await (await call44("/api/calendar/webcal-token", "POST", { tenantId: "westbridge", commitments: [{ title: "Meal Drop at 802 Pine Ave", corridor: "North Area", daysOut: 1 }] }, false)).json();
   const icsResp = await call44("/api/calendar/personal.ics?tenant=westbridge&feedToken=" + wc1.feedToken, "GET", null, false);
@@ -2381,7 +2381,7 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
 
   // 45e. My Household & Care Desk Display Labels + Backward-Compatible Route Aliases
   const spaces45 = st45.UNIFIED_SPACES;
-  assert.equal(spaces45.find(s => s.id === "mypass")?.label, "My Household");
+  assert.equal(spaces45.find(s => s.id === "mypass")?.label, "My House");
   assert.equal(spaces45.find(s => s.id === "desk")?.label, "Care Desk");
   assert.equal(st45.LEGACY_ROUTE_MAP["my-household"]?.space, "mypass");
   assert.equal(st45.LEGACY_ROUTE_MAP["my-pass"]?.space, "mypass");

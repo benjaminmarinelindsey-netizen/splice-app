@@ -4,7 +4,7 @@ function formatReadableAreaCode(raw) {
     STMICHAEL_CORE: 'Meadowbrook / Oakridge',
     I94_EAST: 'East Highway Corridor',
     I94_WEST: 'West River Corridor',
-    HWY101_NORTH: 'Hwy 101 North · Elk River / Otsego',
+    HWY101_NORTH: 'Hwy 101 North · Riverdale / Otsego',
     HWY55_SOUTH: 'Hwy 55 South · Buffalo / Rockford'
   };
   const cleaned = String(raw || '').replace(/^H3_/, '');
@@ -147,7 +147,7 @@ function openAddOrTuneCareMemberSheet(onSaved) {
     el('option', { value: 'H3_STMICHAEL_CORE', text: 'Meadowbrook / Oakridge / Riverview Core' }),
     el('option', { value: 'H3_I94_EAST', text: 'East Highway Corridor' }),
     el('option', { value: 'H3_I94_WEST', text: 'West River Corridor' }),
-    el('option', { value: 'H3_HWY101_NORTH', text: 'Hwy 101 North (Elk River / Otsego)' }),
+    el('option', { value: 'H3_HWY101_NORTH', text: 'Hwy 101 North (Riverdale / Otsego)' }),
     el('option', { value: 'H3_HWY55_SOUTH', text: 'Hwy 55 South (Buffalo / Rockford)' }),
     el('option', { value: 'H3_REMOTE_FLEX', text: 'Phone / Flexible Remote' })
   ]);
@@ -491,7 +491,7 @@ export function renderPastorWholeFlockFinder(host) {
       return blob.includes(term);
     });
     if (!matches.length) {
-      resultsBox.appendChild(el("p", { class: "muted", text: "No matches yet — members can add past careers or hobbies in 60 seconds on My Household." }));
+      resultsBox.appendChild(el("p", { class: "muted", text: "No matches yet — members can add past careers or hobbies in 60 seconds on My House." }));
       return;
     }
     for (const m of matches) {

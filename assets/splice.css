@@ -6,7 +6,7 @@
 @layer tokens {
   @font-face {
     font-family: "Source Serif 4";
-    src: url("/assets/fonts/SourceSerif4-Variable.woff2") format("woff2");
+    src: local("Source Serif 4"), local("SourceSerif4-Regular"), local("Georgia");
     font-weight: 400 700;
     font-style: normal;
     font-display: swap;
@@ -14,7 +14,7 @@
 
   @font-face {
     font-family: "Inter";
-    src: url("/assets/fonts/Inter-Variable.woff2") format("woff2");
+    src: local("Inter"), local("Inter-Regular"), local("Segoe UI");
     font-weight: 400 700;
     font-style: normal;
     font-display: swap;
@@ -950,7 +950,7 @@
     inset-inline-end: 0;
     top: calc(100% + 8px);
     min-width: 268px;
-    max-width: min(320px, calc(100vw - 24px));
+    max-width: min(320px, calc(100dvw - 24px));
     max-height: min(76dvh, 520px);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -2649,7 +2649,7 @@
   :root[data-window-mode="wco"] .header-inner {
     max-width: none;
     padding-inline-start: calc(env(titlebar-area-x, 0px) + 16px);
-    padding-inline-end: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 16px);
+    padding-inline-end: calc(100dvw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100dvw) + 16px);
   }
 
   :root[data-window-mode="wco"] .app-header button,
@@ -3100,8 +3100,8 @@
   .popover-menu {
     inset-inline-end: 0;
     inset-inline-start: auto;
-    width: min(332px, calc(100vw - 24px));
-    max-width: calc(100vw - 24px);
+    width: min(332px, calc(100dvw - 24px));
+    max-width: calc(100dvw - 24px);
     max-height: min(78dvh, calc(100dvh - 76px));
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -4739,3 +4739,145 @@ html[data-text-spacing="relaxed"] body {
   max-width: min(1040px, 96vw) !important;
   width: min(1040px, 96vw) !important;
 }
+
+/* ===== v25.5.0 TRAIN R0: OPTION 1 DOCK, VIEWPORT CLAMPS & LANDSCAPE SHEET GEOMETRY ===== */
+#appearanceMenu[hidden], #roleHatMenu[hidden], #avatarMenu[hidden], .popover-menu[hidden], .mobile-jump-popover[hidden] {
+  display: none !important;
+}
+.menu-anchor { position: relative; }
+#appearanceMenu, #roleHatMenu, #avatarMenu {
+  max-width: min(340px, calc(100dvw - 16px));
+  max-height: calc(100dvh - var(--header-height, 64px) - 16px);
+  overflow-y: auto;
+  z-index: 95;
+}
+.mobile-jump-popover {
+  max-width: min(260px, calc(100dvw - 20px));
+  max-height: min(320px, calc(100dvh - 120px));
+  overflow-y: auto;
+}
+.mobile-jump-more[data-align="start"] .mobile-jump-popover {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+}
+/* Compact Pilot Lens Ribbon so ?ops=1 never consumes 535px of viewport */
+.pilot-lens-capsule-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 6px 12px;
+}
+.pilot-lens-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.lens-capsule-card {
+  padding: 8px 12px !important;
+  gap: 6px !important;
+}
+.lens-seg-grid {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+}
+.lens-seg-grid .lens-seg-btn {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+}
+/* Option 1 Consensus: Borderless Equal-Column Bottom Dock (Porch · Pitch In · Together · My House · Desk) */
+:root[data-device="phone"] body:not(.embed-mode):not(.calm-active) #mobileDock:not([hidden]),
+:root[data-device="tablet"] body:not(.embed-mode):not(.calm-active) #mobileDock:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(var(--dock-cols, 4), minmax(0, 1fr)) !important;
+  inset-inline: 8px;
+  max-width: 472px;
+  margin-inline: auto;
+  padding: 4px 6px;
+  gap: 2px;
+}
+#mobileDock .dock-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 4px 2px;
+  border: 1px solid transparent !important;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 16px;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#mobileDock .dock-btn .dock-icon {
+  font-size: 1.14rem;
+  line-height: 1;
+  padding: 3px 12px;
+  border-radius: 999px;
+  transition: background 0.16s ease;
+}
+#mobileDock .dock-btn .dock-label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#mobileDock .dock-btn[aria-current="page"] {
+  background: transparent;
+  color: var(--brand-ink, var(--text));
+  font-weight: 700;
+}
+#mobileDock .dock-btn[aria-current="page"] .dock-icon {
+  background: var(--brand);
+  color: var(--brand-on-solid, #fff);
+}
+/* Portrait & Landscape Modal/Bottom-Sheet Containment (Zero Clipped Footer, Zero 75px Crushed Body) */
+.shell-panel, .shell-panel.shell-bottom-sheet {
+  box-sizing: border-box;
+  max-height: min(88dvh, calc(100dvh - 12px));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.shell-header { flex-shrink: 0; }
+.shell-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.shell-footer { flex-shrink: 0; }
+@media (max-width: 680px) {
+  .shell-root { padding: 0; align-items: flex-end; }
+  .shell-panel, .shell-panel.shell-bottom-sheet {
+    max-height: calc(100dvh - 8px);
+    padding-block-end: max(4px, env(safe-area-inset-bottom));
+  }
+  .shell-footer { padding: 10px 16px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .shell-root { padding: 4px 8px !important; align-items: center !important; }
+  .shell-panel, .shell-panel.shell-bottom-sheet {
+    max-height: calc(100dvh - 8px) !important;
+    border-radius: 14px !important;
+    padding-block-end: 0 !important;
+  }
+  .shell-panel::before, .shell-drag-handle { display: none !important; }
+  .shell-header { padding: 6px 14px !important; }
+  .shell-header p, .shell-subtitle { display: none; }
+  .shell-body { padding: 8px 14px !important; min-height: 120px; }
+  .shell-footer { padding: 6px 14px !important; }
+}
+
+#mobileDock { --dock-cols: 4; }
+#mobileDock[data-space-count="2"] { --dock-cols: 2; }
+#mobileDock[data-space-count="3"] { --dock-cols: 3; }
+#mobileDock[data-space-count="4"] { --dock-cols: 4; }
+#mobileDock[data-space-count="5"] { --dock-cols: 5; }
+#mobileDock[data-space-count="6"] { --dock-cols: 6; }

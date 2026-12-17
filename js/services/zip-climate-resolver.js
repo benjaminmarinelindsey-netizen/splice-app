@@ -71,7 +71,7 @@ const HURRICANE_STATES = new Set(['FL', 'LA', 'MS', 'AL', 'SC', 'NC', 'GA', 'HI'
 const NORTHERN_FROST_STATES = new Set(['MN', 'WI', 'ND', 'SD', 'MI', 'ME', 'NH', 'VT', 'MT', 'WY', 'AK', 'NY', 'MA', 'CT', 'RI']);
 const WESTERN_FIRE_STATES = new Set(['CA', 'AZ', 'NV', 'OR', 'WA', 'ID', 'NM', 'UT', 'CO']);
 
-export function resolvePostalToRegionAndPlaybooks(rawPostal = '55376', manualStateOverride = '') {
+export function resolvePostalToRegionAndPlaybooks(rawPostal = '55101', manualStateOverride = '') {
   const clean = String(rawPostal || '').trim().toUpperCase();
   let derivedState = '';
   let countryCode = 'US';
@@ -106,7 +106,7 @@ export function resolvePostalToRegionAndPlaybooks(rawPostal = '55376', manualSta
 
   const profile = CLIMATE_PLAYBOOK_PROFILES[profileId] || CLIMATE_PLAYBOOK_PROFILES.northern_winter_frost;
   return {
-    postalCode: clean || '55376',
+    postalCode: clean || '55101',
     countryCode,
     derivedState: derivedState || effectiveState,
     stateCode: effectiveState.length === 2 ? effectiveState : 'MN',

@@ -9,10 +9,10 @@ const CORRIDOR_TO_H3 = Object.freeze({
   'Local Meadowbrook / Oakridge / Riverview': 'H3_STMICHAEL_CORE',
   'East Highway Corridor': 'H3_I94_EAST',
   'West River Corridor': 'H3_I94_WEST',
-  'Local St. Michael / Albertville / Hanover': 'H3_STMICHAEL_CORE',
-  'I-94 East Corridor (Rogers / Maple Grove / Twin Cities)': 'H3_I94_EAST',
-  'I-94 West Corridor (Monticello / St. Cloud)': 'H3_I94_WEST',
-  'Hwy 101 / Elk River / Otsego': 'H3_HWY101_NORTH',
+  'Local Meadowbrook / Oakridge / Hanover': 'H3_STMICHAEL_CORE',
+  'I-94 East Corridor (Rogers / Harborview / Twin Cities)': 'H3_I94_EAST',
+  'I-94 West Corridor (Pinecrest / St. Cloud)': 'H3_I94_WEST',
+  'Hwy 101 / Riverdale / Otsego': 'H3_HWY101_NORTH',
   'Hwy 55 / Buffalo / Rockford': 'H3_HWY55_SOUTH',
   'Remote / Work From Home (Flexible Daytime)': 'H3_REMOTE_FLEX'
 });
@@ -33,7 +33,7 @@ export function resolveCoarseCorridorCode(workCorridor) {
   if (CORRIDOR_TO_H3[workCorridor]) return CORRIDOR_TO_H3[workCorridor];
   const lower = String(workCorridor).toLowerCase();
   if (lower.includes('94 east') || lower.includes('rogers') || lower.includes('maple grove')) return 'H3_I94_EAST';
-  if (lower.includes('94 west') || lower.includes('monticello')) return 'H3_I94_WEST';
+  if (lower.includes('94 west') || lower.includes('pinecrest')) return 'H3_I94_WEST';
   if (lower.includes('101') || lower.includes('elk river')) return 'H3_HWY101_NORTH';
   if (lower.includes('55') || lower.includes('buffalo')) return 'H3_HWY55_SOUTH';
   if (lower.includes('remote') || lower.includes('home')) return 'H3_REMOTE_FLEX';

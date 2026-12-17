@@ -85,7 +85,7 @@ export const COMMUTE_CORRIDORS = [
   'Local Meadowbrook / Oakridge / Riverview',
   'East Highway Corridor',
   'West River Corridor',
-  'Hwy 101 / Elk River / Otsego',
+  'Hwy 101 / Riverdale / Otsego',
   'Hwy 55 / Buffalo / Rockford',
   'Remote / Work From Home (Flexible Daytime)'
 ];
@@ -1228,7 +1228,7 @@ function buildPortableDataSnapshot() {
       under13ChildrenData: 'Strictly never collected (18+ / parent household accounts only)'
     },
     servicesThatProcessYourData: [
-      { processor: 'Cloudflare Pages, Workers & D1 Database', purpose: 'Core hosting, security verification, and church care coordination' },
+      { processor: 'Enterprise Global Edge Hosting & Encrypted Database', purpose: 'Core hosting, security verification, and church care coordination' },
       { processor: cfg.smsProviderName || 'Church-Designated Text Carrier (Only If Opted In)', purpose: 'Optional care & severe-weather text messages' },
       { processor: 'Third-Party Ad Networks or Data Brokers', purpose: 'NONE — Strictly prohibited' }
     ],

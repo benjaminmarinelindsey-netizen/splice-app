@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 25.4;
+export const SPLICE_VERSION = 25.5;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -122,14 +122,14 @@ export const LAYERS = {
       {
         id: 'gather',
         icon: '🍽',
-        label: 'People & Groups',
+        label: 'Together',
         purpose: 'Move from Sunday rows to genuine weekday friendships—pull up a chair at a 4–6 person supper, walk 1-on-1 with a mentor, or support a family’s Care Tide.'
       },
       {
         id: 'mycare',
         icon: '💛',
-        label: 'My Household',
-        purpose: 'Share the practical gifts, trades, and hard roads you’ve walked so Care Leads can invite you when your experience can bless another home—at your pace.'
+        label: 'My House',
+        purpose: 'How you and your house enjoy serving, resting, and walking through heavy weeks—share everyday gifts, quiet hours, and readiness at your pace.'
       }
     ]
   },
@@ -238,9 +238,9 @@ const TENANT_CATALOG = {
     name: 'Meadowbrook Fellowship (Demo)',
     city: 'Meadowbrook, MN (Sample)',
     stateCode: 'MN',
-    zipCode: '55376',
+    zipCode: '55101',
     timezone: 'America/Chicago',
-    carePhone: '(763) 555-0190',
+    carePhone: '(555) 014-0190',
     inviteCode: 'MEADOWBROOK-CARE'
   },
   grace: {
@@ -251,7 +251,7 @@ const TENANT_CATALOG = {
     stateCode: 'MN',
     zipCode: '55374',
     timezone: 'America/Chicago',
-    carePhone: '(763) 555-0142',
+    carePhone: '(555) 014-0142',
     inviteCode: 'HARBOR-CARE'
   }
 };
@@ -281,7 +281,7 @@ function defaultConfig() {
     welcomeLine: 'Carry each other’s burdens, and in this way you will fulfill the law of Christ.',
     areaLabel: 'Neighborhood',
     stateCodeOverride: 'MN',
-    zipCode: '55376',
+    zipCode: '55101',
     campusStateCodes: { main: 'MN' },
     timezone: 'America/Chicago',
     practiceMode: true,
@@ -1612,15 +1612,17 @@ export const UNIFIED_SPACES = Object.freeze([
   {
     id: 'mypass',
     icon: '\u{1F49B}',
-    label: 'My Household',
+    label: 'My House',
+    dockLabel: 'My House',
     i18nKey: 'space_mypass',
     purposeKey: 'purpose_space_mypass',
-    purpose: 'Set when we can reach out, share whole-life skills across the 7 areas, and keep drop-off notes and offline binders ready.'
+    purpose: 'Set how you and your house enjoy serving, resting, and walking through heavy weeks—with quiet hours, whole-life gifts, and offline readiness.'
   },
   {
     id: 'desk',
     icon: '\u{1F9ED}',
     label: 'Care Desk',
+    dockLabel: 'Desk',
     i18nKey: 'space_desk',
     purposeKey: 'purpose_space_desk',
     leaderOnly: true,
@@ -1631,6 +1633,8 @@ export const UNIFIED_SPACES = Object.freeze([
 const UNIFIED_SPACE_IDS = new Set(UNIFIED_SPACES.map(s => s.id));
 
 export const LEGACY_ROUTE_MAP = Object.freeze({
+  'my-house': { space: 'mypass', layer: 'l1', tab: 'mycare' },
+  myhouse: { space: 'mypass', layer: 'l1', tab: 'mycare' },
   porch: { space: 'porch', layer: 'l1', tab: 'home' },
   home: { space: 'porch', layer: 'l1', tab: 'home' },
   pitchin: { space: 'pitchin', layer: 'l1', tab: 'serve' },

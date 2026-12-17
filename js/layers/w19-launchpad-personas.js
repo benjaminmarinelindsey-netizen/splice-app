@@ -5,9 +5,7 @@
  * Zero innerHTML · Zero inline styles.
  */
 import { el, clear, showToast, nativeShareOrCopy } from '../core/dom.js';
-import {
-  state, getTenant, getConfig, saveProfileSilent, pushCareQueueItem, notify
-} from '../core/state.js';
+import { state, getTenant, getConfig, saveProfileSilent, pushCareQueueItem, notify, updateTenantConfig } from '../core/state.js';
 import { SUPPORTED_LANGUAGES, loadLocaleDictionary, refreshActiveLanguagePhraseMap, applyDocumentLanguageAttributes } from '../core/i18n.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import { closeShell } from '../core/shells.js';
@@ -112,6 +110,68 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
       label: '1. Fit Our Church',
       render: (stage, repaint) => {
         const lp = getLaunchpadState();
+        /* v25.5.0-website-auto-import */
+        const urlInput = el('input', {
+          type: 'url',
+          class: 'input',
+          placeholder: 'https://yourchurch.org',
+          'aria-label': 'Church website URL to import',
+          value: lp.importedWebsiteUrl || ''
+        });
+        const importStatus = el('p', {
+          class: 'muted',
+          text: lp.importedSummary || 'Paste your church website to auto-fill your church name, service rhythm, and neighborhood defaults in seconds.'
+        });
+        const runWebsiteImport = async () => {
+          const rawUrl = String(urlInput.value || '').trim();
+          if (!rawUrl) { showToast('Enter your church website URL first (e.g., https://gracefellowship.org).'); return; }
+          const normUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : ('https://' + rawUrl);
+          importStatus.textContent = 'Scanning public church homepage…';
+          let importedName = '';
+          let importedZip = '';
+          let importedServices = '';
+          try {
+            const resp = await fetch('/api/onboarding/crawl', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ url: normUrl, tenantId: tenant.id })
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              const ext = data?.extracted || data?.profile || data || {};
+              importedName = String(ext.churchName || ext.name || ext.title || '').trim();
+              importedZip = String(ext.zipCode || ext.postalCode || '').trim();
+              importedServices = Array.isArray(ext.serviceTimes) ? ext.serviceTimes.join(' · ') : String(ext.serviceTimes || '').trim();
+            }
+          } catch { /* graceful local fallback */ }
+          if (!importedName) {
+            try {
+              const host = new URL(normUrl).hostname.replace(/^www\./i, '').split('.')[0];
+              importedName = host.split(/[-_]+/).map(w => w ? w[0].toUpperCase() + w.slice(1) : '').join(' ').trim() + ' Church';
+            } catch { importedName = tenant.name; }
+          }
+          const patch = {};
+          if (importedZip && /^\d{5}$/.test(importedZip)) patch.zipCode = importedZip;
+          if (importedServices) patch.serviceScheduleNote = importedServices;
+          if (Object.keys(patch).length) updateTenantConfig(patch);
+          lp.importedWebsiteUrl = normUrl;
+          lp.importedSummary = `Imported from ${normUrl}: ${importedName}${importedZip ? ' · ZIP ' + importedZip : ''}${importedServices ? ' · ' + importedServices : ''} ✓`;
+          saveLaunchpadState(lp);
+          showToast(`Imported church info from ${normUrl} ✓`);
+          repaint();
+          notify();
+        };
+        stage.appendChild(el('div', { class: 'vms-launchpad-row block-gap-end' }, [
+          el('div', { class: 'vms-launchpad-head' }, [
+            el('strong', { text: '🌐 Auto-Fill From Your Church Website' }),
+            el('span', { class: lp.importedWebsiteUrl ? 'badge badge-emerald' : 'badge badge-harbor', text: lp.importedWebsiteUrl ? 'Imported ✓' : 'Optional 1-Click Import' })
+          ]),
+          importStatus,
+          el('div', { class: 'stack-row' }, [
+            urlInput,
+            el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: 'Import Website Info →', onClick: runWebsiteImport })
+          ])
+        ]));
         const groups = [
           {
             key: 'bench',
@@ -371,7 +431,7 @@ export function openVerifyChurchMessageSheet() {
           ]));
           stage.appendChild(el("div", { class: "vms-launchpad-row" }, [
             el("strong", { text: "2. Bought Gift Cards? Do NOT Scratch or Send the Back PIN" }),
-            el("span", { class: "gui-row-meta", text: "If codes were not shared, your money is still safe on the card. If codes or bank funds were sent, call the card issuer or bank fraud line immediately, keep receipts, and report at ReportFraud.ftc.gov or Elder Fraud Hotline 1-833-372-8311." })
+            el("span", { class: "gui-row-meta", text: "If codes were not shared, your money is still safe on the card. If codes or bank funds were sent, call the card issuer or bank fraud line immediately, keep receipts, and report at ReportFraud.ftc.gov or Elder Fraud Hotline ReportFraud.ftc.gov." })
           ]));
         }
       }

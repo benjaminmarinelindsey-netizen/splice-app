@@ -21,7 +21,7 @@
     "title": "Zero-Confession Clergy Seal",
     "badge": "Ordained Pastor Only",
     "points": [
-      "Only Ordained Pastors can open this inbox (enforced server-side via RBAC).",
+      "Only Ordained Pastors can open this inbox (strictly enforced on the server).",
       "Voice dictation is disabled and free-text confessions are never stored in the database—only your topic tag and safe callback window.",
       "Domestic safety requests bypass couples counseling and route directly to an Ordained Pastor plus 24/7 hotline options."
     ]

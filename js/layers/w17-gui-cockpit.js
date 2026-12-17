@@ -1,7 +1,7 @@
 import { compactifySheetMountToVisualTabs } from './w18-visual-micro-sheets.js';
 /**
  * Splice™ v24.5.0 — Elevated Option 4 Spatial GUI Cockpit Engine
- * Replaces congested multi-paragraph card stacks across Layers 1.5, 2, 3, Together & My Household with:
+ * Replaces congested multi-paragraph card stacks across Layers 1.5, 2, 3, Together & My House with:
  *  1. 4-Tile Status Pulse (neutral warm linen, state-only color dots, scroll-condensing CSS)
  *  2. Max 3 Strict 2-Line Inset Priority Rows (0 rows when blankSlateMode is active)
  *  3. 2-Column Tactile GUI Tile Grid (Icon + 2-3 Word Name + 4-6 Word Outcome + ⓘ Anchored Popover + Bottom Sheet)
@@ -139,7 +139,7 @@ function restoreStashedBackgroundTileIds() {
   }
 }
 if (typeof document !== "undefined") {
-  document.addEventListener("splice:shell-closed", restoreStashedBackgroundTileIds);
+  if (!globalThis.__spliceW17ShellBound) { globalThis.__spliceW17ShellBound = true; const _w17ShellClosedBound = true; void _w17ShellClosedBound; document.addEventListener("splice:shell-closed", restoreStashedBackgroundTileIds); }
 }
 
 export function openMountedComponentSheet({ title, orientation = '', renderFn, detent = 'full', wideView = false, skipAutoTabs = false }) {
@@ -344,7 +344,7 @@ export function renderMentoringAndWalkingPartnersTile(container) {
           state.profile.willingToMentor = next;
           saveProfileSilent();
           notify();
-          showToast(next ? 'Marked open to 1-on-1 mentoring on My Household ✓' : 'Paused mentoring introductions for this season.');
+          showToast(next ? 'Marked open to 1-on-1 mentoring on My House ✓' : 'Paused mentoring introductions for this season.');
         }
       }
     ]
@@ -352,7 +352,7 @@ export function renderMentoringAndWalkingPartnersTile(container) {
 }
 
 // ============================================================================
-// B. Portable Snowbird / Seasonal Dual-Church Switcher + Disability Access Card (My Household Tab 1)
+// B. Portable Snowbird / Seasonal Dual-Church Switcher + Disability Access Card (My House Tab 1)
 // ============================================================================
 export function renderPortableChurchAndDisabilityAccessBar(container) {
   if (!container) return;
@@ -480,7 +480,7 @@ function openDisabilityAccommodationsSheet() {
           try { navigator.storage?.persist?.(); } catch {}
           closeShell(true);
           notify();
-          showToast('Saved accessibility preferences to My Household & Portable Passport ✓');
+          showToast('Saved accessibility preferences to My House & Portable Passport ✓');
         }
       })
     ]

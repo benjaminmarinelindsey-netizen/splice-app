@@ -367,7 +367,7 @@ export function downloadIcsFile(title, whenLabel, daysOut = 2, startIso = '') {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Splice Church Care//v23.1//EN',
+    'PRODID:-//Splice Church Care//v25.5.0//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
@@ -885,7 +885,7 @@ export function openLivingProfileTile(tileId) {
   syncProfileToBus(state.profile);
   state.tab = 'mycare';
   l1Local.mycareSub = 'card';
-  showToast(`Opened My Household & Serve Card (${tileId}).`);
+  showToast(`Opened My House & Serve Card (${tileId}).`);
   notify();
 }
 
@@ -1834,7 +1834,7 @@ export async function openCoreDoor(doorType) {
             ]),
             el('label', { class: 'check-tile' }, [
               syncBackCb,
-              el('span', { text: 'Save these drop-off notes to My Household so they pre-fill automatically next time.' })
+              el('span', { text: 'Save these drop-off notes to My House so they pre-fill automatically next time.' })
             ])
           ]);
         }
@@ -2336,7 +2336,7 @@ function renderServe(container) {
       ])
     ));
 
-    const activeRegionalShed = resolvePostalToRegionAndPlaybooks(cfg.zipCode || cfg.churchZip || "55376", cfg.stateCodeOverride || "").seasonalShedItems;
+    const activeRegionalShed = resolvePostalToRegionAndPlaybooks(cfg.zipCode || cfg.churchZip || "55101", cfg.stateCodeOverride || "").seasonalShedItems;
     const seasonalList = el('div', { class: 'data-list block-gap-sm' }, (activeRegionalShed.length ? activeRegionalShed : SEASONAL_SHED_CALL).map(sc =>
       el('div', { class: 'data-row' }, [
         el('div', {}, [

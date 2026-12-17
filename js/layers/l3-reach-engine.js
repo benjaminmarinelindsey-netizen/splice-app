@@ -28,9 +28,13 @@ const OUTREACH_INV_KEY = 'splice_v193_outreach_inventory';
 const LAUNCHED_MISSIONS_KEY = 'splice_v193_launched_missions';
 
 const SCALE_PRESETS = {
+  micro: { key: 'micro', label: 'Under 50 (3–8 Volunteers)', mult: 0.6, captains: 1, firstAid: 1, vests: 6 },
   small: { key: 'small', label: 'Small (5–15 Volunteers)', mult: 1, captains: 1, firstAid: 2, vests: 12 },
   mid: { key: 'mid', label: 'Mid (20–60 Volunteers)', mult: 2.5, captains: 3, firstAid: 5, vests: 35 },
-  large: { key: 'large', label: 'Large (75+ Volunteers)', mult: 5, captains: 6, firstAid: 10, vests: 75 }
+  large: { key: 'large', label: 'Large (75+ Volunteers)', mult: 5, captains: 6, firstAid: 10, vests: 75 },
+  larger: { key: 'larger', label: 'Larger (100+ Volunteers)', mult: 6.5, captains: 8, firstAid: 12, vests: 95 },
+  xl: { key: 'xl', label: 'Regional (150+ Volunteers)', mult: 8, captains: 10, firstAid: 16, vests: 130 },
+  multicampus: { key: 'multicampus', label: 'Multi-Campus Teams', mult: 6, captains: 8, firstAid: 12, vests: 90 }
 };
 
 // Blocks accidental full student names ("Emma Johnson") while allowing codes like "Elem-14" or "MS-07"
@@ -102,12 +106,12 @@ export function openElderBoardBrief(tenant, cfg) {
           text: 'Governance Standard: Summarizes aggregate care steadiness, newcomer belonging, volunteer rest, and neighborhood reach — zero financial giving records and zero confidential pastoral disclosures.'
         }),
         el('div', { class: 'brief-box' }, [
-          el('strong', { text: '1. Care Velocity, Shepherd’s Watch & Answered Prayers' }),
+          el('strong', { text: '1. Care Velocity, Shepherd’s Drift & Answered Prayers' }),
           el('div', { class: 'data-list block-gap-sm' }, [
             el('div', { class: 'data-row' }, [el('span', { text: 'Active Open Care Requests' }), el('strong', { text: String(openCare) })]),
             el('div', { class: 'data-row' }, [el('span', { text: '90-Day Meaningful Care Actions (25-Action Benchmark)' }), el('strong', { text: `${pilot90Count} Logged ✓` })]),
             el('div', { class: 'data-row' }, [el('span', { text: 'Good News & Answered Prayers Shared' }), el('strong', { text: `${goodNewsCount} Praises` })]),
-            el('div', { class: 'data-row' }, [el('span', { text: "Shepherd's Watch Active Check-Ins" }), el('strong', { text: `${driftActive} Households` })]),
+            el('div', { class: 'data-row' }, [el('span', { text: "Shepherd’s Drift Active Check-Ins" }), el('strong', { text: `${driftActive} Households` })]),
             el('div', { class: 'data-row' }, [el('span', { text: 'Walked-This-Road Peer Introductions' }), el('strong', { text: `${valleyCount} Active (Pastor-Screened)` })]),
             el('div', { class: 'data-row' }, [el('span', { text: 'Crisis / Pastor / Help Response Goals' }), el('strong', { text: `${getResponseWindow('crisis')} · ${getResponseWindow('pastor')} · ${getResponseWindow('help')}` })])
           ])

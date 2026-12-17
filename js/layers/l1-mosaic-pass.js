@@ -273,7 +273,7 @@ function openArchetypePreviewSheet(archetypeId, { getDeckState, saveDeckState, o
       el('button', {
         type: 'button',
         class: 'btn btn-amber',
-        text: 'Confirm & Add to My Household ✓',
+        text: 'Confirm & Add to My House ✓',
         onClick: () => {
           const cur = getDeckState();
           for (const [dId, list] of Object.entries(arch.deckChips || {})) {

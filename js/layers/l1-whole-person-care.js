@@ -1173,7 +1173,7 @@ export function renderWholePersonCareSurface({
   host.appendChild(el('section', { class: 'card card-emerald card-spaced' }, [
     el('div', { class: 'wp-hero-top' }, [
       el('div', {}, [
-        el('h2', { text: 'My Household & Whole-Life Skills' }),
+        el('h2', { text: 'My House & Whole-Life Skills' }),
         el('p', {
           class: 'muted',
           text: 'Set when we can reach out, share past work or everyday skills so leaders know your strengths, and keep drop-off notes handy for your home.'

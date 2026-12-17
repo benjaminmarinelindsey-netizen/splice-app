@@ -35,7 +35,7 @@ const CHMS_PROVIDERS = [
   {
     id: 'pco',
     name: 'Planning Center / Church Center',
-    scope: 'Read-Only People & Groups + Custom App Tab',
+    scope: 'Read-Only Directory & Groups + Custom App Tab',
     note: 'Keep Giving, Check-Ins & Registrations in Planning Center; add Splice as your "Care & Community" tab (?embed=1) and sync adult group rhythm one-way.',
     embedSteps: 'Church Center Admin → Publishing → Navigation → Add Custom Link Tab → Label "Care & Porch" → Paste your ?embed=1 URL.'
   },
@@ -495,7 +495,7 @@ export function renderChmsConnectors(container) {
     // Layer 1 Box: Hardened .ics Calendar Sync
     card.appendChild(el('div', { class: 'brief-box block-gap-md' }, [
       el('div', { class: 'card-head' }, [
-        el('strong', { text: 'Layer 1 · One-Way Church Calendar Sync (.ics / webcal)' }),
+        el('strong', { text: 'Step 1 · One-Way Church Calendar Sync (.ics / webcal)' }),
         el('span', {
           class: syncedEvents.length ? 'badge badge-emerald' : 'badge',
           text: syncedEvents.length ? `${syncedEvents.length} Events Synced` : 'Not Synced Yet'
@@ -523,7 +523,7 @@ export function renderChmsConnectors(container) {
     // Layer 2 & Layer 3 Box: Safe CSV Templates + Micro-Station QR/NFC Generator
     card.appendChild(el('div', { class: 'card-grid cols-2 block-gap-md' }, [
       el('div', { class: 'brief-box' }, [
-        el('strong', { text: 'Layer 2 · Giving-Stripped Adult CSV Import' }),
+        el('strong', { text: 'Step 2 · Giving-Stripped Adult CSV Import' }),
         el('p', {
           class: 'muted block-gap-sm',
           text: 'Download a pre-mapped adult-only CSV template or dry-run any export locally to confirm giving & under-13 rows are stripped.'
@@ -557,7 +557,7 @@ export function renderChmsConnectors(container) {
         ])
       ]),
       el('div', { class: 'brief-box' }, [
-        el('strong', { text: 'Layer 3 · Pew & Lobby QR / NFC Station Links' }),
+        el('strong', { text: 'Step 3 · Pew & Lobby QR / Tap Station Links' }),
         el('p', {
           class: 'muted block-gap-sm',
           text: 'Generate scan-or-tap deep links for seatbacks, welcome desks, prayer rooms, and coffee tables — opens directly on iPhone & Android with zero app install.'

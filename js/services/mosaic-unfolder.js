@@ -306,11 +306,11 @@ export const LIVING_MOSAIC_TILES = Object.freeze([
 ]);
 
 const SENTENCE_RULES = [
-  { re: /\b(i-?94\s*east|maple\s*grove|rogers|st\.?\s*paul|minneapolis|twin\s*cities)\b/i, kind: 'corridor', value: 'I-94 East Corridor (Rogers / Maple Grove / Twin Cities)', label: '🛣️ Drive: I-94 East (Rogers / Maple Grove)' },
-  { re: /\b(i-?94\s*west|monticello|st\.?\s*cloud)\b/i, kind: 'corridor', value: 'I-94 West Corridor (Monticello / St. Cloud)', label: '🛣️ Drive: I-94 West (Monticello)' },
-  { re: /\b(101|elk\s*river|otsego)\b/i, kind: 'corridor', value: 'Hwy 101 / Elk River / Otsego', label: '🛣️ Route: Hwy 101 / Elk River / Otsego' },
+  { re: /\b(i-?94\s*east|harborview|rogers|st\.?\s*paul|minneapolis|twin\s*cities)\b/i, kind: 'corridor', value: 'I-94 East Corridor (Rogers / Harborview / Twin Cities)', label: '🛣️ Drive: I-94 East (Rogers / Harborview)' },
+  { re: /\b(i-?94\s*west|pinecrest|st\.?\s*cloud)\b/i, kind: 'corridor', value: 'I-94 West Corridor (Pinecrest / St. Cloud)', label: '🛣️ Drive: I-94 West (Pinecrest)' },
+  { re: /\b(101|riverdale|otsego)\b/i, kind: 'corridor', value: 'Hwy 101 / Riverdale / Otsego', label: '🛣️ Route: Hwy 101 / Riverdale / Otsego' },
   { re: /\b(hwy\s*55|buffalo|rockford)\b/i, kind: 'corridor', value: 'Hwy 55 / Buffalo / Rockford', label: '🛣️ Route: Hwy 55 / Buffalo / Rockford' },
-  { re: /\b(st\.?\s*michael|albertville|hanover)\b/i, kind: 'corridor', value: 'Local St. Michael / Albertville / Hanover', label: '🛣️ Area: St. Michael / Albertville / Hanover' },
+  { re: /\b(st\.?\s*michael|oakridge|hanover)\b/i, kind: 'corridor', value: 'Local Meadowbrook / Oakridge / Hanover', label: '🛣️ Area: Meadowbrook / Oakridge / Hanover' },
   { re: /\b(work\s*from\s*home|wfh|remote)\b/i, kind: 'corridor', value: 'Remote / Work From Home (Flexible Daytime)', label: '🏡 Schedule: Remote / Flexible Daytime' },
   { re: /\b(costco|sam'?s)\b/i, kind: 'store', value: 'Costco / Sam’s Wholesale', label: '🛒 Passes: Costco / Sam’s Wholesale' },
   { re: /\b(aldi|cub|coborn)\b/i, kind: 'store', value: 'Aldi / Cub / Coborn’s Grocery', label: '🛒 Passes: Aldi / Cub / Coborn’s' },

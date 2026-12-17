@@ -73,40 +73,40 @@ function haversineMiles(lat1, lng1, lat2, lng2) {
 
 // 34 Verified Public Civic Landmarks (Zero Residential Parcels) for Instant Offline / Fallback Readiness
 const REGIONAL_CIVIC_BASELINE = [
-  { id: 'lm_01', name: 'St. Michael-Albertville High School', category: 'School', icon: '🏫', lat: 45.2219, lng: -93.6862, approxDist: '1.6 mi' },
-  { id: 'lm_02', name: 'Middle School West — St. Michael', category: 'School', icon: '🏫', lat: 45.2064, lng: -93.6748, approxDist: '0.8 mi' },
-  { id: 'lm_03', name: 'Middle School East — Albertville', category: 'School', icon: '🏫', lat: 45.2368, lng: -93.6494, approxDist: '2.1 mi' },
-  { id: 'lm_04', name: 'St. Michael Elementary School', category: 'School', icon: '🏫', lat: 45.2108, lng: -93.6584, approxDist: '0.5 mi' },
+  { id: 'lm_01', name: 'Meadowbrook Valley High School', category: 'School', icon: '🏫', lat: 45.2219, lng: -93.6862, approxDist: '1.6 mi' },
+  { id: 'lm_02', name: 'Middle School West — Meadowbrook', category: 'School', icon: '🏫', lat: 45.2064, lng: -93.6748, approxDist: '0.8 mi' },
+  { id: 'lm_03', name: 'Middle School East — Oakridge', category: 'School', icon: '🏫', lat: 45.2368, lng: -93.6494, approxDist: '2.1 mi' },
+  { id: 'lm_04', name: 'Meadowbrook Elementary School', category: 'School', icon: '🏫', lat: 45.2108, lng: -93.6584, approxDist: '0.5 mi' },
   { id: 'lm_05', name: 'Fieldstone Elementary School', category: 'School', icon: '🏫', lat: 45.1972, lng: -93.6381, approxDist: '1.7 mi' },
   { id: 'lm_06', name: 'Big Woods Elementary School', category: 'School', icon: '🏫', lat: 45.2241, lng: -93.6552, approxDist: '1.1 mi' },
-  { id: 'lm_07', name: 'Albertville Primary School', category: 'School', icon: '🏫', lat: 45.2384, lng: -93.6579, approxDist: '2.0 mi' },
+  { id: 'lm_07', name: 'Oakridge Primary School', category: 'School', icon: '🏫', lat: 45.2384, lng: -93.6579, approxDist: '2.0 mi' },
   { id: 'lm_08', name: 'Rogers Senior High School', category: 'School', icon: '🏫', lat: 45.1862, lng: -93.5681, approxDist: '4.9 mi' },
   { id: 'lm_09', name: 'Hanover Elementary School', category: 'School', icon: '🏫', lat: 45.1564, lng: -93.6621, approxDist: '3.7 mi' },
   { id: 'lm_10', name: 'Otsego Elementary School', category: 'School', icon: '🏫', lat: 45.2745, lng: -93.6114, approxDist: '5.1 mi' },
-  { id: 'lm_11', name: 'The Legacy of St. Michael Assisted Living & Memory Care', category: 'Senior & Memory Care', icon: '🏡', lat: 45.2124, lng: -93.6512, approxDist: '0.9 mi' },
-  { id: 'lm_12', name: 'Engel Haus Senior Living — Albertville', category: 'Senior & Memory Care', icon: '🏡', lat: 45.2342, lng: -93.6528, approxDist: '1.9 mi' },
-  { id: 'lm_13', name: 'Guardian Angels Senior Community — Elk River', category: 'Senior & Memory Care', icon: '🏡', lat: 45.3031, lng: -93.5750, approxDist: '7.6 mi' },
+  { id: 'lm_11', name: 'The Legacy of Meadowbrook Assisted Living & Memory Care', category: 'Senior & Memory Care', icon: '🏡', lat: 45.2124, lng: -93.6512, approxDist: '0.9 mi' },
+  { id: 'lm_12', name: 'Engel Haus Senior Living — Oakridge', category: 'Senior & Memory Care', icon: '🏡', lat: 45.2342, lng: -93.6528, approxDist: '1.9 mi' },
+  { id: 'lm_13', name: 'Guardian Angels Senior Community — Riverdale', category: 'Senior & Memory Care', icon: '🏡', lat: 45.3031, lng: -93.5750, approxDist: '7.6 mi' },
   { id: 'lm_14', name: 'diamondcrest Senior Living — Rogers', category: 'Senior & Memory Care', icon: '🏡', lat: 45.1912, lng: -93.5562, approxDist: '5.3 mi' },
   { id: 'lm_15', name: 'Wellstead of Rogers Memory Care', category: 'Senior & Memory Care', icon: '🏡', lat: 45.1934, lng: -93.5534, approxDist: '5.4 mi' },
   { id: 'lm_16', name: 'Park View Care Center — Buffalo', category: 'Senior & Memory Care', icon: '🏡', lat: 45.1764, lng: -93.8682, approxDist: '10.1 mi' },
   { id: 'lm_17', name: 'Lake Ridge Care Center — Buffalo', category: 'Senior & Memory Care', icon: '🏡', lat: 45.1815, lng: -93.8614, approxDist: '9.8 mi' },
-  { id: 'lm_18', name: 'CentraCare — Monticello Hospital & Birth Center', category: 'Hospital / Clinic', icon: '🏥', lat: 45.2994, lng: -93.7942, approxDist: '8.8 mi' },
+  { id: 'lm_18', name: 'CentraCare — Pinecrest Hospital & Birth Center', category: 'Hospital / Clinic', icon: '🏥', lat: 45.2994, lng: -93.7942, approxDist: '8.8 mi' },
   { id: 'lm_19', name: 'Allina Health Buffalo Hospital', category: 'Hospital / Clinic', icon: '🏥', lat: 45.1852, lng: -93.8647, approxDist: '9.9 mi' },
-  { id: 'lm_20', name: 'Maple Grove Hospital', category: 'Hospital / Clinic', icon: '🏥', lat: 45.1328, lng: -93.4556, approxDist: '11.2 mi' },
-  { id: 'lm_21', name: 'Allina Health Clinic — St. Michael', category: 'Hospital / Clinic', icon: '🏥', lat: 45.2116, lng: -93.6541, approxDist: '0.7 mi' },
+  { id: 'lm_20', name: 'Harborview Hospital', category: 'Hospital / Clinic', icon: '🏥', lat: 45.1328, lng: -93.4556, approxDist: '11.2 mi' },
+  { id: 'lm_21', name: 'Allina Health Clinic — Meadowbrook', category: 'Hospital / Clinic', icon: '🏥', lat: 45.2116, lng: -93.6541, approxDist: '0.7 mi' },
   { id: 'lm_22', name: 'M Health Fairview Clinic — Rogers', category: 'Hospital / Clinic', icon: '🏥', lat: 45.1951, lng: -93.5548, approxDist: '5.3 mi' },
   { id: 'lm_23', name: 'Stellher Human Services & Community Counseling', category: 'Hospital / Clinic', icon: '🏥', lat: 45.1742, lng: -93.8732, approxDist: '10.3 mi' },
   { id: 'lm_24', name: 'Central MN Mental Health Center — Buffalo', category: 'Hospital / Clinic', icon: '🏥', lat: 45.1759, lng: -93.8711, approxDist: '10.2 mi' },
-  { id: 'lm_25', name: 'St. Michael Fire & Rescue Station', category: 'Fire / EMS', icon: '🚒', lat: 45.2091, lng: -93.6615, approxDist: '0.3 mi' },
-  { id: 'lm_26', name: 'Albertville Fire & Rescue Department', category: 'Fire / EMS', icon: '🚒', lat: 45.2379, lng: -93.6648, approxDist: '1.9 mi' },
+  { id: 'lm_25', name: 'Meadowbrook Fire & Rescue Station', category: 'Fire / EMS', icon: '🚒', lat: 45.2091, lng: -93.6615, approxDist: '0.3 mi' },
+  { id: 'lm_26', name: 'Oakridge Fire & Rescue Department', category: 'Fire / EMS', icon: '🚒', lat: 45.2379, lng: -93.6648, approxDist: '1.9 mi' },
   { id: 'lm_27', name: 'Hanover Fire & Rescue Station', category: 'Fire / EMS', icon: '🚒', lat: 45.1548, lng: -93.6664, approxDist: '3.8 mi' },
   { id: 'lm_28', name: 'Rogers Fire Department Station 1', category: 'Fire / EMS', icon: '🚒', lat: 45.1958, lng: -93.5621, approxDist: '5.0 mi' },
-  { id: 'lm_29', name: 'Wright County Sheriff & Emergency Management', category: 'Civic & Emergency', icon: '🏛️', lat: 45.2015, lng: -93.8824, approxDist: '10.6 mi' },
-  { id: 'lm_30', name: 'Great River Regional Library — St. Michael', category: 'Public Library', icon: '📚', lat: 45.2104, lng: -93.6468, approxDist: '0.9 mi' },
-  { id: 'lm_31', name: 'St. Michael City Hall & Senior Activity Center', category: 'Civic & Emergency', icon: '🏛️', lat: 45.2101, lng: -93.6471, approxDist: '0.9 mi' },
+  { id: 'lm_29', name: 'North Valley County Sheriff & Emergency Management', category: 'Civic & Emergency', icon: '🏛️', lat: 45.2015, lng: -93.8824, approxDist: '10.6 mi' },
+  { id: 'lm_30', name: 'Great River Regional Library — Meadowbrook', category: 'Public Library', icon: '📚', lat: 45.2104, lng: -93.6468, approxDist: '0.9 mi' },
+  { id: 'lm_31', name: 'Meadowbrook City Hall & Senior Activity Center', category: 'Civic & Emergency', icon: '🏛️', lat: 45.2101, lng: -93.6471, approxDist: '0.9 mi' },
   { id: 'lm_32', name: 'Hanover Area Food Shelf', category: 'Food & Relief', icon: '🥫', lat: 45.1554, lng: -93.6672, approxDist: '3.8 mi' },
   { id: 'lm_33', name: 'CROSS Services Food & Family Pantry — Rogers', category: 'Food & Relief', icon: '🥫', lat: 45.1941, lng: -93.5718, approxDist: '4.6 mi' },
-  { id: 'lm_34', name: 'Wright County Community Action (WCCA) & Head Start', category: 'Food & Relief', icon: '🥫', lat: 45.0752, lng: -93.9984, approxDist: '18.2 mi' }
+  { id: 'lm_34', name: 'North Valley County Community Action (WCCA) & Head Start', category: 'Food & Relief', icon: '🥫', lat: 45.0752, lng: -93.9984, approxDist: '18.2 mi' }
 ];
 
 // ===== 1. LIVE NOAA / NWS ACTIVE ALERT POLYGON PROXY (/api/gis/weather) =====
@@ -189,7 +189,7 @@ export async function handleGisCensus(request, env, jsonResponse) {
     acsRelease: `${Number(acsYear) - 4}–${acsYear} ACS 5-Year`,
     stateFips,
     countyFips,
-    countyName: 'Wright County, Minnesota',
+    countyName: 'North Valley County, Minnesota',
     totalPopulation: 147950,
     medianHouseholdIncome: 103420,
     soloSeniors65Plus: 4620,
@@ -235,8 +235,8 @@ export async function handleGisCensus(request, env, jsonResponse) {
 // ===== 3. LIVE CDC PLACES SOCIAL NEEDS + ZIP PROFILE (/api/gis/profile) =====
 export async function handleGisProfile(request, env, jsonResponse) {
   const url = new URL(request.url);
-  const rawZip = String(url.searchParams.get('zip') || '55376').trim();
-  const zip = /^\d{5}$/.test(rawZip) ? rawZip : '55376';
+  const rawZip = String(url.searchParams.get('zip') || '55101').trim();
+  const zip = /^\d{5}$/.test(rawZip) ? rawZip : '55101';
   const cacheKey = `gis:places:v201:${zip}`;
   const kv = getKv(env);
 
@@ -337,8 +337,8 @@ function classifyOsmElement(tags = {}) {
 // ===== 4. 30–60+ PUBLIC CIVIC LANDMARKS (/api/gis/landmarks) =====
 export async function handleGisLandmarks(request, env, jsonResponse) {
   const url = new URL(request.url);
-  const rawZip = String(url.searchParams.get('zip') || '55376').trim();
-  const zip = /^\d{5}$/.test(rawZip) ? rawZip : '55376';
+  const rawZip = String(url.searchParams.get('zip') || '55101').trim();
+  const zip = /^\d{5}$/.test(rawZip) ? rawZip : '55101';
   const rawState = String(url.searchParams.get('state') || 'MN').toUpperCase().trim();
   const stateCode = /^[A-Z]{2}$/.test(rawState) ? rawState : 'MN';
   const lat = Number(url.searchParams.get('lat'));

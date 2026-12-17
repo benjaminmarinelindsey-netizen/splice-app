@@ -391,7 +391,7 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
 {
   for (const jf of walk("js", [".js"])) {
     const raw = fs.readFileSync(jf, "utf8");
-    if (/\bMy Pass\b/.test(raw)) errors.push(`[GATE 28 \u00B7 STALE_MY_PASS_LABEL] ${jf.replace(/\\/g, "/")} still exposes retired "My Pass" label (use "My Household")`);
+    if (/\bMy Pass\b/.test(raw)) errors.push(`[GATE 28 · STALE_MY_PASS_LABEL] ${jf.replace(/\\/g, "/")} exposes retired "My Pass" label (use "My House")`);
   }
   const domRaw = fs.readFileSync("js/core/dom.js", "utf8");
   const shRaw = fs.readFileSync("js/core/shells.js", "utf8");
@@ -712,6 +712,111 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 49: v25.5.0 3-Cycle Header Menu Re-Open, Safe ViewTransition Catch & Layer 3 More Popover Viewport Clamp Lock
+{
+  const appRaw = fs.readFileSync("js/app.js", "utf8");
+  const cssRaw = fs.readFileSync("assets/splice.css", "utf8");
+  if (!appRaw.includes("avatarMenuNodeRef") || !appRaw.includes("closest('.shell-panel')") || !appRaw.includes("moreDetails.dataset.align")) {
+    errors.push("[GATE 49 · MENU_OR_POPOVER_CLAMP_MISSING] js/app.js must re-verify header menu render on open and clamp mobile-jump-more alignment");
+  }
+  if (!cssRaw.includes('#avatarMenu[hidden]') || !cssRaw.includes('.mobile-jump-more[data-align="start"]')) {
+    errors.push("[GATE 49 · HIDDEN_OR_ALIGN_CSS_MISSING] assets/splice.css must enforce [hidden] on header menus and data-align=start on .mobile-jump-more");
+  }
+}
+
+// GATE 50: v25.5.0 Zero Missing Precache / Font Assets & Zero 100vw Scrollbar Overflow Traps
+{
+  const swRaw = fs.readFileSync("sw.js", "utf8");
+  const cssRaw = fs.readFileSync("assets/splice.css", "utf8");
+  for (const m of swRaw.matchAll(/['"](\/(?:assets|js|data)\/[^'"]+)['"]/g)) {
+    const rel = m[1].replace(/^\/+/, "");
+    if (!fs.existsSync(rel)) errors.push(`[GATE 50 · MISSING_SW_ASSET] sw.js precaches non-existent file ${rel}`);
+  }
+  for (const m of cssRaw.matchAll(/url\(\s*['"]?(\/assets\/[^'")]+)['"]?\s*\)/g)) {
+    const rel = m[1].replace(/^\/+/, "");
+    if (!fs.existsSync(rel)) errors.push(`[GATE 50 · MISSING_CSS_ASSET] assets/splice.css references non-existent asset ${rel}`);
+  }
+  if (/\b100vw\b/.test(cssRaw)) {
+    errors.push("[GATE 50 · 100VW_OVERFLOW_TRAP] assets/splice.css must use 100dvw/100% rather than scrollbar-overflowing 100vw");
+  }
+}
+
+// GATE 51: v25.5.0 Canonical "My House" (Joshua 24:15) & "Shepherd’s Drift" Full-Repo Parity Lock
+{
+  const stRaw = fs.readFileSync("js/core/state.js", "utf8");
+  const enRaw = fs.existsSync("data/locales/en.json") ? fs.readFileSync("data/locales/en.json", "utf8") : "{}";
+  if (!stRaw.includes("label: 'My House'") || !enRaw.includes('"space_mypass": "My House"')) {
+    errors.push("[GATE 51 · MY_HOUSE_MISSING] state.js and data/locales/en.json must canonically label space_mypass as 'My House'");
+  }
+  for (const f of ["privacy.html", ...walk("js", [".js"]), ...walk("data/locales", [".json"]), "cloudflare/coexistence-v203.js", "cloudflare/recipe-engine.js"].filter(x => fs.existsSync(x))) {
+    const rel = f.replace(/\\/g, "/");
+    const txt = fs.readFileSync(f, "utf8");
+    if (rel !== "js/core/tours.js" && /\bMy Household\b/.test(txt)) {
+      errors.push(`[GATE 51 · STALE_MY_HOUSEHOLD] ${rel} still contains superseded "My Household" label (use "My House")`);
+    }
+    if (/Shepherd[’']s Watch/.test(txt)) {
+      errors.push(`[GATE 51 · STALE_SHEPHERDS_WATCH] ${rel} still contains superseded "Shepherd’s Watch" label (use "Shepherd’s Drift")`);
+    }
+  }
+}
+
+// GATE 52: v25.5.0 Synchronous Version-Stamp Parity Lock Across Client, SW, Worker & Embedded Exports
+{
+  const verChecks = [
+    ["js/core/state.js", /SPLICE_VERSION = 25\.5;/],
+    ["sw.js", /CACHE_NAME = 'splice-v25\.5\.0';/],
+    ["cloudflare/worker.js", /BUILD_VERSION = 'v25\.5\.0';/],
+    ["js/ops/founder.js", /return '25\.5\.0';/],
+    ["package.json", /"version":\s*"25\.5\.0"/]
+  ];
+  for (const [f, re] of verChecks) {
+    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v25.5.0 lock`);
+  }
+}
+
+// GATE 53: v25.5.0 Pastoral Plain-English Acronym Firewall Across Catalogs & Board Summaries
+{
+  const catalogCheckFiles = ["trust.html", "data/help_catalog.json", "data/state_compliance_packs.json", "js/services/pantry-analytics.js"];
+  const bannedJargon = /\b(?:CSA CAIQ-Lite|via RBAC|SLA response compliance|SHA-256 Merkle|DSAR|TCPA)\b/;
+  for (const cf of catalogCheckFiles.filter(x => fs.existsSync(x))) {
+    const hit = fs.readFileSync(cf, "utf8").match(bannedJargon);
+    if (hit) errors.push(`[GATE 53 · CATALOG_ACRONYM_LEAK] ${cf} exposes technical acronym "${hit[0]}"`);
+  }
+}
+
+// GATE 54: v25.5.0 Expanded Demo Geography & Local Phone Firewall Across Worker, Services & Client
+{
+  const geoFiles = [...walk("js", [".js"]), ...walk("cloudflare", [".js"])];
+  const geoLeakRe = /\b(?:St\.\s*Michael|Albertville|Elk River|Monticello|Maple Grove|Wright County|55376|763-497-1234|\(763\)\s*497-1234)\b/;
+  for (const gf of geoFiles) {
+    const hit = fs.readFileSync(gf, "utf8").match(geoLeakRe);
+    if (hit) errors.push(`[GATE 54 · LOCAL_GEO_OR_PHONE_LEAK] ${gf.replace(/\\/g, "/")} leaks local demo token "${hit[0]}"`);
+  }
+}
+
+// GATE 55: v25.5.0 Option 1 Borderless 5-Column Dock, Launchpad Website Auto-Import & Role Lens Shortcut Lock
+{
+  const appRaw = fs.readFileSync("js/app.js", "utf8");
+  const cssRaw = fs.readFileSync("assets/splice.css", "utf8");
+  const w19Raw = fs.readFileSync("js/layers/w19-launchpad-personas.js", "utf8");
+  if (!appRaw.includes("Splice Launchpad") || !cssRaw.includes("--dock-cols")) {
+    errors.push("[GATE 55 · DOCK_OR_LENS_SHORTCUT_MISSING] Option 1 --dock-cols CSS grid and Role Lens Splice Launchpad shortcut must be present");
+  }
+  if (!w19Raw.includes("/api/onboarding/crawl")) {
+    errors.push("[GATE 55 · LAUNCHPAD_WEBSITE_IMPORT_MISSING] w19-launchpad-personas.js must expose /api/onboarding/crawl website auto-import");
+  }
+}
+
+// GATE 56: v25.5.0 Portrait & Landscape Sheet Containment Rules Lock
+{
+  const cssRaw = fs.readFileSync("assets/splice.css", "utf8");
+  const smokeRaw = fs.readFileSync("tools/browser-smoke.mjs", "utf8");
+  if (!cssRaw.includes("min-height: 120px") || !smokeRaw.includes("Landscape-812x375") || !smokeRaw.includes("Portrait-390x844")) {
+    errors.push("[GATE 56 · MULTI_VIEWPORT_CONTAINMENT_MISSING] CSS and browser-smoke.mjs must enforce Portrait 390x844 & Landscape 812x375 containment");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -730,6 +835,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 48 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 56 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

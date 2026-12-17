@@ -36,8 +36,8 @@ export const CARD_GUIDE_REGISTRY = [
     followup: 'Handing off a shift notifies the Care Team quietly with no explanation needed. Completing 3 favors in 14 days turns on an automatic 7-day rest week.'
   },
   {
-    match: 'My Household|My Care Card|My Care & Serve|Pace, Comfort|Garage Tools|Languages, ASL|Hospitality, Shared Meals',
-    title: 'My Household & Serve Card',
+    match: 'My House|My House|My Care Card|My Care & Serve|Pace, Comfort|Garage Tools|Languages, ASL|Hospitality, Shared Meals',
+    title: 'My House & Serve Card',
     what: 'A calm way to share your household’s care preferences alongside the skills, tools, languages, and lived wisdom you enjoy offering.',
     when: 'Update anytime your season changes—so your church only invites you when a neighbor need truly fits your schedule, route, and comfort.',
     how: 'Set how this week feels in one tap, add allergy or porch notes once, and select any practical skills or tools you enjoy sharing.',
@@ -124,11 +124,11 @@ export const CARD_GUIDE_REGISTRY = [
     followup: 'Exports clean 1-way accounting batches to QuickBooks, Aplos, Realm, or IRS IRIS with zero donor giving data ever touched.'
   },
   {
-    match: 'Monday 3-2-1|Today’s Shepherd Pulse|Pastor Home|Delegation|Shepherd’s Watch|Quiet Heroes|Elder Board',
+    match: 'Monday 3-2-1|Today’s Shepherd Pulse|Pastor Home|Delegation|Shepherd’s Drift|Quiet Heroes|Elder Board',
     title: 'Pastor Home & Monday 3-2-1 Shepherd Brief',
     what: 'Starts the pastor’s week with a 5-minute shortlist: 3 households to call or pray for, 2 quiet helpers to thank, and 1 answered prayer ready for Sunday.',
     when: 'Open Monday morning or ahead of Elder meetings to rotate On-Call Pastor duty, verify delegations, and spot subtle relational drift early.',
-    how: 'Tap "Thank →" to send personal gratitude, review "Why They Surfaced" badges on Shepherd’s Watch, and print the 1-Page Elder Board Care Brief.',
+    how: 'Tap "Thank →" to send personal gratitude, review "Why They Surfaced" badges on Shepherd’s Drift, and print the 1-Page Elder Board Care Brief.',
     followup: 'Unacknowledged delegations escalate automatically at 24 hours, and weekly Staff Rest Shields protect pastoral family margin.'
   },
   {
@@ -181,7 +181,7 @@ export const ROLE_TOUR_BRANCHES = {
     },
     {
       id: 'l1_mycare',
-      title: '2. My Household, Quiet Hours & Binders',
+      title: '2. My House, Quiet Hours & Binders',
       desc: 'Set how this week feels, share skills at your own pace, and keep your offline Peace-of-Mind Binder ready.',
       lofi: 'stack',
       steps: [
@@ -189,7 +189,7 @@ export const ROLE_TOUR_BRANCHES = {
           tab: 'mycare',
           sub: 'card',
           selector: '#layerContent .card-emerald',
-          title: 'My Household & Serve Card',
+          title: 'My House & Serve Card',
           what: 'Shares your household allergies, porch drop notes, and practical skills or tools so matches fit your real life.',
           when: 'Set up in 60 seconds when joining—or adjust your weekly margin anytime life feels full.',
           how: 'Tap how this week feels at the top, then tap any skill, tool, or language chips you enjoy offering.',
@@ -299,7 +299,7 @@ export const ROLE_TOUR_BRANCHES = {
   l3: [
     {
       id: 'l3_overview',
-      title: '1. Monday 3-2-1 Brief & Shepherd’s Watch',
+      title: '1. Monday 3-2-1 Brief & Shepherd’s Drift',
       desc: 'Start Monday in 5 minutes: 3 priority calls, 2 quiet helpers to thank, and 1 answered prayer for Sunday.',
       lofi: 'stack',
       steps: [

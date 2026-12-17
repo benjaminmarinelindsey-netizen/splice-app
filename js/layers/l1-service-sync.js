@@ -57,7 +57,7 @@ const HOSPITAL_CHEAT_SHEETS = [
     tips: 'Cafeteria open until 6:30 PM; bring a light sweater for waiting rooms.'
   },
   {
-    id: 'hosp_monticello',
+    id: 'hosp_pinecrest',
     name: 'Riverview Hospital & Birth Center',
     parking: 'Free main surface lot off East Broadway & 11th Street.',
     entrance: 'Main East Entrance for inpatient & surgical family waiting; West ER entrance overnight.',
@@ -1479,7 +1479,7 @@ export function openShedPoliciesAndBorrowSheet(gearItem) {
   const asIsCb = el('input', { type: 'checkbox' });
   const operatorSel = el('select', { class: 'select', 'aria-label': 'Operator option' }, [
     el('option', { value: 'steward', text: 'Have a Screened Shed Steward operate it for our household (Recommended)' }),
-    el('option', { value: 'self', text: 'I am 18+ with verified operator experience on My Household' })
+    el('option', { value: 'self', text: 'I am 18+ with verified operator experience on My House' })
   ]);
 
   openSheet({

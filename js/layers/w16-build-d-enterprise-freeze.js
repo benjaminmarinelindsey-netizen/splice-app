@@ -1,9 +1,9 @@
 /**
- * Splice™ v24.4.0 — Build D Final Pre-Freeze Layer Module (0-Pixel Pantry Drawers & Zero-Shell Clinic Welcome):
+ * Splice™ v25.5.0 — Build D Final Pre-Freeze Layer Module (0-Pixel Pantry Drawers & Zero-Shell Clinic Welcome):
  * 1. Zero-Shell Clinic & School Welcome Sheet — Third-Place Community Welcome View (/?welcome_rx=<slug>)
  * 2. Pitch In Pantry: Dutch Buurtzorg 3-Ring Pod Status, GoodSAM Lone-Visitor Safe-In/Safe-Out Timer + Campus AED Pin,
  *    and Scope-Protected Non-Diagnostic Health/Clinic Prep & 30-Min Pro-Bono Orientation
- * 3. My Household Pantry: Unified Morning Peace-of-Mind Distant-Family Link, Live-Revocable Wallet Screening Pass & WebAuthn L3 Status,
+ * 3. My House Pantry: Unified Morning Peace-of-Mind Distant-Family Link, Live-Revocable Wallet Screening Pass & WebAuthn L3 Status,
  *    IETF Privacy-Pass Unlinkable Member Proof Token & 1-Tap "Check & Repair My App" Self-Diagnostic
  * 4. Care Fund Pantry: CAA/LIHEAP 5x Navigator, Closed-Loop 211/VSO/AAA Outcome Tickets, Zero-PII Duplicate-Invoice Hash Check,
  *    IRC § 4958 Insider Recusal + 3-Role Duty Separation, QBO Plus / Aplos FASB CSV Export & Insurance Underwriter Risk-Control Audit Sheet
@@ -172,7 +172,7 @@ export function renderPodsLoneTimerAedAndAdvocateDrawer(container) {
   container.appendChild(drawer);
 }
 
-// 3. My Household Pantry: Unified Morning Peace-of-Mind Family Link, Wallet Pass Expiry/WebAuthn L3, Unlinkable Member Proof & Self-Repair
+// 3. My House Pantry: Unified Morning Peace-of-Mind Family Link, Wallet Pass Expiry/WebAuthn L3, Unlinkable Member Proof & Self-Repair
 export function renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(container) {
   if (!container) return;
   const tenant = getTenant();
@@ -207,7 +207,7 @@ export function renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(container) 
       el('div', { class: 'data-row wp-check-row' }, [
         el('div', {}, [
           el('strong', { text: `🪪 Verified Helper Pass & Passkey Health: ${passStatus.statusBadge}` }),
-          el('p', { class: 'muted', text: `WebAuthn Level 3 Device Support: ${webauthn.supported ? 'Active' : 'Standard Key Mode'} · Live expiry verification prevents stale nursery/driver badges.` })
+          el('p', { class: 'muted', text: `Passkey & Biometric Device Support: ${webauthn.supported ? 'Active' : 'Standard Key Mode'} · Live expiry verification prevents stale nursery/driver badges.` })
         ]),
         el('button', {
           type: 'button',
@@ -314,7 +314,7 @@ export function renderFiduciaryQboAplosAndResourceMultiplierDrawer(container) {
       el('div', { class: 'data-row wp-check-row' }, [
         el('div', {}, [
           el('strong', { text: '📊 QuickBooks Online Plus (Class-Mapped) & Aplos FASB ASU 2016-14 Journal Export' }),
-          el('p', { class: 'muted', text: 'Enforces Initiator ≠ Elder Approver ≠ Bank Reconciler, IRC § 4958 Insider Recusal, and Zero-PII Duplicate-Invoice SHA-256 checks.' })
+          el('p', { class: 'muted', text: 'Enforces Initiator ≠ Elder Approver ≠ Bank Reconciler, IRC § 4958 Insider Recusal, and Private Duplicate-Invoice Check checks.' })
         ]),
         el('div', { class: 'stack-row' }, [
           el('button', {
@@ -415,14 +415,14 @@ export function renderEnterpriseTrustBillingFederationAndLiveSealDrawer(containe
       el('div', { class: 'data-row wp-check-row' }, [
         el('div', {}, [
           el('strong', { text: '🏛️ Elder Board Security Review Pack, 501(c)(3) Annual Check/ACH & 30-Day Quiet Grace' }),
-          el('p', { class: 'muted', text: `CSA CAIQ-Lite + DPA + 1-Vendor Cloudflare Subprocessor · ${billEval.billingCycle === 'annual_ach_check' ? '$218/yr Annual Check/ACH' : '$19/mo Founding Card'} · 501(c)(3) Sales-Tax Exempt (${billEval.stateCode}) · 30-Day Quiet Treasurer Grace.` })
+          el('p', { class: 'muted', text: `Written Data-Protection Pledge + Single-Provider Hosting · ${billEval.billingCycle === 'annual_ach_check' ? '$218/yr ($19/mo rate · $10 annual check/ACH savings) Annual Check/ACH' : '$19/mo Founding Card'} · 501(c)(3) Sales-Tax Exempt (${billEval.stateCode}) · 30-Day Quiet Treasurer Grace.` })
         ]),
         el('div', { class: 'stack-row' }, [
           el('a', { class: 'btn btn-harbor btn-sm', href: '/trust', target: '_blank', rel: 'noopener', text: 'Open Board Trust Page ↗' }),
           el('button', {
             type: 'button',
             class: 'btn btn-neutral btn-sm',
-            text: billPref.billingCycle === 'annual_ach_check' ? 'Annual Check/ACH ($218/yr) ✓' : 'Switch to Annual Check/ACH',
+            text: billPref.billingCycle === 'annual_ach_check' ? 'Annual Check/ACH ($218/yr ($19/mo rate · $10 annual check/ACH savings)) ✓' : 'Switch to Annual Check/ACH',
             onClick: () => {
               idbSet(BILLING_SETUP_KEY, { ...billPref, billingCycle: billPref.billingCycle === 'annual_ach_check' ? 'monthly_card' : 'annual_ach_check' });
               draw();
@@ -545,7 +545,7 @@ export function renderElderBoardTrustAndBillingOnly(container) {
       el("div", { class: "stack-row block-gap-md" }, [
         el("a", { class: "btn btn-amber btn-sm", href: "/trust", target: "_blank", rel: "noopener", text: "Open Board Review Page ↗" }),
         el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Copy Link for Elder Board", onClick: () => copyTextReliable("https://www.splicetogether.com/trust", { toastMsg: "Copied Elder Board Review link ✓" }) }),
-        el("button", { type: "button", class: "btn btn-neutral btn-sm", text: curBill.billingCycle === "annual_ach_check" ? "Plan: Annual Check/ACH ($218/yr) ✓" : "Switch to Annual Check/ACH", onClick: () => { idbSet(BILLING_SETUP_KEY, { ...curBill, billingCycle: curBill.billingCycle === "annual_ach_check" ? "monthly_card" : "annual_ach_check" }); draw(); showToast("Updated 501(c)(3) billing preference ✓"); } }),
+        el("button", { type: "button", class: "btn btn-neutral btn-sm", text: curBill.billingCycle === "annual_ach_check" ? "Plan: Annual Check/ACH ($218/yr ($19/mo rate · $10 annual check/ACH savings)) ✓" : "Switch to Annual Check/ACH", onClick: () => { idbSet(BILLING_SETUP_KEY, { ...curBill, billingCycle: curBill.billingCycle === "annual_ach_check" ? "monthly_card" : "annual_ach_check" }); draw(); showToast("Updated 501(c)(3) billing preference ✓"); } }),
         el("button", { type: "button", class: curCfg.liveSealed ? "btn btn-emerald btn-sm" : "btn btn-harbor btn-sm", text: curCfg.liveSealed ? "🔒 Live Porch Sealed ✓" : "Seal Live Porch (Hide Demo Rows)", onClick: () => { const next = !curCfg.liveSealed; updateTenantConfig({ liveSealed: next, practiceMode: !next }); draw(); showToast(next ? "Live Porch Sealed ✓" : "Practice Mode re-enabled."); } })
       ])
     ]));

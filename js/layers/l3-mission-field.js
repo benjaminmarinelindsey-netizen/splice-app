@@ -28,7 +28,7 @@ const DEFAULT_LOCAL_LANDMARKS = [
   { id: 'seed_10', name: 'Otsego Elementary School', category: 'School', icon: '🏫', lat: 45.2745, lng: -93.6114, approxDist: '5.1 mi' },
   { id: 'seed_11', name: 'Meadowbrook Gardens Assisted Living & Memory Care', category: 'Senior & Memory Care', icon: '🏡', lat: 45.2124, lng: -93.6512, approxDist: '0.9 mi' },
   { id: 'seed_12', name: 'Oakridge Senior Living', category: 'Senior & Memory Care', icon: '🏡', lat: 45.2342, lng: -93.6528, approxDist: '1.9 mi' },
-  { id: 'seed_13', name: 'Guardian Angels Senior Community — Elk River', category: 'Senior & Memory Care', icon: '🏡', lat: 45.3031, lng: -93.5750, approxDist: '7.6 mi' },
+  { id: 'seed_13', name: 'Guardian Angels Senior Community — Riverdale', category: 'Senior & Memory Care', icon: '🏡', lat: 45.3031, lng: -93.5750, approxDist: '7.6 mi' },
   { id: 'seed_14', name: 'Diamondcrest Senior Living — Rogers', category: 'Senior & Memory Care', icon: '🏡', lat: 45.1912, lng: -93.5562, approxDist: '5.3 mi' },
   { id: 'seed_15', name: 'Wellstead of Rogers Memory Care', category: 'Senior & Memory Care', icon: '🏡', lat: 45.1934, lng: -93.5534, approxDist: '5.4 mi' },
   { id: 'seed_16', name: 'Park View Care Center — Buffalo', category: 'Senior & Memory Care', icon: '🏡', lat: 45.1764, lng: -93.8682, approxDist: '10.1 mi' },
@@ -221,7 +221,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
 
   const cfg = getConfig();
   const stCode = getActiveStateCode();
-  const churchZip = cfg?.zipCode || cfg?.churchZip || '55376';
+  const churchZip = cfg?.zipCode || cfg?.churchZip || '55101';
   const centerLat = Number(cfg?.churchLat) || 45.2102;
   const centerLng = Number(cfg?.churchLng) || -93.6650;
   const landmarkCacheKey = `${LANDMARK_CACHE_PREFIX}${churchZip}`;

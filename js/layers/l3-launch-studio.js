@@ -67,7 +67,7 @@ const RETENTION_SCHEDULE_ROWS = [
   { lane: 'Visit-2 Hospitality Remember-Me Cues', ttl: 'Auto-clears after 60 days' },
   { lane: 'Closed Routine Logistical Care Notes', ttl: 'Auto-clears 90 days post-close (configurable)' },
   { lane: 'On-Device Peace-of-Mind Binders & Video Walk Notes', ttl: '100% on-device only — never uploaded to church servers' },
-  { lane: 'DSAR / Leave Cleanly Fulfillment Receipts', ttl: 'Zero-PII hashed receipt kept 24 months' },
+  { lane: 'Member Data Removal & Exit Receipts', ttl: 'Zero-PII hashed receipt kept 24 months' },
   { lane: 'IRS Benevolence Vault & <= $50 Micro-Blessing Receipts', ttl: '7-year statutory & CPA archive (exempt from auto-cleanup)' },
   { lane: 'Text & Verbal Opt-Out Protection Lock', ttl: 'Retained 10 years minimum (50-state statutory floor)' }
 ];

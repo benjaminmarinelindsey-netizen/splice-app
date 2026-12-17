@@ -1037,8 +1037,28 @@ export function openJoinChurchSheet(prefillCode = '') {
   });
 }
 
+let avatarMenuOriginalParent = null;
+let avatarMenuNodeRef = null;
+
+function restoreAvatarMenuHome() {
+  const menu = avatarMenuNodeRef || document.getElementById('avatarMenu');
+  if (menu) {
+    avatarMenuNodeRef = menu;
+    menu.classList.remove('me-sheet-hosted');
+    menu.hidden = true;
+    if (avatarMenuOriginalParent && menu.parentElement !== avatarMenuOriginalParent) {
+      avatarMenuOriginalParent.appendChild(menu);
+    }
+  }
+  const btn = document.getElementById('avatarBtn');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
 function closeMenus() {
   if (activeMenuCloseGuard) { const g = activeMenuCloseGuard; activeMenuCloseGuard = null; g.dismissSilently(); }
+  const hostedMenu = avatarMenuNodeRef || document.getElementById('avatarMenu');
+  const wasHostedInOpenShell = Boolean(hostedMenu?.classList.contains('me-sheet-hosted') && isShellOpen());
+  restoreAvatarMenuHome();
   ['appearanceMenu', 'roleHatMenu', 'avatarMenu'].forEach(id => {
     const m = document.getElementById(id);
     if (m) m.hidden = true;
@@ -1048,6 +1068,7 @@ function closeMenus() {
     if (b) b.setAttribute('aria-expanded', 'false');
   });
   setMenuScrollLock(false);
+  if (wasHostedInOpenShell) closeShell(true);
 }
 
 function renderAppearanceMenu() {
@@ -1321,7 +1342,7 @@ function renderAvatarMenu() {
     menu.appendChild(el('button', {
       type: 'button',
       class: 'btn btn-neutral btn-sm',
-      text: '📲 Carry My Household to Home-Screen Icon (6-Digit Code)',
+      text: '📲 Carry My House to Home-Screen Icon (6-Digit Code)',
       onClick: () => { closeMenus(); openIosPassHandoffSheet(); }
     }));
   }
@@ -1544,7 +1565,7 @@ export function openConsumerHealthDataNotice() {
         el('div', { class: 'data-row' }, [el('span', { text: '1. Only What Helps Neighbors Serve Safely: Food allergies, step-free porch notes, and recovery preferences you explicitly confirm.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: '2. Unbundled Opt-In Consent: Saving notes on your Care Pass and sharing them with an assigned Care Helper are separate switches you control.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: '3. Never Sold, Never Profiled for Ads: Zero advertising pixels, zero data brokers, and zero home GPS pins.' })]),
-        el('div', { class: 'data-row' }, [el('span', { text: '4. Clear Anytime: Remove your health or allergy notes anytime in My Household → Messages, Quiet Hours & Privacy.' })])
+        el('div', { class: 'data-row' }, [el('span', { text: '4. Clear Anytime: Remove your health or allergy notes anytime in My House → Messages, Quiet Hours & Privacy.' })])
       ])
     ],
     footerNodes: [
@@ -1925,15 +1946,30 @@ function renderPilotLensRibbon() {
   const activeRoleObj = PILOT_PERSONAS.find(r => r.id === activePersonaId) || PILOT_PERSONAS[0];
   const activeScaleObj = PILOT_SCALE_PRESETS.find(p => p.id === state.pilotScale) || PILOT_SCALE_PRESETS[2];
 
-  const summaryRow = el('div', { class: 'pilot-lens-capsule-row' }, [
-    el('span', { class: 'pilot-lens-status', text: (cfg.practiceMode ? 'Safe Demo \u00B7 ' : 'Preview \u00B7 ') + activeRoleObj.label + ' \u00B7 ' + activeScaleObj.badgeLabel }),
+  const lensActions = el('div', { class: 'pilot-lens-actions' }, [
+    el('button', {
+      type: 'button',
+      class: 'pilot-pill',
+      text: '\u{1F680} Splice Launchpad',
+      onClick: () => openSpliceLaunchpadSheet()
+    }),
+    ...(state.opsEnabled ? [el('button', {
+      type: 'button',
+      class: 'pilot-pill',
+      text: '\u2699\uFE0F Ops',
+      onClick: () => openFounderOps()
+    })] : []),
     el('button', {
       type: 'button',
       class: 'pilot-pill is-active',
       'aria-expanded': String(!state.pilotLensCollapsed),
-      text: state.pilotLensCollapsed ? '\u{1F52C} Switch Role or Church Size \u25BE' : 'Close Lens \u25B4',
+      text: state.pilotLensCollapsed ? '\u{1F52C} Role & Size \u25BE' : 'Close Lens \u25B4',
       onClick: () => togglePilotLensCollapsed()
     })
+  ]);
+  const summaryRow = el('div', { class: 'pilot-lens-capsule-row' }, [
+    el('span', { class: 'pilot-lens-status', text: (cfg.practiceMode ? 'Safe Demo \u00B7 ' : 'Preview \u00B7 ') + activeRoleObj.label + ' \u00B7 ' + activeScaleObj.badgeLabel }),
+    lensActions
   ]);
   ribbon.appendChild(summaryRow);
 
@@ -2170,6 +2206,11 @@ function buildMobileSectionJumpBar(activeTabId) {
   }
 
   const moreDetails = el('details', { class: 'mobile-jump-more' });
+  moreDetails.addEventListener('toggle', () => {
+    if (!moreDetails.open) return;
+    const r = moreDetails.getBoundingClientRect();
+    moreDetails.dataset.align = (r.left < window.innerWidth * 0.5) ? 'start' : 'end';
+  });
   moreDetails.appendChild(el('summary', { class: 'mobile-jump-chip mobile-jump-chip-util', text: 'More \u25BE' }));
   const moreMenu = el('div', { class: 'mobile-jump-popover' });
   for (const anchor of overflowAnchors) {
@@ -2556,7 +2597,7 @@ function runInitialDeepLink() {
 document.addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');
   if (!btn) {
-    if (!e.target.closest('.menu-anchor')) closeMenus();
+    if (!e.target.closest('.menu-anchor') && !e.target.closest('.shell-panel')) closeMenus();
     return;
   }
   const action = btn.dataset.action;
@@ -2608,32 +2649,38 @@ document.addEventListener('click', e => {
       ]
     });
   } else if (action === 'toggle-appearance-menu') {
+    e.stopPropagation();
     const m = document.getElementById('appearanceMenu');
     if (!m) return;
-    const willOpen = m.hidden;
+    const willOpen = Boolean(m.hidden);
     closeMenus();
-    m.hidden = !willOpen;
-    btn.setAttribute('aria-expanded', String(willOpen));
-    setMenuScrollLock(willOpen);
-    if (willOpen) { activeMenuCloseGuard = pushCloseGuard(() => closeMenus()); }
+    if (willOpen) {
+      if (typeof renderAppearanceMenu === 'function') renderAppearanceMenu();
+      m.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+    }
   } else if (action === 'toggle-hat-menu') {
+    e.stopPropagation();
     const m = document.getElementById('roleHatMenu');
     if (!m) return;
-    const willOpen = m.hidden;
+    const willOpen = Boolean(m.hidden);
     closeMenus();
-    m.hidden = !willOpen;
-    btn.setAttribute('aria-expanded', String(willOpen));
-    setMenuScrollLock(willOpen);
-    if (willOpen) { activeMenuCloseGuard = pushCloseGuard(() => closeMenus()); }
+    if (willOpen) {
+      if (typeof renderRoleMenu === 'function') renderRoleMenu();
+      m.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+    }
   } else if (action === 'toggle-avatar-menu') {
+    e.stopPropagation();
     const m = document.getElementById('avatarMenu');
     if (!m) return;
-    const willOpen = m.hidden;
+    const willOpen = Boolean(m.hidden);
     closeMenus();
-    m.hidden = !willOpen;
-    btn.setAttribute('aria-expanded', String(willOpen));
-    setMenuScrollLock(willOpen);
-    if (willOpen) { activeMenuCloseGuard = pushCloseGuard(() => closeMenus()); }
+    if (willOpen) {
+      if (typeof renderAvatarMenu === 'function') renderAvatarMenu();
+      m.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+    }
   } else if (action === 'quick-exit') {
     quickExitSafe();
   } else if (action === 'resume-calm') {
@@ -2648,7 +2695,7 @@ document.addEventListener('click', e => {
 export function openKeyboardShortcutsSheet() {
   const shortcuts = [
     ['Ctrl/Cmd + K  or  /', 'Find Anything / Quick Jump'],
-    ['1 \u2013 5', 'Switch directly to Unified Spaces 1\u20135 (Porch \u00B7 Pitch In \u00B7 Together \u00B7 My Household \u00B7 Desk)'],
+    ['1 \u2013 5', 'Switch directly to Unified Spaces 1\u20135 (Porch \u00B7 Pitch In \u00B7 Together \u00B7 My House \u00B7 Desk)'],
     ['N', 'Open Practical Help (Member) or Active Triage (Leaders)'],
     ['T', 'Toggle Warm Daylight / Evening Dark theme'],
     ['?', 'Open this Keyboard Shortcut Cheat-Sheet'],
@@ -2839,24 +2886,17 @@ initOfflineQueueSync();
   });
 })();
 // ===== v22.1.0 WAVE 0: MOBILE ME BOTTOM SHEET, GUARDED SW UPGRADE, iOS HANDOFF & LAUNCH QUEUE =====
-let avatarMenuOriginalParent = null;
-
-function restoreAvatarMenuHome() {
-  const menu = document.getElementById('avatarMenu');
-  if (menu && avatarMenuOriginalParent && menu.parentElement !== avatarMenuOriginalParent) {
-    menu.classList.remove("me-sheet-hosted");
-    menu.hidden = true;
-    avatarMenuOriginalParent.appendChild(menu);
-  }
-}
+// avatarMenuNodeRef & restoreAvatarMenuHome hoisted above closeMenus()
 
 document.addEventListener('splice:shell-closed', restoreAvatarMenuHome);
 
 export function openMobileMeBottomSheet() {
-  const menu = document.getElementById('avatarMenu');
+  const menu = avatarMenuNodeRef || document.getElementById('avatarMenu');
   const btn = document.getElementById('avatarBtn');
   if (!menu) return;
-  if (!avatarMenuOriginalParent) avatarMenuOriginalParent = menu.parentElement;
+  avatarMenuNodeRef = menu;
+  if (!avatarMenuOriginalParent && menu.parentElement) avatarMenuOriginalParent = menu.parentElement;
+  restoreAvatarMenuHome();
   closeMenus();
   renderAvatarMenu();
   menu.hidden = false;
@@ -2906,7 +2946,7 @@ export function openIosPassHandoffSheet() {
         el('button', {
           type: 'button',
           class: 'btn btn-harbor btn-sm',
-          text: 'Restore My Household ✓',
+          text: 'Restore My House ✓',
           onClick: async () => {
             const c = codeIn.value.trim();
             if (!/^[0-9]{6}$/.test(c)) { showToast("Enter all 6 digits."); return; }
@@ -2972,8 +3012,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.4.0") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "25.4.0");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.5.0") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "25.5.0");
       } catch {}
       window.location.reload();
     });

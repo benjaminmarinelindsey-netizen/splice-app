@@ -85,7 +85,7 @@ export const NESTED_RAIL_SECTIONS = {
     {
       tabId: 'mycare',
       icon: '💛',
-      label: 'My Household',
+      label: 'My House',
       anchors: [
         { id: 'l1-mycare-card', sub: 'card', label: 'Pace, Gifts & Churches' },
         { id: 'l1-mycare-boundaries', sub: 'boundaries', label: 'Readiness, Pass & Privacy' },
@@ -349,8 +349,8 @@ export const NAV_MANIFEST = [
     tab: 'mycare',
     sub: 'card',
     path: 'L1 > My Care & Growth > My Care Card',
-    displayGroup: 'My Household',
-    label: 'My Household & Serve Card — Skills, Porch Preferences & Pace',
+    displayGroup: 'My House',
+    label: 'My House & Serve Card — Skills, Porch Preferences & Pace',
     keywords: 'my care card 7 decks skills tools languages hospitality hard roads how this week feels',
     action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'card' }
   },
@@ -361,7 +361,7 @@ export const NAV_MANIFEST = [
     tab: 'mycare',
     sub: 'boundaries',
     path: 'L1 > My Care & Growth > Alerts & Boundaries',
-    displayGroup: 'My Household',
+    displayGroup: 'My House',
     label: 'Messages, Quiet Hours & Privacy Controls',
     keywords: 'messages how often quiet hours rest day sabbath quiet week privacy download delete leave cleanly',
     action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'boundaries' }
@@ -373,7 +373,7 @@ export const NAV_MANIFEST = [
     tab: 'mycare',
     sub: 'growth',
     path: 'L1 > My Care & Growth > Resiliency & Growth',
-    displayGroup: 'My Household',
+    displayGroup: 'My House',
     label: 'Faith Shelf, Mentoring & Household Peace-of-Mind Binder',
     keywords: 'faith shelf scripture prayer pause mentoring storm ready emergency fridge binder legacy wishes',
     action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'growth' }

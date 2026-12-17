@@ -819,7 +819,7 @@ function openTwoRingJournalSheet(onPosted) {
 }
 
 // ----------------------------------------------------------------------------
-// F. My Household Protected Recovery Shield & Day-21 1-Tap Gratitude Echo
+// F. My House Protected Recovery Shield & Day-21 1-Tap Gratitude Echo
 // ----------------------------------------------------------------------------
 export function renderMyPassRecoveryAndGratitudeStrip(container) {
   if (!container) return;
@@ -837,7 +837,7 @@ export function renderMyPassRecoveryAndGratitudeStrip(container) {
         el('div', {}, [
           el('span', { class: 'badge badge-amber', text: 'On Your Timeline \u00B7 At Your Own Pace' }),
           el('strong', { class: 'block-gap-sm', text: 'Send a 1-Tap Thank-You Echo to Neighbors Who Helped Recently' }),
-          el('p', { class: 'muted', text: 'Sends a warm private thank-you note to each helper\u2019s My Household \u2014 zero individual cards required while you were tired.' })
+          el('p', { class: 'muted', text: 'Sends a warm private thank-you note to each helper\u2019s My House \u2014 zero individual cards required while you were tired.' })
         ]),
         el('button', {
           type: 'button',

@@ -28,7 +28,7 @@ export function queryActivePantryCapabilities({
   space = 'porch',
   memberCount = 180,
   plainWordsQuery = '',
-  postalCode = '55376'
+  postalCode = '55101'
 } = {}) {
   const region = resolvePostalToRegionAndPlaybooks(postalCode);
   const q = String(plainWordsQuery || '').trim().toLowerCase();
@@ -67,7 +67,7 @@ export const SEVEN_PASTORAL_ANALYTICS_ROLES = Object.freeze([
     secondaryStat: '100% Screening & Rest Breathers Current',
     coachTakeaway: 'Crisis (<15m), Pastor (<4h), and Favor (<24h) response windows are holding green with 4 helpers on automatic 7-day rest.',
     coachFiveMinAction: 'Renew 1 upcoming 30-day volunteer screening reminder in Squads & Screening.',
-    boardSummaryLine: '96% SLA response compliance; 100% active youth/respite screening parity; automatic 7-day volunteer rest breathers active.'
+    boardSummaryLine: '96% on-time care response; 100% active youth/respite screening parity; automatic 7-day volunteer rest breathers active.'
   },
   {
     id: 'care_visitation',
@@ -111,7 +111,7 @@ export const SEVEN_PASTORAL_ANALYTICS_ROLES = Object.freeze([
     secondaryStat: '100% Direct-to-Vendor · $2,000 W-9 Safe',
     coachTakeaway: 'Single-use vendor bill-verify links cut utility/rent relief turnaround from 6 days down to 22 minutes with full Two-Key Elder control.',
     coachFiveMinAction: 'Check quarterly HVAC filter & winter spigot QR checklist in Building Continuity Vault.',
-    boardSummaryLine: '100% IRS Pub. 3833 direct-to-vendor benevolence compliance; $500+ Two-Key Elder co-sign and SHA-256 Merkle audit verified.'
+    boardSummaryLine: '100% IRS Pub. 3833 direct-to-vendor benevolence compliance; $500+ Two-Key Elder co-sign and tamper-evident audit seal verified.'
   },
   {
     id: 'worship_comms',

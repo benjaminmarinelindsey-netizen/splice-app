@@ -63,7 +63,7 @@ export const DEFAULT_PRACTICE_WATCHTOWER_DECISIONS = Object.freeze([
 ]);
 
 function formatVersionLabel() {
-  return '25.4.0';
+  return '25.5.0';
 }
 
 function getDismissedSet() {
@@ -319,7 +319,7 @@ export function openFounderOps() {
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Sunday Pew QR', onClick: () => jumpTo('guest', 'welcome') }),
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Porch (Member)', onClick: () => jumpTo('l1', 'home') }),
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Pitch In (+ Helper)', onClick: () => jumpTo('l15', 'queue') }),
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'My Household', onClick: () => jumpTo('l1', 'mycare') }),
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'My House', onClick: () => jumpTo('l1', 'mycare') }),
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Care Team Desk', onClick: () => jumpTo('l2', 'active') }),
           el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Pastor & Elders Desk', onClick: () => jumpTo('l3', 'overview') })
         ]),
@@ -338,7 +338,7 @@ export function openFounderOps() {
                 showToast("Scanning Federal Register & platform feeds via Workers AI\u2026");
                 const r = await apiTriggerWatchtowerRadarScan();
                 if (!r.ok || !r.data?.radar) {
-                  radarDigestHost.textContent = "Practice Preview: Monday AI Horizon Scout active (connects live Federal Register IRS/FCC/FTC + Cloudflare/WebKit feeds & dispatches digest to ben@splicetogether.com).";
+                  radarDigestHost.textContent = "Practice Preview: Monday AI Horizon Scout active (connects live Federal Register IRS/FCC/FTC + edge platform & browser feeds & dispatches digest to ben@splicetogether.com).";
                   showToast("Horizon Scout verified in preview mode \u2713");
                   return;
                 }
@@ -368,16 +368,20 @@ export function openFounderOps() {
         governorHost,
         el('div', { class: 'menu-divider block-gap-sm' }),
         el('strong', { text: '💡 User & Pastor Product Feedback Inbox (For Splice Builder)' }),
-        founderFeedbackHost
+        founderFeedbackHost,
+        el('div', { class: 'menu-divider block-gap-sm' }),
+        el('div', { class: 'data-row' }, [
+          el('span', { class: 'muted', text: 'Local Sandbox Reset (Restores default church settings on this device)' }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-neutral btn-sm',
+            text: 'Reset Local Config',
+            onClick: () => { resetTenantConfig(); showToast('Local church config reset.'); }
+          })
+        ])
       ])
     ],
     footerNodes: [
-      el('button', {
-        type: 'button',
-        class: 'btn btn-neutral',
-        text: 'Reset Local Config',
-        onClick: () => { resetTenantConfig(); showToast('Local church config reset.'); }
-      }),
       el('button', { type: 'button', class: 'btn btn-amber', text: 'Close', onClick: () => closeShell(true) })
     ]
   });
