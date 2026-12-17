@@ -5058,3 +5058,6 @@ h1, h2, h3, .door-title, .shell-title { font-optical-sizing: auto; letter-spacin
 :root[data-large-simple="true"] .door-sub {
   line-height: 1.58;
 }
+
+/* v25.6.2 Pilot Lens 4-pill mobile wrap guard */
+.pilot-lens-capsule-row, .pilot-lens-actions { flex-wrap: wrap; max-width: 100%; }

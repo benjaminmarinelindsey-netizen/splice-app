@@ -3154,3 +3154,59 @@ console.log('ALL SPLICE v25.4.0 (SHELL RAF BROWSER FIX, ALL 4 CARE DOORS + SUB-M
   }
   assert.equal(st56.getTenant().name, 'Meadowbrook Fellowship (Demo)', 'resetTenantConfig must cleanly restore default demo church');
 }
+
+// 57. v25.6.2 Mode-Aware Member Profile Reset Preserves Imported Church Setup & Ops Session While Clearing Member State (v2562MemberResetPreservesChurchConfigAndOpsSessionVerified)
+{
+  const makeWebStorageMock = () => {
+    const store = new Map();
+    return {
+      get length() { return store.size; },
+      key(i) { return [...store.keys()][i] ?? null; },
+      getItem(k) { return store.has(String(k)) ? store.get(String(k)) : null; },
+      setItem(k, v) { store.set(String(k), String(v)); },
+      removeItem(k) { store.delete(String(k)); },
+      clear() { store.clear(); }
+    };
+  };
+  const st57 = await import('../js/core/state.js');
+  const prevOps57 = st57.state.opsEnabled;
+  const prevLs57 = globalThis.localStorage;
+  const prevSs57 = globalThis.sessionStorage;
+  globalThis.localStorage = makeWebStorageMock();
+  globalThis.sessionStorage = makeWebStorageMock();
+  try {
+    st57.applyImportedChurchProfile({ churchName: 'Harbor Light Chapel', city: 'Duluth', stateCode: 'MN', brandAccent: 'navy' }, 'https://harborlight.org');
+    st57.state.opsEnabled = true;
+    st57.state.profile.porchNotes = 'Leave soup on side porch cooler';
+    st57.state.profile.allergiesNotes = 'Peanut allergy';
+    st57.state.profile.customGifts = ['Small engine repair'];
+    st57.toggleLargeSimpleView(true);
+    localStorage.setItem('splice_v22_porch_journal', '{"decks":true}');
+    localStorage.setItem('splice_draft_help_door', '{"step":2}');
+    sessionStorage.setItem('splice_wcag337_session_entries_v1', '{"porchNotes":"cached"}');
+    sessionStorage.setItem('splice_active_crisis_draft', '1');
+    sessionStorage.setItem('splice_ops_session', '1');
+    sessionStorage.setItem('splice_leader_verified', '1');
+
+    const r57 = st57.resetCurrentMemberProfile({ reopenWelcome: false });
+    assert.equal(r57.ok, true);
+    assert.equal(st57.state.profile.porchNotes, '', 'Member porchNotes must clear to empty default');
+    assert.equal(st57.state.profile.allergiesNotes, '', 'Member allergiesNotes must clear to empty default');
+    assert.deepEqual(st57.state.profile.customGifts, [], 'Member customGifts must clear');
+    assert.equal(st57.isLargeSimpleViewActive(), false, 'Member display overrides must reset');
+    assert.equal(localStorage.getItem('splice_v22_porch_journal'), null, 'My House journal key must be removed');
+    assert.equal(localStorage.getItem('splice_draft_help_door'), null, 'Wizard draft keys must be removed');
+    assert.equal(sessionStorage.getItem('splice_wcag337_session_entries_v1'), null, 'Session form carry-over must clear');
+    assert.equal(sessionStorage.getItem('splice_active_crisis_draft'), null, 'Session crisis draft must clear');
+    assert.equal(st57.getTenant().name, 'Harbor Light Chapel', 'Imported church name must remain intact across member reset');
+    assert.equal(st57.getConfig().accentPreset, 'navy', 'Imported church accent must remain intact across member reset');
+    assert.equal(st57.state.opsEnabled, true, 'Ops session flag must remain active across member reset');
+    assert.equal(sessionStorage.getItem('splice_ops_session'), '1', 'sessionStorage ops token must remain intact');
+    assert.equal(sessionStorage.getItem('splice_leader_verified'), '1', 'sessionStorage leader verification must remain intact');
+  } finally {
+    st57.state.opsEnabled = prevOps57;
+    st57.resetTenantConfig();
+    globalThis.localStorage = prevLs57;
+    globalThis.sessionStorage = prevSs57;
+  }
+}

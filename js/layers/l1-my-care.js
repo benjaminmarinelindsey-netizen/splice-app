@@ -13,11 +13,7 @@ import { renderTemperamentSnowbirdAndQuietAvoidCard } from './w15-build-c-connec
  */
 
 import { el, clear, showToast } from '../core/dom.js';
-import {
-  state, getTenant, getConfig, getTerm, saveProfile, saveProfileSilent,
-  WEEK_FEELING_OPTIONS, setWeekFeeling, toggleQuietWeek,
-  toggleResponderQr, isIosNonStandalone, notify
-} from '../core/state.js';
+import { state, getTenant, getConfig, getTerm, saveProfile, saveProfileSilent, WEEK_FEELING_OPTIONS, setWeekFeeling, toggleQuietWeek, toggleResponderQr, isIosNonStandalone, notify, resetCurrentMemberProfile } from '../core/state.js';
 import { uiIcon } from '../core/art.js';
 import {
   syncMemberAssets, isSafetySeparated, getHashedSafetyTombstones, emitBus
@@ -1489,6 +1485,20 @@ export function renderAlertsAndBoundariesView(container) {
         class: 'btn btn-harbor btn-sm',
         text: 'Download My Info & Backup',
         onClick: downloadMyInfoJson
+      }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: 'Reset My Saved Answers',
+        onClick: () => openSafetyGate({
+          title: 'Clear Saved Answers & Start My House Fresh?',
+          warning: 'This clears your saved skills, household notes, and preferences on this device while keeping you connected to your church workspace.',
+          confirmLabel: 'Clear My Saved Answers',
+          onConfirm: () => {
+            resetCurrentMemberProfile({ reopenWelcome: false });
+            showToast('Cleared your saved My House answers — ready to set up fresh ✓');
+          }
+        })
       }),
       el('button', {
         type: 'button',

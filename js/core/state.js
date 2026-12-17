@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 25.61;
+export const SPLICE_VERSION = 25.62;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -1072,6 +1072,16 @@ export function initState() {
     }
   }
 
+  if (params.get('fresh') === '1' && (practiceActive || state.opsSession)) {
+    resetCurrentMemberProfile({ reopenWelcome: false, silent: true });
+    try {
+      if (typeof window !== 'undefined' && window.history?.replaceState) {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('fresh');
+        window.history.replaceState(window.history.state || {}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      }
+    } catch { /* ignore history restrictions */ }
+  }
   syncUnifiedSpaceFromLayerTab();
   syncActiveCollections();
   applyDocumentFlags();
@@ -2452,4 +2462,86 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
     suggestedSizeTier,
     appliedChanges
   };
+}
+
+// ===== v25.6.2 MODE-AWARE MEMBER PROFILE RESET (PRESERVES CHURCH CONFIG & OPS SESSION) =====
+const MEMBER_LOCAL_STORAGE_KEYS = Object.freeze([
+  'splice_v22_porch_journal',
+  'splice_v196_my_care_decks',
+  'splice_v196_vouch_inbox',
+  'splice_v196_vouch_sent_log',
+  'splice_v18_porch_circle',
+  'splice_v184_care_pages',
+  'splice_v184_thanks_log',
+  'splice_v19_open_tables',
+  'splice_v191_member_shed',
+  'splice_v198_cal_reminders',
+  'splice_v2450_compact_gui_tiles',
+  'splice_v2450_mentoring_requests'
+]);
+
+export function resetCurrentMemberProfile({ reopenWelcome = false, silent = false } = {}) {
+  // 1. Wipe scoped IndexedDB member journal & decks without touching other scopes
+  try { idbClearScope(getStorageScope()); } catch { /* ignore */ }
+
+  // 2. Remove member-specific localStorage keys & wizard drafts while keeping STORAGE_KEY church config
+  try {
+    if (typeof localStorage !== 'undefined') {
+      for (const k of MEMBER_LOCAL_STORAGE_KEYS) localStorage.removeItem(k);
+      const dynamicKeys = [];
+      if (typeof localStorage.key === 'function' && Number.isFinite(localStorage.length)) {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && (k.startsWith('splice_draft_') || k.startsWith('splice_my_care_tracker'))) {
+            dynamicKeys.push(k);
+          }
+        }
+      } else {
+        for (const k of Object.keys(localStorage)) {
+          if (k.startsWith('splice_draft_') || k.startsWith('splice_my_care_tracker')) {
+            dynamicKeys.push(k);
+          }
+        }
+      }
+      for (const k of dynamicKeys) localStorage.removeItem(k);
+    }
+  } catch { /* ignore storage restrictions */ }
+
+  // 3. Clear WCAG 3.3.7 form session carry-over while preserving splice_ops_session & leader tokens
+  clearSessionEntries();
+  try { sessionStorage?.removeItem('splice_active_crisis_draft'); } catch { /* ignore */ }
+
+  // 4. Reset in-memory member profile & comfort overrides to clean Day-1 defaults
+  state.profile = defaultProfile();
+  state.welcomeSeen = !reopenWelcome;
+  state.returningJourney = '';
+  state.quietWeek = false;
+  state.responderQr = false;
+  state.bedsideMode = false;
+  state.recoveryShieldActive = false;
+  state.lowOverwhelm = false;
+  state.largeSimpleView = false;
+  state.easyView = false;
+  state.steadyTouch = false;
+  state.calmDisplay = false;
+  state.fontScale = 100;
+  state.speechRate = 1.0;
+
+  // 5. Restore member-facing upcoming/request queues while preserving church config & team setup
+  const freshDemo = createDemoCollections();
+  demoCollections.myUpcoming = freshDemo.myUpcoming;
+  demoCollections.activeMyRequests = [];
+  const liveCols = getLiveCollections(state.tenantId);
+  liveCols.myUpcoming = [];
+  liveCols.activeMyRequests = [];
+
+  syncActiveCollections();
+  applyDocumentFlags();
+  persistState();
+
+  if (typeof document !== 'undefined') {
+    document.dispatchEvent(new CustomEvent('splice:member-profile-reset'));
+  }
+  if (!silent) notify();
+  return { ok: true, memberReset: true, tenantName: getTenant().name };
 }

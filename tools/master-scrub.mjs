@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 63-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 64-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -764,14 +764,14 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
 // GATE 52: v25.5.0 Synchronous Version-Stamp Parity Lock Across Client, SW, Worker & Embedded Exports
 {
   const verChecks = [
-    ["js/core/state.js", /SPLICE_VERSION = 25\.61;/],
-    ["sw.js", /CACHE_NAME = 'splice-v25\.6\.1';/],
-    ["cloudflare/worker.js", /BUILD_VERSION = 'v25\.6\.1';/],
-    ["js/ops/founder.js", /return '25\.6\.1';/],
-    ["package.json", /"version":\s*"25\.6\.1"/]
+    ["js/core/state.js", /SPLICE_VERSION = 25\.62;/],
+    ["sw.js", /CACHE_NAME = 'splice-v25\.6\.2';/],
+    ["cloudflare/worker.js", /BUILD_VERSION = 'v25\.6\.2';/],
+    ["js/ops/founder.js", /return '25\.6\.2';/],
+    ["package.json", /"version":\s*"25\.6\.2"/]
   ];
   for (const [f, re] of verChecks) {
-    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v25.6.1 lock`);
+    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v25.6.2 lock`);
   }
 }
 
@@ -900,6 +900,22 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 64: v25.6.2 Zero-Stale ESM Cache Headers & Mode-Aware Member Profile Reset Lock
+{
+  const hdrsRaw = fs.readFileSync("_headers", "utf8");
+  const swRaw = fs.readFileSync("sw.js", "utf8");
+  const stRaw = fs.readFileSync("js/core/state.js", "utf8");
+  const appRaw = fs.readFileSync("js/app.js", "utf8");
+  const mcRaw = fs.readFileSync("js/layers/l1-my-care.js", "utf8");
+  if (!/\/js\/\*\s+Cache-Control:\s*no-cache,\s*no-store,\s*must-revalidate/.test(hdrsRaw) || !swRaw.includes("cache: 'no-store'")) {
+    errors.push("[GATE 64 · STALE_ESM_CACHE_RISK] _headers /js/* and sw.js must enforce no-store revalidation to prevent mixed-version ES module aborts");
+  }
+  if (!stRaw.includes("export function resetCurrentMemberProfile") || !appRaw.includes("Reset Member") || !mcRaw.includes("Reset My Saved Answers")) {
+    errors.push("[GATE 64 · MEMBER_RESET_MISSING] state.js, app.js (demo 1-tap), and l1-my-care.js (live 2-step safety gate) must wire resetCurrentMemberProfile");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -918,6 +934,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 63 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 64 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

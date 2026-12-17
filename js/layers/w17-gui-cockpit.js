@@ -9,7 +9,7 @@ import { compactifySheetMountToVisualTabs } from './w18-visual-micro-sheets.js';
  */
 import { el, clear, showToast, announce } from '../core/dom.js';
 import { copyTextReliable } from '../core/webview-safe-io.js';
-import { state, getTenant, getConfig, updateTenantConfig, pushCareQueueItem, saveProfileSilent, setLayer, setTab, setSpace, notify } from '../core/state.js';
+import { state, getTenant, getConfig, updateTenantConfig, pushCareQueueItem, saveProfileSilent, setLayer, setTab, setSpace, notify, resetCurrentMemberProfile } from '../core/state.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import { openSheet, closeShell } from '../core/shells.js';
 import { clearOfflineQueueAll } from '../core/offline-queue.js';
@@ -497,6 +497,22 @@ export function openResetAndBlankTemplateSheet() {
     subtitle: 'Wipe test clicks after a trial run, or clear all sample rows to launch with your real congregation.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
+        el('div', { class: 'data-row wp-check-row' }, [
+          el('div', {}, [
+            el('strong', { text: '👤 Reset My Member Profile Only (Keep Church Setup)' }),
+            el('p', { class: 'muted', text: 'Clears your personal My House skills, care notes, upcoming test shifts, and form drafts on this device while keeping your imported church name, colors, and Desk settings.' })
+          ]),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-emerald btn-sm',
+            text: 'Reset Member Only',
+            onClick: () => {
+              resetCurrentMemberProfile({ reopenWelcome: false });
+              closeShell(true);
+              showToast('Member profile & My House answers cleared (church setup preserved) ✓');
+            }
+          })
+        ]),
         el('div', { class: 'data-row wp-check-row' }, [
           el('div', {}, [
             el('strong', { text: '🔄 1. Reset Practice Demo (Fresh Walkthrough)' }),

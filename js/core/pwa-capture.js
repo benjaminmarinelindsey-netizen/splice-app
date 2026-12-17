@@ -217,3 +217,43 @@
   });
 })();
 /* SPLICE-SEO-CAPTURE-END */
+
+/* v25.6.2 Stale-Module Boot Watchdog (Zero inline styles · One-time cache heal) */
+(function () {
+  window.addEventListener('load', function () {
+    window.setTimeout(function () {
+      var main = document.getElementById('mainView');
+      if (!main || main.children.length > 0) return;
+      try {
+        if (sessionStorage.getItem('splice_esm_heal_v2562') !== '1') {
+          sessionStorage.setItem('splice_esm_heal_v2562', '1');
+          var p = (window.caches && typeof window.caches.keys === 'function')
+            ? window.caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return window.caches.delete(k); })); })
+            : Promise.resolve();
+          p.finally(function () { window.location.reload(); });
+          return;
+        }
+      } catch (e) {}
+      var box = document.createElement('section');
+      box.className = 'card card-spaced';
+      var h = document.createElement('h2');
+      h.textContent = 'Finish Loading Latest Splice Update';
+      var msg = document.createElement('p');
+      msg.className = 'muted block-gap-sm';
+      msg.textContent = 'Your browser cached an older script file during a live update. Tap below to load the fresh workspace.';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-amber block-gap-md';
+      btn.textContent = 'Reload Fresh Workspace ↻';
+      btn.addEventListener('click', function () {
+        var u = new URL(window.location.href);
+        u.searchParams.set('v', String(Date.now()));
+        window.location.replace(u.href);
+      });
+      box.appendChild(h);
+      box.appendChild(msg);
+      box.appendChild(btn);
+      main.appendChild(box);
+    }, 3200);
+  });
+})();

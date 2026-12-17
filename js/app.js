@@ -1469,6 +1469,19 @@ function renderAvatarMenu() {
     onClick: () => { closeMenus(); reopenWelcomeCurtain(); openWelcomeCurtain(); }
   }, [el('span', { text: 'Show Welcome Overview' }), el('span', { class: 'dir-arrow', text: '→' })]));
 
+  if (getConfig().practiceMode || state.opsEnabled) {
+    menu.appendChild(el('button', {
+      type: 'button',
+      class: 'menu-item',
+      role: 'menuitem',
+      onClick: () => {
+        closeMenus();
+        resetCurrentMemberProfile({ reopenWelcome: false });
+        showToast('Member profile, My House answers & drafts reset (church setup kept) ✓');
+      }
+    }, [el('span', { text: '\u21BA Reset My Member Info (Keep Church)' }), el('span', { class: 'badge badge-harbor', text: 'Demo' })]));
+  }
+
   if (!embedded && (getConfig().practiceMode || state.opsEnabled)) {
     menu.appendChild(el('button', {
       type: 'button',
@@ -1964,6 +1977,16 @@ function renderPilotLensRibbon() {
       class: 'pilot-pill',
       text: '\u{1F680} Splice Launchpad',
       onClick: () => openSpliceLaunchpadSheet()
+    }),
+    el('button', {
+      type: 'button',
+      class: 'pilot-pill',
+      title: 'Clear your test member profile, My House answers & drafts while keeping church setup',
+      text: '\u21BA Reset Member',
+      onClick: () => {
+        resetCurrentMemberProfile({ reopenWelcome: false });
+        showToast('Member profile, My House answers & drafts reset (church setup kept) ✓');
+      }
     }),
     ...(state.opsEnabled ? [el('button', {
       type: 'button',
@@ -3027,8 +3050,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.6.1") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "25.6.1");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.6.2") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "25.6.2");
       } catch {}
       window.location.reload();
     });
@@ -3240,6 +3263,11 @@ document.addEventListener('splice:steady-touch-auto', () => {
 document.addEventListener('splice:rage-tap-detected', () => {
   if (state.calmMode || isShellOpen()) return;
   openCalmEscapeHatchSheet();
+});
+
+document.addEventListener('splice:member-profile-reset', () => {
+  setSteadyTouchEnabled(false);
+  closeMenus();
 });
 
 document.addEventListener('splice:undo-stack-changed', () => {
