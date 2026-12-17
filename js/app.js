@@ -2828,12 +2828,7 @@ if ('serviceWorker' in navigator) {
       });
     }).catch(() => {});
 
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshing || isShellOpen()) return;
-      refreshing = true;
-      window.location.reload();
-    });
+    // Guarded SW upgrade reload is handled exclusively by Wave 0 (reloadArmed + splice_sw_reloaded_ver) so first-visit clients.claim() never reloads the page.
   });
 }
 

@@ -112,7 +112,7 @@ async function browserPageAudit(opts) {
   for (const btn of doorBtns) {
     const name = String(btn.innerText || "").split("\n")[0].trim();
     btn.click();
-    await wait(140);
+    await wait(280);
     const panel = root.querySelector(".shell-panel, .sheet-card, [role=\"dialog\"]");
     const bodyEl = root.querySelector(".shell-body") || root;
     const footEl = root.querySelector(".shell-footer");
