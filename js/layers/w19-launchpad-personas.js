@@ -1,3 +1,5 @@
+import { updateChurchProfile3Axis } from '../core/bus.js';
+import { apiCrawlChurchWebsite } from '../core/api.js';
 /**
  * Splice™ v25.1.0 (v25.0-A.1) — Adaptive Crawl -> Walk -> Run "Splice Launchpad",
  * Universal Persona Spectrum Rhythm Bar, Anti-Scam Church Seal Verifier (#107),
@@ -5,7 +7,7 @@
  * Zero innerHTML · Zero inline styles.
  */
 import { el, clear, showToast, nativeShareOrCopy } from '../core/dom.js';
-import { state, getTenant, getConfig, saveProfileSilent, pushCareQueueItem, notify, updateTenantConfig } from '../core/state.js';
+import { state, getTenant, getConfig, saveProfileSilent, pushCareQueueItem, notify, updateTenantConfig, applyImportedChurchProfile, resetTenantConfig, setSpace } from '../core/state.js';
 import { SUPPORTED_LANGUAGES, loadLocaleDictionary, refreshActiveLanguagePhraseMap, applyDocumentLanguageAttributes } from '../core/i18n.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import { closeShell } from '../core/shells.js';
@@ -110,68 +112,142 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
       label: '1. Fit Our Church',
       render: (stage, repaint) => {
         const lp = getLaunchpadState();
-        /* v25.5.0-website-auto-import */
+        /* v25.6.1-website-auto-import — /api/onboarding/crawl live propagation */
+        const liveTenant = getTenant();
+        const liveCfg = getConfig();
+        const syncOpenSheetHeaderTitle = () => {
+          const titleNode = document.querySelector('#shellRoot .shell-title');
+          if (titleNode) titleNode.textContent = `🚀 Splice Launchpad — ${getTenant().name}`;
+        };
         const urlInput = el('input', {
           type: 'url',
           class: 'input',
           placeholder: 'https://yourchurch.org',
           'aria-label': 'Church website URL to import',
-          value: lp.importedWebsiteUrl || ''
+          value: liveCfg.churchWebsiteUrl || lp.importedWebsiteUrl || ''
+        });
+        const importBtn = el('button', {
+          type: 'button',
+          class: 'btn btn-emerald btn-sm',
+          text: 'Import Website Info →'
         });
         const importStatus = el('p', {
           class: 'muted',
-          text: lp.importedSummary || 'Paste your church website to auto-fill your church name, service rhythm, and neighborhood defaults in seconds.'
+          text: lp.importedSummary || 'Paste your church website to update your workspace name, location & regional playbooks, brand color, ministry terms, Sunday hours, and app setup guide across Splice.'
         });
+
+        const SCALE_TO_3AXIS = {
+          chapel_45: 'micro', small_95: 'small', midsize_180: 'mid',
+          large_420: 'large', larger_850: 'larger', regional_1800: 'xl', multicampus_900: 'multicampus'
+        };
+
         const runWebsiteImport = async () => {
           const rawUrl = String(urlInput.value || '').trim();
           if (!rawUrl) { showToast('Enter your church website URL first (e.g., https://gracefellowship.org).'); return; }
           const normUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : ('https://' + rawUrl);
-          importStatus.textContent = 'Scanning public church homepage…';
-          let importedName = '';
-          let importedZip = '';
-          let importedServices = '';
           try {
-            const resp = await fetch('/api/onboarding/crawl', {
-              method: 'POST',
-              headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({ url: normUrl, tenantId: tenant.id })
-            });
-            if (resp.ok) {
-              const data = await resp.json();
-              const ext = data?.extracted || data?.profile || data || {};
-              importedName = String(ext.churchName || ext.name || ext.title || '').trim();
-              importedZip = String(ext.zipCode || ext.postalCode || '').trim();
-              importedServices = Array.isArray(ext.serviceTimes) ? ext.serviceTimes.join(' · ') : String(ext.serviceTimes || '').trim();
-            }
-          } catch { /* graceful local fallback */ }
-          if (!importedName) {
-            try {
-              const host = new URL(normUrl).hostname.replace(/^www\./i, '').split('.')[0];
-              importedName = host.split(/[-_]+/).map(w => w ? w[0].toUpperCase() + w.slice(1) : '').join(' ').trim() + ' Church';
-            } catch { importedName = tenant.name; }
+            const parsed = new URL(normUrl);
+            if (!parsed.hostname.includes('.')) throw new Error('bad_host');
+          } catch {
+            showToast('Please enter a valid public https:// church website address.');
+            return;
           }
-          const patch = {};
-          if (importedZip && /^\d{5}$/.test(importedZip)) patch.zipCode = importedZip;
-          if (importedServices) patch.serviceScheduleNote = importedServices;
-          if (Object.keys(patch).length) updateTenantConfig(patch);
+          urlInput.value = normUrl;
+          importBtn.disabled = true;
+          importBtn.textContent = 'Scanning homepage…';
+          importStatus.textContent = 'Reading public church homepage (respects robots.txt)…';
+
+          let crawled = null;
+          let crawlFailedMsg = '';
+          try {
+            const apiRes = await apiCrawlChurchWebsite(normUrl);
+            if (apiRes.ok && apiRes.data) {
+              crawled = apiRes.data;
+            } else {
+              crawlFailedMsg = apiRes.friendlyMessage || apiRes.error || '';
+            }
+          } catch { /* offline or unreachable fallback */ }
+
+          const applied = applyImportedChurchProfile(crawled || { websiteUrl: normUrl }, normUrl);
+
+          if (applied.suggestedSizeTier && SCALE_TO_3AXIS[applied.suggestedSizeTier]) {
+            updateChurchProfile3Axis({ sizeBand: SCALE_TO_3AXIS[applied.suggestedSizeTier] });
+            if (['large_420', 'larger_850', 'regional_1800', 'multicampus_900'].includes(applied.suggestedSizeTier)) {
+              lp.bench = 'multi_staff';
+            } else if (applied.suggestedSizeTier === 'chapel_45') {
+              lp.bench = 'solo_bivoc';
+            }
+          }
+          if (applied.detectedPlatform) {
+            lp.techRhythm = 'existing_app';
+          }
+
           lp.importedWebsiteUrl = normUrl;
-          lp.importedSummary = `Imported from ${normUrl}: ${importedName}${importedZip ? ' · ZIP ' + importedZip : ''}${importedServices ? ' · ' + importedServices : ''} ✓`;
+          lp.importedChanges = applied.appliedChanges;
+          lp.detectedPlatform = applied.detectedPlatform;
+          lp.importedSummary = crawled
+            ? `Active across Splice from ${normUrl}: ${applied.appliedChanges.join(' · ')} ✓`
+            : `Could not reach ${normUrl} directly (${crawlFailedMsg || 'offline/blocked'}) — applied “${applied.churchName}” from domain. You can refine State, ZIP & Phone in Church Setup.`;
           saveLaunchpadState(lp);
-          showToast(`Imported church info from ${normUrl} ✓`);
+          syncOpenSheetHeaderTitle();
+          showToast(`Updated Splice workspace for ${applied.churchName} ✓`);
           repaint();
-          notify();
         };
+        importBtn.addEventListener('click', runWebsiteImport);
+
+        const appliedChangesList = Array.isArray(lp.importedChanges) && lp.importedChanges.length && liveCfg.churchNameOverride
+          ? el('div', { class: 'vms-subfacet-pills block-gap-sm' }, lp.importedChanges.map(ch =>
+              el('span', { class: 'badge badge-emerald', text: ch })
+            ))
+          : null;
+
+        const postImportActions = liveCfg.churchNameOverride
+          ? el('div', { class: 'stack-row block-gap-sm' }, [
+              el('button', {
+                type: 'button',
+                class: 'btn btn-amber btn-sm',
+                text: `View ${liveTenant.name} Porch →`,
+                onClick: () => { closeShell(true); setSpace('porch'); }
+              }),
+              (liveCfg.detectedPlatform?.guideUrl || lp.detectedPlatform?.guideUrl)
+                ? el('a', {
+                    class: 'btn btn-harbor btn-sm',
+                    href: (liveCfg.detectedPlatform || lp.detectedPlatform).guideUrl,
+                    text: `2-Min ${(liveCfg.detectedPlatform || lp.detectedPlatform).label} Setup Guide →`
+                  })
+                : null,
+              el('button', {
+                type: 'button',
+                class: 'btn btn-neutral btn-sm',
+                text: 'Reset to Demo Church',
+                onClick: () => {
+                  delete lp.importedWebsiteUrl;
+                  delete lp.importedSummary;
+                  delete lp.importedChanges;
+                  delete lp.detectedPlatform;
+                  saveLaunchpadState(lp);
+                  resetTenantConfig();
+                  syncOpenSheetHeaderTitle();
+                  showToast('Restored Meadowbrook Fellowship (Demo) defaults.');
+                  repaint();
+                }
+              })
+            ].filter(Boolean))
+          : null;
+
         stage.appendChild(el('div', { class: 'vms-launchpad-row block-gap-end' }, [
           el('div', { class: 'vms-launchpad-head' }, [
             el('strong', { text: '🌐 Auto-Fill From Your Church Website' }),
-            el('span', { class: lp.importedWebsiteUrl ? 'badge badge-emerald' : 'badge badge-harbor', text: lp.importedWebsiteUrl ? 'Imported ✓' : 'Optional 1-Click Import' })
+            el('span', {
+              class: liveCfg.churchNameOverride ? 'badge badge-emerald' : 'badge badge-harbor',
+              text: liveCfg.churchNameOverride ? `Active: ${liveTenant.name} ✓` : 'Optional 1-Click Import'
+            })
           ]),
           importStatus,
-          el('div', { class: 'stack-row' }, [
-            urlInput,
-            el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: 'Import Website Info →', onClick: runWebsiteImport })
-          ])
-        ]));
+          appliedChangesList,
+          el('div', { class: 'stack-row' }, [urlInput, importBtn]),
+          postImportActions
+        ].filter(Boolean)));
         const groups = [
           {
             key: 'bench',
@@ -317,7 +393,7 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
   ];
 
   openSegmentedVisualMicroSheet({
-    title: `🚀 Splice Launchpad — ${tenant.name}`,
+    title: `🚀 Splice Launchpad — ${getTenant().name}`,
     shieldText: 'Engage the quiet 80% of your church, sustain hurting families past Month 1, and protect pastoral time for ministry—rolling out at your own Crawl → Walk → Run pace.',
     tabs
   });

@@ -27,12 +27,12 @@ function startLocalDistServer() {
       const u = new URL(req.url || "/", "http://127.0.0.1");
       if (u.pathname === "/api/health") {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ ok: true, build: "v25.6.0", d1Connected: true }));
+        res.end(JSON.stringify({ ok: true, build: "v25.6.1", d1Connected: true }));
         return;
       }
       if (u.pathname === "/api/onboarding/crawl") {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ ok: true, extracted: { churchName: "Meadowbrook Fellowship", zipCode: "55101", serviceTimes: ["Sundays 9:00 & 10:45 AM"] } }));
+        res.end(JSON.stringify({ ok: true, churchName: "Oak Creek Community Fellowship", city: "Eau Claire", stateCode: "WI", phone: "(715) 555-0148", brandAccent: "navy", serviceTimes: "Sundays 9:00 & 10:45 AM", detectedPlatform: { id: "pco", label: "Planning Center", guideUrl: "/guides/planning-center-care-tab" } }));
         return;
       }
       if (u.pathname.startsWith("/api/")) {

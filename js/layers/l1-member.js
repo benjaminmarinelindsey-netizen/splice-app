@@ -357,7 +357,7 @@ export function downloadIcsFile(title, whenLabel, daysOut = 2, startIso = '') {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Splice Church Care//v25.6.0//EN',
+    'PRODID:-//Splice Church Care//v25.6.1//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
@@ -1998,7 +1998,17 @@ function renderHome(container, tenant) {
     el('span', { text: largeSimpleOn ? 'Large & Simple View: ON' : 'Large & Simple View' })
   ]);
   container.appendChild(el('div', { class: 'welcome-strip porch-top-bar' }, [
-    el('div', { class: 'porch-quote-col' }, [quoteText, quoteRef]),
+    el('div', { class: 'porch-quote-col' }, [
+      quoteText,
+      quoteRef,
+      (cfg.serviceTimesNote || cfg.cityOverride || cfg.detectedPlatform?.label)
+        ? el('div', { class: 'stack-row block-gap-sm' }, [
+            cfg.cityOverride ? el('span', { class: 'badge badge-harbor', text: `📍 ${tenant.city}` }) : null,
+            cfg.serviceTimesNote ? el('span', { class: 'badge badge-emerald', text: `🕒 ${cfg.serviceTimesNote}` }) : null,
+            cfg.detectedPlatform?.label ? el('span', { class: 'badge', text: `🔗 ${cfg.detectedPlatform.label} Ready` }) : null
+          ].filter(Boolean))
+        : null
+    ].filter(Boolean)),
     comfortPill
   ]));
 

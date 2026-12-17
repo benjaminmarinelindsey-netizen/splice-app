@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 62-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 63-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -764,14 +764,14 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
 // GATE 52: v25.5.0 Synchronous Version-Stamp Parity Lock Across Client, SW, Worker & Embedded Exports
 {
   const verChecks = [
-    ["js/core/state.js", /SPLICE_VERSION = 25\.6;/],
-    ["sw.js", /CACHE_NAME = 'splice-v25\.6\.0';/],
-    ["cloudflare/worker.js", /BUILD_VERSION = 'v25\.6\.0';/],
-    ["js/ops/founder.js", /return '25\.6\.0';/],
-    ["package.json", /"version":\s*"25\.6\.0"/]
+    ["js/core/state.js", /SPLICE_VERSION = 25\.61;/],
+    ["sw.js", /CACHE_NAME = 'splice-v25\.6\.1';/],
+    ["cloudflare/worker.js", /BUILD_VERSION = 'v25\.6\.1';/],
+    ["js/ops/founder.js", /return '25\.6\.1';/],
+    ["package.json", /"version":\s*"25\.6\.1"/]
   ];
   for (const [f, re] of verChecks) {
-    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v25.6.0 lock`);
+    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v25.6.1 lock`);
   }
 }
 
@@ -890,6 +890,16 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 63: v25.6.1 End-to-End Church Website Auto-Import Propagation Lock (getTenant Overrides + applyImportedChurchProfile)
+{
+  const stRaw = fs.readFileSync("js/core/state.js", "utf8");
+  const w19Raw = fs.readFileSync("js/layers/w19-launchpad-personas.js", "utf8");
+  if (!stRaw.includes("export function applyImportedChurchProfile") || !stRaw.includes("cfg.churchNameOverride") || !w19Raw.includes("applyImportedChurchProfile(")) {
+    errors.push("[GATE 63 · WEBSITE_IMPORT_NOT_PROPAGATED] state.js getTenant() and w19-launchpad-personas.js must propagate imported church identity, accent, vocab, and location across Splice");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -908,6 +918,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 62 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 63 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

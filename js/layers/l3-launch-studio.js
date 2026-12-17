@@ -10,7 +10,7 @@ import { renderPrintablePewAndFridgeKitCard } from './w6-storm-print-kit.js';
 import { el, clear, showToast, safeHttpsUrl } from '../core/dom.js';
 import {
   state, getTenant, getConfig, getTerm, getActiveCollection,
-  updateTenantConfig, addAuditEntry
+  updateTenantConfig, applyImportedChurchProfile, addAuditEntry
 } from '../core/state.js';
 import {
   CHURCH_SIZE_BANDS, CAMPUS_MODELS, COMMUNITY_SETTINGS,
@@ -111,14 +111,7 @@ function openOnboardingCrawlerSheet(onApplied) {
           const crawlRes = await apiCrawlChurchWebsite(validUrl);
           if (crawlRes.ok && crawlRes.data) {
             const data = crawlRes.data;
-            updateTenantConfig({
-              churchNameOverride: data.churchName || '',
-              stateCodeOverride: data.stateCode || getConfig().stateCodeOverride || 'MN',
-              carePhoneOverride: data.phone || getConfig().carePhoneOverride || '',
-              brandAccent: data.brandAccent || getConfig().brandAccent || 'evergreen',
-              serviceTimesNote: data.serviceTimes || getConfig().serviceTimesNote || '',
-              calendarIcsUrl: data.icsUrl || getConfig().calendarIcsUrl || ''
-            });
+            applyImportedChurchProfile(data, validUrl);
             addAuditEntry("Senior Pastor", `Imported public church identity from ${validUrl}`);
             closeShell(true);
             const extra = [data.city && data.stateCode ? `${data.city}, ${data.stateCode}` : data.stateCode, data.detectedPlatform?.label].filter(Boolean).join(" · ");

@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 25.6;
+export const SPLICE_VERSION = 25.61;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -890,7 +890,8 @@ function applyDocumentFlags() {
   const root = document.documentElement;
   const themeVal = THEME_MODES.includes(state.theme) ? state.theme : 'daylight';
   const cfg = getConfig();
-  const accentVal = ACCENT_PRESETS.includes(cfg.accentPreset) ? cfg.accentPreset : 'evergreen';
+  const rawAccent = ACCENT_PRESETS.includes(cfg.accentPreset) ? cfg.accentPreset : cfg.brandAccent;
+  const accentVal = ACCENT_PRESETS.includes(rawAccent) ? rawAccent : 'evergreen';
   const scaleVal = FONT_SCALES.includes(Number(state.fontScale)) ? Number(state.fontScale) : 100;
 
   root.setAttribute('data-theme', themeVal);
@@ -1088,10 +1089,22 @@ export async function initStateAsync() {
 export function getTenant() {
   const base = TENANT_CATALOG[state.tenantId] || TENANT_CATALOG.westbridge;
   const cfg = getConfig();
-  const overridePhone = cfg.carePhoneOverride?.trim();
-  const overrideInvite = cfg.inviteCode?.trim();
+  const overrideName = String(cfg.churchNameOverride || '').trim();
+  const overrideCity = String(cfg.cityOverride || '').trim();
+  const overrideState = String(cfg.stateCodeOverride || '').trim().toUpperCase();
+  const overrideZip = String(cfg.zipCode || cfg.churchZip || '').trim();
+  const overridePhone = String(cfg.carePhoneOverride || '').trim();
+  const overrideInvite = String(cfg.inviteCode || '').trim();
+  const resolvedState = overrideState || base.stateCode;
+  const resolvedCity = overrideCity
+    ? (resolvedState && !overrideCity.toUpperCase().endsWith(', ' + resolvedState) ? `${overrideCity}, ${resolvedState}` : overrideCity)
+    : (overrideState && overrideState !== base.stateCode ? `${overrideState} Community` : base.city);
   return {
     ...base,
+    name: overrideName || base.name,
+    city: resolvedCity,
+    stateCode: resolvedState,
+    zipCode: overrideZip || base.zipCode,
     carePhone: overridePhone || base.carePhone,
     inviteCode: overrideInvite || base.inviteCode
   };
@@ -1260,7 +1273,7 @@ export function setFontScale(scale) {
 
 export function setAccentPreset(preset) {
   if (!ACCENT_PRESETS.includes(preset)) return;
-  updateTenantConfig({ accentPreset: preset });
+  updateTenantConfig({ accentPreset: preset, brandAccent: preset });
 }
 
 export function setSyncStatus(status, queueCount = state.offlineQueueCount) {
@@ -2289,4 +2302,154 @@ export function recallSessionEntry(fieldKey, fallback = '') {
 
 export function clearSessionEntries() {
   try { sessionStorage?.removeItem(SESSION_ENTRY_KEY); } catch { /* ignore */ }
+}
+
+// ===== v25.6.1 END-TO-END CHURCH WEBSITE PROFILE PROPAGATION ENGINE =====
+const STATE_REPRESENTATIVE_ZIPS = Object.freeze({
+  AL: '35203', AK: '99501', AZ: '85004', AR: '72201', CA: '95814', CO: '80202', CT: '06103', DE: '19801',
+  DC: '20001', FL: '33602', GA: '30303', HI: '96813', ID: '83702', IL: '62701', IN: '46204', IA: '50309',
+  KS: '66603', KY: '40601', LA: '70802', ME: '04330', MD: '21401', MA: '02108', MI: '48933', MN: '55101',
+  MS: '39201', MO: '65101', MT: '59601', NE: '68508', NV: '89701', NH: '03301', NJ: '08608', NM: '87501',
+  NY: '12207', NC: '27601', ND: '58501', OH: '43215', OK: '73102', OR: '97301', PA: '17101', RI: '02903',
+  SC: '29201', SD: '57501', TN: '37219', TX: '78701', UT: '84111', VT: '05602', VA: '23219', WA: '98501',
+  WV: '25301', WI: '53703', WY: '82001'
+});
+
+export function inferVocabPresetFromChurchName(name = '', suggestedSizeTier = '') {
+  const s = String(name || '');
+  if (/\b(lutheran|lcms|elca|wels|presbyterian|pca|epc|opc|reformed|crc|rca|anglican|episcopal|orthodox)\b/i.test(s)) {
+    return 'elders_shepherds';
+  }
+  if (/\b(baptist|sbc|congregational|methodist|wesleyan|nazarene|brethren|mennonite|assemblies|pentecostal|Bible church|gospel chapel)\b/i.test(s)) {
+    return 'deacons_sunday';
+  }
+  if (suggestedSizeTier === 'multicampus_900' || /\b(multi-site|multisite|collective|city church|life church)\b/i.test(s)) {
+    return 'ministry_life';
+  }
+  return '';
+}
+
+function cleanImportedChurchTitle(rawTitle = '', fallbackUrl = '') {
+  let cleaned = String(rawTitle || '')
+    .replace(/\s*[|\u2013\u2014-]\s*(home|welcome|official site|official website).*$/i, '')
+    .replace(/^\s*(welcome to|home\s*[|\u2013\u2014-]\s*)/i, '')
+    .trim();
+  if (!cleaned && fallbackUrl) {
+    try {
+      const host = new URL(fallbackUrl).hostname.replace(/^www\./i, '').split('.')[0];
+      cleaned = host.split(/[-_]+/).map(w => w ? w[0].toUpperCase() + w.slice(1) : '').join(' ').trim();
+      if (cleaned && !/church|fellowship|chapel|ministries|parish|cathedral|assembly/i.test(cleaned)) {
+        cleaned += ' Church';
+      }
+    } catch { /* ignore */ }
+  }
+  return cleaned.slice(0, 72);
+}
+
+export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
+  const ext = (rawMeta && typeof rawMeta === 'object') ? (rawMeta.extracted || rawMeta.profile || rawMeta) : {};
+  const cfg = getConfig();
+  const websiteUrl = String(ext.websiteUrl || fallbackUrl || '').trim();
+  const churchName = cleanImportedChurchTitle(ext.churchName || ext.name || ext.title || '', websiteUrl);
+  const city = String(ext.city || '').trim().slice(0, 56);
+  const rawState = String(ext.stateCode || '').trim().toUpperCase();
+  const validState = /^[A-Z]{2}$/.test(rawState) && STATE_REPRESENTATIVE_ZIPS[rawState] ? rawState : '';
+  const rawZip = String(ext.zipCode || ext.postalCode || '').trim();
+  const explicitZip = /^\d{5}$/.test(rawZip) ? rawZip : '';
+  const resolvedZip = explicitZip || (validState ? STATE_REPRESENTATIVE_ZIPS[validState] : '');
+  const phone = String(ext.phone || '').trim().slice(0, 28);
+  const publicEmail = String(ext.publicEmail || '').trim().slice(0, 96);
+  const serviceTimes = Array.isArray(ext.serviceTimes)
+    ? ext.serviceTimes.filter(Boolean).join(' · ')
+    : String(ext.serviceTimes || '').trim().slice(0, 140);
+  const brandAccent = ACCENT_PRESETS.includes(ext.brandAccent) ? ext.brandAccent : '';
+  const icsUrl = String(ext.icsUrl || '').trim();
+  const detectedPlatform = (ext.detectedPlatform && typeof ext.detectedPlatform === 'object' && ext.detectedPlatform.label)
+    ? { id: String(ext.detectedPlatform.id || ''), label: String(ext.detectedPlatform.label), guideUrl: String(ext.detectedPlatform.guideUrl || '/guides/') }
+    : null;
+  const suggestedSizeTier = PILOT_SCALE_PRESETS.some(p => p.id === ext.suggestedSizeTier) ? ext.suggestedSizeTier : '';
+  const inferredVocab = inferVocabPresetFromChurchName(churchName, suggestedSizeTier);
+
+  const patch = {};
+  const appliedChanges = [];
+
+  if (websiteUrl) patch.churchWebsiteUrl = websiteUrl;
+  if (churchName) {
+    patch.churchNameOverride = churchName;
+    appliedChanges.push(`Workspace Name → ${churchName}`);
+    const slugTokens = churchName.toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').trim().split(/\s+/).filter(w => !['THE','OF','AT','AND','CHURCH','COMMUNITY','FELLOWSHIP'].includes(w)).slice(0, 2);
+    const invitePrefix = (slugTokens.length ? slugTokens.join('-') : churchName.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10)) || 'CHURCH';
+    if (!cfg.inviteCode || cfg.inviteCode === 'MEADOWBROOK-CARE' || cfg.inviteCode === 'HARBOR-CARE' || cfg.inviteCode.endsWith('-CARE')) {
+      patch.inviteCode = `${invitePrefix}-CARE`;
+    }
+  }
+  if (city) patch.cityOverride = city;
+  if (validState) {
+    patch.stateCodeOverride = validState;
+    patch.manualStateLock = true;
+    patch.campusStateCodes = { ...(cfg.campusStateCodes || {}), [state.campusId || 'main']: validState };
+  }
+  if (resolvedZip) {
+    patch.zipCode = resolvedZip;
+    patch.churchZip = resolvedZip;
+  }
+  if (city || validState || explicitZip) {
+    const locParts = [city && validState ? `${city}, ${validState}` : (city || validState), explicitZip ? `ZIP ${explicitZip}` : (resolvedZip ? `Region ${resolvedZip}` : '')].filter(Boolean);
+    appliedChanges.push(`Location & Safeguards → ${locParts.join(' · ')}`);
+  }
+  if (phone) {
+    patch.carePhoneOverride = phone;
+    appliedChanges.push(`Care Desk Phone → ${phone}`);
+  }
+  if (publicEmail) patch.publicOfficeEmail = publicEmail;
+  if (brandAccent) {
+    patch.accentPreset = brandAccent;
+    patch.brandAccent = brandAccent;
+    appliedChanges.push(`Theme Palette → ${brandAccent[0].toUpperCase() + brandAccent.slice(1)}`);
+  }
+  if (inferredVocab && VOCAB_PRESETS[inferredVocab]) {
+    const vp = VOCAB_PRESETS[inferredVocab];
+    patch.vocabPreset = inferredVocab;
+    patch.terminology = { careTeam: vp.careTeam, careLead: vp.careLead, smallGroup: vp.smallGroup, careFund: vp.careFund };
+    patch.terminologyOverrides = { careTeam: vp.careTeam, careLead: vp.careLead, smallGroup: vp.smallGroup, careFund: vp.careFund };
+    appliedChanges.push(`Ministry Terms → ${vp.careLead} / ${vp.careTeam}`);
+  }
+  if (serviceTimes) {
+    patch.serviceTimesNote = serviceTimes;
+    patch.serviceScheduleNote = serviceTimes;
+    appliedChanges.push(`Sunday Rhythm → ${serviceTimes}`);
+  }
+  if (icsUrl) {
+    patch.calendarIcsUrl = icsUrl;
+    appliedChanges.push('Calendar Feed (.ics) Linked');
+  }
+  if (detectedPlatform) {
+    patch.detectedPlatform = detectedPlatform;
+    appliedChanges.push(`Detected App → ${detectedPlatform.label}`);
+  }
+
+  if (suggestedSizeTier) {
+    setPilotScale(suggestedSizeTier);
+    const scaleObj = PILOT_SCALE_PRESETS.find(p => p.id === suggestedSizeTier);
+    if (scaleObj) appliedChanges.push(`Size Preset → ${scaleObj.shortLabel}`);
+  }
+
+  updateTenantConfig(patch);
+
+  return {
+    websiteUrl,
+    churchName: getTenant().name,
+    city: getTenant().city,
+    stateCode: getTenant().stateCode,
+    zipCode: getTenant().zipCode,
+    phone: getTenant().carePhone,
+    accentPreset: getConfig().accentPreset,
+    vocabPreset: getConfig().vocabPreset,
+    pilotScale: state.pilotScale,
+    serviceTimes,
+    detectedPlatform,
+    icsUrl,
+    suggestedSizeTier,
+    appliedChanges
+  };
 }

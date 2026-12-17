@@ -3121,3 +3121,36 @@ console.log('ALL SPLICE v25.4.0 (SHELL RAF BROWSER FIX, ALL 4 CARE DOORS + SUB-M
   st55.rememberSessionEntry('porchNotes', 'Cooler by side bench');
   st55.clearSessionEntries();
 }
+
+// 56. v25.6.1 End-to-End Church Website Import Propagation Across Header/Tenant, Theme Accent, Denomination Vocab, State ZIP & Size Tier (v2561LaunchpadWebsiteImportEndToEndPropagationVerified)
+{
+  const st56 = await import('../js/core/state.js');
+  const prevScale56 = st56.state.pilotScale;
+  try {
+    const res56 = st56.applyImportedChurchProfile({
+      churchName: 'Trinity Lutheran Church',
+      city: 'Eau Claire',
+      stateCode: 'WI',
+      phone: '(715) 555-0148',
+      brandAccent: 'navy',
+      serviceTimes: 'Sundays 8:30 & 10:30 AM',
+      suggestedSizeTier: 'large_420',
+      detectedPlatform: { id: 'pco', label: 'Planning Center', guideUrl: '/guides/planning-center-care-tab' },
+      icsUrl: 'https://trinityeauclaire.org/calendar.ics'
+    }, 'https://trinityeauclaire.org');
+    assert.equal(st56.getTenant().name, 'Trinity Lutheran Church', 'getTenant().name must immediately reflect imported churchName');
+    assert.equal(st56.getTenant().city, 'Eau Claire, WI', 'getTenant().city must reflect imported city + state');
+    assert.equal(st56.getTenant().stateCode, 'WI', 'getTenant().stateCode must switch to imported state');
+    assert.equal(st56.getTenant().zipCode, '53703', 'Missing homepage ZIP must derive valid state ZIP for regional playbooks & map');
+    assert.equal(st56.getTenant().carePhone, '(715) 555-0148', 'getTenant().carePhone must reflect imported church phone');
+    assert.equal(st56.getConfig().accentPreset, 'navy', 'Brand accent must propagate to cfg.accentPreset');
+    assert.equal(st56.getConfig().vocabPreset, 'elders_shepherds', 'Lutheran church name must infer elders_shepherds vocabulary');
+    assert.equal(st56.getTerm('careLead'), 'Shepherding Elder', 'getTerm must immediately speak inferred church vocabulary');
+    assert.equal(st56.state.pilotScale, 'large_420', 'Suggested size tier must update pilotScale');
+    assert.ok(res56.appliedChanges.length >= 6, 'Import receipt must enumerate concrete workspace changes');
+  } finally {
+    st56.setPilotScale(prevScale56);
+    st56.resetTenantConfig();
+  }
+  assert.equal(st56.getTenant().name, 'Meadowbrook Fellowship (Demo)', 'resetTenantConfig must cleanly restore default demo church');
+}
