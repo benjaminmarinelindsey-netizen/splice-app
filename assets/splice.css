@@ -4881,3 +4881,180 @@ html[data-text-spacing="relaxed"] body {
 #mobileDock[data-space-count="4"] { --dock-cols: 4; }
 #mobileDock[data-space-count="5"] { --dock-cols: 5; }
 #mobileDock[data-space-count="6"] { --dock-cols: 6; }
+
+/* ===== v25.6.0 TRAIN R1: ACCESSIBILITY, DUOTONE SVG, OKLCH VELLUM, SHAPE PILLS & BASE-SELECT ===== */
+/* 1. Semantic <dialog open class="shell-panel"> UA Reset */
+dialog.shell-panel {
+  position: relative;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+}
+
+/* 2. Warm-Ink Duotone SVG Icons */
+.splice-svg-ico {
+  display: inline-block;
+  vertical-align: -0.18em;
+  flex-shrink: 0;
+  overflow: visible;
+}
+.tab-btn, .embed-pill-btn, .porch-comfort-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#mobileDock .dock-btn .dock-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.door-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: rgba(35, 83, 71, 0.08);
+  color: var(--brand-ink, var(--text));
+  flex-shrink: 0;
+}
+.door-emerald .door-icon { background: rgba(194, 101, 60, 0.11); color: var(--warm-accent-ink, var(--text)); }
+.door-harbor .door-icon { background: rgba(47, 93, 124, 0.11); color: var(--harbor-ink, var(--text)); }
+.door-rose .door-icon { background: rgba(185, 56, 72, 0.12); color: var(--rose-ink, var(--text)); }
+:root[data-theme="dark"] .door-icon { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+
+/* 3. Porch Above-the-Fold Greeting & 1-Tap Comfort Bar */
+.porch-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.porch-quote-col { flex: 1 1 240px; min-width: 0; }
+.porch-quote-col p { margin: 0; }
+.speech-rate-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 4. OKLCH & light-dark() Warm Vellum Tactile Depth + Progressive Scroll Blur */
+:root[data-theme="daylight"] { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: 0.005em;
+}
+@supports (color: light-dark(#ffffff, #000000)) {
+  :root[data-theme="daylight"], :root[data-theme="dark"] {
+    --vellum-specular: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.075));
+    --vellum-ambient: light-dark(rgba(30, 35, 32, 0.05), rgba(0, 0, 0, 0.32));
+  }
+  .card, .door-card, .gui-tile-btn {
+    box-shadow: inset 0 1px 0 var(--vellum-specular), 0 2px 6px var(--vellum-ambient);
+  }
+}
+@supports (color: oklch(from #235347 l c h)) {
+  :root[data-theme="daylight"] {
+    --brand-oklch-halo: oklch(from var(--brand) 0.94 0.025 h);
+  }
+}
+.app-header, #mobileDock:not([hidden]) {
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+  backdrop-filter: blur(14px) saturate(1.12);
+}
+:root[data-low-signal="true"] .app-header,
+:root[data-low-signal="true"] #mobileDock:not([hidden]) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--bg-elev);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(:open) {
+    details:open > .mobile-jump-popover {
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+  }
+  @starting-style {
+    .popover-menu:not([hidden]) { opacity: 0; transform: translateY(-4px); }
+  }
+}
+
+/* 5. Optical Typography & Colorblind-Safe Shape/Border Status Badges (WCAG 1.4.1) */
+h1, h2, h3, .door-title, .shell-title { font-optical-sizing: auto; letter-spacing: -0.012em; }
+.badge, .snapshot-val, .wizard-progress, .pilot-lens-status, time {
+  font-variant-numeric: tabular-nums;
+}
+.badge-emerald {
+  border-width: 1.5px;
+  border-style: solid;
+  border-radius: 999px;
+}
+.badge-amber {
+  border-width: 1.5px;
+  border-style: dashed;
+  border-radius: 8px;
+}
+.badge-harbor {
+  border-width: 1.5px;
+  border-style: solid;
+  border-inline-start-width: 4px;
+  border-radius: 10px;
+}
+.badge-rose {
+  border-width: 2px;
+  border-style: solid;
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+/* 6. Progressive-Enhanced Multi-Line Door Pickers (@supports appearance: base-select) */
+@supports (appearance: base-select) {
+  select.select, select.select::picker(select) {
+    appearance: base-select;
+  }
+  select.select::picker(select) {
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text);
+    padding: 6px;
+    box-shadow: var(--shadow-elevated);
+  }
+  select.select option {
+    min-height: 42px;
+    padding: 8px 10px;
+    border-radius: 9px;
+  }
+}
+
+/* 7. 1-Tap Large & Simple View (Proportional CSS Zoom + High-Clarity Hit Targets, Zero Overflow) */
+:root[data-large-simple="true"] {
+  --touch-min: 52px;
+  --border: var(--border-strong);
+}
+:root[data-large-simple="true"] .main-view {
+  overflow-x: clip;
+}
+@supports (zoom: 1.1) {
+  @media (min-width: 681px) {
+    :root[data-large-simple="true"] #layerContent { zoom: 1.12; }
+  }
+  @media (max-width: 680px) {
+    :root[data-large-simple="true"] #layerContent { zoom: 1.06; }
+  }
+}
+:root[data-large-simple="true"] .btn,
+:root[data-large-simple="true"] .chip-btn,
+:root[data-large-simple="true"] .menu-item,
+:root[data-large-simple="true"] .door-card {
+  min-height: 52px;
+}
+:root[data-large-simple="true"] p,
+:root[data-large-simple="true"] .door-sub {
+  line-height: 1.58;
+}

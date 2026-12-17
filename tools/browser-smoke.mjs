@@ -27,7 +27,7 @@ function startLocalDistServer() {
       const u = new URL(req.url || "/", "http://127.0.0.1");
       if (u.pathname === "/api/health") {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ ok: true, build: "v25.5.0", d1Connected: true }));
+        res.end(JSON.stringify({ ok: true, build: "v25.6.0", d1Connected: true }));
         return;
       }
       if (u.pathname === "/api/onboarding/crawl") {
@@ -69,6 +69,10 @@ async function browserPageAudit(opts) {
 
   if (!root.hidden) { shMod.closeShell(true); await waitFrame(); }
   if (!root.hidden || main.inert) return { fatal: "closeShell failed to clear #shellRoot or #mainView.inert" };
+
+  // R1 Cold-Boot Lazy Header Check (runs BEFORE opening #avatarMenu)
+  const hdrBtnsCold = document.getElementById("appHeader") ? document.getElementById("appHeader").querySelectorAll("button").length : 0;
+  if (hdrBtnsCold > 18) return { fatal: `Header eager-hydrated too many buttons (${hdrBtnsCold} > 18)` };
 
   // Gate 49: 3-Cycle 'Me' (#avatarMenu) Open -> Outside Click -> Re-Open -> Escape -> Re-Open
   const avatarMenu = document.getElementById("avatarMenu");
@@ -205,8 +209,19 @@ async function browserPageAudit(opts) {
     }
   }
 
+  // R1 Smoke Checks: Lazy Header Button Cap, Duotone SVG Icons, <dialog> Shell & Large & Simple View Zero-Overflow
+  stMod.setLayer("l1", "home");
+  await waitFrame();
+  const svgDoorIcons = document.querySelectorAll("#l1-core-doors svg.splice-svg-ico").length;
+  if (svgDoorIcons < 4) return { fatal: `Expected 4 duotone SVG Care Door icons, found ${svgDoorIcons}` };
+  stMod.toggleLargeSimpleView(true);
+  await waitFrame();
+  const zoomOverflow = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+  stMod.toggleLargeSimpleView(false);
+  await waitFrame();
+  if (zoomOverflow > 2) return { fatal: `Large & Simple View caused horizontal overflow +${zoomOverflow}px on ${opts.vp}` };
   const horizOverflow = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
-  return { doorsCount: doorBtns.length, doorsReport, subMenusOpened, subMenuFailures, mysteryLabels, morePopoverClip, horizOverflow };
+  return { doorsCount: doorBtns.length, doorsReport, subMenusOpened, subMenuFailures, mysteryLabels, morePopoverClip, horizOverflow, hdrBtnsCold, svgDoorIcons };
 }
 
 const edgeCandidates = [

@@ -3101,3 +3101,23 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
 }
 
 console.log('ALL SPLICE v25.4.0 (SHELL RAF BROWSER FIX, ALL 4 CARE DOORS + SUB-MENUS REAL-BROWSER VERIFIED, MISSION-FIRST COPY & ALL 48 GATES) TESTS PASSED.');
+
+// 55. v25.6.0 Train R1: Large & Simple View, 0.8x-1.5x Speech Rate, Duotone SVG Fallback, Two-Gear Walkthrough & WCAG 3.3.7 Session Memory (v2560TrainR1AccessibilityClarityVisualCraftVerified)
+{
+  const st55 = await import('../js/core/state.js');
+  const dom55 = await import('../js/core/dom.js');
+  const tr55 = await import('../js/core/tours.js');
+  assert.deepEqual([...st55.SPEECH_RATES], [0.8, 1.0, 1.2, 1.5]);
+  assert.equal(st55.setSpeechRate(1.2), 1.2);
+  assert.equal(st55.getSpeechRate(), 1.2);
+  st55.setSpeechRate(1.0);
+  assert.equal(st55.toggleLargeSimpleView(true), true);
+  assert.equal(st55.isLargeSimpleViewActive(), true);
+  assert.ok(st55.state.fontScale >= 120 && st55.state.easyView && st55.state.steadyTouch);
+  assert.equal(st55.toggleLargeSimpleView(false), false);
+  assert.equal(typeof dom55.iconEl, 'function');
+  assert.ok(Object.keys(dom55.DUOTONE_ICON_PATHS).length >= 10);
+  assert.equal(typeof tr55.launchQuick60SecOverview, 'function');
+  st55.rememberSessionEntry('porchNotes', 'Cooler by side bench');
+  st55.clearSessionEntries();
+}

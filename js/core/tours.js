@@ -595,44 +595,89 @@ function launchBranch(layerId, branchIdx = 0) {
   renderTourStep();
 }
 
+export function launchQuick60SecOverview(layerId = state.layer) {
+  const targetLayer = ROLE_TOUR_BRANCHES[layerId] ? layerId : 'l1';
+  closeShell(true);
+  launchBranch(targetLayer, 0);
+}
+
 export function startRoleSpotlightTour(layerId = state.layer) {
   const targetLayer = ROLE_TOUR_BRANCHES[layerId] ? layerId : 'l1';
   const branches = ROLE_TOUR_BRANCHES[targetLayer];
   const layerLabel = LAYERS[targetLayer]?.label || 'Splice';
+  let activeGear = 'quick';
+  const gearHost = el('div', { class: 'data-list' });
+
+  const repaintGear = () => {
+    clear(gearHost);
+    gearHost.appendChild(el('div', { class: 'seg-toggle block-gap-sm', role: 'group', 'aria-label': 'Walkthrough pace gear' }, [
+      el('button', {
+        type: 'button',
+        class: 'seg-btn',
+        'aria-pressed': String(activeGear === 'quick'),
+        text: '⚡ Gear 1: 60-Sec Quick Tour',
+        onClick: () => { activeGear = 'quick'; repaintGear(); }
+      }),
+      el('button', {
+        type: 'button',
+        class: 'seg-btn',
+        'aria-pressed': String(activeGear === 'chapters'),
+        text: `📖 Gear 2: ${branches.length} Deep-Dive Chapters`,
+        onClick: () => { activeGear = 'chapters'; repaintGear(); }
+      })
+    ]));
+    gearHost.appendChild(el('div', {
+      class: 'notice-bar',
+      text: 'Safe Practice: Highlighting live tools on screen never sends real messages or changes church records.'
+    }));
+    if (activeGear === 'quick') {
+      const first = branches[0];
+      gearHost.appendChild(el('div', { class: 'tour-branch-card' }, [
+        lofiTourCard(first?.lofi || 'doors'),
+        el('div', {}, [
+          el('span', { class: 'badge badge-emerald', text: '60-Second Essentials' }),
+          el('strong', { class: 'block-gap-sm', text: `${layerLabel} Fast Start` }),
+          el('p', { class: 'muted block-gap-sm', text: 'Frames the top everyday essentials on your screen in under a minute — ideal for Sunday morning or first-time visitors.' })
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber btn-sm',
+          text: 'Start 60-Sec Quick Tour →',
+          onClick: () => launchQuick60SecOverview(targetLayer)
+        })
+      ]));
+    } else {
+      gearHost.appendChild(el('div', { class: 'tour-branch-grid' }, branches.map((br, idx) =>
+        el('div', { class: 'tour-branch-card' }, [
+          lofiTourCard(br.lofi || 'doors'),
+          el('div', {}, [
+            el('span', { class: 'badge badge-harbor', text: `Chapter ${idx + 1} of ${branches.length} · ~${Math.max(30, br.steps.length * 15)}s` }),
+            el('strong', { class: 'block-gap-sm', text: br.title }),
+            el('p', { class: 'muted block-gap-sm', text: br.desc })
+          ]),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-harbor btn-sm',
+            text: `Open Chapter ${idx + 1} (${br.steps.length} steps) →`,
+            onClick: () => { closeShell(true); launchBranch(targetLayer, idx); }
+          })
+        ])
+      )));
+    }
+  };
+  repaintGear();
 
   openSheet({
-    title: `${layerLabel} — Interactive Spotlight Guides`,
-    subtitle: 'Highlights each live tool right on screen without covering your view.',
-    bodyNodes: [
-      el('div', { class: 'data-list' }, [
-        el('div', {
-          class: 'notice-bar',
-          text: 'Safe Rehearsal: Running a spotlight guide never sends alerts or alters church data. Each step frames the live card on screen with a slim guide bar below.'
-        }),
-        el('div', { class: 'tour-branch-grid' }, branches.map((br, idx) =>
-          el('div', { class: 'tour-branch-card' }, [
-            lofiTourCard(br.lofi || 'doors'),
-            el('div', {}, [
-              el('strong', { text: br.title }),
-              el('p', { class: 'muted block-gap-sm', text: br.desc })
-            ]),
-            el('button', {
-              type: 'button',
-              class: 'btn btn-harbor btn-sm',
-              text: `Spotlight (${br.steps.length} steps) →`,
-              onClick: () => { closeShell(true); launchBranch(targetLayer, idx); }
-            })
-          ])
-        ))
-      ])
-    ],
+    title: `${layerLabel} — Two-Gear Interactive Walkthrough`,
+    subtitle: 'Choose a 60-second overview or step through individual chapters at your own pace.',
+    bodyNodes: [gearHost],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => closeShell(true) }),
       el('button', {
         type: 'button',
         class: 'btn btn-amber',
-        text: 'Start Full Tour →',
-        onClick: () => { closeShell(true); launchBranch(targetLayer, 0); }
+        text: 'Start 60-Sec Tour →',
+        onClick: () => launchQuick60SecOverview(targetLayer)
       })
     ]
   });

@@ -13,11 +13,11 @@ import {
   pushCloseGuard, getDeviceProfile, subscribeDeviceProfile, triggerTactileHaptic,
   initBiologicalTouchPhysics, setSteadyTouchEnabled
 } from './core/device.js';
-import { el, clear, showToast, runViewTransition, scrollToWorkspaceTop, setMenuScrollLock, setLeaderAppBadge, clearLeaderAppBadge, initTouchRowSwipeAccelerator, recordReversibleAction, getReversibleActions, undoReversibleAction, announce } from './core/dom.js';
+import { el, clear, showToast, iconEl, initFocusNotObscuredGuard, runViewTransition, scrollToWorkspaceTop, setMenuScrollLock, setLeaderAppBadge, clearLeaderAppBadge, initTouchRowSwipeAccelerator, recordReversibleAction, getReversibleActions, undoReversibleAction, announce } from './core/dom.js';
 import {
   LAYERS, state, initStateAsync, getTenant, getConfig, getTerm, getResponseWindow,
   getAuthorizedHats, setLayer, setTab, setLanguage, setTheme, setFontScale,
-  toggleEasyView, toggleCalmDisplay, toggleLowSignal, toggleQuietWeek,
+  toggleEasyView, toggleCalmDisplay, isLargeSimpleViewActive, toggleLargeSimpleView, toggleLowSignal, toggleQuietWeek,
   updateTenantConfig, saveProfile, addTeamKey, isIosNonStandalone, resolveDeepLinkAlias,
   setSyncStatus, reopenWelcomeCurtain, subscribe,
   UNIFIED_SPACES, LEGACY_ROUTE_MAP, PILOT_SCALE_PRESETS, PILOT_PERSONAS,
@@ -234,7 +234,7 @@ function showIosSafariSharePointer() {
 window.addEventListener('splice:install-ready', () => {
   deferredInstallPrompt = window.__spliceDeferredInstall || deferredInstallPrompt;
   syncHeaderInstallButton();
-  renderAvatarMenu();
+  if (!document.getElementById('avatarMenu')?.hidden) renderAvatarMenu();
 });
 
 window.addEventListener('beforeinstallprompt', event => {
@@ -243,7 +243,7 @@ window.addEventListener('beforeinstallprompt', event => {
   deferredInstallPrompt = event;
   window.__spliceDeferredInstall = event;
   syncHeaderInstallButton();
-  renderAvatarMenu();
+  if (!document.getElementById('avatarMenu')?.hidden) renderAvatarMenu();
 });
 
 window.addEventListener('splice:app-installed', () => {
@@ -260,7 +260,7 @@ if (typeof navigator !== 'undefined' && typeof navigator.getInstalledRelatedApps
     if (Array.isArray(apps) && apps.length > 0) {
       relatedAppInstalled = true;
       syncHeaderInstallButton();
-      renderAvatarMenu();
+  if (!document.getElementById('avatarMenu')?.hidden) renderAvatarMenu();
     }
   }).catch(() => {});
 }
@@ -684,7 +684,7 @@ async function openInstallGuideSheet() {
       }
     } catch { /* prompt already consumed; fall through cleanly */ }
     syncHeaderInstallButton();
-    renderAvatarMenu();
+  if (!document.getElementById('avatarMenu')?.hidden) renderAvatarMenu();
     return;
   }
 
@@ -1076,6 +1076,18 @@ function renderAppearanceMenu() {
   if (!menu) return;
   clear(menu);
 
+  const largeSimpleOn = isLargeSimpleViewActive();
+  menu.appendChild(el('button', {
+    type: 'button',
+    class: 'menu-item',
+    role: 'menuitem',
+    onClick: () => {
+      const next = toggleLargeSimpleView();
+      setSteadyTouchEnabled(Boolean(next || state.steadyTouch));
+      renderAppearanceMenu();
+      showToast(next ? 'Large & Simple View active ✓' : 'Standard reading density restored.');
+    }
+  }, [el('span', { text: '👓 Large & Simple View (1-Tap Zoom)' }), el('span', { class: largeSimpleOn ? 'badge badge-emerald' : 'badge', text: largeSimpleOn ? 'ON' : 'OFF' })]));
   const calmEyesActive = Boolean(state.fontScale >= 120 && state.easyView && state.steadyTouch);
   menu.appendChild(el('button', {
     type: 'button',
@@ -1457,7 +1469,7 @@ function renderAvatarMenu() {
     onClick: () => { closeMenus(); reopenWelcomeCurtain(); openWelcomeCurtain(); }
   }, [el('span', { text: 'Show Welcome Overview' }), el('span', { class: 'dir-arrow', text: '→' })]));
 
-  if (!embedded) {
+  if (!embedded && (getConfig().practiceMode || state.opsEnabled)) {
     menu.appendChild(el('button', {
       type: 'button',
       class: 'menu-item',
@@ -2145,7 +2157,7 @@ function buildEmbedTopPillNav() {
         setSpace(sp.id);
       }
     }, [
-      el('span', { text: sp.icon, 'aria-hidden': 'true' }),
+      iconEl(({ porch: 'porch', pitchin: 'pitchin', together: 'together', mypass: 'myhouse', desk: 'desk' }[sp.id] || 'porch'), { size: 18, className: 'embed-nav-ico' }),
       el('span', { text: label })
     ]));
   }
@@ -2269,8 +2281,7 @@ function buildDesktopRail(layerDef, activeTabId) {
         }
       }
     }, [
-      el('span', { text: sp.icon, 'aria-hidden': 'true' }),
-      el('span', { text: label })
+      el('span', { class: 'dock-icon', 'aria-hidden': 'true' }, [iconEl(({ porch: 'porch', pitchin: 'pitchin', together: 'together', mypass: 'myhouse', desk: 'desk' }[sp.id] || 'porch'), { size: 20, className: 'dock-svg-ico' })]), el('span', { class: 'dock-label', text: label })
     ]));
 
     if (isCurrent && activeSectionMeta?.anchors?.length) {
@@ -2395,9 +2406,8 @@ function paintActiveView({ preserveScroll = false } = {}) {
         type: 'button',
         class: 'tab-btn',
         'aria-current': current,
-        text: sp.icon + ' ' + label,
         onClick: () => { activeForChurchesLanding = false; setSpace(sp.id); }
-      }));
+      }, [iconEl(({ porch: 'porch', pitchin: 'pitchin', together: 'together', mypass: 'myhouse', desk: 'desk' }[sp.id] || 'porch'), { size: 18, className: 'tab-nav-ico' }), el('span', { text: label })]));
       mobileDock.appendChild(el('button', {
         type: 'button',
         class: 'dock-btn',
@@ -2484,9 +2494,9 @@ function paintActiveView({ preserveScroll = false } = {}) {
     applyLowOverwhelmProgressiveFocus(layerContent);
   }
 
-  renderAppearanceMenu();
-  renderRoleMenu();
-  renderAvatarMenu();
+  if (!document.getElementById('appearanceMenu')?.hidden) renderAppearanceMenu();
+  if (!document.getElementById('roleHatMenu')?.hidden) renderRoleMenu();
+  if (!document.getElementById('avatarMenu')?.hidden) renderAvatarMenu();
   updateAmbientSyncPill();
   updateLeaderUrgentBadge();
 
@@ -2835,6 +2845,16 @@ if ('serviceWorker' in navigator) {
 subscribe(renderActiveView);
 document.documentElement.dataset.meUnified = 'true';
 initAdaptiveDeviceEngine();
+initFocusNotObscuredGuard();
+(() => {
+  const q = new URLSearchParams(INITIAL_BOOT_SEARCH || window.location.search || '');
+  if (q.has('ops') || q.has('embed') || q.has('mode') || q.has('door') || q.has('go') || q.has('church') || q.has('tenant')) {
+    const band = document.getElementById('publicLandingOverview');
+    const showBtn = document.getElementById('showOverviewFooterBtn');
+    if (band) band.hidden = true;
+    if (showBtn) showBtn.hidden = false;
+  }
+})();
 initVisualViewportEngine();
 initGlobalTactileHaptics();
 initTouchRowSwipeAccelerator();
@@ -3007,8 +3027,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.5.0") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "25.5.0");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.6.0") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "25.6.0");
       } catch {}
       window.location.reload();
     });

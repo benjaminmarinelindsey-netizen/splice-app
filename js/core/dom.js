@@ -597,3 +597,105 @@ export function clearAllReversibleActions() {
   safeUndoMemoryStack.length = 0;
   emitUndoStackChanged();
 }
+
+// ===== v25.6.0 TRAIN R1: WARM-INK DUOTONE SVG ICON ENGINE & WCAG 2.4.11 FOCUS GUARD =====
+const SVG_NS = 'http://www.w3.org/2000/svg';
+export const DUOTONE_ICON_PATHS = Object.freeze({
+  porch: {
+    fill: 'M5 11l7-6 7 6v8H5z',
+    stroke: 'M3 11.5L12 4l9 7.5M6 10.5V19h12v-8.5M9 19v-4h6v4M12 7.5v1.5'
+  },
+  pitchin: {
+    fill: 'M7 11.5c1.5-2 4-2 5.5 0l3.5 3.5-3 3-6-3.5z',
+    stroke: 'M3.5 12.5l4-3.5c1.4-1.1 3.3-1 4.6.2l2.4 2.3c1.1 1 2.8 1 3.9 0l2.1-2M6 15.5l4.8 3.2c1.4.9 3.2.8 4.5-.2l4.2-3.5'
+  },
+  together: {
+    fill: 'M5 13h14a7 7 0 0 1-14 0z',
+    stroke: 'M4 13h16a8 8 0 0 1-16 0zM7 20h10M9.5 6.5c0 1.2 1 1.8 1 3M13.5 6c0 1.3 1 1.9 1 3.2'
+  },
+  myhouse: {
+    fill: 'M12 6.2l6 5V19H6v-7.8l6-5z',
+    stroke: 'M4 11.2L12 4.5l8 6.7M6.5 10.2V19.5h11v-9.3M12 16.3c-1.5-1.1-2.6-2.1-2.6-3.3a1.5 1.5 0 0 1 2.6-1 1.5 1.5 0 0 1 2.6 1c0 1.2-1.1 2.2-2.6 3.3z'
+  },
+  desk: {
+    fill: 'M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z',
+    stroke: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM15.2 8.8l-2 4.4-4.4 2 2-4.4 4.4-2z'
+  },
+  'door-help': {
+    fill: 'M6 10.5h12v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-8z',
+    stroke: 'M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M5.5 10.5h13v8a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-8zM12 13.5v3M10.5 15h3'
+  },
+  'door-prayer': {
+    fill: 'M12 5.5c3.5 2 5.5 5 5.5 8.2a5.5 5.5 0 0 1-11 0c0-3.2 2-6.2 5.5-8.2z',
+    stroke: 'M12 4.5c3.8 2.3 6 5.5 6 9a6 6 0 0 1-12 0c0-3.5 2.2-6.7 6-9zM12 11v8.5M9.5 15l2.5-2 2.5 2'
+  },
+  'door-pastor': {
+    fill: 'M12 4.5l6.5 2.8v4.8c0 4.1-2.8 7.3-6.5 8.6-3.7-1.3-6.5-4.5-6.5-8.6V7.3L12 4.5z',
+    stroke: 'M12 3.8l7 3v5.2c0 4.5-3 8-7 9.4-4-1.4-7-4.9-7-9.4V6.8l7-3zM9.5 12.2l1.8 1.8 3.4-3.5'
+  },
+  'door-crisis': {
+    fill: 'M12 4.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z',
+    stroke: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 8.5v7M8.5 12h7'
+  },
+  glasses: {
+    fill: 'M4.5 12.5a3 3 0 1 0 6 0 3 3 0 0 0-6 0zm9 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0z',
+    stroke: 'M4 12.5a3.2 3.2 0 1 0 6.4 0 3.2 3.2 0 0 0-6.4 0zm9.6 0a3.2 3.2 0 1 0 6.4 0 3.2 3.2 0 0 0-6.4 0zM10.4 12.2h3.2M4 12L2.8 9.5M20 12l1.2-2.5'
+  },
+  speaker: {
+    fill: 'M5 9.5h3.5L13 6v12l-4.5-3.5H5z',
+    stroke: 'M4.5 9.5h3.8L13 5.8v12.4l-4.7-3.7H4.5v-5zM16.2 9.2a4.2 4.2 0 0 1 0 5.6M18.8 7a7.5 7.5 0 0 1 0 10'
+  }
+});
+
+export function iconEl(name, { size = 18, className = '' } = {}) {
+  const def = DUOTONE_ICON_PATHS[name] || DUOTONE_ICON_PATHS.porch;
+  if (typeof document === 'undefined' || typeof document.createElementNS !== 'function') {
+    return _rawEl('span', { class: ('splice-svg-ico ' + className).trim(), 'aria-hidden': 'true' });
+  }
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.setAttribute('class', ('splice-svg-ico ' + className).trim());
+  if (def.fill) {
+    const fillPath = document.createElementNS(SVG_NS, 'path');
+    fillPath.setAttribute('d', def.fill);
+    fillPath.setAttribute('fill', 'currentColor');
+    fillPath.setAttribute('fill-opacity', '0.18');
+    svg.appendChild(fillPath);
+  }
+  const strokePath = document.createElementNS(SVG_NS, 'path');
+  strokePath.setAttribute('d', def.stroke);
+  strokePath.setAttribute('fill', 'none');
+  strokePath.setAttribute('stroke', 'currentColor');
+  strokePath.setAttribute('stroke-width', '1.85');
+  strokePath.setAttribute('stroke-linecap', 'round');
+  strokePath.setAttribute('stroke-linejoin', 'round');
+  svg.appendChild(strokePath);
+  return svg;
+}
+
+let _focusGuardWired = false;
+export function initFocusNotObscuredGuard() {
+  if (_focusGuardWired || typeof window === 'undefined' || typeof document === 'undefined') return;
+  _focusGuardWired = true;
+  document.addEventListener('focusin', e => {
+    const elTarget = e.target;
+    if (!elTarget || typeof elTarget.getBoundingClientRect !== 'function') return;
+    if (elTarget.closest?.('#appHeader, #mobileDock, #shellRoot')) return;
+    const rect = elTarget.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return;
+    const hdr = document.getElementById('appHeader');
+    const dock = document.getElementById('mobileDock');
+    const topSafe = (hdr ? hdr.getBoundingClientRect().bottom : 0) + 10;
+    const dockRect = (dock && !dock.hidden) ? dock.getBoundingClientRect() : null;
+    const botSafe = (dockRect && dockRect.height > 0 && dockRect.top > 120) ? (dockRect.top - 10) : (window.innerHeight - 10);
+    if (rect.top < topSafe) {
+      window.scrollBy({ top: rect.top - topSafe, behavior: 'auto' });
+    } else if (rect.bottom > botSafe) {
+      window.scrollBy({ top: rect.bottom - botSafe, behavior: 'auto' });
+    }
+  }, { passive: true });
+}

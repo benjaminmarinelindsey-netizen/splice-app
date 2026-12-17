@@ -12,17 +12,10 @@ import { renderFriendshipAndFamilyBridgeCard } from './w8-friendship-family-brid
 import { idbGet } from '../core/storage-idb.js';
 import { renderGoodSamaritanMealShareCard } from './w4-meal-buddy-flows.js';
 import { renderPorchSignatureZone, renderPitchInSignatureZone, renderTogetherCareTideZone } from './w1-signature-cards.js';
-import { el, clear, showToast, createTrustFooter } from '../core/dom.js';
+import { el, clear, showToast, createTrustFooter, iconEl } from '../core/dom.js';
 import { apiUpsertCarePage, apiSubmitCarePageShadowHold } from '../core/api.js';
 import { botanicalDivider, spotArt } from '../core/art.js';
-import {
-  state, getTenant, getConfig, getTerm, getAreaLabel, getActiveStateCode, getResponseWindow,
-  isPlaceholderPhone, isIosNonStandalone, isEmbeddedAppMode,
-  setHorizonDays, saveProfile, saveProfileSilent,
-  recordAndEvaluatePeerHelpAsk, pushMyCareTracker,
-  pushCareQueueItem, cancelCareQueueItem,
-  pushValleyBridgeRequest, notify
-} from '../core/state.js';
+import { state, getTenant, getConfig, getTerm, getAreaLabel, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isIosNonStandalone, isEmbeddedAppMode, setHorizonDays, saveProfile, saveProfileSilent, recordAndEvaluatePeerHelpAsk, pushMyCareTracker, pushCareQueueItem, cancelCareQueueItem, pushValleyBridgeRequest, notify, getSpeechRate, isLargeSimpleViewActive, toggleLargeSimpleView, rememberSessionEntry, recallSessionEntry } from '../core/state.js';
 import {
   loadQuotes, loadNeedLadders, loadSafeHarbor,
   loadCrisisChecklists, loadCircles, getValleysCatalog,
@@ -33,10 +26,7 @@ import {
   addNeighborBulletinListing, toggleNeighborBulletinPause, emitBus
 } from '../core/bus.js';
 import { t } from '../core/i18n.js';
-import {
-  openIntakeWizard, openSheet, openQuickCard, openConflictRedirect, closeShell,
-  createDignityPledgeBanner, createPredictabilityReceipt
-} from '../core/shells.js';
+import { openIntakeWizard, openSheet, openQuickCard, openConflictRedirect, closeShell, createDignityPledgeBanner, createPredictabilityReceipt, buildReadAloudSpeedPills } from '../core/shells.js';
 import { makeHowLinkBtn } from './l3-field-manual.js';
 import { renderAccessibilityAndPorchCard } from './l1-accessibility.js';
 import { renderDiscipleshipAndShape } from './l1-discipleship.js';
@@ -346,7 +336,7 @@ export function speakGuideText(text) {
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(String(text || ''));
   utter.lang = state.lang || 'en';
-  utter.rate = 0.96;
+  utter.rate = getSpeechRate();
   window.speechSynthesis.speak(utter);
   showToast('Reading aloud… tap Stop Audio anytime.');
 }
@@ -367,7 +357,7 @@ export function downloadIcsFile(title, whenLabel, daysOut = 2, startIso = '') {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Splice Church Care//v25.5.0//EN',
+    'PRODID:-//Splice Church Care//v25.6.0//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
@@ -602,7 +592,8 @@ function openPostCrisisHoldOntoHopeSheet({ isSafeHarbor = false, prayerCount = 7
             class: 'btn btn-neutral btn-sm',
             text: 'Stop Audio',
             onClick: () => { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
-          })
+          }),
+          buildReadAloudSpeedPills()
         ]),
         el('div', { class: 'data-row' }, [
           el('div', {}, [
@@ -1266,7 +1257,8 @@ function openFaithGuideSheet(item) {
       el('div', { class: 'data-list' }, [
         el('div', { class: 'stack-row' }, [
           el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: `🔊 ${t('read_aloud_btn', 'Read Aloud')}`, onClick: () => speakGuideText(fullNarration) }),
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Stop Audio', onClick: () => { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } })
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Stop Audio', onClick: () => { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } }),
+          buildReadAloudSpeedPills()
         ]),
         el('p', { text: item.summary }),
         item.uplNote ? el('div', { class: 'notice-bar', text: item.uplNote }) : null,
@@ -1897,6 +1889,8 @@ export async function openCoreDoor(doorType) {
       const areaName = (state.profile?.workCorridor || '').split(' (')[0] || getAreaLabel();
       const windowSummary = Object.values(form.logistics || {}).filter(Boolean).slice(0, 2).join(' · ') || 'This Week';
 
+      if (form.privatePorchDetails?.trim()) rememberSessionEntry('porchNotes', form.privatePorchDetails);
+      if (windowSummary) rememberSessionEntry('preferredWindow', windowSummary);
       if (form.saveBackToCard && form.privatePorchDetails?.trim()) {
         state.profile.porchNotes = form.privatePorchDetails.trim().slice(0, 200);
         saveProfileSilent();
@@ -1985,14 +1979,28 @@ function renderHome(container, tenant) {
     return;
   }
   renderActiveTempoBannerIfNeeded(container);
-  renderJustSayItIntentBar(container, { openCoreDoor });
-  container.appendChild(botanicalDivider());
 
   const quoteText = el('p', {
     text: cfg.welcomeLine || 'Carry each other’s burdens, and in this way you will fulfill the law of Christ.'
   });
   const quoteRef = el('span', { class: 'welcome-ref', text: tenant.name });
-  container.appendChild(el('div', { class: 'welcome-strip' }, [quoteText, quoteRef]));
+  const largeSimpleOn = isLargeSimpleViewActive();
+  const comfortPill = el('button', {
+    type: 'button',
+    class: 'chip-btn chip-compact porch-comfort-pill' + (largeSimpleOn ? ' is-active' : ''),
+    'aria-pressed': String(largeSimpleOn),
+    onClick: () => {
+      const next = toggleLargeSimpleView();
+      showToast(next ? 'Large & Simple View active (bigger type & wider buttons) ✓' : 'Standard Porch layout restored.');
+    }
+  }, [
+    iconEl('glasses', { size: 17, className: 'porch-comfort-ico' }),
+    el('span', { text: largeSimpleOn ? 'Large & Simple View: ON' : 'Large & Simple View' })
+  ]);
+  container.appendChild(el('div', { class: 'welcome-strip porch-top-bar' }, [
+    el('div', { class: 'porch-quote-col' }, [quoteText, quoteRef]),
+    comfortPill
+  ]));
 
   loadQuotes().then(list => {
     if (!quoteText.isConnected || !list.length) return;
@@ -2002,26 +2010,12 @@ function renderHome(container, tenant) {
     quoteRef.textContent = `${q.ref || q.source || tenant.name} · ${tenant.name}`;
   });
 
-  // 1. Living Porch Pulse (Care Touches + Good News Count + "+ Share Good News")
-  renderLivingPorchPulse(container, {
-    onOpenGoodNews: () => {
-      state.tab = 'gather';
-      l1Local.gatherSub = 'bridges';
-      notify();
-    }
-  });
-
-  renderPorchSignatureZone(container, { prayers: l1Local.prayers, openCoreDoor });
-
-  // 2. Calm 3-Step Care Progress Tracker (Auto-hidden when no open household request)
-  renderMyCareProgressStrip(container);
-
-  // 3. The 4 Core Doors
+  // 1. Above-the-Fold 4 Core Care Doors (Warm Vellum & Duotone SVG Iconography)
   const doors = [
     {
       id: 'help',
       cls: 'door-card door-amber',
-      icon: '🤝',
+      svg: 'door-help',
       title: t('door_help_title', 'Ask for Practical Help'),
       sub: t('door_help_sub', 'A neighborly hand with meals or errands'),
       trust: `Our church shows up · ${getResponseWindow('help')}`
@@ -2029,7 +2023,7 @@ function renderHome(container, tenant) {
     {
       id: 'prayer',
       cls: 'door-card door-emerald',
-      icon: '🕊',
+      svg: 'door-prayer',
       title: t('door_prayer_title', 'Prayer & Good News'),
       sub: t('door_prayer_sub', 'Let your church family pray with you'),
       trust: cfg.prayerModerationMode === 'queue' ? 'Lifted up privately or on our church wall' : 'Lifted up in prayer & praise'
@@ -2037,7 +2031,7 @@ function renderHome(container, tenant) {
     {
       id: 'pastor',
       cls: 'door-card door-harbor',
-      icon: '🛡',
+      svg: 'door-pastor',
       title: t('door_pastor_title', 'Private Pastor Talk'),
       sub: t('door_pastor_sub', 'Personal conversation with a pastor'),
       trust: `Strictly between you and a pastor · ${pastorSla}`
@@ -2045,7 +2039,7 @@ function renderHome(container, tenant) {
     {
       id: 'crisis',
       cls: 'door-card door-rose',
-      icon: '✚',
+      svg: 'door-crisis',
       title: t('door_crisis_title', 'Urgent Crisis & Care Guides'),
       sub: t('door_crisis_sub', 'Immediate lifelines and calm next steps'),
       trust: `Nobody walks alone · 911 / 988 · ${crisisSla}`
@@ -2060,12 +2054,27 @@ function renderHome(container, tenant) {
     el('button', { type: 'button', class: d.cls, onClick: () => openCoreDoor(d.id) }, [
       el('div', { class: 'door-head' }, [
         el('span', { class: 'door-title', text: d.title }),
-        el('span', { class: 'door-icon', 'aria-hidden': 'true', text: d.icon })
+        el('span', { class: 'door-icon', 'aria-hidden': 'true' }, [iconEl(d.svg, { size: 22 })])
       ]),
       el('p', { class: 'door-sub', text: d.sub }),
       el('span', { class: 'door-trust', text: d.trust })
     ])
   )));
+
+  // 2. Calm 3-Step Care Progress Tracker + Natural Intent Bar
+  renderMyCareProgressStrip(container);
+  renderJustSayItIntentBar(container, { openCoreDoor });
+  container.appendChild(botanicalDivider());
+
+  // 3. Living Porch Pulse & Prayer Signature Wall
+  renderLivingPorchPulse(container, {
+    onOpenGoodNews: () => {
+      state.tab = 'gather';
+      l1Local.gatherSub = 'bridges';
+      notify();
+    }
+  });
+  renderPorchSignatureZone(container, { prayers: l1Local.prayers, openCoreDoor });
 
   const activeUpcoming = state.myUpcoming.filter(u => u.status === "active" && u.daysOut <= state.horizonDays);
   const churchEvents = getVisibleChurchEvents().slice(0, 4);

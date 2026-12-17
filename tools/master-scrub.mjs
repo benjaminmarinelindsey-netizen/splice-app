@@ -27,7 +27,7 @@ const uiFiles = ['index.html', ...walk('js', ['.js']), ...walk('data', ['.json']
 );
 
 console.log('====================================================================');
-console.log('  SPLICE™ 48-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
+console.log('  SPLICE™ 62-GATE CONTINUOUS MASTER SCRUB & FULL-STACK QC HARNESS');
 console.log('====================================================================');
 
 // GATE 1: Node Syntax Check Across Every JS/MJS File + sw.js
@@ -764,14 +764,14 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
 // GATE 52: v25.5.0 Synchronous Version-Stamp Parity Lock Across Client, SW, Worker & Embedded Exports
 {
   const verChecks = [
-    ["js/core/state.js", /SPLICE_VERSION = 25\.5;/],
-    ["sw.js", /CACHE_NAME = 'splice-v25\.5\.0';/],
-    ["cloudflare/worker.js", /BUILD_VERSION = 'v25\.5\.0';/],
-    ["js/ops/founder.js", /return '25\.5\.0';/],
-    ["package.json", /"version":\s*"25\.5\.0"/]
+    ["js/core/state.js", /SPLICE_VERSION = 25\.6;/],
+    ["sw.js", /CACHE_NAME = 'splice-v25\.6\.0';/],
+    ["cloudflare/worker.js", /BUILD_VERSION = 'v25\.6\.0';/],
+    ["js/ops/founder.js", /return '25\.6\.0';/],
+    ["package.json", /"version":\s*"25\.6\.0"/]
   ];
   for (const [f, re] of verChecks) {
-    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v25.5.0 lock`);
+    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v25.6.0 lock`);
   }
 }
 
@@ -817,6 +817,79 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 57: v25.6.0 Train R1 Above-the-Fold Porch Care Doors, Lazy Header Menus & Large & Simple View Lock
+{
+  const l1Raw = fs.readFileSync("js/layers/l1-member.js", "utf8");
+  const stRaw = fs.readFileSync("js/core/state.js", "utf8");
+  const appRaw = fs.readFileSync("js/app.js", "utf8");
+  const cssRaw = fs.readFileSync("assets/splice.css", "utf8");
+  const rhIdx = l1Raw.indexOf("function renderHome(");
+  const doorsIdx = l1Raw.indexOf("id: 'l1-core-doors'", rhIdx);
+  const pulseIdx = l1Raw.indexOf("renderLivingPorchPulse(", rhIdx);
+  if (rhIdx === -1 || doorsIdx === -1 || pulseIdx === -1 || doorsIdx > pulseIdx) {
+    errors.push("[GATE 57 · PORCH_DOORS_BELOW_PULSE] l1-member.js renderHome() must mount #l1-core-doors above renderLivingPorchPulse()");
+  }
+  if (!stRaw.includes("toggleLargeSimpleView") || !cssRaw.includes('data-large-simple="true"') || !cssRaw.includes("@supports (zoom:")) {
+    errors.push("[GATE 57 · LARGE_SIMPLE_VIEW_MISSING] state.js and splice.css must wire 1-Tap Large & Simple View with @supports (zoom)");
+  }
+  if (!appRaw.includes("!document.getElementById('avatarMenu')?.hidden")) {
+    errors.push("[GATE 57 · EAGER_HEADER_HYDRATION] js/app.js must lazy-render closed header popovers");
+  }
+}
+
+// GATE 58: v25.6.0 Train R1 Persistent 0.8x-1.5x Read-Aloud Speed Controls Lock
+{
+  const stRaw = fs.readFileSync("js/core/state.js", "utf8");
+  const shRaw = fs.readFileSync("js/core/shells.js", "utf8");
+  const l1Raw = fs.readFileSync("js/layers/l1-member.js", "utf8");
+  const fmRaw = fs.readFileSync("js/layers/l3-field-manual.js", "utf8");
+  if (!stRaw.includes("SPEECH_RATES") || !shRaw.includes("buildReadAloudSpeedPills") || !l1Raw.includes("buildReadAloudSpeedPills") || !fmRaw.includes("buildReadAloudSpeedPills")) {
+    errors.push("[GATE 58 · SPEECH_RATE_PILLS_MISSING] 0.8x-1.5x Read-Aloud speed controls must be wired across state, shells, l1-member, and l3-field-manual");
+  }
+}
+
+// GATE 59: v25.6.0 Train R1 Warm-Ink Duotone SVG Icon System (iconEl) Lock
+{
+  const domRaw = fs.readFileSync("js/core/dom.js", "utf8");
+  const appRaw = fs.readFileSync("js/app.js", "utf8");
+  const l1Raw = fs.readFileSync("js/layers/l1-member.js", "utf8");
+  if (!domRaw.includes("export function iconEl") || !domRaw.includes("DUOTONE_ICON_PATHS") || !appRaw.includes("iconEl(") || !l1Raw.includes("iconEl(d.svg")) {
+    errors.push("[GATE 59 · DUOTONE_SVG_ICONS_MISSING] dom.js iconEl duotone SVG engine must render across dock/tabs and Porch 4 Care Doors");
+  }
+}
+
+// GATE 60: v25.6.0 Train R1 OKLCH / light-dark() Vellum, Colorblind Shape Status Badges & base-select Lock
+{
+  const cssRaw = fs.readFileSync("assets/splice.css", "utf8");
+  if (!cssRaw.includes("light-dark(") || !cssRaw.includes("oklch(") || !cssRaw.includes("appearance: base-select") || !cssRaw.includes("tabular-nums") || !cssRaw.includes("border-style: dashed")) {
+    errors.push("[GATE 60 · R1_CSS_CRAFT_MISSING] assets/splice.css must include light-dark(), oklch(), base-select, tabular-nums, and colorblind shape badge rules");
+  }
+}
+
+// GATE 61: v25.6.0 Train R1 Semantic <dialog> Shell, CloseWatcher Wizard Step-Back & WCAG 2.5.7 Tap Handle Lock
+{
+  const shRaw = fs.readFileSync("js/core/shells.js", "utf8");
+  const cssRaw = fs.readFileSync("assets/splice.css", "utf8");
+  if (!shRaw.includes("HTMLDialogElement") || !shRaw.includes("activeState.onBackStep") || !shRaw.includes("toggleSheetDetent") || !cssRaw.includes("dialog.shell-panel")) {
+    errors.push("[GATE 61 · DIALOG_OR_BACKSTEP_MISSING] shells.js and splice.css must mount <dialog open class='shell-panel'>, CloseWatcher onBackStep rescue, and 1-tap sheet expand");
+  }
+}
+
+// GATE 62: v25.6.0 Train R1 Two-Gear Chaptered Walkthrough & WCAG 2.2 AA Layer (/trust Part 3, 2.4.11, 3.3.7) Lock
+{
+  const toursRaw = fs.readFileSync("js/core/tours.js", "utf8");
+  const domRaw = fs.readFileSync("js/core/dom.js", "utf8");
+  const stRaw = fs.readFileSync("js/core/state.js", "utf8");
+  const trustRaw = fs.readFileSync("trust.html", "utf8");
+  if (!toursRaw.includes("launchQuick60SecOverview") || !toursRaw.includes("Deep-Dive Chapters")) {
+    errors.push("[GATE 62 · TWO_GEAR_TOUR_MISSING] js/core/tours.js must provide Gear 1 (60-Sec Quick) and Gear 2 (Chaptered Deep-Dive)");
+  }
+  if (!domRaw.includes("initFocusNotObscuredGuard") || !stRaw.includes("rememberSessionEntry") || !trustRaw.includes("WCAG 2.2 AA")) {
+    errors.push("[GATE 62 · WCAG22_LAYER_MISSING] Focus Not Obscured guard, Redundant Entry session helper, and trust.html WCAG 2.2 AA section must exist");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -835,6 +908,6 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 56 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 62 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
 }
 

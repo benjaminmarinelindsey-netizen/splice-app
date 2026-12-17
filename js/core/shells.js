@@ -11,7 +11,7 @@ import {
 import {
   getDeviceProfile, pushCloseGuard, triggerTactileHaptic
 } from './device.js';
-import { setCalmMode } from './state.js';
+import { setCalmMode, SPEECH_RATES, getSpeechRate, setSpeechRate, clearSessionEntries } from './state.js';
 import { emitBus } from './bus.js';
 
 const _rafShell = cb => (typeof globalThis.requestAnimationFrame === 'function' ? globalThis.requestAnimationFrame(cb) : setTimeout(cb, 0));
@@ -218,7 +218,7 @@ export function speakTextSafely(rawText = "") {
     const trimmed = ch.trim().slice(0, 210);
     if (!trimmed) continue;
     const u = new SpeechSynthesisUtterance(trimmed);
-    u.rate = 0.97;
+    u.rate = getSpeechRate();
     _activeUtterances.push(u);
     window.speechSynthesis.speak(u);
   }
@@ -229,8 +229,38 @@ if (typeof document !== "undefined") {
 }
 let _parentSheetStack = [];
 
+export function buildReadAloudSpeedPills({ onRateChange = null } = {}) {
+  const cur = getSpeechRate();
+  const wrap = el('div', { class: 'speech-rate-group', role: 'group', 'aria-label': 'Read-aloud voice speed' });
+  const syncPressed = activeRate => {
+    for (const btn of wrap.querySelectorAll('button[data-rate]')) {
+      const match = Number(btn.dataset.rate) === activeRate;
+      btn.classList.toggle('is-active', match);
+      btn.setAttribute('aria-pressed', String(match));
+    }
+  };
+  for (const r of SPEECH_RATES) {
+    const isOn = r === cur;
+    const lbl = Number.isInteger(r) ? `${r}.0×` : `${r}×`;
+    wrap.appendChild(el('button', {
+      type: 'button',
+      class: 'chip-btn chip-compact speech-rate-pill' + (isOn ? ' is-active' : ''),
+      dataset: { rate: String(r) },
+      'aria-pressed': String(isOn),
+      'aria-label': `Voice speed ${lbl}`,
+      text: lbl,
+      onClick: () => {
+        const saved = setSpeechRate(r);
+        syncPressed(saved);
+        if (typeof onRateChange === 'function') onRateChange(saved);
+      }
+    }));
+  }
+  return wrap;
+}
 export function quickExitSafe() {
   stopSpeakingSafely();
+  clearSessionEntries();
   const cover = document.getElementById('offlineCover');
   const mask = document.getElementById('inactivityMask');
   if (mask) mask.hidden = true;
@@ -257,16 +287,15 @@ export function quickExitSafe() {
 function armShellCloseGuard() {
   if (activeState.closeGuard) {
     activeState.closeGuard.dismissSilently();
+    activeState.closeGuard = null;
   }
   activeState.closeGuard = pushCloseGuard(() => {
     activeState.closeGuard = null;
-    if (!activeState.open) return;
-    if (activeState.isWizard && activeState.dirty && typeof activeState.promptDiscard === 'function') {
-      activeState.promptDiscard();
+    if (typeof activeState.onBackStep === 'function' && activeState.onBackStep()) {
       armShellCloseGuard();
       return;
     }
-    closeShell(true);
+    closeShell(false);
   });
 }
 
@@ -516,16 +545,22 @@ function mountShell({
     onClick: () => closeShell(false)
   });
 
+  const toggleSheetDetent = () => {
+    if (!panel?.dataset) return;
+    panel.dataset.detent = panel.dataset.detent === 'peek' ? 'full' : 'peek';
+  };
   const dragHandleEl = layout.showDragHandle
     ? el('div', {
         class: 'shell-drag-handle',
         role: 'button',
         tabindex: '0',
-        'aria-label': 'Expand or collapse sheet (swipe down to close)',
+        title: 'Tap to expand or compact sheet',
+        'aria-label': 'Tap to expand or compact sheet (zero dragging needed)',
+        onClick: toggleSheetDetent,
         onKeydown: e => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            panel.dataset.detent = panel.dataset.detent === 'peek' ? 'full' : 'peek';
+            toggleSheetDetent();
           }
         }
       }, [el('span', { class: 'shell-drag-pill', 'aria-hidden': 'true' })])
@@ -540,8 +575,10 @@ function mountShell({
     closeBtn
   ]);
 
-  const panel = el('div', {
+  const dialogTag = typeof HTMLDialogElement !== 'undefined' ? 'dialog' : 'div';
+  const panel = el(dialogTag, {
     class: sheet ? 'shell-panel shell-bottom-sheet' : 'shell-panel',
+    open: dialogTag === 'dialog' ? true : null,
     dataset: { detent: layout.initialDetent, shellMode: layout.mode },
     role: 'dialog',
     'aria-modal': 'true',
@@ -651,7 +688,9 @@ export function openSheet({
   const canReadAloud = !calm && typeof window !== "undefined" && "speechSynthesis" in window;
   const assistBar = (canReadAloud || _parentSheetStack.length) ? el("div", { class: "stack-row block-gap-end" }, [
     _parentSheetStack.length ? el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "\u2190 Back", onClick: () => { const prev = _parentSheetStack.pop(); if (prev) openSheet({ ...prev, _fromBackRestore: true }); } }) : null,
-    canReadAloud ? el("button", { type: "button", class: "chip-btn chip-compact", text: "\u{1F50A} Read Aloud", onClick: () => { const panel = document.querySelector(".shell-body"); speakTextSafely((title ? title + ". " : "") + (panel?.textContent || subtitle)); } }) : null
+    canReadAloud ? el("button", { type: "button", class: "chip-btn chip-compact", text: "\u{1F50A} Read Aloud", onClick: () => { const panel = document.querySelector(".shell-body"); speakTextSafely((title ? title + ". " : "") + (panel?.textContent || subtitle)); } }) : null,
+    canReadAloud ? el("button", { type: "button", class: "chip-btn chip-compact", text: "Stop", onClick: () => stopSpeakingSafely() }) : null,
+    canReadAloud ? buildReadAloudSpeedPills() : null
   ].filter(Boolean)) : null;
   const nextBody = assistBar ? [assistBar, ...(Array.isArray(bodyNodes) ? bodyNodes : [bodyNodes])] : bodyNodes;
   const specCopy = { title, subtitle, bodyNodes, footerNodes, calm, wakeLock, showDignityPledge, bottomSheet, drawer, detent };

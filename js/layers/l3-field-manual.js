@@ -6,9 +6,9 @@
  */
 
 import { el, clear, showToast } from '../core/dom.js';
-import { state, getTerm } from '../core/state.js';
+import { state, getTerm, getSpeechRate } from '../core/state.js';
 import { loadFieldManual } from '../core/data.js';
-import { openSheet, closeShell } from '../core/shells.js';
+import { openSheet, closeShell, buildReadAloudSpeedPills } from '../core/shells.js';
 
 function stopManualSpeech() {
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -44,7 +44,7 @@ export function openFieldManualGuide(guide) {
           ].join('. ');
           const utter = new SpeechSynthesisUtterance(scriptText);
           utter.lang = state.lang || 'en';
-          utter.rate = 0.95;
+          utter.rate = getSpeechRate();
           utter.onend = () => {
             speaking = false;
             if (readBtn.isConnected) readBtn.textContent = '🔊 Read Aloud';
@@ -97,6 +97,7 @@ export function openFieldManualGuide(guide) {
     ],
     footerNodes: [
       readBtn,
+          canSpeak ? buildReadAloudSpeedPills() : null,
       el('button', { type: 'button', class: 'btn btn-harbor', text: 'Print 1-Page Guide', onClick: () => window.print() }),
       el('button', {
         type: 'button',

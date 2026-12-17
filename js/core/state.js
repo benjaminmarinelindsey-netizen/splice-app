@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 25.5;
+export const SPLICE_VERSION = 25.6;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -8,6 +8,7 @@ export const AREA_LABELS = ['Neighborhood', 'Local Area', 'Campus'];
 
 export const THEME_MODES = ['daylight', 'dark', 'contrast'];
 export const FONT_SCALES = [100, 120, 140];
+export const SPEECH_RATES = Object.freeze([0.8, 1.0, 1.2, 1.5]);
 export const ACCENT_PRESETS = ['evergreen', 'navy', 'amber', 'terracotta', 'sage'];
 export const LAUNCH_STAGES = ['practice', 'quiet_seed_14d', 'live_church'];
 
@@ -552,6 +553,8 @@ export const state = {
   lowSignal: false,
   lowOverwhelm: false,
   steadyTouch: false,
+  largeSimpleView: false,
+  speechRate: 1.0,
   bedsideMode: false,
   recoveryShieldActive: false,
   vigilOverride: 'auto',
@@ -753,6 +756,8 @@ function persistState() {
       lowSignal: state.lowSignal,
       lowOverwhelm: state.lowOverwhelm,
       steadyTouch: state.steadyTouch,
+      largeSimpleView: state.largeSimpleView,
+      speechRate: state.speechRate,
       vigilOverride: state.vigilOverride,
       quietWeek: state.quietWeek,
       responderQr: state.responderQr,
@@ -790,6 +795,8 @@ function hydrateSavedSnapshot(saved) {
   if (typeof saved.lowSignal === 'boolean') state.lowSignal = saved.lowSignal;
   if (typeof saved.lowOverwhelm === 'boolean') state.lowOverwhelm = saved.lowOverwhelm;
   if (typeof saved.steadyTouch === 'boolean') state.steadyTouch = saved.steadyTouch;
+  if (typeof saved.largeSimpleView === 'boolean') state.largeSimpleView = saved.largeSimpleView;
+  if (SPEECH_RATES.includes(Number(saved.speechRate))) state.speechRate = Number(saved.speechRate);
   if (['auto', 'on', 'off'].includes(saved.vigilOverride)) state.vigilOverride = saved.vigilOverride;
   if (typeof saved.quietWeek === 'boolean') state.quietWeek = saved.quietWeek;
   if (typeof saved.responderQr === 'boolean') state.responderQr = saved.responderQr;
@@ -895,7 +902,9 @@ function applyDocumentFlags() {
   root.setAttribute('data-calm', String(Boolean(state.calmDisplay)));
   root.setAttribute('data-low-signal', String(Boolean(state.lowSignal)));
   root.setAttribute('data-low-overwhelm', String(Boolean(state.lowOverwhelm)));
-  root.setAttribute('data-steady-touch', String(Boolean(state.steadyTouch || state.easyView)));
+  root.setAttribute('data-steady-touch', String(Boolean(state.steadyTouch || state.easyView || state.largeSimpleView)));
+  root.setAttribute('data-large-simple', String(Boolean(state.largeSimpleView)));
+  root.setAttribute('data-speech-rate', String(state.speechRate || 1));
   root.setAttribute('data-vigil', String(isVigilPacingActive()));
   root.lang = state.lang || 'en';
   root.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
@@ -2213,4 +2222,71 @@ export function setProtectedRecoveryShield(flag) {
   if (flag && !state.quietWeek) state.quietWeek = true;
   notify();
   return state.recoveryShieldActive;
+}
+
+// ===== v25.6.0 TRAIN R1: LARGE & SIMPLE VIEW, PERSISTENT SPEECH RATE & WCAG 3.3.7 SESSION CARRY-OVER =====
+export function isLargeSimpleViewActive() {
+  return Boolean(state.largeSimpleView);
+}
+
+export function toggleLargeSimpleView(force) {
+  const next = typeof force === 'boolean' ? force : !state.largeSimpleView;
+  state.largeSimpleView = next;
+  if (next) {
+    state.easyView = true;
+    state.steadyTouch = true;
+    state.calmDisplay = true;
+    if (Number(state.fontScale) < 120) state.fontScale = 120;
+  } else {
+    state.easyView = false;
+    state.steadyTouch = false;
+    state.calmDisplay = false;
+    state.fontScale = 100;
+  }
+  applyDocumentFlags();
+  notify();
+  return next;
+}
+
+export function getSpeechRate() {
+  const r = Number(state.speechRate);
+  return SPEECH_RATES.includes(r) ? r : 1.0;
+}
+
+export function setSpeechRate(rate) {
+  const num = Number(rate);
+  const chosen = SPEECH_RATES.includes(num) ? num : 1.0;
+  state.speechRate = chosen;
+  applyDocumentFlags();
+  persistState();
+  return chosen;
+}
+
+const SESSION_ENTRY_KEY = 'splice_wcag337_session_entries_v1';
+export function rememberSessionEntry(fieldKey, value) {
+  if (!fieldKey || state.entryMode === 'kiosk' || state.calmMode) return;
+  const clean = String(value ?? '').trim().slice(0, 220);
+  if (!clean) return;
+  try {
+    const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(SESSION_ENTRY_KEY) : null;
+    const map = raw ? JSON.parse(raw) : {};
+    map[fieldKey] = clean;
+    sessionStorage?.setItem(SESSION_ENTRY_KEY, JSON.stringify(map));
+  } catch { /* ignore restricted storage */ }
+}
+
+export function recallSessionEntry(fieldKey, fallback = '') {
+  if (!fieldKey || state.entryMode === 'kiosk' || state.calmMode) return fallback;
+  try {
+    const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(SESSION_ENTRY_KEY) : null;
+    if (raw) {
+      const map = JSON.parse(raw);
+      if (map && typeof map[fieldKey] === 'string' && map[fieldKey].trim()) return map[fieldKey];
+    }
+  } catch { /* ignore */ }
+  return fallback;
+}
+
+export function clearSessionEntries() {
+  try { sessionStorage?.removeItem(SESSION_ENTRY_KEY); } catch { /* ignore */ }
 }

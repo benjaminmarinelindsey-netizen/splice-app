@@ -94,7 +94,7 @@ export function buildPrivacySafePersonalIcs({ churchName = "Local Church", commi
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Splice Church Care//v25.5.0//EN",
+    "PRODID:-//Splice Church Care//v25.6.0//EN",
     "CALSCALE:GREGORIAN",
     "X-WR-CALNAME:" + String(churchName).replace(/[,;\\]/g, " ") + " Care Commitments"
   ];
