@@ -70,6 +70,16 @@ function matchLandmarkGroup(category = '', groupId = 'all') {
   return /fire|ems|library|civic|emergency|city|sheriff|hub/.test(c);
 }
 
+function buildRegionalAnchorsForChurch(cityLabel, stCode, lat, lng) {
+  const area = cityLabel || (stCode ? `${stCode} Community` : 'Local Community');
+  return [
+    { id: 'reg_01', name: `${area} Public Schools (Counselor Bridge)`, category: 'School', icon: '🏫', lat: lat + 0.014, lng: lng - 0.016, approxDist: '1.2 mi', zeroNameBridge: true, contactRole: 'School Social Worker / Family Liaison', rhythm: 'Seasonal coat & supply restock', actions: 'Zero-name coats, shoes & pantry packs dropped at school front office.' },
+    { id: 'reg_02', name: `${area} Senior & Assisted Living`, category: 'Senior & Memory Care', icon: '🏡', lat: lat + 0.011, lng: lng + 0.018, approxDist: '1.6 mi', contactRole: 'Activities Director', rhythm: 'Monthly hymns & encouragement visit', actions: 'Friendly living-room visits, birthday cards & holiday carols.' },
+    { id: 'reg_03', name: `${area} Regional Clinic & Care Center`, category: 'Hospital / Clinic', icon: '🏥', lat: lat - 0.015, lng: lng + 0.012, approxDist: '2.1 mi', contactRole: 'Volunteer Coordinator / Nurse Manager', rhythm: 'Quarterly night-shift appreciation', actions: 'Coffee, snacks & handwritten thank-you notes for overnight staff.' },
+    { id: 'reg_04', name: `${area} Community Food Shelf & 211 Hub`, category: 'Food & Relief', icon: '🥫', lat: lat - 0.012, lng: lng - 0.015, approxDist: '1.8 mi', contactRole: 'Pantry Director', rhythm: 'Monthly pantry surge', actions: 'Fresh produce drops, grocery vouchers & weekend backpack meals.' }
+  ];
+}
+
 function mergeCivicLandmarks(adoptedHubs = [], liveOrCached = []) {
   const seen = new Set();
   const merged = [];
@@ -214,21 +224,34 @@ function buildDecisionCards(corridors, hubs, templates, assets, handlers) {
 }
 
 export function renderMissionFieldGis(container, reachData, handlers = {}) {
-  const corridors = reachData?.missionFieldCorridors || [];
+  const rawCorridors = reachData?.missionFieldCorridors || [];
   const baseHubs = reachData?.institutionalHubs || [];
   const templates = reachData?.outreachTemplates || [];
-  if (!corridors.length) return;
+  if (!rawCorridors.length) return;
 
   const cfg = getConfig();
   const stCode = getActiveStateCode();
   const churchZip = cfg?.zipCode || cfg?.churchZip || '55101';
   const centerLat = Number(cfg?.churchLat) || 45.2102;
   const centerLng = Number(cfg?.churchLng) || -93.6650;
+  const isImportedChurch = Boolean(cfg?.churchNameOverride || cfg?.cityOverride || (stCode && stCode !== 'MN'));
+  const cityStem = String(cfg?.cityOverride || '').split(',')[0].trim();
+  const corridors = isImportedChurch
+    ? rawCorridors.map((c, idx) => {
+        const dirNames = ['Northwest Sector', 'Central Core', 'East Corridor', 'South & West Sector'];
+        const prefix = cityStem || `${stCode} Area`;
+        const offsets = [[0.018, -0.022], [0.002, 0.004], [0.006, 0.026], [-0.018, -0.012]][idx % 4];
+        return { ...c, name: `${prefix} · ${dirNames[idx % dirNames.length]}`, city: cityStem || stCode, lat: centerLat + offsets[0], lng: centerLng + offsets[1] };
+      })
+    : rawCorridors;
+  const defaultLandmarks = isImportedChurch
+    ? buildRegionalAnchorsForChurch(cityStem, stCode, centerLat, centerLng)
+    : DEFAULT_LOCAL_LANDMARKS;
   const landmarkCacheKey = `${LANDMARK_CACHE_PREFIX}${churchZip}`;
 
   const ui = {
     viewMode: 'diagram',
-    zoneTab: 'landmarks', // 'landmarks' | 'needs' | 'scouts' | 'relief'
+    zoneTab: 'needs', // Tactical coverage & blind-spot analysis first ('needs' | 'landmarks' | 'scouts' | 'relief')
     landmarkGroup: 'all',
     landmarkQuery: '',
     showAllLandmarks: false,
@@ -248,7 +271,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
     w: null,
     c: null,
     p: null,
-    l: { landmarks: idbGet(landmarkCacheKey, DEFAULT_LOCAL_LANDMARKS) }
+    l: { landmarks: idbGet(landmarkCacheKey, defaultLandmarks) }
   };
 
   let activeMapCtrl = null;
@@ -260,7 +283,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
   };
 
   const getAllLandmarks = () =>
-    mergeCivicLandmarks(baseHubs, gisEnvCache?.l?.landmarks || DEFAULT_LOCAL_LANDMARKS);
+    mergeCivicLandmarks(isImportedChurch ? [] : baseHubs, gisEnvCache?.l?.landmarks || defaultLandmarks);
 
   const alreadyHasMapId = Boolean(container?.id === 'l3-map' || container?.closest?.('#l3-map'));
   const card = el('div', { id: alreadyHasMapId ? null : 'l3-map', class: 'card card-harbor card-spaced gis-fullstage-card' });
@@ -271,7 +294,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
   const decisionHost = el('div', {});
   const bottomTabsHost = el('div', {});
 
-  card.append(liveBarHost, headerHost, snapshotHost, mapWorkspaceHost, decisionHost, bottomTabsHost);
+  card.append(liveBarHost, headerHost, snapshotHost, decisionHost, mapWorkspaceHost, bottomTabsHost);
   container.appendChild(card);
 
   const getProfileMetrics = () => gisEnvCache?.p || {
@@ -286,7 +309,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
   };
 
   const getCensusMetrics = () => gisEnvCache?.c || {
-    countyName: 'Meadowbrook County (Sample)',
+    countyName: isImportedChurch ? `${cityStem || stCode} Region (${stCode} · ZIP ${churchZip})` : 'Meadowbrook County (Sample)',
     soloSeniors65Plus: 4620,
     zeroVehicleHouseholds: 1480,
     veteransCount: 8140
@@ -330,7 +353,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
         el('button', {
           type: 'button',
           class: ui.viewMode === 'diagram' ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
-          text: '🗺️ Area & Landmarks Map',
+          text: '🎯 Tactical Coverage Map',
           onClick: () => { ui.viewMode = 'diagram'; drawMapWorkspace(); }
         }),
         el('button', {
@@ -342,7 +365,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
         el('button', {
           type: 'button',
           class: ui.viewMode === 'list' ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
-          text: '📋 Simple Area List',
+          text: '📋 Area Gap Matrix',
           onClick: () => { ui.viewMode = 'list'; drawMapWorkspace(); }
         })
       ])
@@ -375,7 +398,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
   const drawDecisions = () => {
     clear(decisionHost);
     const assets = getMemberAssetsSummary();
-    const decisions = buildDecisionCards(corridors, baseHubs, templates, assets, handlers);
+    const decisions = buildDecisionCards(corridors, getAllLandmarks(), templates, assets, handlers);
     const cardsGrid = el("div", { class: "decision-cards-grid block-gap-sm" }, decisions.map(dc =>
       el("div", { class: `decision-card ${dc.tone}` }, [
         el("div", { class: "stack-row" }, [

@@ -846,7 +846,7 @@ function mapHexToBrandAccent(hexStr = "") {
 }
 
 export function extractPublicChurchMetadataFromHtml(rawHtml = "", pageUrl = "https://example.org") {
-  const html = String(rawHtml || "").slice(0, 85000);
+  const html = String(rawHtml || "").slice(0, 240000);
   let targetHost = "church";
   try { targetHost = new URL(pageUrl).hostname.replace(/^www\./i, ""); } catch {}
 
@@ -922,7 +922,16 @@ export function extractPublicChurchMetadataFromHtml(rawHtml = "", pageUrl = "htt
       publicEmail = mailMatch[1].trim().slice(0, 110);
     }
   }
-  if (!city || !stateCode) {
+  if (!city || !stateCode || !zipCode) {
+    const FULL_STATE_MAP = {
+      alabama: "AL", alaska: "AK", arizona: "AZ", arkansas: "AR", california: "CA", colorado: "CO", connecticut: "CT", delaware: "DE",
+      florida: "FL", georgia: "GA", hawaii: "HI", idaho: "ID", illinois: "IL", indiana: "IN", iowa: "IA", kansas: "KS", kentucky: "KY",
+      louisiana: "LA", maine: "ME", maryland: "MD", massachusetts: "MA", michigan: "MI", minnesota: "MN", mississippi: "MS", missouri: "MO",
+      montana: "MT", nebraska: "NE", nevada: "NV", "new hampshire": "NH", "new jersey": "NJ", "new mexico": "NM", "new york": "NY",
+      "north carolina": "NC", "north dakota": "ND", ohio: "OH", oklahoma: "OK", oregon: "OR", pennsylvania: "PA", "rhode island": "RI",
+      "south carolina": "SC", "south dakota": "SD", tennessee: "TN", texas: "TX", utah: "UT", vermont: "VT", virginia: "VA",
+      washington: "WA", "west virginia": "WV", wisconsin: "WI", wyoming: "WY"
+    };
     const addrRe = /\b([A-Z][a-zA-Z .'-]{1,30}),\s*(AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)\s+(\d{5})(?:-\d{4})?\b/;
     const am = plainText.match(addrRe);
     if (am) {
@@ -930,6 +939,17 @@ export function extractPublicChurchMetadataFromHtml(rawHtml = "", pageUrl = "htt
       if (!city) city = rawCity.slice(0, 45);
       if (!stateCode) stateCode = am[2];
       if (!zipCode) zipCode = am[3];
+    } else {
+      const fullStateNames = Object.keys(FULL_STATE_MAP).join("|");
+      const fullRe = new RegExp(`\\b([A-Z][a-zA-Z .\x27-]{1,28}),\\s*(${fullStateNames})(?:\\s+(\\d{5}))?\\b`, "i");
+      const fm = plainText.match(fullRe);
+      if (fm) {
+        const rawCity = fm[1].trim().split(/\s+/).slice(-3).join(" ");
+        if (!city) city = rawCity.slice(0, 45);
+        const mappedSt = FULL_STATE_MAP[fm[2].toLowerCase()];
+        if (!stateCode && mappedSt) stateCode = mappedSt;
+        if (!zipCode && fm[3]) zipCode = fm[3];
+      }
     }
   }
   if (!serviceTimes) {
@@ -1024,7 +1044,7 @@ export async function crawlPublicChurchWebsite(rawUrl, {
     return { ok: false, status: 400, error: "invalid_public_https_url" };
   }
 
-  const html = (await pageResp.text()).slice(0, 85000);
+  const html = (await pageResp.text()).slice(0, 240000);
   const data = extractPublicChurchMetadataFromHtml(html, pageResp.url || target.href);
   return { ok: true, status: 200, data };
 }

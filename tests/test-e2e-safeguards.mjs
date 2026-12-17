@@ -3210,3 +3210,51 @@ console.log('ALL SPLICE v25.4.0 (SHELL RAF BROWSER FIX, ALL 4 CARE DOORS + SUB-M
     globalThis.sessionStorage = prevSs57;
   }
 }
+
+// 58. v25.6.3 Full Member Reset Clears My House 7-Decks + deckState + Preserves Launchpad, Geo Coords Propagate & Crawler Reads Full State Names Past 85KB (v2563FullMemberResetGeoCoordsAndFullStateCrawlerVerified)
+{
+  const makeStore58 = () => {
+    const m = new Map();
+    return {
+      get length() { return m.size; },
+      key(i) { return [...m.keys()][i] ?? null; },
+      getItem(k) { return m.has(String(k)) ? m.get(String(k)) : null; },
+      setItem(k, v) { m.set(String(k), String(v)); },
+      removeItem(k) { m.delete(String(k)); },
+      clear() { m.clear(); }
+    };
+  };
+  const prevLs58 = globalThis.localStorage;
+  const prevSs58 = globalThis.sessionStorage;
+  globalThis.localStorage = makeStore58();
+  globalThis.sessionStorage = makeStore58();
+  const st58 = await import('../js/core/state.js');
+  const idb58 = await import('../js/core/storage-idb.js');
+  const wt58 = await import('../cloudflare/watchtower.js');
+  try {
+    // 58a. Crawler extracts full state name past 85KB footer
+    const longPad = '<div>' + 'x'.repeat(92000) + '</div>';
+    const meta58 = wt58.extractPublicChurchMetadataFromHtml(`<html><title>Trinity Assembly</title><body>${longPad}<footer>123 Main St, Montoursville, Pennsylvania 17754 · Sundays 9:00 & 10:30 AM</footer></body></html>`, 'https://trinitypa.org');
+    assert.equal(meta58.stateCode, 'PA', 'Crawler must extract full state name Pennsylvania -> PA past 85KB');
+    assert.equal(meta58.zipCode, '17754', 'Crawler must extract ZIP past 85KB');
+    // 58b. applyImportedChurchProfile sets churchLat/churchLng for Community Map recentering
+    st58.applyImportedChurchProfile(meta58, 'https://trinitypa.org');
+    assert.ok(Math.abs(st58.getConfig().churchLat - 40.2732) < 0.05, 'Imported PA church must update churchLat for Community Map');
+    assert.ok(Math.abs(st58.getConfig().churchLng - (-76.8867)) < 0.05, 'Imported PA church must update churchLng for Community Map');
+    // 58c. resetCurrentMemberProfile clears My House 7-deck & unscoped member keys while preserving Launchpad & church identity
+    idb58.idbSet('splice_v25_launchpad_v1', { importedWebsiteUrl: 'https://trinitypa.org' }, st58.getStorageScope());
+    idb58.idbSet('splice_v25_seven_decks', { business_hiring_leadership: ['biz_owner'] }, st58.getStorageScope());
+    localStorage.setItem('splice_v194_discipleship_shape', '{"done":true}');
+    st58.state.deckState = { meals: true };
+    st58.resetCurrentMemberProfile({ reopenWelcome: false });
+    assert.equal(idb58.idbGet('splice_v25_seven_decks', null, st58.getStorageScope()), null, 'My House 7-deck IDB key must clear');
+    assert.deepEqual(st58.state.deckState, {}, 'state.deckState must clear');
+    assert.equal(localStorage.getItem('splice_v194_discipleship_shape'), null, 'Unscoped member localStorage keys must clear');
+    assert.equal(idb58.idbGet('splice_v25_launchpad_v1', null, st58.getStorageScope())?.importedWebsiteUrl, 'https://trinitypa.org', 'Launchpad church state must survive member reset');
+    assert.equal(st58.getTenant().name, 'Trinity Assembly', 'Imported church name must survive member reset');
+  } finally {
+    st58.resetTenantConfig();
+    globalThis.localStorage = prevLs58;
+    globalThis.sessionStorage = prevSs58;
+  }
+}

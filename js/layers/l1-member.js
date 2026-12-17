@@ -258,6 +258,20 @@ const l1Local = {
   shelfFilter: 'All'
 };
 
+if (typeof document !== 'undefined') {
+  document.addEventListener('splice:member-profile-reset', () => {
+    l1Local.serveDayFilter = 'all';
+    l1Local.quick15Only = false;
+    l1Local.fromHomeOnly = false;
+    l1Local.kidFriendlyOnly = false;
+    l1Local.sandwichGenOnly = false;
+    l1Local.shelfFilter = 'All';
+    l1Local.starterDismissed = false;
+    for (const nd of l1Local.openNeeds) { nd.status = 'open'; nd.shadowTaken = false; }
+    for (const pr of l1Local.prayers) { pr.prayed = false; pr.flagged = false; }
+  });
+}
+
 function loadJsonKey(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -357,7 +371,7 @@ export function downloadIcsFile(title, whenLabel, daysOut = 2, startIso = '') {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Splice Church Care//v25.6.2//EN',
+    'PRODID:-//Splice Church Care//v25.6.3//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
@@ -2725,7 +2739,9 @@ function renderMyCare(container) {
         { id: 'l1-mycare-boundaries', icon: '🔔', title: 'Quiet Hours & Texts', hint: 'Protect your sleep and rest hours', info: 'Control how often Splice messages you, set night/Sabbath quiet hours, or export/clear your personal data.', renderSheet: box => renderAlertsAndBoundariesView(box) },
         { id: 'l1-tile-emergency-binder', icon: '🔐', title: 'Emergency Binder', hint: 'Device-locked family medical notes', info: 'Private device-locked family emergency binder saved on your phone for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
         { id: 'l1-tile-pass-doctor-cal', icon: '🪪', title: 'Helper Pass & Calendar', hint: 'Sync claimed stops to your phone', info: 'Sync your commitments to Apple/Google Calendar, view your Verified Helper badge, or jot 3 questions before a clinic appointment.', renderSheet: box => renderMyPassCalendarBadgeAndDoctorCard(box) },
-        { id: 'l1-tile-peace-anon-repair', icon: '☕', title: 'Family Peace Link', hint: 'Share an I-am-okay link with family', info: 'Share a read-only green morning status link with out-of-state family, mint an anonymous member proof, or run a 1-tap app health check.', renderSheet: box => { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(box); const d = box.querySelector('details'); if (d) d.open = true; } }
+        { id: 'l1-tile-peace-anon-repair', icon: '☕', title: 'Family Peace Link', hint: 'Share an I-am-okay link with family', info: 'Share a read-only green morning status link with out-of-state family, mint an anonymous member proof, or run a 1-tap app health check.', renderSheet: box => { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(box); const d = box.querySelector('details'); if (d) d.open = true; } },
+        { id: 'l1-tile-resiliency-guides', icon: '🧭', title: 'Storm & Home Readiness', hint: 'Checklists before weather or outages', info: 'Step-by-step household storm/hospital readiness checklists, outage roll call, and your private gratitude keepsake.', wideView: true, renderSheet: box => renderResiliencyAndGrowthSuite(box) },
+        { id: 'l1-tile-sunday-access-fridge', icon: '♿', title: 'Sunday Access & Fridge Card', hint: 'Captions and printable fridge card', info: 'Set Sunday hearing/mobility preferences, open 2-Min Quick Look assist, or print an emergency fridge card.', wideView: true, renderSheet: box => renderAccessibilityAndPorchCard(box) }
       ]
     });
     return;
@@ -2734,25 +2750,54 @@ function renderMyCare(container) {
   if (normalizedSub === 'growth') {
     const growthAnchor = el('div', { id: 'l1-mycare-growth' });
     container.appendChild(growthAnchor);
+
     renderGuiTileShelf(container, {
-      shelfTitle: 'Personal Walk, Keepsakes & Preparedness Guides',
+      shelfTitle: 'Faith, Weekly Rhythm & Encouragement',
       tiles: [
-        { id: 'l1-tile-resiliency-guides', icon: '🧭', title: 'Storm Readiness Guides', hint: 'Simple checklists before weather hits', info: 'Step-by-step household storm/hospital readiness checklists and your private Moments Shared gratitude keepsake.', renderSheet: box => renderResiliencyAndGrowthSuite(box) },
-        { id: 'l1-tile-mentoring-jump', icon: '🤝', title: 'Mentoring Partners', hint: '90-day 1-on-1 coffee companion', info: 'Jump directly to Together -> Tables & Mentoring to request or offer a 1-on-1 walking partner.', onOpen: () => { l1Local.gatherSub = 'weekend'; setTab('gather'); } }
+        {
+          id: 'l1-tile-discipleship-walk',
+          icon: '🌿',
+          title: '7-Step Walk & Strengths',
+          hint: 'Everyday steps and pastor margin notes',
+          wideView: true,
+          info: 'Explore 7 unhurried relational discipleship steps, pastor margin notes for hard seasons, your strengths, and stories of faithfulness.',
+          renderSheet: box => renderDiscipleshipAndShape(box)
+        },
+        {
+          id: 'l1-tile-say-thanks',
+          icon: '💌',
+          title: 'Say Thanks (No Pressure)',
+          hint: thanksLog.length ? `${thanksLog.length} note${thanksLog.length === 1 ? '' : 's'} sent` : 'Send a note or quiet prayer card',
+          info: 'Send a thank-you note or quiet prayer card on your own timeline—zero automated reminders.',
+          onOpen: openSayThanksSheet
+        },
+        {
+          id: 'l1-tile-mentoring-jump',
+          icon: '🤝',
+          title: '1-on-1 Walking Partner',
+          hint: '90-day coffee mentor or friend',
+          info: 'Jump to Together to request or offer a 90-day coffee walking partner.',
+          onOpen: () => { l1Local.gatherSub = 'weekend'; setTab('gather'); }
+        }
       ]
     });
 
     const shelfBody = el('div', { class: 'data-list' }, [el('p', { class: 'muted', text: 'Loading Life & Faith Shelf…' })]);
-    const shelfChips = el('div', { class: 'chip-row block-gap-end' });
+    const shelfChips = el('div', { class: 'chip-row block-gap-sm' });
+    let showAllShelf = false;
+    const toggleAllBtn = el('button', { type: 'button', class: 'btn btn-neutral btn-sm block-gap-sm', text: 'Show All Guides ▾', hidden: true });
 
-    const shelfCard = el('div', { class: 'card card-harbor' }, [
+    const shelfCard = el('div', { class: 'card card-harbor card-spaced' }, [
       el('div', { class: 'card-head' }, [
-        el('h2', { text: t('faith_shelf_title', 'Life & Faith Shelf') }),
+        el('div', {}, [
+          el('h2', { text: t('faith_shelf_title', 'Life & Faith Shelf') }),
+          el('p', { class: 'muted', text: 'Pastor-chosen Scripture comfort and steady practical guides for heavy seasons.' })
+        ]),
         el('span', { class: 'badge badge-harbor', text: '🔊 Read Aloud Ready' })
       ]),
-      el('p', { class: 'muted', text: 'Pastor-chosen Scripture comfort, hospital bill reduction guides, and steady next steps for heavy seasons.' }),
       shelfChips,
-      shelfBody
+      shelfBody,
+      toggleAllBtn
     ]);
 
     loadFaithShelf().then(items => {
@@ -2763,41 +2808,26 @@ function renderMyCare(container) {
         for (const c of cats) {
           shelfChips.appendChild(el('button', {
             type: 'button', class: 'chip-btn', 'aria-pressed': String(l1Local.shelfFilter === c), text: c,
-            onClick: () => { l1Local.shelfFilter = c; drawShelf(); }
+            onClick: () => { l1Local.shelfFilter = c; showAllShelf = false; drawShelf(); }
           }));
         }
         clear(shelfBody);
         const visible = l1Local.shelfFilter === 'All' ? items : items.filter(i => i.category === l1Local.shelfFilter);
-        for (const item of visible) {
+        const shown = showAllShelf ? visible : visible.slice(0, 3);
+        for (const item of shown) {
           shelfBody.appendChild(el('div', { class: 'data-row' }, [
             el('div', {}, [el('strong', { text: item.title }), el('p', { class: 'muted', text: `${item.category} · ${item.scriptureRef}` })]),
             el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Read', onClick: () => openFaithGuideSheet(item) })
           ]));
         }
+        toggleAllBtn.hidden = visible.length <= 3;
+        toggleAllBtn.textContent = showAllShelf ? 'Show Fewer Guides ▴' : `Show All ${visible.length} Guides ▾`;
       };
+      toggleAllBtn.addEventListener('click', () => { showAllShelf = !showAllShelf; drawShelf(); });
       drawShelf();
     });
 
-    const thanksCard = el('div', { class: 'card' }, [
-      el('div', { class: 'card-head' }, [
-        el('h2', { text: t('say_thanks_title', 'Say Thanks (Whenever You’re Ready)') }),
-        makeInfoPinBtn('say_thanks', 'Why Say Thanks never sends automated reminders')
-      ]),
-      el('p', { class: 'muted', text: 'Send a thank-you note or quiet prayer card on your own timeline—zero automated reminders.' }),
-      thanksLog.length
-        ? el('div', { class: 'data-list block-gap-end' }, thanksLog.slice(0, 3).map(thx =>
-            el('div', { class: 'data-row' }, [
-              el('div', {}, [el('strong', { text: `To ${thx.to}` }), el('p', { class: 'muted', text: `${thx.sentAt} · ${thx.quietPrayer ? 'Quiet prayer card' : 'Thank-you note'}` })]),
-              el('span', { class: 'badge badge-emerald', text: 'Sent ✓' })
-            ])
-          ))
-        : null,
-      el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: 'Write a Thank-You Note', onClick: openSayThanksSheet })
-    ]);
-
-    container.appendChild(el('div', { class: 'card-grid cols-2 card-spaced' }, [shelfCard, thanksCard]));
-    renderDiscipleshipAndShape(container);
-    renderAccessibilityAndPorchCard(container);
+    container.appendChild(shelfCard);
     return;
   }
 

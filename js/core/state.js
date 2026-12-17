@@ -1,6 +1,6 @@
-import { initStorageIdb, setStorageScope, idbClearScope } from './storage-idb.js';
+import { initStorageIdb, setStorageScope, idbGet, idbSet, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 25.62;
+export const SPLICE_VERSION = 25.63;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -2325,6 +2325,20 @@ const STATE_REPRESENTATIVE_ZIPS = Object.freeze({
   WV: '25301', WI: '53703', WY: '82001'
 });
 
+const STATE_REPRESENTATIVE_COORDS = Object.freeze({
+  AL: [33.5186, -86.8104], AK: [61.2181, -149.9003], AZ: [33.4484, -112.0740], AR: [34.7465, -92.2896], CA: [38.5816, -121.4944],
+  CO: [39.7392, -104.9903], CT: [41.7658, -72.6734], DE: [39.7391, -75.5398], DC: [38.9072, -77.0369], FL: [27.9506, -82.4572],
+  GA: [33.7490, -84.3880], HI: [21.3069, -157.8583], ID: [43.6150, -116.2023], IL: [39.7817, -89.6501], IN: [39.7684, -86.1581],
+  IA: [41.5868, -93.6250], KS: [39.0473, -95.6752], KY: [38.2009, -84.8733], LA: [30.4515, -91.1871], ME: [44.3106, -69.7795],
+  MD: [38.9784, -76.4922], MA: [42.3601, -71.0589], MI: [42.7325, -84.5555], MN: [44.9537, -93.0900], MS: [32.2988, -90.1848],
+  MO: [38.5767, -92.1735], MT: [46.5891, -112.0391], NE: [40.8136, -96.7026], NV: [39.1638, -119.7674], NH: [43.2081, -71.5376],
+  NJ: [40.2171, -74.7429], NM: [35.6870, -105.9378], NY: [42.6526, -73.7562], NC: [35.7796, -78.6382], ND: [46.8083, -100.7837],
+  OH: [39.9612, -82.9988], OK: [35.4676, -97.5164], OR: [44.9429, -123.0351], PA: [40.2732, -76.8867], RI: [41.8240, -71.4128],
+  SC: [34.0007, -81.0348], SD: [44.3683, -100.3510], TN: [36.1627, -86.7816], TX: [30.2672, -97.7431], UT: [40.7608, -111.8910],
+  VT: [44.2601, -72.5754], VA: [37.5407, -77.4360], WA: [47.0379, -122.9007], WV: [38.3498, -81.6326], WI: [43.0731, -89.4012],
+  WY: [41.1400, -104.8202]
+});
+
 export function inferVocabPresetFromChurchName(name = '', suggestedSizeTier = '') {
   const s = String(name || '');
   if (/\b(lutheran|lcms|elca|wels|presbyterian|pca|epc|opc|reformed|crc|rca|anglican|episcopal|orthodox)\b/i.test(s)) {
@@ -2396,6 +2410,11 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
   if (city) patch.cityOverride = city;
   if (validState) {
     patch.stateCodeOverride = validState;
+    const stateCoords = STATE_REPRESENTATIVE_COORDS[validState];
+    if (stateCoords) {
+      patch.churchLat = Number(ext.lat) || stateCoords[0];
+      patch.churchLng = Number(ext.lng) || stateCoords[1];
+    }
     patch.manualStateLock = true;
     patch.campusStateCodes = { ...(cfg.campusStateCodes || {}), [state.campusId || 'main']: validState };
   }
@@ -2464,55 +2483,109 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
   };
 }
 
-// ===== v25.6.2 MODE-AWARE MEMBER PROFILE RESET (PRESERVES CHURCH CONFIG & OPS SESSION) =====
-const MEMBER_LOCAL_STORAGE_KEYS = Object.freeze([
-  'splice_v22_porch_journal',
-  'splice_v196_my_care_decks',
-  'splice_v196_vouch_inbox',
-  'splice_v196_vouch_sent_log',
-  'splice_v18_porch_circle',
-  'splice_v184_care_pages',
-  'splice_v184_thanks_log',
-  'splice_v19_open_tables',
-  'splice_v191_member_shed',
-  'splice_v198_cal_reminders',
-  'splice_v2450_compact_gui_tiles',
-  'splice_v2450_mentoring_requests'
+// ===== v25.6.3 AIRTIGHT MODE-AWARE MEMBER PROFILE RESET (PRESERVES CHURCH CONFIG, LAUNCHPAD & OPS SESSION) =====
+const PRESERVED_SESSION_KEYS = new Set([
+  'splice_ops_session',
+  'splice_leader_verified',
+  'splice_leader_tenant',
+  'splice_leader_role',
+  'splice_member_token',
+  'splice_embed_mode',
+  'splice_embed_banner_dismissed',
+  'splice_sw_reloaded_ver',
+  'splice_esm_heal_v2562'
 ]);
 
-export function resetCurrentMemberProfile({ reopenWelcome = false, silent = false } = {}) {
-  // 1. Wipe scoped IndexedDB member journal & decks without touching other scopes
-  try { idbClearScope(getStorageScope()); } catch { /* ignore */ }
+const PRESERVED_LOCAL_PREFIXES = [
+  'splice_state_v19',
+  'splice_dyn_tenants_v232',
+  'splice_hide_overview_v231',
+  'splice_v201_landmarks_',
+  'splice_v200_storm_cache_',
+  'splice_v193_commons_playbooks',
+  'splice_v193_outreach_inventory',
+  'splice_v193_launched_missions',
+  'splice_v196_kotter_bridges_tribes',
+  'splice_v196_multisite_sync',
+  'splice_v196_on_call_rotation',
+  'splice_v196_delegation_board',
+  'splice_v197_pastor_handoff_duties',
+  'splice_v196_sanctuary_lock',
+  'splice_v196_break_glass_log',
+  'splice_v198_quiet_heroes_sent'
+];
 
-  // 2. Remove member-specific localStorage keys & wizard drafts while keeping STORAGE_KEY church config
+const PRESERVED_IDB_CHURCH_KEYS = [
+  'splice_v25_launchpad_v1',
+  'splice_v196_kotter_bridges_tribes',
+  'splice_v196_multisite_sync',
+  'splice_v196_on_call_rotation',
+  'splice_v196_delegation_board',
+  'splice_v197_pastor_handoff_duties',
+  'splice_v196_sanctuary_lock',
+  'splice_v196_break_glass_log',
+  'splice_v198_quiet_heroes_sent'
+];
+
+export function resetCurrentMemberProfile({ reopenWelcome = false, silent = false } = {}) {
+  const scope = getStorageScope();
+  // 1. Snapshot church/Launchpad IDB keys so wiping member scope never erases church setup
+  const preservedIdb = new Map();
+  for (const k of PRESERVED_IDB_CHURCH_KEYS) {
+    const val = idbGet(k, undefined, scope);
+    if (val !== undefined && val !== null) preservedIdb.set(k, val);
+  }
+
+  // 2. Wipe BOTH active storage scope & computed tenant/member scope in memCache + IndexedDB + scoped localStorage
+  try { idbClearScope(scope); } catch { /* ignore */ }
+  try { idbClearScope(); } catch { /* ignore */ }
+  for (const [k, val] of preservedIdb.entries()) {
+    try { idbSet(k, val, scope); } catch { /* ignore */ }
+  }
+
+  // 3. Remove ALL member-scoped localStorage keys (My House decks, journals, discipleship, accessibility, drafts, reminders)
   try {
     if (typeof localStorage !== 'undefined') {
-      for (const k of MEMBER_LOCAL_STORAGE_KEYS) localStorage.removeItem(k);
-      const dynamicKeys = [];
+      const allKeys = [];
       if (typeof localStorage.key === 'function' && Number.isFinite(localStorage.length)) {
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
-          if (k && (k.startsWith('splice_draft_') || k.startsWith('splice_my_care_tracker'))) {
-            dynamicKeys.push(k);
-          }
+          if (k) allKeys.push(k);
         }
       } else {
-        for (const k of Object.keys(localStorage)) {
-          if (k.startsWith('splice_draft_') || k.startsWith('splice_my_care_tracker')) {
-            dynamicKeys.push(k);
-          }
-        }
+        allKeys.push(...Object.keys(localStorage));
       }
-      for (const k of dynamicKeys) localStorage.removeItem(k);
+      for (const k of allKeys) {
+        if (!k.startsWith('splice_') && !k.includes('::splice_')) continue;
+        if (PRESERVED_LOCAL_PREFIXES.some(p => k === p || k.startsWith(p) || k.endsWith('::' + p))) continue;
+        localStorage.removeItem(k);
+      }
     }
   } catch { /* ignore storage restrictions */ }
 
-  // 3. Clear WCAG 3.3.7 form session carry-over while preserving splice_ops_session & leader tokens
+  // 4. Clear non-auth sessionStorage entries (practice-mode bus mirrors, form carry-over, crisis drafts)
   clearSessionEntries();
-  try { sessionStorage?.removeItem('splice_active_crisis_draft'); } catch { /* ignore */ }
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      const sKeys = [];
+      if (typeof sessionStorage.key === 'function' && Number.isFinite(sessionStorage.length)) {
+        for (let i = 0; i < sessionStorage.length; i++) {
+          const k = sessionStorage.key(i);
+          if (k) sKeys.push(k);
+        }
+      } else {
+        sKeys.push(...Object.keys(sessionStorage));
+      }
+      for (const k of sKeys) {
+        if (PRESERVED_SESSION_KEYS.has(k)) continue;
+        sessionStorage.removeItem(k);
+      }
+    }
+  } catch { /* ignore */ }
 
-  // 4. Reset in-memory member profile & comfort overrides to clean Day-1 defaults
+  // 5. Reset in-memory member profile, My House deckState & comfort overrides to clean Day-1 defaults
   state.profile = defaultProfile();
+  state.deckState = {};
   state.welcomeSeen = !reopenWelcome;
   state.returningJourney = '';
   state.quietWeek = false;
@@ -2527,7 +2600,7 @@ export function resetCurrentMemberProfile({ reopenWelcome = false, silent = fals
   state.fontScale = 100;
   state.speechRate = 1.0;
 
-  // 5. Restore member-facing upcoming/request queues while preserving church config & team setup
+  // 6. Restore member-facing upcoming/request queues while preserving church config & team setup
   const freshDemo = createDemoCollections();
   demoCollections.myUpcoming = freshDemo.myUpcoming;
   demoCollections.activeMyRequests = [];

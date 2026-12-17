@@ -3050,8 +3050,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.6.2") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "25.6.2");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.6.3") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "25.6.3");
       } catch {}
       window.location.reload();
     });
