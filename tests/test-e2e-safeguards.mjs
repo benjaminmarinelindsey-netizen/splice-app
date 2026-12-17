@@ -3258,3 +3258,27 @@ console.log('ALL SPLICE v25.4.0 (SHELL RAF BROWSER FIX, ALL 4 CARE DOORS + SUB-M
     globalThis.sessionStorage = prevSs58;
   }
 }
+
+// 59. v25.6.4 Crawler /contact Fallback + 5-Digit ZIP Coordinate Lookup (v2564ContactFallbackAndZipCoordsVerified)
+{
+  const wt59 = await import('../cloudflare/watchtower.js');
+  const mockFetch59 = async (url) => {
+    const u = String(url);
+    if (u.endsWith('/robots.txt')) return { ok: true, text: async () => 'User-agent: *\nAllow: /' };
+    if (u === 'https://trinitypa.org/' || u === 'https://trinitypa.org') {
+      return { ok: true, url: 'https://trinitypa.org/', text: async () => '<html><title>Trinity Assembly</title><body><a href="/contact">Contact Us</a></body></html>' };
+    }
+    if (u === 'https://trinitypa.org/contact') {
+      return { ok: true, url: 'https://trinitypa.org/contact', text: async () => '<html><body>Visit us at 123 Main St, Montoursville, PA 17754</body></html>' };
+    }
+    if (u === 'https://api.zippopotam.us/us/17754') {
+      return { ok: true, json: async () => ({ places: [{ 'place name': 'Montoursville', 'state abbreviation': 'PA', latitude: '41.2498', longitude: '-76.9197' }] }) };
+    }
+    return { ok: false, status: 404, text: async () => '' };
+  };
+  const res59 = await wt59.crawlPublicChurchWebsite('https://trinitypa.org', { isLeader: true, fetchImpl: mockFetch59 });
+  assert.equal(res59.ok, true, 'Crawler with /contact fallback must succeed');
+  assert.equal(res59.data.zipCode, '17754', 'Crawler must extract ZIP from /contact page when homepage omits it');
+  assert.ok(Math.abs(res59.data.lat - 41.2498) < 0.001, 'Crawler must resolve town latitude from 5-digit ZIP');
+  assert.ok(Math.abs(res59.data.lng - (-76.9197)) < 0.001, 'Crawler must resolve town longitude from 5-digit ZIP');
+}

@@ -185,6 +185,7 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
           lp.importedWebsiteUrl = normUrl;
           lp.importedChanges = applied.appliedChanges;
           lp.detectedPlatform = applied.detectedPlatform;
+          lp.importedZipMissing = !Boolean(crawled?.zipCode && /^\d{5}/.test(String(crawled.zipCode).trim()));
           lp.importedSummary = crawled
             ? `Active across Splice from ${normUrl}: ${applied.appliedChanges.join(' · ')} ✓`
             : `Could not reach ${normUrl} directly (${crawlFailedMsg || 'offline/blocked'}) — applied “${applied.churchName}” from domain. You can refine State, ZIP & Phone in Church Setup.`;
@@ -195,10 +196,49 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
         };
         importBtn.addEventListener('click', runWebsiteImport);
 
-        const appliedChangesList = Array.isArray(lp.importedChanges) && lp.importedChanges.length && liveCfg.churchNameOverride
+        const zipPromptBox = liveCfg.churchNameOverride && lp.importedZipMissing
+          ? (() => {
+              const zipIn = el('input', { class: 'input', maxlength: '5', inputmode: 'numeric', placeholder: '5-digit ZIP (e.g., 17754)' });
+              const zipSaveBtn = el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Center Map on ZIP' });
+              zipSaveBtn.addEventListener('click', async () => {
+                const z = zipIn.value.trim();
+                if (!/^\d{5}$/.test(z)) { showToast('Enter a valid 5-digit US ZIP code.'); return; }
+                zipSaveBtn.disabled = true;
+                const patch = { zipCode: z, churchZip: z };
+                try {
+                  const r = await fetch(`https://api.zippopotam.us/us/${z}`, { signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(2500) : undefined });
+                  if (r?.ok) {
+                    const j = await r.json();
+                    const pl = Array.isArray(j?.places) ? j.places[0] : null;
+                    const lat = Number(pl?.latitude);
+                    const lng = Number(pl?.longitude);
+                    if (Number.isFinite(lat) && Number.isFinite(lng)) { patch.churchLat = lat; patch.churchLng = lng; }
+                    if (pl?.['place name'] && !liveCfg.cityOverride) patch.cityOverride = String(pl['place name']).slice(0, 45);
+                    if (pl?.['state abbreviation']) patch.stateCodeOverride = String(pl['state abbreviation']).toUpperCase().slice(0, 2);
+                  }
+                } catch { /* fallback keeps entered ZIP */ }
+                updateTenantConfig(patch);
+                lp.importedZipMissing = false;
+                saveLaunchpadState(lp);
+                showToast(`Centered Community Map & local weather on ZIP ${z}.`);
+                repaint();
+              });
+              return el('div', { class: 'notice-bar notice-amber block-gap-sm' }, [
+                el('strong', { text: 'Website did not list a ZIP code' }),
+                el('p', { class: 'muted block-gap-xs', text: 'Enter your 5-digit ZIP so Community Map and local weather lock onto your town:' }),
+                el('div', { class: 'stack-row block-gap-xs' }, [zipIn, zipSaveBtn])
+              ]);
+            })()
+          : null;
+
+        const appliedPills = Array.isArray(lp.importedChanges) && lp.importedChanges.length && liveCfg.churchNameOverride
           ? el('div', { class: 'vms-subfacet-pills block-gap-sm' }, lp.importedChanges.map(ch =>
               el('span', { class: 'badge badge-emerald', text: ch })
             ))
+          : null;
+
+        const appliedChangesList = (appliedPills || zipPromptBox)
+          ? el('div', {}, [appliedPills, zipPromptBox].filter(Boolean))
           : null;
 
         const postImportActions = liveCfg.churchNameOverride

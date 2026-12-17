@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbGet, idbSet, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 25.63;
+export const SPLICE_VERSION = 25.64;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 

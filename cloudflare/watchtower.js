@@ -1046,6 +1046,65 @@ export async function crawlPublicChurchWebsite(rawUrl, {
 
   const html = (await pageResp.text()).slice(0, 240000);
   const data = extractPublicChurchMetadataFromHtml(html, pageResp.url || target.href);
+
+  // Fallback: if homepage omitted ZIP/city/state, check a linked /contact, /visit, or /locations page on the same domain
+  if (!data.zipCode || !data.city || !data.stateCode) {
+    let subUrl = '';
+    const linkMatches = html.matchAll(/href=["']([^"'#?\s>]+)["']/gi);
+    for (const m of linkMatches) {
+      const href = String(m[1] || '').trim();
+      if (!/(?:contact|visit|location|directions|find-us|about)/i.test(href)) continue;
+      try {
+        const resolved = new URL(href, pageResp.url || target.href);
+        if (resolved.origin === target.origin && resolved.pathname !== target.pathname && isSafePublicHttpsChurchUrl(resolved.href)) {
+          subUrl = resolved.href;
+          break;
+        }
+      } catch { /* ignore malformed href */ }
+    }
+    if (!subUrl) subUrl = `${target.origin}/contact`;
+    try {
+      const subResp = await fetchImpl(subUrl, {
+        headers: { 'User-Agent': ua, Accept: 'text/html,application/xhtml+xml' },
+        redirect: 'follow',
+        signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(3500) : undefined
+      });
+      if (subResp?.ok && (!subResp.url || isSafePublicHttpsChurchUrl(subResp.url))) {
+        const subHtml = (await subResp.text()).slice(0, 240000);
+        const subData = extractPublicChurchMetadataFromHtml(subHtml, subResp.url || subUrl);
+        if (!data.city && subData.city) data.city = subData.city;
+        if (!data.stateCode && subData.stateCode) data.stateCode = subData.stateCode;
+        if (!data.zipCode && subData.zipCode) data.zipCode = subData.zipCode;
+        if (!data.phone && subData.phone) data.phone = subData.phone;
+        if (!data.publicEmail && subData.publicEmail) data.publicEmail = subData.publicEmail;
+        if (!data.serviceTimes && subData.serviceTimes) data.serviceTimes = subData.serviceTimes;
+      }
+    } catch { /* ignore unreachable secondary page */ }
+  }
+
+  // Resolve 5-digit US ZIP to town-level coordinates for Community Map centering
+  const cleanZip5 = String(data.zipCode || '').trim().slice(0, 5);
+  if (/^\d{5}$/.test(cleanZip5)) {
+    try {
+      const zResp = await fetchImpl(`https://api.zippopotam.us/us/${cleanZip5}`, {
+        headers: { Accept: 'application/json' },
+        signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(2500) : undefined
+      });
+      if (zResp?.ok) {
+        const zJson = await zResp.json();
+        const place = Array.isArray(zJson?.places) ? zJson.places[0] : null;
+        const lat = Number(place?.latitude);
+        const lng = Number(place?.longitude);
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          data.lat = lat;
+          data.lng = lng;
+          if (!data.city && place['place name']) data.city = String(place['place name']).slice(0, 45);
+          if (!data.stateCode && place['state abbreviation']) data.stateCode = String(place['state abbreviation']).toUpperCase().slice(0, 2);
+        }
+      }
+    } catch { /* offline or rate-limited fallback uses state coords */ }
+  }
+
   return { ok: true, status: 200, data };
 }
 
