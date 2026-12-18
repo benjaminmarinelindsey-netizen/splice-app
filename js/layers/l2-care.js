@@ -24,7 +24,7 @@ import {
   isPlaceholderPhone, isDelegatedToCareTeam, getAuthorizedHats,
   updateCareQueueStatus, updateValleyBridgeStatus, pushCareQueueItem,
   addAuditEntry, notify
-} from '../core/state.js';
+, isLargeSimpleViewActive, toggleLargeSimpleView } from '../core/state.js';
 import {
   getVouchers, issueBusinessVoucher, getAidPartners, recordAidOutcome,
   getMemberAssetsSummary, getWarmTouchCues
@@ -830,7 +830,7 @@ function renderGoodNewsReviewQueue(container) {
 }
 
 // ===== 7. NEEDS ATTENTION NOW WORKSPACE (TRIAGE + 10-SEC MATCH + ACTIVE QUEUE) =====
-function renderActiveQueue(container) {
+function renderActiveQueue(container, sectionMode = 'all') {
   if (!renderDelegationGate(container, 'careQueue', 'Active Care Queue')) return;
 
   const tenant = getTenant();
@@ -1090,10 +1090,23 @@ function renderActiveQueue(container) {
     class: 'notice-bar card-spaced',
     text: 'Pastoral Note Hygiene & Two-Deep Ownership: Every open item pairs a Primary Owner with a Named Backup (8h unclaimed safety net + 24h stalled check). Private Pastor Talk, Sensitive Life Seasons raw notes, and Level 3–4 safety flags remain permanently walled off on L3.'
   }));
-  container.appendChild(weekendCard);
-  if (triageCard) container.appendChild(triageCard);
-  renderGoodNewsReviewQueue(container);
+  if (sectionMode === 'newcomers') {
+    renderGuestParkingLotBridge(container);
+    renderGoodNewsReviewQueue(container);
+    return;
+  }
+  if (sectionMode === 'all') {
+    container.appendChild(weekendCard);
+  } else if (sectionMode === 'queue') {
+    container.appendChild(el('details', { class: 'schematic-collapse block-gap-sm' }, [
+      el('summary', { class: 'schematic-summary', text: 'Weekend, Late-Night & 10-Second Asset Match' }),
+      weekendCard
+    ]));
+  }
+  if (sectionMode !== 'followups' && triageCard) container.appendChild(triageCard);
+  if (sectionMode === 'all') renderGoodNewsReviewQueue(container);
 
+  if (sectionMode !== 'followups') {
   container.appendChild(el('div', { id: 'l2-queue', class: 'card card-amber card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
@@ -1112,8 +1125,10 @@ function renderActiveQueue(container) {
     ]),
     rows
   ]));
+  }
+  if (sectionMode === 'queue') return;
 
-  renderGuestParkingLotBridge(container);
+  if (sectionMode === 'all') renderGuestParkingLotBridge(container);
 
   if (warmCues.length) {
     container.appendChild(el('div', { class: 'card card-emerald card-spaced' }, [
@@ -1156,7 +1171,7 @@ function renderActiveQueue(container) {
 }
 
 // ===== 8. CARE FUND, VOUCHERS & LIVE 211 OUTCOMES =====
-function renderCareFundAndAid(container) {
+function renderCareFundAndAid(container, sectionMode = 'all') {
   const careFundTerm = getTerm('careFund', 'Care Fund');
   if (!renderDelegationGate(container, 'careFund', `${careFundTerm} & 211`)) return;
 
@@ -1187,7 +1202,7 @@ function renderCareFundAndAid(container) {
     ))
   ]));
 
-  renderWave4CareFundStewardshipCard(container);
+  if (sectionMode === 'all') renderWave4CareFundStewardshipCard(container);
   renderBenevolenceVault(container);
 
   container.appendChild(el('div', { class: 'card card-harbor card-spaced' }, [
@@ -1251,12 +1266,13 @@ function renderCareFundAndAid(container) {
 }
 
 // ===== 9. CARE WATCH & VISIT LOOPS =====
-function renderDriftWorkspace(container) {
+function renderDriftWorkspace(container, sectionMode = 'all') {
   if (!renderDelegationGate(container, 'driftWatch', 'Care Watch & Visits')) return;
 
   const warmCues = Object.values(getWarmTouchCues());
   renderVisitLoopsCard(container);
   renderDailyPrayerPromptCard(container);
+  if (sectionMode === 'visits') return;
 
   const driftWrap = el('div', { id: 'l2-drift' });
   container.appendChild(driftWrap);
@@ -1282,12 +1298,14 @@ function renderDriftWorkspace(container) {
 }
 
 // ===== 10. SQUADS, WEEKEND COVERAGE & FIELD OPS =====
-function renderFieldOpsWorkspace(container) {
+function renderFieldOpsWorkspace(container, sectionMode = 'all') {
   if (!renderDelegationGate(container, 'teamCoverage', 'Teams & Weekend Coverage')) return;
 
   const tenant = getTenant();
-  renderAcuityCapacityBalancerCard(container);
-  renderShiftShuffler(container);
+  if (sectionMode === 'all') {
+    renderAcuityCapacityBalancerCard(container);
+    renderShiftShuffler(container);
+  }
 
   container.appendChild(el('div', { id: 'l2-huddle', class: 'card card-amber card-spaced' }, [
     el('div', { class: 'card-head' }, [
@@ -1303,6 +1321,7 @@ function renderFieldOpsWorkspace(container) {
       el('button', { type: 'button', class: 'btn btn-rose-outline btn-sm', text: 'Log Verbal / Email Text Opt-Out', onClick: openVerbalTcpaOptOutSheet })
     ])
   ]));
+  if (sectionMode === 'huddle') return;
   renderScreeningExpiryRadar(container);
   renderSafetyAndContinuity(container);
   const manualWrap = el('div', { id: 'l2-manual' });
@@ -1316,9 +1335,10 @@ export function renderLayer2(container, tabId) {
 
   renderStatusPulseStrip(container, [
     { icon: "🔔", value: openQ.length, label: "Waiting Now", tone: openQ.length ? "amber" : "", onClick: () => setTab("active") },
-    { icon: "🧭", value: "Drift", label: "Shepherd’s Watch", onClick: () => openMountedComponentSheet({ title: "🧭 Shepherd’s Watch — Gentle Rhythm Check-Ins", wideView: true, skipAutoTabs: true, renderFn: b => renderShepherdsWatch(b) }) },
+    { icon: "🧭", value: "Watch", label: "Shepherd’s Watch", onClick: () => openMountedComponentSheet({ title: "🧭 Shepherd’s Watch — Gentle Rhythm Check-Ins", wideView: true, skipAutoTabs: true, renderFn: b => renderShepherdsWatch(b) }) },
     { icon: "🏦", value: "Direct", label: "Care Fund", onClick: () => setTab("carefund") },
-    { icon: "🛡️", value: "100%", label: "Screenings", onClick: () => setTab("fieldops") }
+    { icon: "🛡️", value: "100%", label: "Screenings", onClick: () => setTab("fieldops") },
+    { icon: "👓", value: isLargeSimpleViewActive() ? "ON" : "View", label: "Simple View", tone: isLargeSimpleViewActive() ? "emerald" : "", onClick: () => { const on = toggleLargeSimpleView(); showToast(on ? "Simple View active ✓" : "Standard view restored."); } }
   ]);
 
   if (tabId === "carefund") {
@@ -1336,7 +1356,7 @@ export function renderLayer2(container, tabId) {
       tiles: [
         { id: "l2-tile-vendor-verify", icon: "🧾", title: "Verify Utility or Rent", hint: "Pay a verified bill in 20 minutes", skipAutoTabs: true, info: "Send a single-use link to a landlord or utility clerk so bills verify directly with zero cash or Social Security numbers.", renderSheet: b => renderWave4CareFundStewardshipCard(b) },
         { id: "l2-tile-5x-multiplier", icon: "💡", title: "5x Public Aid Bridge", hint: "Unlock utility grants and veteran aid", skipAutoTabs: true, info: "Connect families with heating grants, 12-month utility discounts, senior equipment closets, and veteran benefits before Care Fund dollars run dry.", renderSheet: b => { renderFiduciaryQboAplosAndResourceMultiplierDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } },
-        { id: "l2-vault", aliasIds: ["l2-vouchers", "l2-partners"], icon: "🏦", title: "Vouchers & Treasurer", hint: "Grocery vouchers and accounting export", wideView: true, skipAutoTabs: true, info: "Issue restricted grocery or fuel vouchers, manage 30/60/90-day bridge plans, and export clean accounting ledgers.", renderSheet: b => renderCareFundAndAid(b) },
+        { id: "l2-vault", aliasIds: ["l2-vouchers", "l2-partners"], icon: "🏦", title: "Vouchers & Treasurer", hint: "Grocery vouchers and accounting export", wideView: true, skipAutoTabs: true, info: "Issue restricted grocery or fuel vouchers, manage 30/60/90-day bridge plans, and export clean accounting ledgers.", renderSheet: b => renderCareFundAndAid(b, 'vouchers') },
         { id: "l2-screening", icon: "🛡️", title: "Background Renewals", hint: "30-day volunteer screening reminders", skipAutoTabs: true, info: "Track volunteer background renewal dates across kids, respite, and driving teams.", renderSheet: b => renderScreeningExpiryRadar(b) },
         { id: "l2-safety-team", icon: "🚪", title: "Sunday Lobby Safety", hint: "Weekend safety lead and check-in", skipAutoTabs: true, info: "Coordinate Sunday lobby safety presence and printable insurance readiness records.", renderSheet: b => renderSafetyAndContinuity(b) }
       ]
@@ -1349,7 +1369,7 @@ export function renderLayer2(container, tabId) {
       shelfTitle: "Shepherd’s Watch, Hospital Visits & Homebound Care",
       tiles: [
         { id: "l2-drift", aliasIds: ["l2-drift-radar"], icon: "🧭", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", badge: "Rest-Safe", badgeClass: "badge-emerald", wideView: true, skipAutoTabs: true, info: "Notice quiet stepping back from tables or serving early — honors 2-of-5 Sundays, shift work, and Quiet Weeks with zero attendance scoring.", renderSheet: b => renderShepherdsWatch(b) },
-        { id: "l2-visit-loops", aliasIds: ["l2-pray-today", "l2-loops"], icon: "🚗", title: "Hospital Visit Pairs", hint: "2-person hospital and rehab visits", wideView: true, skipAutoTabs: true, info: "Coordinate paired hospital or rehab visit schedules and today’s household prayer focus.", renderSheet: b => renderDriftWorkspace(b) },
+        { id: "l2-visit-loops", aliasIds: ["l2-pray-today", "l2-loops"], icon: "🚗", title: "Hospital Visit Pairs", hint: "2-person hospital and rehab visits", wideView: true, skipAutoTabs: true, info: "Coordinate paired hospital or rehab visit schedules and today’s household prayer focus.", renderSheet: b => renderDriftWorkspace(b, 'visits') },
         { id: "l2-cues", icon: "🏥", title: "Walk-In Care Stories", hint: "10-second family history before visiting", skipAutoTabs: true, info: "Leader-only household care story timelines so nobody has to repeat a painful update.", renderSheet: b => renderWalkInBriefsOnly(b) },
         { id: "l2-tile-shutin-cards", icon: "🕯️", title: "Shut-In Card Sheet", hint: "Printable cards for homebound members", skipAutoTabs: true, info: "Coordinate monthly visits and 4-up handwritten cards for nursing-home and deployed members.", renderSheet: b => renderShutInFlockOnly(b) }
       ]
@@ -1363,7 +1383,7 @@ export function renderLayer2(container, tabId) {
       tiles: [
         { id: "l2-shuffler", icon: "🗓️", title: "Weekend Team Shifts", hint: "Balance shifts within monthly caps", wideView: true, skipAutoTabs: true, info: "Schedule greeting, meal, and ride teams while respecting every volunteer’s monthly limit and Quiet Week.", renderSheet: b => renderShiftShuffler(b) },
         { id: "l2-tile-audio-huddle", icon: "⚡", title: "12-Min Audio Huddle", hint: "Hands-free brief and huddle timer", skipAutoTabs: true, info: "Listen to a 3-minute audio brief and run a focused 12-minute weekly Care Team huddle.", renderSheet: b => renderHandsFreeAudioBriefAndHuddleBar(b) },
-        { id: "l2-huddle", icon: "📋", title: "Staging & Text Stops", hint: "Day-of boards and verbal text opt-outs", wideView: true, skipAutoTabs: true, info: "Launch 10-minute huddle QR packs, day-of outreach boards, school supply bridges, or immediate verbal text opt-outs.", renderSheet: b => renderFieldOpsWorkspace(b) },
+        { id: "l2-huddle", icon: "📋", title: "Staging & Text Stops", hint: "Day-of boards and verbal text opt-outs", wideView: true, skipAutoTabs: true, info: "Launch 10-minute huddle QR packs, day-of outreach boards, school supply bridges, or immediate verbal text opt-outs.", renderSheet: b => renderFieldOpsWorkspace(b, 'huddle') },
         { id: "l2-manual", icon: "📘", title: "Care Field Manual", hint: "10 plain-English 1-page guides", skipAutoTabs: true, info: "Printable 1-page Care Team guides for hospital visits, grief support, allergy safety, and healthy boundaries.", renderSheet: b => renderFieldManualSection(b) },
         { id: "l2-fieldops-screening", icon: "🛡️", title: "Screening Radar", hint: "Upcoming background renewal dates", skipAutoTabs: true, info: "Review upcoming volunteer screening renewals across kids, respite, and driving roles.", renderSheet: b => renderScreeningExpiryRadar(b) }
       ]
@@ -1383,7 +1403,7 @@ export function renderLayer2(container, tabId) {
           meta: `${item.tier || "Care Team"} · Tap to assign`,
           pill: item.status === "triage_hold" ? "Held" : "Open",
           pillClass: item.category === "crisis" ? "badge-rose" : "badge-amber",
-          onClick: () => openMountedComponentSheet({ title: "Open Care Requests", wideView: true, skipAutoTabs: true, renderFn: b => renderActiveQueue(b) })
+          onClick: () => openMountedComponentSheet({ title: "Open Care Requests", wideView: true, skipAutoTabs: true, renderFn: b => renderActiveQueue(b, 'queue') })
         }))
       : [
           { isDemoSeed: true, icon: "🍲", title: "Week-2 Recovery Meal Check", meta: "East Area · 2 open dinner spots this week", pill: "Week 2", pillClass: "badge-amber", onClick: () => openMountedComponentSheet({ title: "Morning Triage Shortlist", skipAutoTabs: true, renderFn: b => renderCareDeskInboxZeroCard(b) }) }
@@ -1393,7 +1413,9 @@ export function renderLayer2(container, tabId) {
   renderGuiTileShelf(container, {
     shelfTitle: "Daily Care Team Tools",
     tiles: [
-      { id: "l2-queue", aliasIds: ["l2-guest-bridge", "l2-valley", "l2-safety-flags"], icon: "📋", title: "Open Care Requests", hint: "Assign or cover today’s neighbor needs", wideView: true, skipAutoTabs: true, info: "Review open care requests, match nearby helpers, welcome first-90-day newcomers, and verify Good News notes.", renderSheet: b => renderActiveQueue(b) },
+      { id: "l2-queue", icon: "📋", title: "Open Care Requests", hint: "Assign or cover today’s neighbor needs", wideView: true, skipAutoTabs: true, info: "Review open care requests, check 8-hour unclaimed backups, and match nearby helpers.", renderSheet: b => renderActiveQueue(b, 'queue') },
+      { id: "l2-guest-bridge", aliasIds: ["l2-goodnews-review"], icon: "👋", title: "Newcomers & Good News", hint: "Welcome 90-day guests and praise notes", wideView: true, skipAutoTabs: true, info: "Pair first-90-day visitors with a table sponsor and approve Good News notes for privacy.", renderSheet: b => renderActiveQueue(b, 'newcomers') },
+      { id: "l2-valley", aliasIds: ["l2-safety-flags"], icon: "🤝", title: "Peer Intros & Check-Outs", hint: "Warm peer intros and safety flags", wideView: true, skipAutoTabs: true, info: "Review walked-this-road peer introductions, helper continuity cues, and sealed safety flags.", renderSheet: b => renderActiveQueue(b, 'followups') },
       { id: "l2-tile-phone-stories", icon: "☎️", title: "20-Sec Phone Intake", hint: "Log a front-desk caller in seconds", onOpen: () => openSecretaryPhoneIntakeSheet() },
       { id: "l2-tile-ask-catch", icon: "📸", title: "Lobby Note & Bulletin", hint: "Turn a quick note or photo into care", skipAutoTabs: true, info: "Capture a 10-second hallway note, snap a paper bulletin photo, or search Care Desk in plain words.", renderSheet: b => renderAskCareDeskAndLobbyCatchBar(b) },
       { id: "l2-tile-jump-drift", icon: "🧭", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", wideView: true, skipAutoTabs: true, info: "Spot quiet stepping back early while honoring shift work and rest weeks.", renderSheet: b => renderShepherdsWatch(b) },

@@ -5061,3 +5061,11 @@ h1, h2, h3, .door-title, .shell-title { font-optical-sizing: auto; letter-spacin
 
 /* v25.6.2 Pilot Lens 4-pill mobile wrap guard */
 .pilot-lens-capsule-row, .pilot-lens-actions { flex-wrap: wrap; max-width: 100%; }
+
+/* v25.6.6 Mobile Simple View & Porch Say Thanks quick controls */
+.porch-quick-controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
+.porch-comfort-pill, .porch-thanks-pill { font-weight: 600; min-height: 40px; }
+@media (max-width: 680px) {
+  .porch-quick-controls { width: 100%; justify-content: flex-start; }
+  .porch-comfort-pill, .porch-thanks-pill { flex: 0 1 auto; min-height: 42px; padding-inline: 12px; }
+}

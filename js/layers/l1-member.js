@@ -7,7 +7,7 @@ import { renderPodsLoneTimerAedAndAdvocateDrawer, renderHouseholdPeaceWalletPriv
 import { renderActiveTempoBannerIfNeeded, renderSickHelperBatonPassAndShareBar } from './w14-build-b-ai-tempo-global.js';
 import { resolvePostalToRegionAndPlaybooks, checkHighHazardVolunteerBoundary } from '../services/zip-climate-resolver.js';
 import { renderMilkRunBatchChainerCard, renderSoloParentAndVillageSkillsCard, renderSeasonalSurplusPoolCard, renderBlindTableAndRouteHubCard, renderNeuroWelcomeAndRespiteCard } from './w11-wave3-village-tables.js';
-import { renderHospitalBedsideView, renderJustSayItIntentBar, openPrivatePastorSanctuarySheet } from './w10-wave2-caregiving.js';
+import { renderHospitalBedsideView, renderJustSayItIntentBar, openPrivatePastorSanctuarySheet , renderOneTapThankYouEchoCard } from './w10-wave2-caregiving.js';
 import { renderFriendshipAndFamilyBridgeCard } from './w8-friendship-family-bridge.js';
 import { idbGet } from '../core/storage-idb.js';
 import { renderGoodSamaritanMealShareCard } from './w4-meal-buddy-flows.js';
@@ -371,7 +371,7 @@ export function downloadIcsFile(title, whenLabel, daysOut = 2, startIso = '') {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Splice Church Care//v25.6.5//EN',
+    'PRODID:-//Splice Church Care//v25.6.6//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
@@ -500,6 +500,7 @@ function openDignityClaimConfirmSheet(item, onCommit) {
     subtitle: `${item.window_label} · ${item.tier}`,
     showDignityPledge: true,
     bodyNodes: [
+      echoHost,
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar',
@@ -1227,6 +1228,9 @@ function openSayThanksSheet() {
   const presetBtns = el('div', { class: 'chip-row' }, presets.map((msg, idx) =>
     el('button', { type: 'button', class: 'chip-btn', text: `Starter #${idx + 1}`, onClick: () => { noteIn.value = msg; } })
   ));
+
+  const echoHost = el('div');
+  renderOneTapThankYouEchoCard(echoHost);
 
   openSheet({
     title: t('say_thanks_title', 'Say Thanks (Whenever You’re Ready)'),
@@ -1999,17 +2003,27 @@ function renderHome(container, tenant) {
   });
   const quoteRef = el('span', { class: 'welcome-ref', text: tenant.name });
   const largeSimpleOn = isLargeSimpleViewActive();
-  const comfortPill = el('button', {
-    type: 'button',
-    class: 'chip-btn chip-compact porch-comfort-pill' + (largeSimpleOn ? ' is-active' : ''),
-    'aria-pressed': String(largeSimpleOn),
-    onClick: () => {
-      const next = toggleLargeSimpleView();
-      showToast(next ? 'Large & Simple View active (bigger type & wider buttons) ✓' : 'Standard Porch layout restored.');
-    }
-  }, [
-    iconEl('glasses', { size: 17, className: 'porch-comfort-ico' }),
-    el('span', { text: largeSimpleOn ? 'Large & Simple View: ON' : 'Large & Simple View' })
+  const comfortPill = el('div', { class: 'porch-quick-controls' }, [
+    el('button', {
+      type: 'button',
+      class: 'chip-btn chip-compact porch-comfort-pill' + (largeSimpleOn ? ' is-active' : ''),
+      'aria-pressed': String(largeSimpleOn),
+      'aria-label': 'Large & Simple View',
+      title: 'Large & Simple View (bigger text & wider buttons)',
+      onClick: () => {
+        const next = toggleLargeSimpleView();
+        showToast(next ? 'Simple View active (bigger text & wider buttons) ✓' : 'Standard reading density restored.');
+      }
+    }, [
+      iconEl('glasses', { size: 17, className: 'porch-comfort-ico' }),
+      el('span', { text: largeSimpleOn ? 'Simple View: ON' : 'Simple View' })
+    ]),
+    el('button', {
+      type: 'button',
+      class: 'chip-btn chip-compact porch-thanks-pill',
+      title: 'Send a 1-Tap Thank-You Echo or personal note',
+      onClick: openSayThanksSheet
+    }, [el('span', { text: '💛 Say Thanks' })])
   ]);
   container.appendChild(el('div', { class: 'welcome-strip porch-top-bar' }, [
     el('div', { class: 'porch-quote-col' }, [

@@ -821,36 +821,52 @@ function openTwoRingJournalSheet(onPosted) {
 // ----------------------------------------------------------------------------
 // F. My House Protected Recovery Shield & Day-21 1-Tap Gratitude Echo
 // ----------------------------------------------------------------------------
-export function renderMyPassRecoveryAndGratitudeStrip(container) {
+export function renderOneTapThankYouEchoCard(container) {
   if (!container) return;
-  const echoSent = idbGet(GRATITUDE_ECHO_KEY, false);
-  if (state.recoveryShieldActive) {
-    container.appendChild(el('div', { class: 'notice-bar notice-emerald block-gap-end' }, [
-      el('strong', { text: '\u{1F6E1}\uFE0F Protected Recovery Season Active: ' }),
-      el('span', { text: 'Routine volunteer requests are paused while your household recovers. ' }),
-      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Resume Normal Serving', onClick: () => { setProtectedRecoveryShield(false); showToast('Normal serving preferences restored.'); } })
-    ]));
-  }
-  if (!echoSent) {
+  const drawEcho = () => {
+    clear(container);
+    const echoSent = idbGet(GRATITUDE_ECHO_KEY, false);
+    if (echoSent) {
+      container.appendChild(el('div', { class: 'notice-bar notice-emerald block-gap-sm' }, [
+        el('strong', { text: '💛 Thank-You Echo Sent ✓ ' }),
+        el('span', { text: 'Recent helpers received your private thank-you note. ' }),
+        el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Send Again', onClick: () => { idbSet(GRATITUDE_ECHO_KEY, false); drawEcho(); } })
+      ]));
+      return;
+    }
     container.appendChild(el('div', { class: 'card card-amber card-spaced' }, [
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
-          el('span', { class: 'badge badge-amber', text: 'On Your Timeline \u00B7 At Your Own Pace' }),
+          el('span', { class: 'badge badge-amber', text: '1-Tap Option · Zero Individual Cards Required' }),
           el('strong', { class: 'block-gap-sm', text: 'Send a 1-Tap Thank-You Echo to Neighbors Who Helped Recently' }),
-          el('p', { class: 'muted', text: 'Sends a warm private thank-you note to each helper\u2019s My House \u2014 zero individual cards required while you were tired.' })
+          el('p', { class: 'muted', text: 'Sends a warm private thank-you note to each helper’s My House — ideal when you are recovering or short on energy.' })
         ]),
         el('button', {
           type: 'button',
           class: 'btn btn-amber btn-sm',
-          text: '\u{1F49B} Send Thank-You Echo \u2713',
+          text: '💛 Send Thank-You Echo ✓',
           onClick: () => {
             idbSet(GRATITUDE_ECHO_KEY, true);
             recordReversibleAction({ id: "gratitude_echo", label: "Sent Thank-You Echo", onUndo: () => { idbSet(GRATITUDE_ECHO_KEY, false); notify(); } });
+            drawEcho();
             notify();
-            showToast("Warm private thank-you delivered to your Care Tide helpers \u2713");
+            showToast('Warm private thank-you delivered to recent helpers ✓');
           }
         })
       ])
     ]));
+  };
+  drawEcho();
+}
+
+export function renderMyPassRecoveryAndGratitudeStrip(container, { includeThankYouEcho = false } = {}) {
+  if (!container) return;
+  if (state.recoveryShieldActive) {
+    container.appendChild(el('div', { class: 'notice-bar notice-emerald block-gap-end' }, [
+      el('strong', { text: '🛡️ Protected Recovery Season Active: ' }),
+      el('span', { text: 'Routine volunteer requests are paused while your household recovers. ' }),
+      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Resume Normal Serving', onClick: () => { setProtectedRecoveryShield(false); showToast('Normal serving preferences restored.'); } })
+    ]));
   }
+  if (includeThankYouEcho) renderOneTapThankYouEchoCard(container);
 }

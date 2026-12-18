@@ -2276,7 +2276,7 @@ export async function handleCoexistenceV203Routes({
     if (!row) return new Response("Feed Rotated or Revoked", { status: 404 });
     const items = JSON.parse(row.commitmentsJson || "[]");
     const nowStamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-    const icsLines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Splice Church Care//v25.6.5//EN", "CALSCALE:GREGORIAN"];
+    const icsLines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Splice Church Care//v25.6.6//EN", "CALSCALE:GREGORIAN"];
     items.forEach((it, idx) => {
       const sMs = Date.now() + (Number(it.daysOut || 1) * 86400000);
       const dtS = new Date(sMs).toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
@@ -2541,7 +2541,7 @@ export async function handleCoexistenceV203Routes({
     const pq = inspectPostQuantumTlsPosture(request);
     return jsonResp({
       ok: true,
-      version: "v25.6.5",
+      version: "v25.6.6",
       controller: "Local Congregation (100% Data Owner)",
       processor: "IHS Ventures LLC (Splice)",
       subprocessors: [{ name: "Cloudflare, Inc.", scope: "Edge Compute, D1 SQLite, KV, R2", certifications: "SOC 2 Type II, ISO 27001" }],

@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbGet, idbSet, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 25.65;
+export const SPLICE_VERSION = 25.66;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -205,12 +205,6 @@ export const LAYERS = {
         purpose: 'Focus on why you love ministry—see today’s 3 highest-impact pastoral touches, walk into hospital rooms prepared, and mobilize hidden gifts in your pews.'
       },
       {
-        id: 'mission',
-        icon: '🗺',
-        label: 'Map & Weather',
-        purpose: 'See where hurting neighbors, solo seniors, schools, and senior homes around your town are missing connection—so outreach is guided by real local need.'
-      },
-      {
         id: 'outreach',
         icon: '🌍',
         label: 'Sunday & Bridges',
@@ -221,6 +215,12 @@ export const LAYERS = {
         icon: '🏛️',
         label: 'Team & Board',
         purpose: 'Guard pastoral time for prayer and preaching, balance team workloads across all 7 ministry lanes, and hand elders a clear 1-page ministry & stewardship report.'
+      },
+      {
+        id: 'mission',
+        icon: '🗺',
+        label: 'Community Map',
+        purpose: 'See where hurting neighbors, solo seniors, schools, and senior homes around your town are missing connection—so outreach is guided by real local need.'
       },
       {
         id: 'setup',
@@ -610,7 +610,10 @@ export function getActiveStateCode() {
   const cfg = getConfig();
   const campusMap = cfg.campusStateCodes || {};
   const tenant = TENANT_CATALOG[state.tenantId];
-  const raw = campusMap[state.campusId] || cfg.stateCodeOverride || tenant?.stateCode || 'MN';
+  const campusCode = campusMap[state.campusId];
+  const raw = (state.campusId && state.campusId !== 'main' && campusCode)
+    ? campusCode
+    : (cfg.stateCodeOverride || campusCode || tenant?.stateCode || 'MN');
   return String(raw).toUpperCase().slice(0, 2);
 }
 

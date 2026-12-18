@@ -764,14 +764,14 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
 // GATE 52: v25.5.0 Synchronous Version-Stamp Parity Lock Across Client, SW, Worker & Embedded Exports
 {
   const verChecks = [
-    ["js/core/state.js", /SPLICE_VERSION = 25\.65;/],
-    ["sw.js", /CACHE_NAME = 'splice-v25\.6\.5';/],
-    ["cloudflare/worker.js", /BUILD_VERSION = 'v25\.6\.5';/],
-    ["js/ops/founder.js", /return '25\.6\.5';/],
-    ["package.json", /"version":\s*"25\.6\.5"/]
+    ["js/core/state.js", /SPLICE_VERSION = 25\.66;/],
+    ["sw.js", /CACHE_NAME = 'splice-v25\.6\.6';/],
+    ["cloudflare/worker.js", /BUILD_VERSION = 'v25\.6\.6';/],
+    ["js/ops/founder.js", /return '25\.6\.6';/],
+    ["package.json", /"version":\s*"25\.6\.6"/]
   ];
   for (const [f, re] of verChecks) {
-    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v25.6.5 lock`);
+    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v25.6.6 lock`);
   }
 }
 

@@ -2929,7 +2929,7 @@ assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("de
   const mf_52 = await import('../js/layers/l3-mission-field.js');
   const sh52 = await import('../js/core/shells.js');
 
-  assert.deepEqual(st52.LAYERS.l3.tabs.map(t => t.id), ["overview", "mission", "outreach", "board", "setup"]);
+  assert.deepEqual(st52.LAYERS.l3.tabs.map(t => t.id), ['overview', 'outreach', 'board', 'mission', 'setup']);
   assert.deepEqual(nm52.NESTED_RAIL_SECTIONS.l3.map(s => s.tabId), ["overview", "mission", "outreach", "board", "setup"]);
 
   const prevDoc52 = globalThis.document, prevWin52 = globalThis.window, prevLS52 = globalThis.localStorage;
@@ -3281,4 +3281,17 @@ console.log('ALL SPLICE v25.4.0 (SHELL RAF BROWSER FIX, ALL 4 CARE DOORS + SUB-M
   assert.equal(res59.data.zipCode, '17754', 'Crawler must extract ZIP from /contact page when homepage omits it');
   assert.ok(Math.abs(res59.data.lat - 41.2498) < 0.001, 'Crawler must resolve town latitude from 5-digit ZIP');
   assert.ok(Math.abs(res59.data.lng - (-76.9197)) < 0.001, 'Crawler must resolve town longitude from 5-digit ZIP');
+}
+
+// 60. v25.6.6 State Code Override Priority, Focused Care Team Sheets & Relocated Thank-You Echo (v2566StateCodeOverrideAndFocusedSheetsVerified)
+{
+  const st60 = await import('../js/core/state.js');
+  st60.updateTenantConfig({ stateCodeOverride: 'PA', campusStateCodes: { main: 'MN' } });
+  assert.equal(st60.getActiveStateCode(), 'PA', 'getActiveStateCode must honor stateCodeOverride over default main MN campus code');
+  const w10Src = fs.readFileSync('js/layers/w10-wave2-caregiving.js', 'utf8');
+  const l1Src = fs.readFileSync('js/layers/l1-member.js', 'utf8');
+  const l2Src = fs.readFileSync('js/layers/l2-care.js', 'utf8');
+  assert.ok(w10Src.includes('export function renderOneTapThankYouEchoCard'), 'Thank-You Echo must be exported as standalone card');
+  assert.ok(l1Src.includes('renderOneTapThankYouEchoCard(echoHost)'), 'Thank-You Echo must mount inside Porch Say Thanks sheet');
+  assert.ok(l2Src.includes("renderActiveQueue(b, 'queue')") && l2Src.includes("renderFieldOpsWorkspace(b, 'huddle')") && l2Src.includes("renderDriftWorkspace(b, 'visits')"), 'Care Team tiles must open focused single-purpose sheets');
 }

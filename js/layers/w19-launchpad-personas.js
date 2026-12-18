@@ -214,7 +214,12 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
                     const lng = Number(pl?.longitude);
                     if (Number.isFinite(lat) && Number.isFinite(lng)) { patch.churchLat = lat; patch.churchLng = lng; }
                     if (pl?.['place name'] && !liveCfg.cityOverride) patch.cityOverride = String(pl['place name']).slice(0, 45);
-                    if (pl?.['state abbreviation']) patch.stateCodeOverride = String(pl['state abbreviation']).toUpperCase().slice(0, 2);
+                    if (pl?.['state abbreviation']) {
+                      const st2 = String(pl['state abbreviation']).toUpperCase().slice(0, 2);
+                      patch.stateCodeOverride = st2;
+                      patch.manualStateLock = true;
+                      patch.campusStateCodes = { ...(liveCfg.campusStateCodes || {}), [state.campusId || 'main']: st2 };
+                    }
                   }
                 } catch { /* fallback keeps entered ZIP */ }
                 updateTenantConfig(patch);

@@ -18,7 +18,7 @@ import { renderPastorMorningCoffeeBrief } from './w1-signature-cards.js';
  */
 
 import { el, clear, showToast, compressPorchPhoto, nativeShareOrCopy } from '../core/dom.js';
-import { AREA_LABELS, RESPONSE_OPTIONS, ACCENT_PRESETS, state, getTenant, getConfig, getTerm, getAreaLabel, getResponseWindow, getActiveCollection, isPlaceholderPhone, updateTenantConfig, resetTenantConfig, setTab, setLayer, setAccentPreset, updateTeamKey, addTeamKey, pushCareQueueItem, addAuditEntry, VOCAB_PRESETS } from '../core/state.js';
+import { AREA_LABELS, RESPONSE_OPTIONS, ACCENT_PRESETS, state, getTenant, getConfig, getTerm, getAreaLabel, getResponseWindow, getActiveCollection, isPlaceholderPhone, updateTenantConfig, resetTenantConfig, setTab, setLayer, setAccentPreset, updateTeamKey, addTeamKey, pushCareQueueItem, addAuditEntry, VOCAB_PRESETS , isLargeSimpleViewActive, toggleLargeSimpleView } from '../core/state.js';
 import { loadNeedLadders, loadReachPlaybooks } from '../core/data.js';
 import { SUPPORTED_LANGUAGES } from '../core/i18n.js';
 import { apiSaveConfig, apiPublishSanctuaryCaptions } from '../core/api.js';
@@ -1736,9 +1736,22 @@ function renderSetup(container, tenant, cfg, sectionMode = 'all') {
                   stateCodeOverride: st,
                   churchZip: cleanZip,
                   zipCode: cleanZip,
+                  manualStateLock: true,
                   campusStateCodes: { ...(cfg.campusStateCodes || {}), [state.campusId || 'main']: st },
                   carePhoneOverride: phoneIn.value.trim()
                 });
+                if (/^\d{5}$/.test(cleanZip) && typeof fetch === 'function') {
+                  fetch(`https://api.zippopotam.us/us/${cleanZip}`, { signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(2500) : undefined })
+                    .then(r => (r.ok ? r.json() : null))
+                    .then(j => {
+                      const pl = Array.isArray(j?.places) ? j.places[0] : null;
+                      const lat = Number(pl?.latitude);
+                      const lng = Number(pl?.longitude);
+                      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+                        updateTenantConfig({ churchLat: lat, churchLng: lng, ...(pl?.['place name'] ? { cityOverride: String(pl['place name']).slice(0, 45) } : {}) });
+                      }
+                    }).catch(() => {});
+                }
                 showToast(`Saved ${st} compliance pack, ZIP ${cleanZip} Community Map feed & Care Desk phone.`);
               }
             })
@@ -1888,7 +1901,8 @@ export function renderLayer3(container, tabId) {
       { icon: "🔒", value: "Locked", label: "Pastor Notes", onClick: () => openOrdainedPastorSanctuaryInboxSheet() },
       { icon: "🧭", value: blank ? 0 : 3, label: "Shepherd’s Watch", tone: blank ? "" : "amber", onClick: () => openMountedComponentSheet({ title: "🧭 Shepherd’s Watch — Gentle Check-Ins", wideView: true, skipAutoTabs: true, renderFn: b => renderShepherdsWatch(b) }) },
       { icon: "📈", value: "93%", label: "Ministry Health", onClick: () => setTab("board") },
-      { icon: "🚀", value: getLaunchpadState().activePhase.toUpperCase(), label: "Launchpad", onClick: () => openSpliceLaunchpadSheet({ renderLegacyPrintKit: b => renderLaunchStudio(b) }) }
+      { icon: "🚀", value: getLaunchpadState().activePhase.toUpperCase(), label: "Launchpad", onClick: () => openSpliceLaunchpadSheet({ renderLegacyPrintKit: b => renderLaunchStudio(b) }) },
+      { icon: "👓", value: isLargeSimpleViewActive() ? "ON" : "View", label: "Simple View", tone: isLargeSimpleViewActive() ? "emerald" : "", onClick: () => { const on = toggleLargeSimpleView(); showToast(on ? "Simple View active ✓" : "Standard view restored."); } }
     ]);
 
     renderL3RoleFilterBar(container, paintL3);
@@ -1934,20 +1948,22 @@ export function renderLayer3(container, tabId) {
       return;
     }
 
-    // WORKSPACE 4: TEAM & BOARD (Pastor Margin, Team Balance & Elder Board Governance)
+    // WORKSPACE 3: TEAM & BOARD (Focused Single-Sheet Tools for Margin & Elders)
     if (tabId === "board") {
       renderGuiTileShelf(container, {
         shelfTitle: "Pastor Margin, On-Call & Team Workload",
         tiles: filterTilesByRole([
           { id: "l3-tile-involvement-dial", roles: ["pastor", "elder"], icon: "🎛️", title: "Pastor Care Control", hint: "Choose which needs reach you directly", skipAutoTabs: true, info: "Set your 5-stop involvement level per care category, protect weekday bi-vocational hours, or activate sabbatical handoff.", renderSheet: b => renderShepherdInvolvementDialCard(b, { isOrdainedPastor: true }) },
           { id: "l3-pulse", aliasIds: ["l3-delegation", "l3-staff-rest"], roles: ["pastor", "elder"], icon: "🛡️", title: "On-Call & Staff Rest", hint: "Protect weekly sabbath and on-call shifts", wideView: true, skipAutoTabs: true, info: "Manage on-call pastor rotation, Care Team delegation permissions, and weekly unplugged rest days for staff.", renderSheet: b => renderTodaysPulseAndDelegation(b, tenant, cfg) },
-          { id: "l3-tile-team-balance", roles: ["pastor", "elder"], icon: "⚖️", title: "Team Workload Balance", hint: "Compare requests against helper margin", wideView: true, skipAutoTabs: true, info: "Spot overloaded care lanes early and balance requests across neighborhood helpers.", renderSheet: b => { renderAcuityCapacityBalancerCard(b); renderShepherdRadar(b, tenant, cfg); } }
+          { id: "l3-tile-team-balance", roles: ["pastor", "elder"], icon: "⚖️", title: "Team Workload Balance", hint: "Compare requests against helper margin", wideView: true, skipAutoTabs: true, info: "Spot overloaded care lanes early and balance requests across neighborhood helpers.", renderSheet: b => renderAcuityCapacityBalancerCard(b) },
+          { id: "l3-tile-care-radar", roles: ["pastor", "elder"], icon: "📡", title: "Care Rhythm Radar", hint: "Weekly care tempo and helper breathers", wideView: true, skipAutoTabs: true, info: "Review weekly neighborhood care tempo and spot stretched lanes before helpers tire.", renderSheet: b => renderShepherdRadar(b, tenant, cfg) }
         ])
       });
       renderGuiTileShelf(container, {
         shelfTitle: "Elder Board Reports, Security Trust Pack & Ownership",
         tiles: filterTilesByRole([
-          { id: "l3-seven-role-analytics", aliasIds: ["l3-board"], roles: ["pastor", "elder"], icon: "📈", title: "7-Role Ministry Health", hint: "13-week health trends for elders", wideView: true, skipAutoTabs: true, info: "View 13-week ministry health across 7 leader lenses and print a 1-page Elder Board summary.", renderSheet: b => { renderSevenRolePastoralAnalyticsCard(b); renderBoardAndGrowthDrawer(b, tenant); } },
+          { id: "l3-board", roles: ["pastor", "elder"], icon: "📋", title: "1-Page Elder Board Brief", hint: "Printable monthly fruit of care report", wideView: true, skipAutoTabs: true, info: "Print a privacy-shielded 1-page Elder Board summary showing households served and stewardship totals.", renderSheet: b => renderBoardAndGrowthDrawer(b, tenant) },
+          { id: "l3-seven-role-analytics", roles: ["pastor", "elder"], icon: "📈", title: "7-Role Ministry Health", hint: "13-week health trends by ministry role", wideView: true, skipAutoTabs: true, info: "View 13-week ministry health across 7 leader lenses.", renderSheet: b => renderSevenRolePastoralAnalyticsCard(b) },
           { id: "l3-tile-trust-billing", roles: ["elder", "pastor", "office"], icon: "🏛️", title: "Elder Board Trust Pack", hint: "Plain-English security packet for elders", wideView: true, skipAutoTabs: true, info: "Open or share the public Elder Board & IT Review Packet, manage 501(c)(3) Annual Check/ACH billing, or seal your live porch.", renderSheet: b => renderElderBoardTrustAndBillingOnly(b) },
           { id: "l3-tile-full-archive", roles: ["elder", "pastor", "office"], icon: "📦", title: "Full Church Archive", hint: "Download 100% of church records", skipAutoTabs: true, info: "Export a complete JSON/CSV church archive anytime with zero vendor lock-in.", renderSheet: b => renderGovernanceArchiveAndSeedLaunchCard(b) }
         ])
@@ -1961,21 +1977,26 @@ export function renderLayer3(container, tabId) {
         onOpenLaunchpad: () => openSpliceLaunchpadSheet({ renderLegacyPrintKit: b => renderLaunchStudio(b) })
       });
       renderGuiTileShelf(container, {
-        shelfTitle: "Guided Rollout, Existing Church App & Identity",
+        shelfTitle: "1. Start Here (First 5 Minutes)",
         tiles: filterTilesByRole([
           { id: "l3-launch-studio", roles: ["pastor", "elder", "office"], icon: "🚀", title: "Splice Launchpad", hint: "Roll out at your church’s pace", badge: getLaunchpadState().activePhase.toUpperCase(), badgeClass: "badge-emerald", info: "Tailor Splice to your people, pace, and custom endstate — plus printable QR cards and Sunday invitations.", onOpen: () => openSpliceLaunchpadSheet({ renderLegacyPrintKit: b => renderLaunchStudio(b) }) },
-          { id: "l3-tile-first-seeds", roles: ["pastor", "office"], icon: "🌱", title: "First 3 Seeds & Mode", hint: "Plant 1 table and 1 easy favor", skipAutoTabs: true, info: "Seed 1 table + 1 easy favor before Sunday or toggle Classic Mode (AI Off).", renderSheet: b => renderGovernanceArchiveAndSeedLaunchCard(b) },
-          { id: "l3-multisite", aliasIds: ["l3-connectors"], roles: ["office", "pastor", "elder"], icon: "📱", title: "Add Church App Tab", hint: "Works inside your current church app", wideView: true, skipAutoTabs: true, info: "Embed Splice inside Planning Center, Subsplash, Tithe.ly, or Rock in 2 minutes and sync your church calendar one-way.", renderSheet: b => renderChmsConnectors(b) },
-          { id: "l3-setup-identity", aliasIds: ["l3-coexist", "l3-terminology"], roles: ["pastor", "office"], icon: "📍", title: "Church Name & ZIP", hint: "Set church identity and local wording", wideView: true, skipAutoTabs: true, info: "Set church name, Care Desk phone, 5-digit ZIP regional playbooks, custom wording, and enabled languages.", renderSheet: b => renderSetup(b, tenant, cfg, "identity") }
+          { id: "l3-setup-identity", aliasIds: ["l3-coexist", "l3-terminology"], roles: ["pastor", "office"], icon: "📍", title: "Church Name & ZIP", hint: "Set church identity and local wording", wideView: true, skipAutoTabs: true, info: "Set church name, Care Desk phone, 5-digit ZIP regional playbooks, custom wording, and enabled languages.", renderSheet: b => renderSetup(b, tenant, cfg, "identity") },
+          { id: "l3-multisite", aliasIds: ["l3-connectors"], roles: ["office", "pastor", "elder"], icon: "📱", title: "Add Church App Tab", hint: "Works inside your current church app", wideView: true, skipAutoTabs: true, info: "Embed Splice inside Planning Center, Subsplash, Tithe.ly, or Rock in 2 minutes and sync your church calendar one-way.", renderSheet: b => renderChmsConnectors(b) }
         ])
       });
       renderGuiTileShelf(container, {
-        shelfTitle: "Care Switches, Keys, Building QRs & Reset",
+        shelfTitle: "2. Tune Your Church’s Care",
         tiles: filterTilesByRole([
+          { id: "l3-tile-first-seeds", roles: ["pastor", "office"], icon: "🌱", title: "First 3 Seeds & Mode", hint: "Plant 1 table and 1 easy favor", skipAutoTabs: true, info: "Seed 1 table + 1 easy favor before Sunday or toggle Classic Mode (AI Off).", renderSheet: b => renderGovernanceArchiveAndSeedLaunchCard(b) },
           { id: "l3-tile-capabilities", roles: ["pastor", "elder"], icon: "🎚️", title: "Care Category Switches", hint: "Turn individual help options on or off", wideView: true, skipAutoTabs: true, info: "Pause or enable specific help categories so your church never promises more than volunteers can carry.", renderSheet: b => renderSetup(b, tenant, cfg, "capabilities") },
+          { id: "l3-tile-tempo-country", roles: ["pastor", "elder", "facilities"], icon: "⛈️", title: "Season & Country Mode", hint: "Cold-season cooler rules and region", skipAutoTabs: true, info: "Switch on flu-season porch cooler drops, smoke indoor alerts, or regional country packs.", renderSheet: b => renderCongregationTempoAndGlobalPackCard(b) }
+        ])
+      });
+      renderGuiTileShelf(container, {
+        shelfTitle: "3. Keys, Facilities & Reset",
+        tiles: filterTilesByRole([
           { id: "l3-governance", aliasIds: ["l3-keys"], roles: ["elder", "pastor"], icon: "🔑", title: "Team Keys & Locks", hint: "Manage leader keys and safety locks", wideView: true, skipAutoTabs: true, info: "Rotate Care Team access keys, review 24-hour emergency break-glass rules, and verify privacy retention.", renderSheet: b => renderSetup(b, tenant, cfg, "keys") },
           { id: "l3-tile-building-kiosk", roles: ["facilities", "office"], icon: "🔧", title: "Building QRs & Landlines", hint: "Shutoff QR tags and senior landlines", wideView: true, skipAutoTabs: true, info: "Print boiler and water shutoff QR labels for trustees, launch lobby tablet mode, or add non-smartphone senior landlines.", renderSheet: b => renderBuildingVaultKioskAndSundayCommsCard(b) },
-          { id: "l3-tile-tempo-country", roles: ["pastor", "elder", "facilities"], icon: "⛈️", title: "Season & Country Mode", hint: "Cold-season cooler rules and region", skipAutoTabs: true, info: "Switch on flu-season porch cooler drops, smoke indoor alerts, or regional country packs.", renderSheet: b => renderCongregationTempoAndGlobalPackCard(b) },
           { id: "l3-tile-reset-blank", roles: ["pastor", "elder", "office"], icon: "🧹", title: "Reset / Blank Slate", hint: "Wipe practice clicks or start clean", badge: blank ? "Blank Active" : "Trial Safe", badgeClass: blank ? "badge-emerald" : "badge-amber", info: "Reset Practice Mode back to a fresh demo or clear all sample rows to launch live.", onOpen: () => openResetAndBlankTemplateSheet() }
         ])
       });
