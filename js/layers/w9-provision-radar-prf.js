@@ -79,7 +79,7 @@ export function openProvisionedChurchLaunchReceiptSheet(launchData, detectedPlat
         el('div', { class: 'card card-amber' }, [
           el('strong', { text: '1. Save Your One-Time Leadership Keys (Store in Church Safe / Password Manager)' }),
           el('p', { class: 'block-gap-sm', text: 'Pastor Master Key (Unlocks Full Pastor & Elders Desk): ' + pastorKey }),
-          el('p', { text: 'Care Lead Key (Unlocks Care Team Triage Desk): ' + careLeadKey }),
+          el('p', { text: 'Care Lead Key (Unlocks Care Team Desk): ' + careLeadKey }),
           el('p', { text: 'Congregation Member Invite Code: ' + memberInviteCode })
         ]),
         el('div', { class: 'card' }, [

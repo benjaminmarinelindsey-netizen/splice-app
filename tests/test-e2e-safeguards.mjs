@@ -3325,3 +3325,14 @@ console.log('ALL SPLICE v25.4.0 (SHELL RAF BROWSER FIX, ALL 4 CARE DOORS + SUB-M
     assert.ok(css61.includes(cls), `assets/splice.css must define device-adaptive tour class ${cls}`);
   }
 }
+
+// 62. v25.6.8 Dynamic Tour Hub Footer CTA, Plain-English Copy & Live Full-Screen i18n Observer (v2568DynamicTourCtaPlainCopyAndLiveI18nVerified)
+{
+  const tours62 = fs.readFileSync('js/core/tours.js', 'utf8');
+  const map62 = fs.readFileSync('js/layers/l3-mission-field.js', 'utf8');
+  const i18n62 = await import('../js/core/i18n.js');
+  assert.ok(tours62.includes('setFooterAction(') && tours62.includes('primaryFooterBtn'), 'Tour hub footer CTA must dynamically track active tour tab');
+  assert.ok(!tours62.includes('5Ws') && !map62.includes('5Ws'), 'User-facing tours and map must avoid 5Ws jargon');
+  assert.ok(!tours62.includes('Zero LMS Bloat'), 'Tour copy must avoid LMS acronym jargon');
+  assert.equal(typeof i18n62.scheduleLiveDomTranslation, 'function', 'i18n.js must export live DOM translator for non-English coverage');
+}

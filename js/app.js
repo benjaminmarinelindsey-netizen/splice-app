@@ -793,10 +793,10 @@ async function openInstallGuideSheet() {
           text: 'Already installed? Check your phone’s Home Screen or app drawer for the Splice arch icon—browsers hide the install prompt once an app is already installed.'
         }),
         el('div', { class: 'data-row' }, [
-          el('span', { text: '• Android Chrome / Edge: Tap the browser menu (⋮) → "Install app" or "Add to Home screen".' })
+          el('span', { text: 'Android Chrome / Edge: Tap the browser menu (⋮) → "Install app" or "Add to Home screen".' })
         ]),
         el('div', { class: 'data-row' }, [
-          el('span', { text: '• Desktop Chrome / Edge / Safari: Click the Install icon in the right side of the address bar (or File → Add to Dock).' })
+          el('span', { text: 'Desktop Chrome / Edge / Safari: Click the Install icon in the right side of the address bar (or File → Add to Dock).' })
         ])
       ])
     ],
@@ -1869,7 +1869,7 @@ function renderForChurchesLanding(container) {
           el('div', { class: 'data-row' }, [
             el('div', {}, [
               el('strong', { text: 'Planning Center (Church Center)' }),
-              el('p', { class: 'muted', text: 'Add one custom Navigation link in Publishing pointing to your Care Tab URL.' })
+              el('p', { class: 'muted', text: 'Add one custom Navigation link in Publishing pointing to your Care Tab link.' })
             ])
           ]),
           el('div', { class: 'data-row' }, [
@@ -1881,7 +1881,7 @@ function renderForChurchesLanding(container) {
           el('div', { class: 'data-row' }, [
             el('div', {}, [
               el('strong', { text: 'Tithe.ly Church App' }),
-              el('p', { class: 'muted', text: 'Add a Web Link tab set to "Stay in the app" + read-only .ics calendar sync.' })
+              el('p', { class: 'muted', text: 'Add a Web Link tab set to "Stay in the app" + read-only calendar sync.' })
             ])
           ])
         ])
@@ -1890,11 +1890,11 @@ function renderForChurchesLanding(container) {
       el('div', { class: 'card card-harbor' }, [
         el('h3', { text: '2. Five Built-In Pastoral Guardrails' }),
         el('div', { class: 'data-list block-gap-sm' }, [
-          el('div', { class: 'data-row' }, [el('span', { text: '• No Unclaimed-Need Sting: Anonymous-until-claimed option + silent 8-hour Care Lead backup alert.' })]),
-          el('div', { class: 'data-row' }, [el('span', { text: '• Relationships Over Transactions: Routes to Small Groups & 12-Home Care Teams first before church-wide posts.' })]),
-          el('div', { class: 'data-row' }, [el('span', { text: '• Repeat-Request Care: Frequent requests (>2 in 30 days) go quietly to a Care Lead for a personal check-in.' })]),
-          el('div', { class: 'data-row' }, [el('span', { text: '• Zero Staff Double Entry: 1-click anonymized Monthly Board Digest (PDF/CSV) + automatic rest caps.' })]),
-          el('div', { class: 'data-row' }, [el('span', { text: '• Privacy Shield: Zero home pins, 7-day street-address auto-purge, and 120-char structured templates.' })])
+          el('div', { class: 'data-row' }, [el('span', { text: 'No Unclaimed-Need Sting: Anonymous-until-claimed option + silent 8-hour Care Lead backup alert.' })]),
+          el('div', { class: 'data-row' }, [el('span', { text: 'Relationships Over Transactions: Routes to Small Groups & 12-Home Care Teams first before church-wide posts.' })]),
+          el('div', { class: 'data-row' }, [el('span', { text: 'Repeat-Request Care: Frequent requests (>2 in 30 days) go quietly to a Care Lead for a personal check-in.' })]),
+          el('div', { class: 'data-row' }, [el('span', { text: 'Zero Staff Double Entry: 1-click private Monthly Board Digest + automatic volunteer rest caps.' })]),
+          el('div', { class: 'data-row' }, [el('span', { text: 'Privacy Shield: Zero home pins, 7-day street-address auto-purge, and 120-char structured templates.' })])
         ])
       ])
     ]),
@@ -3065,8 +3065,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.6.7") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "25.6.7");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.6.8") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "25.6.8");
       } catch {}
       window.location.reload();
     });

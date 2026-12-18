@@ -89,7 +89,7 @@ export function renderWaveAndMentorPanel({ hostEl, corridors = [] }) {
     });
 
     const corridorSel = el('select', { class: 'input', 'aria-label': 'Select corridor' }, [
-      el('option', { value: 'general', text: 'Corridor: General / Multi-Corridor' }),
+      el('option', { value: 'general', text: 'Area: All Neighborhoods' }),
       ...corridors.map(c => el('option', { value: c.id || c.name, text: `Corridor: ${c.name || c.id}` }))
     ]);
 
@@ -211,11 +211,11 @@ export function renderWaveAndMentorPanel({ hostEl, corridors = [] }) {
 
     const modeSel = el('select', { class: 'input', 'aria-label': 'Pairing track' }, [
       el('option', { value: '+1 Shadow', text: 'Track: +1 Ride-Along (Learning alongside lead)' }),
-      el('option', { value: 'New Helper', text: 'Track: New Helper (Guided onboarding)' })
+      el('option', { value: 'New Helper', text: 'Track: New Helper (Guided startup)' })
     ]);
 
     const matchCorridorSel = el('select', { class: 'input', 'aria-label': 'Pairing corridor' }, [
-      el('option', { value: '', text: 'Any Corridor' }),
+      el('option', { value: '', text: 'Any Area' }),
       ...corridors.map(c => el('option', { value: c.id || c.name, text: c.name || c.id }))
     ]);
 

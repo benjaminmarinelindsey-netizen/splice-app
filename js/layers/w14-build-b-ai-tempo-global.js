@@ -350,10 +350,10 @@ function openOfficeEmailForwarderSheet() {
   const tenant = getTenant();
   const forwardAddr = `care@${(tenant.slug || tenant.id || 'church').replace(/[^a-z0-9-]/gi, '')}.splicetogether.com`;
   const subjIn = el('input', { class: 'input', maxlength: '100', placeholder: 'Forwarded Subject (e.g., Evelyn discharged from Mercy Thursday)' });
-  const bodyIn = el('textarea', { class: 'textarea', rows: '3', maxlength: '500', placeholder: 'Paste forwarded office email text to test instant lane triage…' });
+  const bodyIn = el('textarea', { class: 'textarea', rows: '3', maxlength: '500', placeholder: 'Paste forwarded office email text to test instant care sorting…' });
 
   openSheet({
-    title: 'Church Office Email-to-Triage Forwarder',
+    title: 'Church Office Email-to-Care Forwarder',
     subtitle: 'Turns emails sent to office@yourchurch.org into staged Care Desk cards with honest human-attributed receipts.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
@@ -468,12 +468,12 @@ async function openBlackoutQrBucketBrigadeSheet() {
 
   openSheet({
     title: 'Grid-Down 4-Second Camera QR Bucket-Brigade Sync',
-    subtitle: 'Merges welfare check-ins phone-to-phone in a dark church parking lot and syncs to D1 once any single phone hits a working cell tower.',
+    subtitle: 'Merges welfare check-ins phone-to-phone in a dark church parking lot and syncs to the church server once any single phone hits a working cell tower.',
     detent: 'full',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         qrNode,
-        el('div', { class: 'field' }, [el('label', { text: 'Merge Peer Leader Frame (Replay & Cross-Tenant Protected)' }), pasteIn])
+        el('div', { class: 'field' }, [el('label', { text: 'Merge Offline Check-Ins (Duplicate & Church Protected)' }), pasteIn])
       ])
     ],
     footerNodes: [

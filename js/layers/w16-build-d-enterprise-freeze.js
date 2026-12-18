@@ -1,5 +1,5 @@
 /**
- * Splice™ v25.6.7 — Build D Final Pre-Freeze Layer Module (0-Pixel Pantry Drawers & Zero-Shell Clinic Welcome):
+ * Splice™ v25.6.8 — Build D Final Pre-Freeze Layer Module (0-Pixel Pantry Drawers & Zero-Shell Clinic Welcome):
  * 1. Zero-Shell Clinic & School Welcome Sheet — Third-Place Community Welcome View (/?welcome_rx=<slug>)
  * 2. Pitch In Pantry: Dutch Buurtzorg 3-Ring Pod Status, GoodSAM Lone-Visitor Safe-In/Safe-Out Timer + Campus AED Pin,
  *    and Scope-Protected Non-Diagnostic Health/Clinic Prep & 30-Min Pro-Bono Orientation
@@ -503,7 +503,7 @@ export function renderEnterpriseTrustBillingFederationAndLiveSealDrawer(containe
     el('summary', { class: 'wp-hero-top' }, [
       el('div', {}, [
         el('strong', { text: '🏛️ Elder Board Trust Pack, 501(c)(3) Billing Grace & Live Porch Seal' }),
-        el('p', { class: 'muted', text: 'Enterprise security artifacts, zero-PII regional mutual aid, 2-elder self-service key recovery, and 80ms live Sunday huddle sync.' })
+        el('p', { class: 'muted', text: 'Enterprise security artifacts, privacy-safe regional church aid, 2-elder self-service key recovery, and 80ms live Sunday huddle sync.' })
       ]),
       el('span', { class: 'badge badge-harbor', text: 'Board & Network ▾' })
     ]),

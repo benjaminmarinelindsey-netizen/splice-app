@@ -557,7 +557,7 @@ export function renderShepherdInvolvementDialCard(container, { isOrdainedPastor 
         el("div", {}, [
           el("span", { class: "greeting-kicker", text: "Custom Leader Control \u00B7 4-Hr Hold Safety Valve" }),
           el("h2", { text: "My Involvement Level (" + tenant.name + ")" }),
-          el("p", { class: "muted", text: "Choose how close to the ground you want to be on each church workflow \u2014 change anytime in one tap." })
+          el("p", { class: "muted", text: "Choose how close to the ground you want to be on each care area \u2014 change anytime in one tap." })
         ]),
         el("span", { class: "badge badge-harbor", text: stormActive ? "48-Hr Live Mode" : (SHEPHERD_ROLE_PRESETS[curCfg.shepherdPreset]?.label || "Custom Dial") })
       ]),
@@ -565,7 +565,7 @@ export function renderShepherdInvolvementDialCard(container, { isOrdainedPastor 
       autoClimbBanner,
       overrideRow,
       el("details", { class: "block-gap-sm" }, [
-        el("summary", { class: "low-overwhelm-summary", text: "Customize Each Workflow Lane Individually (6 Lanes) \u25BE" }),
+        el("summary", { class: "low-overwhelm-summary", text: "Customize Each Care Area Individually (6 Areas) \u25BE" }),
         detailsBody
       ])
     );

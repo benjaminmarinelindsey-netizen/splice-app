@@ -376,7 +376,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
     ]));
 
     headerHost.appendChild(el('details', { class: 'schematic-collapse block-gap-sm' }, [
-      el('summary', { class: 'schematic-summary', text: 'How This Map Works (The 5Ws & Privacy Rules)' }),
+      el('summary', { class: 'schematic-summary', text: 'How This Map Works (Guide & Privacy Rules)' }),
       el('div', { class: 'data-list block-gap-sm' }, [
         el('div', { class: 'data-row' }, [el('span', { text: 'What: Pairs public Census/CDC neighborhood need signals with your church’s aggregate helper readiness.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: 'Why: Turns overlooked gaps (solo seniors, zero Shared Tables, missing storm gear) into 1-click church action.' })]),

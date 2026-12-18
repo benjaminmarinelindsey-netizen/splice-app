@@ -1,5 +1,5 @@
 /**
- * Splice v25.6.7 — 3-Tier Device-Adaptive Guided Tours, Wavetop Adopter Walkthrough,
+ * Splice v25.6.8 — 3-Tier Device-Adaptive Guided Tours, Wavetop Adopter Walkthrough,
  * Complete Interactive Tutorial, Non-Occluding 4-Quadrant Spotlight & Try-and-Resume Pill.
  * Tier 1 Core Module (strictly imports ./dom.js, ./state.js, ./shells.js, ./art.js only).
  */
@@ -290,7 +290,7 @@ export const ROLE_TOUR_BRANCHES = {
           title: 'Direct Store Vouchers & Small Neighbor Receipts (Up to $50)',
           what: 'Issues two-leader direct-to-vendor vouchers and logs itemized <=$50 volunteer grocery/supply receipts.',
           when: 'Use whenever bridging a utility/rent bill or reimbursing a pre-approved porch meal drop.',
-          how: 'Enforces 2026 IRS $2,000 W-9 tracking (and $600 attorney / early medical W-9 checks) with 1-click CPA CSV export.',
+          how: 'Enforces 2026 IRS $2,000 W-9 tracking (and $600 attorney / early medical W-9 checks) with 1-click accountant spreadsheet export.',
           followup: 'Zero donor giving data or recipient SSNs are ever stored in Splice.'
         }
       ]
@@ -338,7 +338,7 @@ export const ROLE_TOUR_BRANCHES = {
           title: 'Add a Care Tab to Your Existing Church App',
           what: 'Generates your ready-to-paste ?embed=1 Care Tab link for Church Center, Subsplash, Tithe.ly, or Pushpay.',
           when: 'Use during initial setup alongside your 1-way .ics church calendar link and custom church vocabulary.',
-          how: 'Copy your embed URL, test the Sound-Desk Live Caption Broadcaster, and walk through the 14-Day Quiet Launch checklist.',
+          how: 'Copy your church app link, test the Sound-Desk Live Caption Broadcaster, and walk through the 14-Day Quiet Launch checklist.',
           followup: 'Keeps online giving, kids check-in, and your church database untouched with zero double data entry.'
         }
       ]
@@ -413,7 +413,7 @@ export const WAVETOP_ALL_APP_STEPS = [
     title: '5. Holding the Line on the Care Team',
     summary: 'Deacons and Care Leads assign Primary + Backup owners, log 20-second phone calls, check Shepherd’s Watch for quiet stepping back, and verify utility bills directly.',
     why: 'Replaces scattered pastor text threads and sticky notes with focused single-purpose tools — while keeping private pastoral counseling locked away from lay leads.',
-    how: 'Tap "Open Care Requests" to see how focused Care Team sheets keep triage clean without dumping unrelated menus onto one screen.',
+    how: 'Tap "Open Care Requests" to see how focused Care Team sheets keep daily care requests organized without clutter onto one screen.',
     reassurance: 'Direct-to-vendor bill verification pays landlords or utilities without handling cash or Social Security numbers.'
   },
   {
@@ -426,8 +426,8 @@ export const WAVETOP_ALL_APP_STEPS = [
     title: '6. Protecting the Shepherd & Briefing Elders',
     summary: 'Pastors set their 5-stop Care Control dial, guard weekly Sabbath rest, spot local blind spots on the Community Outreach Map, and print a 1-page Elder Board Brief.',
     why: 'Protects pastoral time for prayer, preaching, and true bedside crises while giving elders clear proof of care velocity and stewardship.',
-    how: 'Tap "Pastor Care Control" or switch to the "Community Map" tab to test the 5Ws Neighborhood Outreach Map.',
-    reassurance: '100% church-owned archive exportable to JSON/CSV anytime with zero lock-in.'
+    how: 'Tap "Pastor Care Control" or switch to the "Community Map" tab to test the Community Outreach Map.',
+    reassurance: '100% church-owned archive exportable as a full backup anytime with zero lock-in.'
   }
 ];
 
@@ -545,7 +545,7 @@ export const COMPLETE_TUTORIAL_MODULES = [
         layer: 'l15',
         tabHint: 'practice',
         selector: '#l15-ready-table, #layerContent .card, #layerContent .gui-tile-card',
-        title: '3.2 5-Minute Practice (Micro-Scenarios, Zero LMS Bloat)',
+        title: '3.2 5-Minute Practice (Short Real-Life Scenarios)',
         summary: 'Short, practical 5-minute real-life care scenarios teach porch-drop privacy, grief etiquette, and healthy two-adult boundaries right on a phone.',
         why: 'Equips volunteers with common-sense wisdom in 5 minutes without turning your church app into a 40-video corporate training portal.',
         how: 'Open a 5-Minute Practice scenario to test a quick real-world hospital or porch-drop decision.',
@@ -568,7 +568,7 @@ export const COMPLETE_TUTORIAL_MODULES = [
     id: 'mod_careteam',
     badge: 'Module 4 · ~3 min',
     title: '4. Care Team Operations & Shepherd’s Watch',
-    desc: 'Run daily triage in focused single-purpose windows, catch quiet back-door drift early, and verify Care Fund utility bills safely.',
+    desc: 'Handle daily care requests in focused single-purpose windows, catch quiet back-door drift early, and verify Care Fund utility bills safely.',
     lofi: 'doors',
     steps: [
       {
@@ -578,7 +578,7 @@ export const COMPLETE_TUTORIAL_MODULES = [
         anchorId: 'l2-queue',
         selector: '#l2-queue',
         title: '4.1 Focused Open Care Requests & 20-Sec Phone Intake',
-        summary: 'Each Care Team tile opens its own focused window: Open Care Requests handles live triage and 8-hour backup checks, while 20-Sec Phone Intake logs front-desk calls fast.',
+        summary: 'Each Care Team tile opens its own focused window: Open Care Requests handles open needs and 8-hour backup checks, while 20-Sec Phone Intake logs front-desk calls fast.',
         why: 'Volunteer leads should go straight to the exact job they clicked without wading through five unrelated menus.',
         how: 'Tap "Open Care Requests" or "20-Sec Phone Intake" to test a single-purpose Care Team sheet.',
         reassurance: 'Every open item pairs a Primary Owner with a Named Backup so nothing falls through the cracks.'
@@ -613,7 +613,7 @@ export const COMPLETE_TUTORIAL_MODULES = [
     id: 'mod_pastor',
     badge: 'Module 5 · ~3 min',
     title: '5. Pastor Desk, Outreach Map & Elder Board',
-    desc: 'Navigate the frequency-ordered Pastor Desk: daily bedside briefs, weekly Sunday welcome, monthly Team & Board reports, and the 5Ws Community Outreach Map.',
+    desc: 'Navigate the frequency-ordered Pastor Desk: daily bedside briefs, weekly Sunday welcome, monthly Team & Board reports, and the Community Outreach Map.',
     lofi: 'doors',
     steps: [
       {
@@ -646,10 +646,10 @@ export const COMPLETE_TUTORIAL_MODULES = [
         tab: 'mission',
         anchorId: 'l3-map',
         selector: '#l3-map',
-        title: '5.3 Community Outreach Map (5Ws, Live Streets & Gap Matrix)',
-        summary: 'Switch freely between the Community Outreach Map, Live Street Map, and Area Gap Matrix — with a built-in 5Ws guide and severe-weather-only roll call alerts.',
+        title: '5.3 Community Outreach Map (Guide, Live Streets & Local Gaps)',
+        summary: 'Switch freely between the Community Outreach Map, Live Street Map, and Area Gap Matrix — with a built-in plain-English guide and severe-weather-only roll call alerts.',
         why: 'Pairs public neighborhood need signals (solo seniors, tight-budget renters) with your church’s helper coverage so outreach turns into concrete Saturday action.',
-        how: 'Open the "How This Map Works (The 5Ws)" bar or click "Live Street Map" and "Area Gap Matrix" to test live map views.',
+        how: 'Open the "How This Map Works" bar or click "Live Street Map" and "Area Gap Matrix" to test live map views.',
         reassurance: 'Zero individual home pins — small counts automatically group into privacy-safe ranges, and weather hides completely on clear days.'
       }
     ]
@@ -658,7 +658,7 @@ export const COMPLETE_TUTORIAL_MODULES = [
     id: 'mod_guardrails',
     badge: 'Module 6 · ~2 min',
     title: '6. Safety Guardrails, Accessibility & Going Live',
-    desc: 'Review Sunday tools, Team Keys & 24-hour break-glass accountability, Simple View/Read-Aloud accessibility, and wiping demo data cleanly.',
+    desc: 'Review Sunday tools, Team Keys & 24-hour emergency access rules, Simple View/Read-Aloud accessibility, and wiping demo data cleanly.',
     lofi: 'doors',
     steps: [
       {
@@ -1491,7 +1491,7 @@ function buildQuickStartCheatSheetText(tenantName) {
     '1. Everyday Members (Porch & My House): Open the 4 Care Doors to ask for meals/rides, request prayer, or message a pastor privately. Toggle Simple View anytime for bigger text.',
     '2. Care Helpers (Pitch In): Claim concrete 20-minute favors near your route, invite a +1 buddy, or try a 5-Minute Practice scenario. Addresses auto-erase 7 days after completion.',
     "3. Care Team (Care Desk): Assign Primary + Backup coverage in Open Care Requests, check Shepherd's Watch for warm rhythm check-ins, and verify utility/rent bills directly.",
-    '4. Pastors & Elders (Pastor Desk): Tune your 5-stop Pastor Care Control dial, check the 5Ws Community Outreach Map for local gaps, and print the 1-Page Elder Board Brief.',
+    '4. Pastors & Elders (Pastor Desk): Tune your 5-stop Pastor Care Control dial, check the Community Outreach Map for local gaps, and print the 1-Page Elder Board Brief.',
     'Tip: Press and hold any card for 0.5 seconds anywhere in Splice to open its Quick Field Guide.'
   ].join('\n\n');
 }
@@ -1506,6 +1506,11 @@ export function startRoleSpotlightTour(layerId = state.layer, initialTab = '') {
   if (!['quick', 'wavetop', 'tutorial', 'chapters', 'glossary'].includes(activeGear)) activeGear = 'wavetop';
 
   const gearHost = el('div', { class: 'data-list' });
+  const primaryFooterBtn = el('button', { type: 'button', class: 'btn btn-amber', text: 'Start Tour →' });
+  const setFooterAction = (label, handler) => {
+    primaryFooterBtn.textContent = label;
+    primaryFooterBtn.onclick = handler;
+  };
 
   const repaintGear = () => {
     clear(gearHost);
@@ -1560,6 +1565,7 @@ export function startRoleSpotlightTour(layerId = state.layer, initialTab = '') {
     }));
 
     if (activeGear === 'quick') {
+      setFooterAction('Start 60-Sec ' + layerLabel + ' Spotlight →', () => launchQuick60SecOverview(targetLayer));
       const first = branches[0];
       gearHost.appendChild(el('div', { class: 'tour-branch-card' }, [
         lofiTourCard(first?.lofi || 'doors'),
@@ -1579,6 +1585,7 @@ export function startRoleSpotlightTour(layerId = state.layer, initialTab = '') {
     }
 
     if (activeGear === 'wavetop') {
+      setFooterAction('Start 3-Min Wavetop Walkthrough →', () => launchWavetopTour(0));
       gearHost.appendChild(el('div', { class: 'card card-amber block-gap-sm' }, [
         el('div', { class: 'stack-row' }, [
           el('span', { class: 'badge badge-amber', text: 'Recommended for Pastors, Elders & Evaluators · ~3 Min' }),
@@ -1616,6 +1623,7 @@ export function startRoleSpotlightTour(layerId = state.layer, initialTab = '') {
     }
 
     if (activeGear === 'tutorial') {
+      setFooterAction('Start Complete Tutorial →', () => launchCompleteTutorial(0, 0));
       gearHost.appendChild(el('div', { class: 'card card-emerald block-gap-sm' }, [
         el('div', { class: 'stack-row' }, [
           el('span', { class: 'badge badge-emerald', text: 'Self-Paced Interactive Tutorial · ' + doneTutorialLessons + '/' + totalTutorialLessons + ' Completed' }),
@@ -1678,6 +1686,7 @@ export function startRoleSpotlightTour(layerId = state.layer, initialTab = '') {
     }
 
     if (activeGear === 'chapters') {
+      setFooterAction('Start ' + layerLabel + ' Chapter 1 →', () => { closeShell(true); launchBranch(targetLayer, 0); });
       gearHost.appendChild(el('div', { class: 'tour-branch-grid' }, branches.map((br, idx) =>
         el('div', { class: 'tour-branch-card' }, [
           lofiTourCard(br.lofi || 'doors'),
@@ -1698,6 +1707,13 @@ export function startRoleSpotlightTour(layerId = state.layer, initialTab = '') {
     }
 
     // Glossary, Common Fears Answered & 1-Page Quick-Start Cheat Sheet
+    setFooterAction('Copy 1-Page Quick-Start Guide', async () => {
+      const summaryTxt = buildQuickStartCheatSheetText(tenant.name);
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(summaryTxt);
+        showToast('Copied 1-Page Quick-Start Guide for ' + tenant.name + ' ✓');
+      } catch { showToast('Quick-Start summary ready.'); }
+    });
     gearHost.appendChild(el('div', { class: 'card card-amber block-gap-sm' }, [
       el('strong', { text: '1-Page Sunday Quick-Start Summary (Share With Elders or Deacons)' }),
       el('p', { class: 'muted block-gap-sm', text: 'Copy a clean plain-English summary of all 4 church roles to paste into an elder email or print for Sunday morning.' }),
@@ -1735,18 +1751,7 @@ export function startRoleSpotlightTour(layerId = state.layer, initialTab = '') {
     bodyNodes: [gearHost],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => closeShell(true) }),
-      el('button', {
-        type: 'button',
-        class: 'btn btn-harbor',
-        text: '3-Min Wavetop →',
-        onClick: () => launchWavetopTour(0)
-      }),
-      el('button', {
-        type: 'button',
-        class: 'btn btn-amber',
-        text: 'Complete Tutorial →',
-        onClick: () => launchCompleteTutorial(0, 0)
-      })
+      primaryFooterBtn
     ]
   });
 }

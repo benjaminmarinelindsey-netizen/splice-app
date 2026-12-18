@@ -1157,9 +1157,9 @@ function renderKeysAndTrust(tenant, cfg) {
         el('button', {
           type: 'button',
           class: 'btn btn-amber btn-sm',
-          text: 'Break-Glass 24h Access',
+          text: 'Emergency 24-Hour Access',
           onClick: () => openSafetyGate({
-            title: 'Activate 24-Hour Break-Glass Emergency Care Access?',
+            title: 'Turn On 24-Hour Emergency Care Access?',
             warning: 'Grants temporary single-household emergency care coordination for 24 hours only (auto-expires at 24h, blocks bulk exports, notifies Elders in the Audit Log, and NEVER unlocks Private Pastor Talk or Sensitive Life Seasons).',
             confirmLabel: 'Log & Activate 24h Break-Glass',
             onConfirm: () => {
@@ -1965,7 +1965,7 @@ export function renderLayer3(container, tabId) {
           { id: "l3-board", roles: ["pastor", "elder"], icon: "📋", title: "1-Page Elder Board Brief", hint: "Printable monthly fruit of care report", wideView: true, skipAutoTabs: true, info: "Print a privacy-shielded 1-page Elder Board summary showing households served and stewardship totals.", renderSheet: b => renderBoardAndGrowthDrawer(b, tenant) },
           { id: "l3-seven-role-analytics", roles: ["pastor", "elder"], icon: "📈", title: "7-Role Ministry Health", hint: "13-week health trends by ministry role", wideView: true, skipAutoTabs: true, info: "View 13-week ministry health across 7 leader lenses.", renderSheet: b => renderSevenRolePastoralAnalyticsCard(b) },
           { id: "l3-tile-trust-billing", roles: ["elder", "pastor", "office"], icon: "🏛️", title: "Elder Board Trust Pack", hint: "Plain-English security packet for elders", wideView: true, skipAutoTabs: true, info: "Open or share the public Elder Board & IT Review Packet, manage 501(c)(3) Annual Check/ACH billing, or seal your live porch.", renderSheet: b => renderElderBoardTrustAndBillingOnly(b) },
-          { id: "l3-tile-full-archive", roles: ["elder", "pastor", "office"], icon: "📦", title: "Full Church Archive", hint: "Download 100% of church records", skipAutoTabs: true, info: "Export a complete JSON/CSV church archive anytime with zero vendor lock-in.", renderSheet: b => renderGovernanceArchiveAndSeedLaunchCard(b) }
+          { id: "l3-tile-full-archive", roles: ["elder", "pastor", "office"], icon: "📦", title: "Full Church Archive", hint: "Download 100% of church records", skipAutoTabs: true, info: "Export a complete church backup anytime with zero vendor lock-in.", renderSheet: b => renderGovernanceArchiveAndSeedLaunchCard(b) }
         ])
       });
       return;
@@ -1995,7 +1995,7 @@ export function renderLayer3(container, tabId) {
       renderGuiTileShelf(container, {
         shelfTitle: "3. Keys, Facilities & Reset",
         tiles: filterTilesByRole([
-          { id: "l3-governance", aliasIds: ["l3-keys"], roles: ["elder", "pastor"], icon: "🔑", title: "Team Keys & Locks", hint: "Manage leader keys and safety locks", wideView: true, skipAutoTabs: true, info: "Rotate Care Team access keys, review 24-hour emergency break-glass rules, and verify privacy retention.", renderSheet: b => renderSetup(b, tenant, cfg, "keys") },
+          { id: "l3-governance", aliasIds: ["l3-keys"], roles: ["elder", "pastor"], icon: "🔑", title: "Team Keys & Locks", hint: "Manage leader keys and safety locks", wideView: true, skipAutoTabs: true, info: "Rotate Care Team access keys, review 24-hour emergency access rules, and verify privacy retention.", renderSheet: b => renderSetup(b, tenant, cfg, "keys") },
           { id: "l3-tile-building-kiosk", roles: ["facilities", "office"], icon: "🔧", title: "Building QRs & Landlines", hint: "Shutoff QR tags and senior landlines", wideView: true, skipAutoTabs: true, info: "Print boiler and water shutoff QR labels for trustees, launch lobby tablet mode, or add non-smartphone senior landlines.", renderSheet: b => renderBuildingVaultKioskAndSundayCommsCard(b) },
           { id: "l3-tile-reset-blank", roles: ["pastor", "elder", "office"], icon: "🧹", title: "Reset / Blank Slate", hint: "Wipe practice clicks or start clean", badge: blank ? "Blank Active" : "Trial Safe", badgeClass: blank ? "badge-emerald" : "badge-amber", info: "Reset Practice Mode back to a fresh demo or clear all sample rows to launch live.", onOpen: () => openResetAndBlankTemplateSheet() }
         ])

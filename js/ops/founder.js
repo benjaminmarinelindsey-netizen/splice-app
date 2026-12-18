@@ -63,7 +63,7 @@ export const DEFAULT_PRACTICE_WATCHTOWER_DECISIONS = Object.freeze([
 ]);
 
 function formatVersionLabel() {
-  return '25.6.7';
+  return '25.6.8';
 }
 
 function getDismissedSet() {
@@ -218,7 +218,7 @@ export function openFounderOps() {
     if (!visible.length) {
       briefHost.appendChild(el('div', {
         class: 'notice-bar notice-emerald',
-        text: 'Watchtower Clear: Zero unreviewed regulatory, taxonomy, or cascade proposals pending this month.'
+        text: 'All Clear: No unreviewed rule, category, or follow-up suggestions waiting this month.'
       }));
     }
 
@@ -243,7 +243,7 @@ export function openFounderOps() {
           el('button', {
             type: 'button',
             class: 'btn btn-neutral btn-sm',
-            text: '90d Replay',
+            text: 'Test 90-Day History',
             onClick: async () => {
               await loadActionRecipesV21();
               const sampleRcp = getActionRecipesCatalog()[0];
@@ -262,7 +262,7 @@ export function openFounderOps() {
           el('button', {
             type: 'button',
             class: 'btn btn-harbor btn-sm',
-            text: 'Shadow 14d',
+            text: 'Quiet 14-Day Test',
             onClick: () => publishProposalPack(item, 'SHADOW_14D')
           }),
           el('button', {
@@ -288,7 +288,7 @@ export function openFounderOps() {
     if (!pruningFlags.length) {
       governorHost.appendChild(el('div', {
         class: 'data-row',
-        text: 'Self-Pruning & Override Governor: All 16 Action Recipes operating below 30% Care Lead override ceiling ✓'
+        text: 'Quality Check: All 16 care guides are running smoothly with low leader edits ✓'
       }));
     } else {
       for (const fl of pruningFlags) {
@@ -303,7 +303,7 @@ export function openFounderOps() {
 
   openSheet({
     title: `Founder / Ops & Watchtower Forge (v${verLabel})`,
-    subtitle: `Active API Base: ${API_BASE || 'Same-Origin (/api/*)'} · Human-Signed Pack Governance`,
+    subtitle: `Connected Server: ${API_BASE || 'Same-Origin'} · Human-Reviewed Updates`,
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'cols-2 card-grid' }, [
@@ -311,8 +311,8 @@ export function openFounderOps() {
           el('div', { class: 'field' }, [el('label', { text: 'Congregation Size Tier (7-Size Spectrum)' }), scaleSel])
         ]),
         el('div', { class: 'cols-2 card-grid' }, [
-          el('div', { class: 'data-row' }, [el('span', { text: 'Live API Health (/api/health)' }), statusBadge]),
-          el('div', { class: 'data-row' }, [el('span', { text: 'Rollcall Diagnostics (/api/rollcall)' }), rollcallBadge])
+          el('div', { class: 'data-row' }, [el('span', { text: 'Live Server Health' }), statusBadge]),
+          el('div', { class: 'data-row' }, [el('span', { text: 'Weather & Check-In Server Status' }), rollcallBadge])
         ]),
         el('strong', { class: 'block-gap-sm', text: 'Jump Straight to Any Layer Preview' }),
         el('div', { class: 'stack-row' }, [
@@ -327,7 +327,7 @@ export function openFounderOps() {
         el('div', { class: 'card-head' }, [
           el('div', {}, [
             el('strong', { text: 'Watchtower · 15-Minute Monthly Command Brief (Top 5 Decisions)' }),
-            el('p', { class: 'muted', text: 'Regulatory diffs, anonymized search misses (>=3 churches), and cascade discoveries await your signature.' })
+            el('p', { class: 'muted', text: 'Rule updates, common search gaps (3+ churches), and new care suggestions await your review.' })
           ]),
           el('div', { class: 'stack-row' }, [
             el('button', {

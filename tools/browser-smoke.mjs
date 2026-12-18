@@ -27,7 +27,7 @@ function startLocalDistServer() {
       const u = new URL(req.url || "/", "http://127.0.0.1");
       if (u.pathname === "/api/health") {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ ok: true, build: "v25.6.7", d1Connected: true }));
+        res.end(JSON.stringify({ ok: true, build: "v25.6.8", d1Connected: true }));
         return;
       }
       if (u.pathname === "/api/onboarding/crawl") {

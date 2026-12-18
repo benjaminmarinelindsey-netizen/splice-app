@@ -100,7 +100,7 @@ const RESIDENCY_STAGES = [
     milestones: [
       { id: 'r7', text: 'Carry 2 ongoing 30/60/90-day check-ins steadily' },
       { id: 'r8', text: 'Complete Care Fund Step 1 intake & 211 local partner orientation' },
-      { id: 'r9', text: 'Verify local emergency & domestic safety escalation contacts' }
+      { id: 'r9', text: 'Verify local emergency & domestic safety emergency contacts' }
     ]
   },
   {
@@ -1462,7 +1462,7 @@ export function renderLayer15(container, tabId) {
       { id: "l15-audio-coach-tile", icon: "🎧", title: "Walk-Up Coach", hint: "30-second audio tip before knocking", info: "Listen to a 20-second calming walk-up prompt before knocking or dictate a 15-second parked-car note after.", renderSheet: b => renderHelperPocketAudioCoachStrip(b) },
       { id: "l15-pocket", aliasIds: ["l15-handoff"], icon: "📋", title: "Visit Kit & Mail", hint: "1-page visit guides and card prompts", info: "Dementia-friendly visit tips, physical stamped card relay via Care Desk, and your walled-off Walking Partner prayer partner.", renderSheet: b => renderFieldKitAndReflection(b, tenant, cfg) },
       { id: "l15-drills", aliasIds: ["l15-courses"], icon: "🎓", title: "5-Min Scenarios", hint: "Practice real doorstep conversations", info: "Quick 5-minute interactive practice drills for grief doors, allergy safety, and healthy boundaries.", renderSheet: b => renderAcademy(b) },
-      { id: "l15-residency", aliasIds: ["l15-coach"], icon: "🌱", title: "First 90 Days", hint: "Step-by-step new helper path", info: "Step-by-step onboarding path and mentor ride-along notes for newer Care Helpers.", renderSheet: b => renderResidency(b) }
+      { id: "l15-residency", aliasIds: ["l15-coach"], icon: "🌱", title: "First 90 Days", hint: "Step-by-step new helper path", info: "Step-by-step startup guide and mentor ride-along notes for newer Care Helpers.", renderSheet: b => renderResidency(b) }
     ]
   });
 }

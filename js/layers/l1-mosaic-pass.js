@@ -360,9 +360,9 @@ function openMosaicTileQuickSheet(tile, { openDeckDeepDetailsSheet, onUpdated })
   } else if (tile.tileId === 'tables_pacts_coop') {
     const pactSel = el('select', { class: 'select', 'aria-label': 'Wait-Together Family Smartphone Pact Grade Band' }, [
       el('option', { value: '', text: 'Optional: Connect with same-grade parents holding off on kids’ smartphones (no child names saved)…' }),
-      el('option', { value: 'K-2', text: 'Grades K–2 Cohort (Delay smartphones until 14 / social media 16)', selected: ms.familyTechPactGrade === 'K-2' }),
-      el('option', { value: '3-5', text: 'Grades 3–5 Cohort (Screen-Free Friday Open-Gym & Backyard Pacts)', selected: ms.familyTechPactGrade === '3-5' }),
-      el('option', { value: '6-8', text: 'Grades 6–8 Cohort (Basic/Flip Phone & Screen-Free Hangouts)', selected: ms.familyTechPactGrade === '6-8' })
+      el('option', { value: 'K-2', text: 'Grades K–2 Group (Delay smartphones until 14 / social media 16)', selected: ms.familyTechPactGrade === 'K-2' }),
+      el('option', { value: '3-5', text: 'Grades 3–5 Group (Screen-Free Friday Open-Gym & Backyard Pacts)', selected: ms.familyTechPactGrade === '3-5' }),
+      el('option', { value: '6-8', text: 'Grades 6–8 Group (Basic/Flip Phone & Screen-Free Hangouts)', selected: ms.familyTechPactGrade === '6-8' })
     ]);
     pactSel.addEventListener('change', () => { ms.familyTechPactGrade = pactSel.value; saveProfileSilent(); });
 

@@ -701,7 +701,7 @@ function openSharePlaybookSheet(onSaved) {
 
   openSheet({
     title: 'Share Guide With Partner Pastors',
-    subtitle: '5 practical prompts for sister churches · Automatic PII Scrubber active',
+    subtitle: '5 practical prompts for sister churches · Automatic Personal-Info Privacy Filter active',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'field' }, [el('label', { text: '1. Playbook Title' }), titleIn]),

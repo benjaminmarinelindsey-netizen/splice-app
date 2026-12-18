@@ -154,7 +154,7 @@ function openAddOrTuneCareMemberSheet(onSaved) {
   const anchorCb = el('input', { type: 'checkbox', checked: true });
 
   openSheet({
-    title: 'Assign or Tune Care Team Bandwidth',
+    title: 'Assign or Balance Care Team Capacity',
     subtitle: 'Splice automatically caps assignments at 85% of monthly points so a 15% crisis buffer stays protected.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
@@ -248,7 +248,7 @@ async function openActionRecipeDryRunSheet() {
 
   openSheet({
     title: 'Step-by-Step Care Guides (16 Ready-to-Use Plans)',
-    subtitle: 'Deterministic multi-seat care synthesis with 8 hard safety vetoes and plain-English traces.',
+    subtitle: 'Rule-based care matching with 8 safety checks and plain-English reasons.',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'field' }, [el('label', { text: 'Choose Life-Season or Crisis Recipe' }), sel]),

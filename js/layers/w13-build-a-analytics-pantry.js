@@ -176,7 +176,7 @@ export function renderGovernanceArchiveAndSeedLaunchCard(container) {
         el('div', { class: 'data-row wp-check-row' }, [
           el('div', {}, [
             el('strong', { text: aiFree ? '🔒 100% AI-Free Deterministic Mode (Cloud AI Disabled)' : '🛡️ Congregation AI Policy & 1-Switch AI-Free Mode' }),
-            el('p', { class: 'muted', text: 'Private Pastor Notes and Family Emergency Binders NEVER touch AI in any mode. Flip this switch anytime to run 100% deterministic local rules.' })
+            el('p', { class: 'muted', text: 'Private Pastor Notes and Family Emergency Binders NEVER touch AI in any mode. Flip this switch anytime to run 100% simple local rules (no AI).' })
           ]),
           el('div', { class: 'stack-row' }, [
             el('button', {
@@ -202,7 +202,7 @@ export function renderGovernanceArchiveAndSeedLaunchCard(container) {
                     { label: '1. Zero Synthetic Pastoral Care', detail: 'Splice never uses chatbots to pray with, counsel, or impersonate pastors or neighbors.' },
                     { label: '2. Hard Sanctuary & Binder Firewall', detail: 'End-to-end encrypted Private Pastor Notes and Emergency Binders are mathematically unreadable by servers or AI.' },
                     { label: '3. Zero Donor or Attendance Surveillance', detail: 'Splice never ingests giving records or flags households based on tithe changes.' },
-                    { label: '4. One-Switch Deterministic Control', detail: `Current Church Setting: ${getConfig().aiFreeDeterministicMode ? '100% AI-Free Deterministic Mode' : 'Backstage Admin Helpers Only (Zero PII)'}.` }
+                    { label: '4. One-Switch No-AI Control', detail: `Current Church Setting: ${getConfig().aiFreeDeterministicMode ? '100% AI-Free Deterministic Mode' : 'Backstage Admin Helpers Only (Zero PII)'}.` }
                   ]
                 });
               }
@@ -264,7 +264,7 @@ function openFirstThreeSeedsWizard(onDone) {
 function downloadZeroLockInChurchArchive() {
   const tenant = getTenant();
   const archive = {
-    schema: 'splice-zero-lock-in-archive-v25.6.7',
+    schema: 'splice-zero-lock-in-archive-v25.6.8',
     exportedAt: new Date().toISOString(),
     tenant: { id: tenant.id, name: tenant.name },
     ownershipGuarantee: '100% church-owned export. Encrypted vaults remain unlockable offline forever using standard standard offline browser passphrase protection.',

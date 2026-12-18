@@ -1406,7 +1406,7 @@ export function renderLayer2(container, tabId) {
           onClick: () => openMountedComponentSheet({ title: "Open Care Requests", wideView: true, skipAutoTabs: true, renderFn: b => renderActiveQueue(b, 'queue') })
         }))
       : [
-          { isDemoSeed: true, icon: "🍲", title: "Week-2 Recovery Meal Check", meta: "East Area · 2 open dinner spots this week", pill: "Week 2", pillClass: "badge-amber", onClick: () => openMountedComponentSheet({ title: "Morning Triage Shortlist", skipAutoTabs: true, renderFn: b => renderCareDeskInboxZeroCard(b) }) }
+          { isDemoSeed: true, icon: "🍲", title: "Week-2 Recovery Meal Check", meta: "East Area · 2 open dinner spots this week", pill: "Week 2", pillClass: "badge-amber", onClick: () => openMountedComponentSheet({ title: "Morning Care Shortlist", skipAutoTabs: true, renderFn: b => renderCareDeskInboxZeroCard(b) }) }
         ]
   });
 
