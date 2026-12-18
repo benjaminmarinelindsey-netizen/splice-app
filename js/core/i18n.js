@@ -423,9 +423,9 @@ export async function translateOnDeviceOrEdge(text, targetLang = state.lang, cat
 
 
 // ============================================================================
-// v25.6.8 FULL-SCREEN LIVE DOM TRANSLATOR (SYNC DICTIONARY + CACHED ON-DEVICE/EDGE)
+// v25.6.8 FULL-SCREEN LIVE DOM TRANSLATOR (BATCH DRAIN + ATTRIBUTES + CACHED ON-DEVICE/EDGE)
 // ============================================================================
-const DOM_TR_CACHE_PREFIX = "splice_dom_tr_v1_";
+const DOM_TR_CACHE_PREFIX = "splice_dom_tr_v2_";
 const domTrCacheByLang = new Map();
 const domTrInFlight = new Set();
 let domTrObserver = null;
@@ -457,7 +457,7 @@ function saveLangPersistentCache(lang) {
     if (typeof localStorage === "undefined") return;
     const map = domTrCacheByLang.get(lang);
     if (!map) return;
-    const entries = [...map.entries()].slice(-500);
+    const entries = [...map.entries()].slice(-1200);
     localStorage.setItem(DOM_TR_CACHE_PREFIX + lang, JSON.stringify(Object.fromEntries(entries)));
   } catch { /* ignore quota */ }
 }
@@ -473,31 +473,48 @@ function isSkippableDomNode(node) {
 
 function shouldAutoTranslateText(str) {
   const s = String(str || "").trim();
-  if (s.length < 2 || s.length > 260) return false;
+  if (s.length < 2 || s.length > 800) return false;
   if (!/[A-Za-z]{2,}/.test(s)) return false;
   if (/^(https?:\/\/|\/api\/|[\d\s.,:%$+\-/#()]+$)/.test(s)) return false;
   if (/\b(911|988|allergy|allergies|epipen|anaphylaxis)\b/i.test(s)) return false;
   return true;
 }
 
+function collectTranslatableTargets(root, lang) {
+  const textNodes = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let cur;
+  while ((cur = walker.nextNode())) {
+    if (!isSkippableDomNode(cur)) textNodes.push(cur);
+  }
+
+  const attrNodes = [];
+  const ATTR_NAMES = ["placeholder", "title", "aria-label"];
+  const elems = root.querySelectorAll("[placeholder], [title], [aria-label]");
+  for (const el of elems) {
+    if (el.closest("script, style, code, pre, svg, [data-no-translate]")) continue;
+    for (const attr of ATTR_NAMES) {
+      if (el.hasAttribute(attr)) attrNodes.push({ el, attr });
+    }
+  }
+  return { textNodes, attrNodes, lang };
+}
+
 async function runLiveDomTranslationPass(targetLang) {
   if (typeof document === "undefined" || !document.body) return;
   const lang = String(targetLang || state.lang || "en").toLowerCase();
+  const { textNodes, attrNodes } = collectTranslatableTargets(document.body, lang);
 
-  // Collect visible text nodes across main shell, header, dock, sheets, and tours
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const nodes = [];
-  let cur;
-  while ((cur = walker.nextNode())) {
-    if (isSkippableDomNode(cur)) continue;
-    nodes.push(cur);
-  }
-
-  // Switching back to English restores original source strings cleanly
   if (lang === "en") {
-    for (const n of nodes) {
+    for (const n of textNodes) {
       if (typeof n.__spliceOrigEn === "string" && n.nodeValue !== n.__spliceOrigEn) {
         n.nodeValue = n.__spliceOrigEn;
+      }
+    }
+    for (const { el, attr } of attrNodes) {
+      const storeKey = "__spliceOrigAttr_" + attr;
+      if (typeof el[storeKey] === "string" && el.getAttribute(attr) !== el[storeKey]) {
+        el.setAttribute(attr, el[storeKey]);
       }
     }
     return;
@@ -506,69 +523,86 @@ async function runLiveDomTranslationPass(targetLang) {
   const persistentCache = getLangPersistentCache(lang);
   const pendingByText = new Map();
 
-  for (const n of nodes) {
+  const enqueue = (trimmed, orig, applyFn) => {
+    const syncHit = translateUiStringSync(orig);
+    if (syncHit !== orig) {
+      applyFn(syncHit);
+      return;
+    }
+    const cached = persistentCache.get(trimmed);
+    if (cached) {
+      applyFn(orig.replace(trimmed, cached));
+      return;
+    }
+    if (!getConfig().aiFreeDeterministicMode) {
+      const list = pendingByText.get(trimmed) || [];
+      list.push({ orig, applyFn });
+      pendingByText.set(trimmed, list);
+    }
+  };
+
+  for (const n of textNodes) {
     const rawVal = n.nodeValue || "";
     if (!rawVal.trim()) continue;
-    if (typeof n.__spliceOrigEn !== "string") {
-      n.__spliceOrigEn = rawVal;
-    }
+    if (typeof n.__spliceOrigEn !== "string") n.__spliceOrigEn = rawVal;
     const orig = n.__spliceOrigEn;
     const trimmed = orig.trim();
     if (!shouldAutoTranslateText(trimmed)) continue;
+    enqueue(trimmed, orig, val => {
+      if (n.isConnected && n.nodeValue !== val) n.nodeValue = val;
+    });
+  }
 
-    // 1. Instant offline dictionary lookup
-    const syncHit = translateUiStringSync(orig);
-    if (syncHit !== orig) {
-      if (n.nodeValue !== syncHit) n.nodeValue = syncHit;
-      continue;
-    }
-
-    // 2. Instant persistent cache lookup
-    const cached = persistentCache.get(trimmed);
-    if (cached) {
-      const nextVal = orig.replace(trimmed, cached);
-      if (n.nodeValue !== nextVal) n.nodeValue = nextVal;
-      continue;
-    }
-
-    // 3. Queue for async on-device/edge translation (capped per pass)
-    if (!getConfig().aiFreeDeterministicMode && pendingByText.size < 36) {
-      const arr = pendingByText.get(trimmed) || [];
-      arr.push(n);
-      pendingByText.set(trimmed, arr);
-    }
+  for (const { el, attr } of attrNodes) {
+    const storeKey = "__spliceOrigAttr_" + attr;
+    if (typeof el[storeKey] !== "string") el[storeKey] = el.getAttribute(attr) || "";
+    const orig = el[storeKey];
+    const trimmed = orig.trim();
+    if (!shouldAutoTranslateText(trimmed)) continue;
+    enqueue(trimmed, orig, val => {
+      if (el.isConnected && el.getAttribute(attr) !== val) el.setAttribute(attr, val);
+    });
   }
 
   if (pendingByText.size === 0) return;
 
-  const queue = [...pendingByText.entries()];
+  // Drain all queued unique strings in batches of 40 with 6 concurrent workers
+  const allEntries = [...pendingByText.entries()];
   let dirtyCache = false;
-  const workerCount = Math.min(4, queue.length);
+  let offset = 0;
 
-  const runWorker = async () => {
-    while (queue.length > 0) {
-      if (String(state.lang || "en").toLowerCase() !== lang) return;
-      const [origTrimmed, targetNodes] = queue.shift();
-      const flightKey = lang + ":" + origTrimmed;
-      if (domTrInFlight.has(flightKey)) continue;
-      domTrInFlight.add(flightKey);
-      try {
-        const res = await translateOnDeviceOrEdge(origTrimmed, lang, "general");
-        if (res?.translated && res.text && String(state.lang || "en").toLowerCase() === lang) {
-          persistentCache.set(origTrimmed, res.text);
-          dirtyCache = true;
-          for (const tn of targetNodes) {
-            if (!tn.isConnected || typeof tn.__spliceOrigEn !== "string") continue;
-            tn.nodeValue = tn.__spliceOrigEn.replace(origTrimmed, res.text);
+  while (offset < allEntries.length) {
+    if (String(state.lang || "en").toLowerCase() !== lang) return;
+    const batch = allEntries.slice(offset, offset + 40);
+    offset += 40;
+    const queue = [...batch];
+    const workerCount = Math.min(6, queue.length);
+
+    const runWorker = async () => {
+      while (queue.length > 0) {
+        if (String(state.lang || "en").toLowerCase() !== lang) return;
+        const [origTrimmed, targets] = queue.shift();
+        const flightKey = lang + ":" + origTrimmed;
+        if (domTrInFlight.has(flightKey)) continue;
+        domTrInFlight.add(flightKey);
+        try {
+          const res = await translateOnDeviceOrEdge(origTrimmed, lang, "general");
+          if (res?.translated && res.text && String(state.lang || "en").toLowerCase() === lang) {
+            persistentCache.set(origTrimmed, res.text);
+            dirtyCache = true;
+            for (const t of targets) {
+              t.applyFn(t.orig.replace(origTrimmed, res.text));
+            }
           }
+        } catch { /* graceful English fallback */ } finally {
+          domTrInFlight.delete(flightKey);
         }
-      } catch { /* keep graceful English fallback */ } finally {
-        domTrInFlight.delete(flightKey);
       }
-    }
-  };
+    };
 
-  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+    await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  }
+
   if (dirtyCache) saveLangPersistentCache(lang);
 }
 
@@ -583,14 +617,14 @@ export function scheduleLiveDomTranslation(code = state.lang || "en") {
       domTrTimer = window.setTimeout(() => {
         domTrTimer = null;
         runLiveDomTranslationPass(state.lang);
-      }, 120);
+      }, 100);
     });
-    domTrObserver.observe(document.body, { childList: true, subtree: true });
+    domTrObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["placeholder", "title", "aria-label"] });
   }
 
   if (domTrTimer) window.clearTimeout(domTrTimer);
   domTrTimer = window.setTimeout(() => {
     domTrTimer = null;
     runLiveDomTranslationPass(lang);
-  }, lang === "en" ? 0 : 80);
+  }, lang === "en" ? 0 : 60);
 }
