@@ -91,7 +91,7 @@ function openPublicCovenantSheet(tenant) {
       { label: '2. Zero Giving or Donor Profiling', detail: 'Splice never connects to giving records, tithe history, or wealth scores. Care is offered strictly on real household need.' },
       { label: '3. Anonymous-Until-Claimed & 7-Day Address Auto-Delete', detail: 'Practical requests stay anonymous by default until a neighbor commits, and street addresses erase automatically 7 days after completion.' },
       { label: '4. Pastors-Only Private Conversations', detail: 'Private Pastor Talk routes solely to Ordained Pastors and is permanently excluded from lay Care Team queues, administrative exports, and Break-Glass emergency grants.' },
-      { label: '5. Coexistence & Data Ownership', detail: 'Works alongside your existing church app or directory without moving giving or check-in. Download or delete your personal info anytime in My House → Messages, Quiet Hours & Privacy.' }
+      { label: '5. Coexistence & Data Ownership', detail: 'Works alongside your existing church app or directory without moving giving or check-in. Download or delete your personal info anytime in My House → Privacy, Backup & Exit.' }
     ]
   });
 }

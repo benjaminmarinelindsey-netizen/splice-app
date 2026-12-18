@@ -45,7 +45,7 @@ export const CARD_GUIDE_REGISTRY = [
   },
   {
     match: 'Message Frequency|Quiet Hours|Rest, Sabbath|Download My Info|Leave Cleanly',
-    title: 'Messages, Quiet Hours & Clean Exit',
+    title: 'Quiet Hours, Texts & Clean Exit',
     what: 'Gives you full control over how often Splice messages you, personal shift-worker sleep windows, seasonal pauses, and instant data export or deletion.',
     when: 'Use if you work night shifts, welcome a new baby, travel for a season, prefer urgent-only alerts, or want to download or remove your profile.',
     how: 'Choose your message pace, set a custom quiet window, or pick a "Season Off Until" date. Routine messages always pause from 8:00 PM to 9:00 AM.',

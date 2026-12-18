@@ -362,7 +362,7 @@ export const NAV_MANIFEST = [
     sub: 'boundaries',
     path: 'L1 > My Care & Growth > Alerts & Boundaries',
     displayGroup: 'My House',
-    label: 'Messages, Quiet Hours & Privacy Controls',
+    label: 'Quiet Hours, Texts & Privacy Controls',
     keywords: 'messages how often quiet hours rest day sabbath quiet week privacy download delete leave cleanly',
     action: { type: 'layer', layer: 'l1', tab: 'mycare', sub: 'boundaries' }
   },

@@ -517,7 +517,7 @@ function openChronicFlareSheet() {
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar',
-          text: 'Your Privacy Control: Recovery and mobility notes are strictly optional, never sold or location-tracked, and can be cleared anytime in Messages, Quiet Hours & Privacy.'
+          text: 'Your Privacy Control: Recovery and mobility notes are strictly optional, never sold or location-tracked, and can be cleared anytime in My House → Privacy, Backup & Exit.'
         }),
         el('label', { class: 'check-tile' }, [
           savePrivateCb,

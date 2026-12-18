@@ -31,9 +31,7 @@ import { makeHowLinkBtn } from './l3-field-manual.js';
 import { renderAccessibilityAndPorchCard } from './l1-accessibility.js';
 import { renderDiscipleshipAndShape } from './l1-discipleship.js';
 import { enqueueOfflineAction } from '../core/offline-queue.js';
-import {
-  renderMyCareCardView, renderAlertsAndBoundariesView, isMyCareStarterComplete
-} from './l1-my-care.js';
+import { renderMyCareCardView, renderAlertsAndBoundariesView, isMyCareStarterComplete, renderAccountSafetyAndExitView } from './l1-my-care.js';
 import { openUnifiedPostHelpSheet } from './l1-post-help.js';
 import {
   renderWeekendConnectionCard, renderTableForSixCard,
@@ -2758,7 +2756,8 @@ function renderMyCare(container) {
     renderGuiTileShelf(container, {
       shelfTitle: 'Household Readiness, Pass & Privacy Controls',
       tiles: [
-        { id: 'l1-mycare-boundaries', icon: '🔔', title: 'Quiet Hours & Texts', hint: 'Protect your sleep and rest hours', info: 'Control how often Splice messages you, set night/Sabbath quiet hours, or export/clear your personal data.', renderSheet: box => renderAlertsAndBoundariesView(box) },
+        { id: 'l1-mycare-boundaries', icon: '🔔', title: 'Quiet Hours & Texts', hint: 'Protect your sleep and rest hours', info: 'Control how often Splice messages you and set night or Sabbath quiet hours.', renderSheet: box => renderAlertsAndBoundariesView(box) },
+      { id: 'l1-mycare-privacy-exit', icon: '\u{1F512}', title: 'Privacy, Backup & Exit', hint: 'Export or clear your data', info: 'Save a backup copy of your info, review account safety, or leave cleanly anytime.', renderSheet: box => renderAccountSafetyAndExitView(box) },
         { id: 'l1-tile-emergency-binder', icon: '🔐', title: 'Emergency Binder', hint: 'Device-locked family medical notes', info: 'Private device-locked family emergency binder saved on your phone for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
         { id: 'l1-tile-pass-doctor-cal', icon: '🪪', title: 'Helper Pass & Calendar', hint: 'Sync claimed stops to your phone', info: 'Sync your commitments to Apple or Google Calendar and view your Verified Helper badge.', renderSheet: box => renderMyPassCalendarBadgeAndDoctorCard(box) },
       { id: 'l1-tile-doctor-prep', icon: '\u{1FA7A}', title: 'Doctor Visit Prep', hint: 'Jot 3 questions before a visit', info: 'Write down up to three private questions on this device before your next clinic or doctor appointment.', renderSheet: box => renderDoctorVisitPrepCard(box) },

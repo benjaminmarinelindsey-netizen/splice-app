@@ -1473,6 +1473,11 @@ export function renderAlertsAndBoundariesView(container) {
 
   mountStatutoryPrivacyRightsCard(container, { getDeckState, saveDeckState });
 
+  
+}
+// ===== STANDALONE MY HOUSE VIEW: PRIVACY, BACKUP & CLEAN EXIT =====
+export function renderAccountSafetyAndExitView(container) {
+  const tenant = getTenant();
   container.appendChild(el('div', { class: 'card' }, [
     el('h2', { text: 'Account Safety, Backup Copy & Clean Exit' }),
     el('p', {
