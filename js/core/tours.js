@@ -104,8 +104,8 @@ export const CARD_GUIDE_REGISTRY = [
     title: 'Care Helper Households & Pocket Visit Tools',
     what: 'Equips Care Helpers to walk steadily with assigned households and follow up at Day 30, 60, 90, and 1-year tender milestones.',
     when: 'Use before a visit to open your Pocket Visit Card, after a visit to record a 30-second voice/text cue, or during onboarding for 5-minute 5-Minute Practice drills.',
-    how: 'Log a Warm Touch with practical notes (porch cooler, meal preferences), hand complex needs up to the Care Team in 1 tap, or check in with your Walking Partner Partner.',
-    followup: 'Logistical cues carry forward cleanly so families never repeat their story, while your Walking Partner Partner stays private from staff reports.'
+    how: 'Log a Warm Touch with practical notes (porch cooler, meal preferences), hand complex needs up to the Care Team in 1 tap, or check in with your Walking Partner.',
+    followup: 'Logistical cues carry forward cleanly so families never repeat their story, while your Walking Partner stays private from staff reports.'
   },
   {
     match: 'Weekend & Late-Night|Needs Attention Now|Visitor Welcome|1-Hr Parking Lot|Walked-This-Road|Post-Help Check-Outs',
@@ -261,7 +261,7 @@ export const ROLE_TOUR_BRANCHES = {
           what: 'Parked-car Scripture & listening guide with screen wake-lock, 30-second voice check-in, and private Coach support.',
           when: 'Open for 60 seconds in your parked car before a hospital or home visit, or right afterward to dictate a quick note.',
           how: 'Tap "Open Pocket Card" or use Tap & Talk (auto-stops after 8s of silence; zero cloud voiceprints stored).',
-          followup: 'Your Walking Partner Partner check-in stays completely private from leadership metrics.'
+          followup: 'Your Walking Partner check-in stays completely private from leadership metrics.'
         }
       ]
     }

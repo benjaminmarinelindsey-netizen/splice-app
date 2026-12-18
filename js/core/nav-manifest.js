@@ -110,7 +110,7 @@ export const NESTED_RAIL_SECTIONS = {
       label: 'Visit & Check-In Tools',
       anchors: [
         { id: 'l15-pocket', label: 'Pocket Visit Guide & Safety Steps', matchText: 'Pocket' },
-        { id: 'l15-handoff', label: 'Ask My Coach & Walking Partner Partner', matchText: 'Walking Partner' }
+        { id: 'l15-handoff', label: 'Ask My Coach & Walking Partner', matchText: 'Walking Partner' }
       ]
     },
     {

@@ -6,7 +6,7 @@ import { renderHelperPocketAudioCoachStrip } from './w11-wave3-village-tables.js
  * Delivers:
  *  - 1-Glance Logistical Care Continuity Strip (zero clinical or pastoral secrets)
  *  - Tender Dates & Empty Chair Radar (loss anniversaries, surgery milestones, holidays)
- *  - "Ask My Coach" 1-Tap Private Whisper & Walled-Off Walking Partner Partner
+ *  - "Ask My Coach" 1-Tap Private Whisper & Walled-Off Walking Partner
  *  - Tap & Talk 20-Sec Parked-Car Voice Check-In (2.5s iOS WebKit mic watchdog + overshare guard)
  *  - Handwritten Card Relay (Care Desk physical mail bridge — zero address exposure)
  *  - Interactive 5-Minute 5-Minute Practice Scenario Drills
@@ -30,7 +30,7 @@ const L15_STORAGE_KEY = 'splice_v184_l15_progress';
 const SOUL_CARE_PARTNER = {
   roleLabel: 'Private Walking Partner Encouragement Partner',
   partnerName: 'Pastor / Prayer Companion (Walled Off From Leadership Reports)',
-  promise: 'Your Walking Partner partner is here purely to pray with you and guard your heart—never to grade your hours, audit your visits, or report to staff.'
+  promise: 'Your Walking Partner is here purely to pray with you and guard your heart—never to grade your hours, audit your visits, or report to staff.'
 };
 
 const STARTER_HOUSEHOLDS = [
@@ -667,7 +667,7 @@ function openHandToCareTeamSheet(item, data) {
 }
 
 function openSoulCareNoteSheet(data) {
-  const kindSel = el('select', { class: 'select', 'aria-label': 'How can your Walking Partner Partner encourage you?' }, [
+  const kindSel = el('select', { class: 'select', 'aria-label': 'How can your Walking Partner encourage you?' }, [
     el('option', { value: 'Coffee / Prayer Walk', text: 'Relaxed Coffee or Prayer Walk' }),
     el('option', { value: 'Quick Prayer Text', text: 'Quiet Prayer Request for My Own Heart' }),
     el('option', { value: 'Heavy Visit Debrief', text: 'Debrief After a Heavy Grief or Hospital Visit' }),
@@ -676,17 +676,17 @@ function openSoulCareNoteSheet(data) {
   const noteIn = el('textarea', {
     class: 'textarea',
     maxlength: '220',
-    placeholder: 'Share honestly for your own heart (zero member names needed — stays strictly between you and your Walking Partner Partner, never on staff or Elder reports)…'
+    placeholder: 'Share honestly for your own heart (zero member names needed — stays strictly between you and your Walking Partner, never on staff or Elder reports)…'
   });
 
   openSheet({
-    title: 'Private Walking Partner Partner Note',
+    title: 'Private Walking Partner Note',
     subtitle: 'Strictly walled off from leadership metrics, attendance logs & staff audits',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'notice-bar notice-emerald', text: SOUL_CARE_PARTNER.promise }),
         el('div', { class: 'field' }, [el('label', { text: 'Type of Encouragement' }), kindSel]),
-        el('div', { class: 'field' }, [el('label', { text: 'Private Note for Your Walking Partner Partner' }), noteIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Private Note for Your Walking Partner' }), noteIn]),
         data.soulCareNotes.length
           ? el('div', { class: 'brief-box' }, [
               el('strong', { text: 'Recent Private Check-Ins (On-Device Only)' }),
@@ -719,7 +719,7 @@ function openSoulCareNoteSheet(data) {
           data.soulCareNotes = data.soulCareNotes.slice(0, 15);
           saveL15State(data);
           closeShell(true);
-          showToast('Private note saved for your Walking Partner Partner (kept off leadership logs).');
+          showToast('Private note saved for your Walking Partner (kept off leadership logs).');
           notify();
         }
       })
@@ -759,7 +759,7 @@ function openHighRiskSequenceCard(tenant) {
       { label: 'Step 4 — Domestic Safety Shield', detail: 'Never attempt couples mediation. Respect Do NOT Call/Text rules and connect with 1-800-799-7233.' },
       { label: 'Step 5 — Protect Pastoral Confidentiality', detail: 'Avoid probing questions; offer a warm introduction to an Ordained Pastor.' },
       { label: 'Step 6 — Zero Cash or Financial Promises', detail: 'Never hand out personal cash or promise Care Fund approval on the porch; route via Care Fund Step 1.' },
-      { label: 'Step 7 — Debrief Within 24 Hours', detail: 'Log a 3-minute helper check-in (zero names) and talk with your Care Helper Coach or Walking Partner Partner.' }
+      { label: 'Step 7 — Debrief Within 24 Hours', detail: 'Log a 3-minute helper check-in (zero names) and talk with your Care Helper Coach or Walking Partner.' }
     ]
   });
 }
@@ -1174,7 +1174,7 @@ function renderFieldKitAndReflection(container, tenant, cfg) {
     ]),
     el('div', { id: 'l15-handoff', class: 'card card-emerald' }, [
       el('div', { class: 'card-head' }, [
-        el('h2', { text: 'Ask My Coach & Walking Partner Partner' }),
+        el('h2', { text: 'Ask My Coach & Walking Partner' }),
         el('span', { class: 'badge badge-emerald', text: 'Supported Care' })
       ]),
       el('p', { class: 'muted', text: SOUL_CARE_PARTNER.promise }),
@@ -1443,7 +1443,7 @@ export function renderLayer15(container, tabId) {
     { icon: "🏠", value: blank ? 0 : 2, label: "Assigned Homes", onClick: () => openMountedComponentSheet({ title: "Assigned Households & Check-Ins", orientation: "Logistical continuity only — zero confidential pastoral secrets.", renderFn: b => renderLongTailQueue(b, tenant, cfg) }) },
     { icon: "📅", value: blank ? 0 : 2, label: "Tender Dates", tone: blank ? "" : "amber", onClick: () => openMountedComponentSheet({ title: "30/60/90-Day & Anniversary Check-Ins", renderFn: b => renderLongTailQueue(b, tenant, cfg) }) },
     { icon: "⏱️", value: "30m", label: "Safe-In Timer", onClick: () => openMountedComponentSheet({ title: "Safe-In / Safe-Out Visit Timer & AED Pins", renderFn: b => { renderPodsLoneTimerAedAndAdvocateDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } }) },
-    { icon: "💚", value: "Ready", label: "Walking Partner", onClick: () => openMountedComponentSheet({ title: "Pocket Guides, Card Relay & Walking Partner Partner", renderFn: b => renderFieldKitAndReflection(b, tenant, cfg) }) }
+    { icon: "💚", value: "Ready", label: "Walking Partner", onClick: () => openMountedComponentSheet({ title: "Pocket Guides, Card Relay & Walking Partner", renderFn: b => renderFieldKitAndReflection(b, tenant, cfg) }) }
   ]);
   renderTwoLinePriorityList(container, {
     heading: "Households Counting on Steady Month-2 Care",
