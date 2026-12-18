@@ -36,8 +36,8 @@ const LAUNCH_ROLLOUT_STEPS = [
   },
   {
     id: 'kb_3',
-    phase: 'Step 3 · 14-Day Quiet Launch & Ready Table Drill',
-    text: 'Turn on 14-Day Quiet Launch and walk through one 5-Minute Ready Table scenario drill in Practice Mode so every first request meets a ready bench.'
+    phase: 'Step 3 · 14-Day Quiet Launch & 5-Minute Practice Drill',
+    text: 'Turn on 14-Day Quiet Launch and walk through one 5-Minute 5-Minute Practice scenario drill in Practice Mode so every first request meets a ready bench.'
   },
   {
     id: 'kb_4',

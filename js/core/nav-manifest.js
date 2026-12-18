@@ -110,7 +110,7 @@ export const NESTED_RAIL_SECTIONS = {
       label: 'Visit & Check-In Tools',
       anchors: [
         { id: 'l15-pocket', label: 'Pocket Visit Guide & Safety Steps', matchText: 'Pocket' },
-        { id: 'l15-handoff', label: 'Ask My Coach & Soul-Care Partner', matchText: 'Soul-Care' }
+        { id: 'l15-handoff', label: 'Ask My Coach & Walking Partner Partner', matchText: 'Walking Partner' }
       ]
     },
     {
@@ -125,7 +125,7 @@ export const NESTED_RAIL_SECTIONS = {
     {
       tabId: 'academy',
       icon: '🎓',
-      label: 'Ready Table & Practice',
+      label: '5-Minute Practice & Practice',
       anchors: [
         { id: 'l15-drills', label: '5-Minute Real-Life Scenarios', matchText: 'Scenario' },
         { id: 'l15-courses', label: 'Core Care Foundations', matchText: 'Core' }
@@ -147,7 +147,7 @@ export const NESTED_RAIL_SECTIONS = {
     {
       tabId: 'fieldops',
       icon: '📅',
-      label: 'Squads & Weekend Teams',
+      label: 'Teams & Weekend Teams',
       anchors: [
         { id: 'l2-shuffler', label: 'Weekend & Team Coverage', matchText: 'Coverage' },
         { id: 'l2-huddle', label: '10-Minute Team Huddle & Exit Hosts', matchText: 'Huddle' },
@@ -183,7 +183,7 @@ export const NESTED_RAIL_SECTIONS = {
       label: 'Pastor Home',
       anchors: [
         { id: 'l3-tile-clergy-inbox', label: 'Private Pastor Notes', matchText: 'Notes' },
-        { id: 'l3-watch', label: 'Shepherd’s Drift Check-Ins', matchText: 'Drift' },
+        { id: 'l3-watch', label: 'Shepherd’s Watch Check-Ins', matchText: 'Drift' },
         { id: 'l3-care-story-and-blindspots', label: 'Hospital Walk-In Care Briefs', matchText: 'Briefs' },
         { id: 'l3-beyond-walls-flock-pantry', label: 'Shut-In & Nursing Card Sheet', matchText: 'Shut-In' }
       ]
@@ -411,7 +411,7 @@ export const NAV_MANIFEST = [
     tab: 'academy',
     path: 'L1.5 > Academy & Drills',
     displayGroup: 'Pitch In \u00B7 Care Helper',
-    label: 'Ready Table — 5-Minute Real-Life Care Scenarios',
+    label: '5-Minute Practice — 5-Minute Real-Life Care Scenarios',
     keywords: 'ready table practice scenarios training huddle',
     action: { type: 'layer', layer: 'l15', tab: 'academy' }
   },
@@ -446,7 +446,7 @@ export const NAV_MANIFEST = [
     anchor: 'l2-shuffler',
     path: 'L2 > Shift Shuffler & Field Ops',
     displayGroup: 'Care Team',
-    label: 'Neighborhood Care Squads & Weekend Team Coverage',
+    label: 'Neighborhood Care Teams & Weekend Team Coverage',
     keywords: 'neighborhood squads weekend team coverage backup helper swap exit hospitality',
     action: { type: 'layer', layer: 'l2', tab: 'fieldops', anchor: 'l2-shuffler' }
   },

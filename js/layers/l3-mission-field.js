@@ -317,18 +317,22 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
 
   const drawLiveWeatherBar = () => {
     clear(liveBarHost);
-    const { w, c } = gisEnvCache || {};
-    if (!w && !c) return;
-    const wText = w?.alertCount
-      ? `Active Weather Alert (${stCode}): ${w.alerts[0]?.event} — ${w.alerts[0]?.areaDesc}`
-      : `Local Weather (${stCode}): No active severe weather alerts`;
-    const cText = c?.countyName
-      ? `${c.countyName} (${c.acsRelease || 'U.S. Census'}): Pop ${Number(c.totalPopulation || 0).toLocaleString()} · Solo Seniors 65+: ${Number(c.soloSeniors65Plus || 0).toLocaleString()}`
-      : '';
+    const { w } = gisEnvCache || {};
+    if (!w || !Number(w.alertCount)) return;
+    const wText = `⛈️ Active Severe Weather Alert (${stCode}): ${w.alerts?.[0]?.event || 'Weather Advisory'} — ${w.alerts?.[0]?.areaDesc || 'Local Area'}`;
     liveBarHost.appendChild(el('div', { class: 'nws-live-bar' }, [
       el('strong', { text: wText }),
-      cText ? el('span', { class: 'muted', text: cText }) : null
-    ].filter(Boolean)));
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber btn-sm',
+        text: 'Open Weather Roll Call',
+        onClick: () => {
+          const btn = document.getElementById('l3-rollcall');
+          if (btn) btn.click();
+          else showToast('Open Weather Roll Call below to check on seniors and homebound neighbors.');
+        }
+      })
+    ]));
   };
 
   const drawHeaderAndSnapshots = () => {
@@ -353,21 +357,32 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
         el('button', {
           type: 'button',
           class: ui.viewMode === 'diagram' ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
-          text: '🎯 Tactical Coverage Map',
-          onClick: () => { ui.viewMode = 'diagram'; drawMapWorkspace(); }
+          text: '🗺️ Community Outreach Map',
+          onClick: () => { ui.viewMode = 'diagram'; drawHeaderAndSnapshots(); drawMapWorkspace(); }
         }),
         el('button', {
           type: 'button',
           class: ui.viewMode === 'map' ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
           text: '🌍 Live Street Map',
-          onClick: () => { ui.viewMode = 'map'; drawMapWorkspace(); }
+          onClick: () => { ui.viewMode = 'map'; drawHeaderAndSnapshots(); drawMapWorkspace(); }
         }),
         el('button', {
           type: 'button',
           class: ui.viewMode === 'list' ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
           text: '📋 Area Gap Matrix',
-          onClick: () => { ui.viewMode = 'list'; drawMapWorkspace(); }
+          onClick: () => { ui.viewMode = 'list'; drawHeaderAndSnapshots(); drawMapWorkspace(); }
         })
+      ])
+    ]));
+
+    headerHost.appendChild(el('details', { class: 'schematic-collapse block-gap-sm' }, [
+      el('summary', { class: 'schematic-summary', text: 'How This Map Works (The 5Ws & Privacy Rules)' }),
+      el('div', { class: 'data-list block-gap-sm' }, [
+        el('div', { class: 'data-row' }, [el('span', { text: 'What: Pairs public Census/CDC neighborhood need signals with your church’s aggregate helper readiness.' })]),
+        el('div', { class: 'data-row' }, [el('span', { text: 'Why: Turns overlooked gaps (solo seniors, zero Shared Tables, missing storm gear) into 1-click church action.' })]),
+        el('div', { class: 'data-row' }, [el('span', { text: 'Who: Visible only to Pastors, Elders, and delegated Care Leads — never public.' })]),
+        el('div', { class: 'data-row' }, [el('span', { text: 'Where & Privacy: Public buildings and grouped area ranges only (zero home pins; hides areas with fewer than 5 helpers or 11 requests).' })]),
+        el('div', { class: 'data-row' }, [el('span', { text: 'When: Review monthly before planning outreach, or during active severe weather alerts.' })])
       ])
     ]));
 
@@ -601,7 +616,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
       el('div', { class: 'data-list block-gap-sm' }, [
         el('div', { class: 'data-row' }, [el('span', { text: 'Green Area: Steady helper coverage — great place to host Shared Dinner Tables and welcome new neighbors.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: 'Amber Area: Higher share of solo seniors or tight-budget renters — helpful place for seasonal check-ins.' })]),
-        el('div', { class: 'data-row' }, [el('span', { text: 'Rose Area ("Needs Helpers"): Higher practical need paired with fewer than 5 nearby church helpers — prioritize inviting a Neighborhood Care Squad.' })]),
+        el('div', { class: 'data-row' }, [el('span', { text: 'Rose Area ("Needs Helpers"): Higher practical need paired with fewer than 5 nearby church helpers — prioritize inviting a Neighborhood Care Team.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: 'Privacy Shield: Areas with fewer than 5 helpers or fewer than 11 active care requests display grouped ranges so individual homes are never identifiable.' })])
       ])
     ]));
@@ -651,8 +666,14 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
           rings: ringMeta.rings,
           layers: ui.layers,
           vulnFloor: ui.vulnFloor,
-          onFallback: () => {}
+          onFallback: () => {
+            if (!streetStage.isConnected) return;
+            ui.viewMode = 'diagram';
+            drawHeaderAndSnapshots();
+            drawMapWorkspace();
+          }
         });
+        return;
       }
     }
     mapWorkspaceHost.appendChild(schematicHost);

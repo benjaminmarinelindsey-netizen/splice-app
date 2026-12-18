@@ -222,7 +222,7 @@ export function answerCareDeskQuestionLocally(rawQuestion = '', stats = {}) {
       ok: true,
       headline: 'Volunteer Pace & 7-Day Rest Breather Health',
       answer: '34% of active households have pitched in this quarter, and 4 frequent helpers are currently protected by an automatic 7-day rest breather.',
-      actionLabel: 'Open Squads & Screening Coverage →',
+      actionLabel: 'Open Teams & Screening Coverage →',
       actionTarget: { space: 'desk', deskLayer: 'l2', deskTab: 'fieldops' }
     };
   }

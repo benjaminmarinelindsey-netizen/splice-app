@@ -1,6 +1,6 @@
 import { initStorageIdb, setStorageScope, idbGet, idbSet, idbClearScope } from './storage-idb.js';
 
-export const SPLICE_VERSION = 25.64;
+export const SPLICE_VERSION = 25.65;
 const STORAGE_KEY = 'splice_state_v19';
 const LEGACY_KEYS = ['splice_v18_state', 'splice_state_v18', 'splice_v18'];
 
@@ -159,7 +159,7 @@ export const LAYERS = {
       {
         id: 'academy',
         icon: '🎓',
-        label: 'Ready Table',
+        label: '5-Minute Practice',
         purpose: 'Practice 5-minute real-life care scenarios so you feel calm and prepared before hard moments happen.'
       }
     ]
@@ -189,8 +189,8 @@ export const LAYERS = {
       {
         id: 'fieldops',
         icon: '📘',
-        label: 'Squads & Coverage',
-        purpose: 'Engage the whole congregation across 12-home neighborhood squads and pace-protected weekend shifts so your reliable 20% never burn out.'
+        label: 'Teams & Coverage',
+        purpose: 'Engage the whole congregation across 12-home neighborhood teams and pace-protected weekend shifts so your reliable 20% never burn out.'
       }
     ]
   },
@@ -1738,14 +1738,14 @@ export const PILOT_SCALE_PRESETS = Object.freeze([
     id: 'midsize_180',
     tierKey: 'midsize',
     shortLabel: 'Mid-Size (126–250)',
-    badgeLabel: 'Mid-Size (126–250) · 12-Home Care Squads',
+    badgeLabel: 'Mid-Size (126–250) · 12-Home Care Teams',
     campusId: 'main',
     configPatch: {
       bivocationalMode: false,
       areaLabel: 'Neighborhood',
       pastorDelegations: { careQueue: true, careFund: false, driftWatch: true, teamCoverage: true, prayerWall: true, outreach: false }
     },
-    toast: 'Pilot Lens: Mid-Size Church (126–250) — 12-home Care Squads & Care Lead rotation active.'
+    toast: 'Pilot Lens: Mid-Size Church (126–250) — 12-home Care Teams & Care Lead rotation active.'
   },
   {
     id: 'large_420',

@@ -1,5 +1,5 @@
 /**
- * Splice™ v20.3 — Shepherd’s Drift (Noticing Quiet Drift Early)
+ * Splice™ v20.3 — Shepherd’s Watch (Noticing Quiet Drift Early)
  * Calibrates against each household's Personal Rhythm Baseline (honoring 2-of-5 Sundays,
  * shared custody, rotating shifts, travel blockouts & Quiet Weeks — zero giving data).
  * Zero innerHTML · Zero inline styles · Logistical note guard enforced.
@@ -62,7 +62,7 @@ function buildObservedFactors(h) {
 function openGentleCheckInGuideSheet(scripts = []) {
   const groupTerm = getTerm('smallGroup', 'Small Group');
   openSheet({
-    title: 'How to Check In Warmly (Shepherd’s Drift Guide)',
+    title: 'How to Check In Warmly (Shepherd’s Watch Guide)',
     subtitle: 'Genuine friendship and an open chair — never taking attendance',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
@@ -75,7 +75,7 @@ function openGentleCheckInGuideSheet(scripts = []) {
             el('strong', { text: '1. Honor Real-Life Family Schedules (2-of-5 Sundays & Shift Work)' }),
             el('p', {
               class: 'muted',
-              text: 'Many committed households gather two weekends a month, split custody weekends, or work hospital and trade shifts. Shepherd’s Drift compares each home only to its own normal pace.'
+              text: 'Many committed households gather two weekends a month, split custody weekends, or work hospital and trade shifts. Shepherd’s Watch compares each home only to its own normal pace.'
             })
           ])
         ]),
@@ -192,7 +192,7 @@ function openOutcomeSheet(household, onSaved) {
               logDriftOutcome(household.id, opt.label, rawNote);
               if (opt.label === 'Needs Care') {
                 pushCareQueueItem({
-                  label: `Shepherd’s Drift Care Follow-Up: ${household.household}${rawNote ? ` — ${rawNote}` : ''}`,
+                  label: `Shepherd’s Watch Care Follow-Up: ${household.household}${rawNote ? ` — ${rawNote}` : ''}`,
                   tier: `${careTeamTerm} Follow-Up (48h)`,
                   category: 'care'
                 });
@@ -254,7 +254,7 @@ function openExitThemeSheet(onSaved) {
 
 export function renderShepherdsWatch(container) {
   const card = el('div', { class: 'card card-emerald block-gap-md' }, [
-    el('p', { class: 'muted', text: "Loading Shepherd’s Drift…" })
+    el('p', { class: 'muted', text: "Loading Shepherd’s Watch…" })
   ]);
   container.appendChild(card);
 
@@ -277,7 +277,7 @@ export function renderShepherdsWatch(container) {
 
       card.appendChild(el('div', { class: 'card-head' }, [
         el('div', {}, [
-          el('h2', { text: "🧭 Shepherd’s Drift — Catching Quiet Drift Before the Back Door Closes" }),
+          el('h2', { text: "🧭 Shepherd’s Watch — Catching Quiet Drift Before the Back Door Closes" }),
           el('p', {
             class: 'muted',
             text: 'Notices quiet stepping back in weeks—not 6 to 12 months later—so a friend can send a warm coffee invite while relationships are still close (honors 2-of-5 Sundays, shift work & rest weeks).'
@@ -300,7 +300,7 @@ export function renderShepherdsWatch(container) {
       ]));
 
       const guideDetails = el('details', { class: 'schematic-collapse' }, [
-        el('summary', { class: 'schematic-summary', text: 'How Shepherd’s Drift Respects Family Rhythms & Rest' }),
+        el('summary', { class: 'schematic-summary', text: 'How Shepherd’s Watch Respects Family Rhythms & Rest' }),
         el('div', { class: 'data-list block-gap-sm' }, [
           el('div', { class: 'data-row' }, [el('span', { text: `1. Early Connection: ${STAGE_EXPLANATIONS.before}` })]),
           el('div', { class: 'data-row' }, [el('span', { text: `2. Rhythm Shift: ${STAGE_EXPLANATIONS.during}` })]),

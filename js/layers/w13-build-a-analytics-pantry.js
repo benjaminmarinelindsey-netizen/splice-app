@@ -264,7 +264,7 @@ function openFirstThreeSeedsWizard(onDone) {
 function downloadZeroLockInChurchArchive() {
   const tenant = getTenant();
   const archive = {
-    schema: 'splice-zero-lock-in-archive-v25.6.4',
+    schema: 'splice-zero-lock-in-archive-v25.6.5',
     exportedAt: new Date().toISOString(),
     tenant: { id: tenant.id, name: tenant.name },
     ownershipGuarantee: '100% church-owned export. Encrypted vaults remain unlockable offline forever using standard standard offline browser passphrase protection.',

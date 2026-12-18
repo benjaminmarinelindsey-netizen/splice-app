@@ -100,12 +100,12 @@ export const CARD_GUIDE_REGISTRY = [
     followup: 'First-time hosts can pair with a seasoned Co-Host or use a <=$50 Micro-Blessing grocery receipt so cost never blocks hospitality.'
   },
   {
-    match: 'Assigned Starter Households|Long-Tail Care Queue|Empty Chair|Pocket Visit|Soul-Care|90-Day Care Helper|Scenario Drills|Ready Table',
+    match: 'Assigned Starter Households|Long-Tail Care Queue|Empty Chair|Pocket Visit|Walking Partner|90-Day Care Helper|Scenario Drills|5-Minute Practice',
     title: 'Care Helper Households & Pocket Visit Tools',
     what: 'Equips Care Helpers to walk steadily with assigned households and follow up at Day 30, 60, 90, and 1-year tender milestones.',
-    when: 'Use before a visit to open your Pocket Visit Card, after a visit to record a 30-second voice/text cue, or during onboarding for 5-minute Ready Table drills.',
-    how: 'Log a Warm Touch with practical notes (porch cooler, meal preferences), hand complex needs up to the Care Team in 1 tap, or check in with your Soul-Care Partner.',
-    followup: 'Logistical cues carry forward cleanly so families never repeat their story, while your Soul-Care Partner stays private from staff reports.'
+    when: 'Use before a visit to open your Pocket Visit Card, after a visit to record a 30-second voice/text cue, or during onboarding for 5-minute 5-Minute Practice drills.',
+    how: 'Log a Warm Touch with practical notes (porch cooler, meal preferences), hand complex needs up to the Care Team in 1 tap, or check in with your Walking Partner Partner.',
+    followup: 'Logistical cues carry forward cleanly so families never repeat their story, while your Walking Partner Partner stays private from staff reports.'
   },
   {
     match: 'Weekend & Late-Night|Needs Attention Now|Visitor Welcome|1-Hr Parking Lot|Walked-This-Road|Post-Help Check-Outs',
@@ -117,18 +117,18 @@ export const CARD_GUIDE_REGISTRY = [
   },
   {
     match: 'Business Vouchers|Local 211|Benevolence Vault|Micro-Blessing|Volunteer Safety|Screening Radar|Weekend & Team Coverage|Care Squads',
-    title: 'Care Fund Stewardship, Squads & Team Coverage',
-    what: 'Manages direct-to-vendor relief vouchers, <=$50 Accountable Micro-Blessing receipts, 2026 IRS thresholds, 12-home Care Squads, and cleared Sunday shift swaps.',
+    title: 'Care Fund Stewardship, Teams & Team Coverage',
+    what: 'Manages direct-to-vendor relief vouchers, <=$50 Accountable Micro-Blessing receipts, 2026 IRS thresholds, 12-home Care Teams, and cleared Sunday shift swaps.',
     when: 'Use when paying a landlord/utility directly, reimbursing an itemized grocery drop receipt, or swapping a Sunday nursery/welcome shift.',
     how: 'Require two distinct approvers on every disbursement, track 2026 W-9 thresholds automatically, and swap shifts exclusively among cleared helpers.',
     followup: 'Exports clean 1-way accounting batches to QuickBooks, Aplos, Realm, or IRS IRIS with zero donor giving data ever touched.'
   },
   {
-    match: 'Monday 3-2-1|Today’s Shepherd Pulse|Pastor Home|Delegation|Shepherd’s Drift|Quiet Heroes|Elder Board',
+    match: 'Monday 3-2-1|Today’s Shepherd Pulse|Pastor Home|Delegation|Shepherd’s Watch|Quiet Heroes|Elder Board',
     title: 'Pastor Home & Monday 3-2-1 Shepherd Brief',
     what: 'Starts the pastor’s week with a 5-minute shortlist: 3 households to call or pray for, 2 quiet helpers to thank, and 1 answered prayer ready for Sunday.',
     when: 'Open Monday morning or ahead of Elder meetings to rotate On-Call Pastor duty, verify delegations, and spot subtle relational drift early.',
-    how: 'Tap "Thank →" to send personal gratitude, review "Why They Surfaced" badges on Shepherd’s Drift, and print the 1-Page Elder Board Care Brief.',
+    how: 'Tap "Thank →" to send personal gratitude, review "Why They Surfaced" badges on Shepherd’s Watch, and print the 1-Page Elder Board Care Brief.',
     followup: 'Unacknowledged delegations escalate automatically at 24 hours, and weekly Staff Rest Shields protect pastoral family margin.'
   },
   {
@@ -261,7 +261,7 @@ export const ROLE_TOUR_BRANCHES = {
           what: 'Parked-car Scripture & listening guide with screen wake-lock, 30-second voice check-in, and private Coach support.',
           when: 'Open for 60 seconds in your parked car before a hospital or home visit, or right afterward to dictate a quick note.',
           how: 'Tap "Open Pocket Card" or use Tap & Talk (auto-stops after 8s of silence; zero cloud voiceprints stored).',
-          followup: 'Your Soul-Care Partner check-in stays completely private from leadership metrics.'
+          followup: 'Your Walking Partner Partner check-in stays completely private from leadership metrics.'
         }
       ]
     }
@@ -299,7 +299,7 @@ export const ROLE_TOUR_BRANCHES = {
   l3: [
     {
       id: 'l3_overview',
-      title: '1. Monday 3-2-1 Brief & Shepherd’s Drift',
+      title: '1. Monday 3-2-1 Brief & Shepherd’s Watch',
       desc: 'Start Monday in 5 minutes: 3 priority calls, 2 quiet helpers to thank, and 1 answered prayer for Sunday.',
       lofi: 'stack',
       steps: [

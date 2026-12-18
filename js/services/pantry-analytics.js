@@ -66,7 +66,7 @@ export const SEVEN_PASTORAL_ANALYTICS_ROLES = Object.freeze([
     primaryStat: '96% Within Response Goal',
     secondaryStat: '100% Screening & Rest Breathers Current',
     coachTakeaway: 'Crisis (<15m), Pastor (<4h), and Favor (<24h) response windows are holding green with 4 helpers on automatic 7-day rest.',
-    coachFiveMinAction: 'Renew 1 upcoming 30-day volunteer screening reminder in Squads & Screening.',
+    coachFiveMinAction: 'Renew 1 upcoming 30-day volunteer screening reminder in Teams & Screening.',
     boardSummaryLine: '96% on-time care response; 100% active youth/respite screening parity; automatic 7-day volunteer rest breathers active.'
   },
   {

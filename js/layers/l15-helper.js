@@ -6,10 +6,10 @@ import { renderHelperPocketAudioCoachStrip } from './w11-wave3-village-tables.js
  * Delivers:
  *  - 1-Glance Logistical Care Continuity Strip (zero clinical or pastoral secrets)
  *  - Tender Dates & Empty Chair Radar (loss anniversaries, surgery milestones, holidays)
- *  - "Ask My Coach" 1-Tap Private Whisper & Walled-Off Soul-Care Partner
+ *  - "Ask My Coach" 1-Tap Private Whisper & Walled-Off Walking Partner Partner
  *  - Tap & Talk 20-Sec Parked-Car Voice Check-In (2.5s iOS WebKit mic watchdog + overshare guard)
  *  - Handwritten Card Relay (Care Desk physical mail bridge — zero address exposure)
- *  - Interactive 5-Minute Ready Table Scenario Drills
+ *  - Interactive 5-Minute 5-Minute Practice Scenario Drills
  */
 
 import { el, clear, showToast } from '../core/dom.js';
@@ -28,9 +28,9 @@ import { openHouseholdCareStorySheet } from './l2-visit-loops.js';
 const L15_STORAGE_KEY = 'splice_v184_l15_progress';
 
 const SOUL_CARE_PARTNER = {
-  roleLabel: 'Private Soul-Care Encouragement Partner',
+  roleLabel: 'Private Walking Partner Encouragement Partner',
   partnerName: 'Pastor / Prayer Companion (Walled Off From Leadership Reports)',
-  promise: 'Your Soul-Care partner is here purely to pray with you and guard your heart—never to grade your hours, audit your visits, or report to staff.'
+  promise: 'Your Walking Partner partner is here purely to pray with you and guard your heart—never to grade your hours, audit your visits, or report to staff.'
 };
 
 const STARTER_HOUSEHOLDS = [
@@ -106,7 +106,7 @@ const RESIDENCY_STAGES = [
   {
     stage: 'Stage 4 · Days 71–90 (Commissioning & Sustainable Pace)',
     milestones: [
-      { id: 'r10', text: 'Complete all 6 Ready Table Care Foundations' },
+      { id: 'r10', text: 'Complete all 6 5-Minute Practice Care Foundations' },
       { id: 'r11', text: '15-minute coffee review with Care Helper Coach on pace and rest guardrails' },
       { id: 'r12', text: 'Commissioned into steady Care Helper rotation' }
     ]
@@ -667,7 +667,7 @@ function openHandToCareTeamSheet(item, data) {
 }
 
 function openSoulCareNoteSheet(data) {
-  const kindSel = el('select', { class: 'select', 'aria-label': 'How can your Soul-Care Partner encourage you?' }, [
+  const kindSel = el('select', { class: 'select', 'aria-label': 'How can your Walking Partner Partner encourage you?' }, [
     el('option', { value: 'Coffee / Prayer Walk', text: 'Relaxed Coffee or Prayer Walk' }),
     el('option', { value: 'Quick Prayer Text', text: 'Quiet Prayer Request for My Own Heart' }),
     el('option', { value: 'Heavy Visit Debrief', text: 'Debrief After a Heavy Grief or Hospital Visit' }),
@@ -676,17 +676,17 @@ function openSoulCareNoteSheet(data) {
   const noteIn = el('textarea', {
     class: 'textarea',
     maxlength: '220',
-    placeholder: 'Share honestly for your own heart (zero member names needed — stays strictly between you and your Soul-Care Partner, never on staff or Elder reports)…'
+    placeholder: 'Share honestly for your own heart (zero member names needed — stays strictly between you and your Walking Partner Partner, never on staff or Elder reports)…'
   });
 
   openSheet({
-    title: 'Private Soul-Care Partner Note',
+    title: 'Private Walking Partner Partner Note',
     subtitle: 'Strictly walled off from leadership metrics, attendance logs & staff audits',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'notice-bar notice-emerald', text: SOUL_CARE_PARTNER.promise }),
         el('div', { class: 'field' }, [el('label', { text: 'Type of Encouragement' }), kindSel]),
-        el('div', { class: 'field' }, [el('label', { text: 'Private Note for Your Soul-Care Partner' }), noteIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Private Note for Your Walking Partner Partner' }), noteIn]),
         data.soulCareNotes.length
           ? el('div', { class: 'brief-box' }, [
               el('strong', { text: 'Recent Private Check-Ins (On-Device Only)' }),
@@ -707,7 +707,7 @@ function openSoulCareNoteSheet(data) {
       el('button', {
         type: 'button',
         class: 'btn btn-emerald',
-        text: 'Save Private Soul-Care Note ✓',
+        text: 'Save Private Walking Partner Note ✓',
         onClick: () => {
           const text = noteIn.value.trim() || 'Would appreciate prayer and a quick coffee this week.';
           data.soulCareNotes.unshift({
@@ -719,7 +719,7 @@ function openSoulCareNoteSheet(data) {
           data.soulCareNotes = data.soulCareNotes.slice(0, 15);
           saveL15State(data);
           closeShell(true);
-          showToast('Private note saved for your Soul-Care Partner (kept off leadership logs).');
+          showToast('Private note saved for your Walking Partner Partner (kept off leadership logs).');
           notify();
         }
       })
@@ -759,7 +759,7 @@ function openHighRiskSequenceCard(tenant) {
       { label: 'Step 4 — Domestic Safety Shield', detail: 'Never attempt couples mediation. Respect Do NOT Call/Text rules and connect with 1-800-799-7233.' },
       { label: 'Step 5 — Protect Pastoral Confidentiality', detail: 'Avoid probing questions; offer a warm introduction to an Ordained Pastor.' },
       { label: 'Step 6 — Zero Cash or Financial Promises', detail: 'Never hand out personal cash or promise Care Fund approval on the porch; route via Care Fund Step 1.' },
-      { label: 'Step 7 — Debrief Within 24 Hours', detail: 'Log a 3-minute helper check-in (zero names) and talk with your Care Helper Coach or Soul-Care Partner.' }
+      { label: 'Step 7 — Debrief Within 24 Hours', detail: 'Log a 3-minute helper check-in (zero names) and talk with your Care Helper Coach or Walking Partner Partner.' }
     ]
   });
 }
@@ -1174,7 +1174,7 @@ function renderFieldKitAndReflection(container, tenant, cfg) {
     ]),
     el('div', { id: 'l15-handoff', class: 'card card-emerald' }, [
       el('div', { class: 'card-head' }, [
-        el('h2', { text: 'Ask My Coach & Soul-Care Partner' }),
+        el('h2', { text: 'Ask My Coach & Walking Partner Partner' }),
         el('span', { class: 'badge badge-emerald', text: 'Supported Care' })
       ]),
       el('p', { class: 'muted', text: SOUL_CARE_PARTNER.promise }),
@@ -1209,7 +1209,7 @@ function renderFieldKitAndReflection(container, tenant, cfg) {
           el('button', {
             type: 'button',
             class: 'btn btn-emerald btn-sm',
-            text: 'Private Soul-Care Note',
+            text: 'Private Walking Partner Note',
             onClick: () => openSoulCareNoteSheet(data)
           })
         ])
@@ -1308,7 +1308,7 @@ function renderAcademy(container) {
     clear(drillsCard);
     drillsCard.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: '5-Minute Ready Table Scenario Drills' }),
+        el('h2', { text: '5-Minute 5-Minute Practice Scenario Drills' }),
         el('p', { class: 'muted', text: 'Talk through one real-life scenario around a coffee table or 10-minute huddle, then reveal the recommended pastoral response.' })
       ]),
       el('span', { class: 'badge badge-emerald', text: 'Huddle & Solo Ready' })
@@ -1362,7 +1362,7 @@ function renderAcademy(container) {
         text: isDone ? 'Review Foundation' : 'Open 5-Min Foundation',
         onClick: () => openSheet({
           title: mod.title,
-          subtitle: `Ready Table Care Foundations · ${mod.duration}`,
+          subtitle: `5-Minute Practice Care Foundations · ${mod.duration}`,
           bodyNodes: [
             el('div', { class: 'data-list' }, [
               el('p', { text: mod.summary }),
@@ -1443,7 +1443,7 @@ export function renderLayer15(container, tabId) {
     { icon: "🏠", value: blank ? 0 : 2, label: "Assigned Homes", onClick: () => openMountedComponentSheet({ title: "Assigned Households & Check-Ins", orientation: "Logistical continuity only — zero confidential pastoral secrets.", renderFn: b => renderLongTailQueue(b, tenant, cfg) }) },
     { icon: "📅", value: blank ? 0 : 2, label: "Tender Dates", tone: blank ? "" : "amber", onClick: () => openMountedComponentSheet({ title: "30/60/90-Day & Anniversary Check-Ins", renderFn: b => renderLongTailQueue(b, tenant, cfg) }) },
     { icon: "⏱️", value: "30m", label: "Safe-In Timer", onClick: () => openMountedComponentSheet({ title: "Safe-In / Safe-Out Visit Timer & AED Pins", renderFn: b => { renderPodsLoneTimerAedAndAdvocateDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } }) },
-    { icon: "💚", value: "Ready", label: "Soul-Care", onClick: () => openMountedComponentSheet({ title: "Pocket Guides, Card Relay & Soul-Care Partner", renderFn: b => renderFieldKitAndReflection(b, tenant, cfg) }) }
+    { icon: "💚", value: "Ready", label: "Walking Partner", onClick: () => openMountedComponentSheet({ title: "Pocket Guides, Card Relay & Walking Partner Partner", renderFn: b => renderFieldKitAndReflection(b, tenant, cfg) }) }
   ]);
   renderTwoLinePriorityList(container, {
     heading: "Households Counting on Steady Month-2 Care",
@@ -1460,7 +1460,7 @@ export function renderLayer15(container, tabId) {
       { id: "l15-starters", aliasIds: ["l15-anchors", "l15-discharge"], icon: "🏠", title: "My Households", hint: "Check-ins assigned to you this week", info: "View entrusted household porch preferences, loss anniversaries, and hospital recovery milestones.", renderSheet: b => renderLongTailQueue(b, tenant, cfg) },
       { id: "l15-visit-timer-tile", icon: "⏱️", title: "Safe-In Timer", hint: "30-minute safety timer during visits", info: "Arms a quiet 30-minute safety timer during indoor home visits and shows Sanctuary AED & Hospital Discharge cards.", renderSheet: b => { renderPodsLoneTimerAedAndAdvocateDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } },
       { id: "l15-audio-coach-tile", icon: "🎧", title: "Walk-Up Coach", hint: "30-second audio tip before knocking", info: "Listen to a 20-second calming walk-up prompt before knocking or dictate a 15-second parked-car note after.", renderSheet: b => renderHelperPocketAudioCoachStrip(b) },
-      { id: "l15-pocket", aliasIds: ["l15-handoff"], icon: "📋", title: "Visit Kit & Mail", hint: "1-page visit guides and card prompts", info: "Dementia-friendly visit tips, physical stamped card relay via Care Desk, and your walled-off Soul-Care prayer partner.", renderSheet: b => renderFieldKitAndReflection(b, tenant, cfg) },
+      { id: "l15-pocket", aliasIds: ["l15-handoff"], icon: "📋", title: "Visit Kit & Mail", hint: "1-page visit guides and card prompts", info: "Dementia-friendly visit tips, physical stamped card relay via Care Desk, and your walled-off Walking Partner prayer partner.", renderSheet: b => renderFieldKitAndReflection(b, tenant, cfg) },
       { id: "l15-drills", aliasIds: ["l15-courses"], icon: "🎓", title: "5-Min Scenarios", hint: "Practice real doorstep conversations", info: "Quick 5-minute interactive practice drills for grief doors, allergy safety, and healthy boundaries.", renderSheet: b => renderAcademy(b) },
       { id: "l15-residency", aliasIds: ["l15-coach"], icon: "🌱", title: "First 90 Days", hint: "Step-by-step new helper path", info: "Step-by-step onboarding path and mentor ride-along notes for newer Care Helpers.", renderSheet: b => renderResidency(b) }
     ]

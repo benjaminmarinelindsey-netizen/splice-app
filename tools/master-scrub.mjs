@@ -628,7 +628,7 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
 }
 
 
-// GATE 45: v25.2.0 5-Workspace Unwelded Layer 3, Dedicated Shepherd’s Drift (L2+L3), Full-Width Community Map & Plain-English /trust Pack Lock
+// GATE 45: v25.2.0 5-Workspace Unwelded Layer 3, Dedicated Shepherd’s Watch (L2+L3), Full-Width Community Map & Plain-English /trust Pack Lock
 {
   const stRaw = fs.readFileSync("js/core/state.js", "utf8");
   const l3Raw = fs.readFileSync("js/layers/l3-leader.js", "utf8");
@@ -637,8 +637,8 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   if (!stRaw.includes("id: 'board'") || !l3Raw.includes('tabId === "board"')) {
     errors.push("[GATE 45 \u00B7 MISSING_L3_BOARD_WORKSPACE] Layer 3 must divide cleanly across 5 workspaces including Team & Board");
   }
-  if (!l3Raw.includes('title: "Shepherd’s Drift"') || !l2Raw.includes('title: "Shepherd’s Drift"')) {
-    errors.push("[GATE 45 \u00B7 MISSING_SHEPHERDS_DRIFT_TILE] Both L2 and L3 must expose dedicated Shepherd’s Drift tiles");
+  if (!l3Raw.includes('title: "Shepherd’s Watch"') || !l2Raw.includes('title: "Shepherd’s Watch"')) {
+    errors.push("[GATE 45 \u00B7 MISSING_SHEPHERDS_WATCH_TILE] Both L2 and L3 must expose dedicated Shepherd’s Watch tiles");
   }
   if (!l3Raw.includes("gis-inline-fullwidth-mount") || !trustRaw.includes("6 Plain-English Answers for Your Church Board")) {
     errors.push("[GATE 45 \u00B7 MAP_OR_TRUST_REGRESSION] Full-width inline map and 6-question Elder Board trust.html summary must exist");
@@ -742,7 +742,7 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
-// GATE 51: v25.5.0 Canonical "My House" (Joshua 24:15) & "Shepherd’s Drift" Full-Repo Parity Lock
+// GATE 51: v25.5.0 Canonical "My House" (Joshua 24:15) & "Shepherd’s Watch" Full-Repo Parity Lock
 {
   const stRaw = fs.readFileSync("js/core/state.js", "utf8");
   const enRaw = fs.existsSync("data/locales/en.json") ? fs.readFileSync("data/locales/en.json", "utf8") : "{}";
@@ -755,8 +755,8 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
     if (rel !== "js/core/tours.js" && /\bMy Household\b/.test(txt)) {
       errors.push(`[GATE 51 · STALE_MY_HOUSEHOLD] ${rel} still contains superseded "My Household" label (use "My House")`);
     }
-    if (/Shepherd[’']s Watch/.test(txt)) {
-      errors.push(`[GATE 51 · STALE_SHEPHERDS_WATCH] ${rel} still contains superseded "Shepherd’s Watch" label (use "Shepherd’s Drift")`);
+    if (/Shepherd[’']s Drift/.test(txt)) {
+      errors.push(`[GATE 51 · STALE_SHEPHERDS_DRIFT] ${rel} still contains superseded "Shepherd’s Drift" label (use "Shepherd’s Watch")`);
     }
   }
 }
@@ -764,14 +764,14 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
 // GATE 52: v25.5.0 Synchronous Version-Stamp Parity Lock Across Client, SW, Worker & Embedded Exports
 {
   const verChecks = [
-    ["js/core/state.js", /SPLICE_VERSION = 25\.64;/],
-    ["sw.js", /CACHE_NAME = 'splice-v25\.6\.4';/],
-    ["cloudflare/worker.js", /BUILD_VERSION = 'v25\.6\.4';/],
-    ["js/ops/founder.js", /return '25\.6\.4';/],
-    ["package.json", /"version":\s*"25\.6\.4"/]
+    ["js/core/state.js", /SPLICE_VERSION = 25\.65;/],
+    ["sw.js", /CACHE_NAME = 'splice-v25\.6\.5';/],
+    ["cloudflare/worker.js", /BUILD_VERSION = 'v25\.6\.5';/],
+    ["js/ops/founder.js", /return '25\.6\.5';/],
+    ["package.json", /"version":\s*"25\.6\.5"/]
   ];
   for (const [f, re] of verChecks) {
-    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v25.6.4 lock`);
+    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v25.6.5 lock`);
   }
 }
 

@@ -66,8 +66,8 @@ const ACCENT_LABELS = {
 const DELEGATION_LANES = [
   { key: 'careQueue', label: 'Active Care Queue & First-90-Days Welcome Track', desc: 'Allows delegated Care Leads to coordinate meal/ride requests and newcomer welcome touches.' },
   { key: 'careFund', label: 'Care Fund Vouchers & Local 211 Stewardship', desc: 'Allows two delegated Care Leads to issue direct-to-vendor vouchers (with dual-approver lock).' },
-  { key: 'driftWatch', label: 'Care Watch & Shared Visit Loops', desc: 'Allows Care Leads to coordinate hospital/homebound loops and log Shepherd’s Drift check-ins.' },
-  { key: 'teamCoverage', label: '12-Home Squads, Team Coverage & Safety Screening', desc: 'Allows ministry leads to balance 12-home squads, fill cleared Sunday spots, and track renewal dates.' },
+  { key: 'driftWatch', label: 'Care Watch & Shared Visit Loops', desc: 'Allows Care Leads to coordinate hospital/homebound loops and log Shepherd’s Watch check-ins.' },
+  { key: 'teamCoverage', label: '12-Home Care Teams, Team Coverage & Safety Screening', desc: 'Allows ministry leads to balance 12-home care teams, fill cleared Sunday spots, and track renewal dates.' },
   { key: 'prayerWall', label: 'Prayer & Good News Wall Review', desc: 'Allows Care Team moderators to review prayer and third-party good-news notes before publishing.' },
   { key: 'outreach', label: 'Outreach Playbooks & Community Landmarks', desc: 'Allows Care Leads to stage Respite Nights, Neighbor Help Days, and School Supply Bridges.' }
 ];
@@ -458,7 +458,7 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Open Care Desk', onClick: () => setLayer('l2', 'active') })
         ]),
         el('div', { class: 'data-row' }, [
-          el('span', { text: '2. Shepherd’s Drift: Review top 1–2 households showing a sustained rhythm shift.' }),
+          el('span', { text: '2. Shepherd’s Watch: Review top 1–2 households showing a sustained rhythm shift.' }),
           el('a', { href: '#l3-watch', class: 'btn btn-neutral btn-sm', text: 'Jump to Watch' })
         ]),
         el('div', { class: 'data-row' }, [
@@ -1100,7 +1100,7 @@ function renderKeysAndTrust(tenant, cfg) {
               text: 'Step Down / Offboard',
               onClick: () => openSafetyGate({
                 title: `Step Down & Offboard ${member.name}?`,
-                warning: `Immediately revokes ${member.name}’s leadership key, ends active sessions, queues a 30-day "Leader Stepped Down — Check On Group" reminder inside Shepherd’s Drift, and logs the change.`,
+                warning: `Immediately revokes ${member.name}’s leadership key, ends active sessions, queues a 30-day "Leader Stepped Down — Check On Group" reminder inside Shepherd’s Watch, and logs the change.`,
                 confirmLabel: 'Confirm Clean Offboarding',
                 onConfirm: () => {
                   updateTeamKey(member.id, { status: 'Stepped Down', sessionRevoked: true });
@@ -1886,7 +1886,7 @@ export function renderLayer3(container, tabId) {
 
     renderStatusPulseStrip(container, [
       { icon: "🔒", value: "Locked", label: "Pastor Notes", onClick: () => openOrdainedPastorSanctuaryInboxSheet() },
-      { icon: "🧭", value: blank ? 0 : 3, label: "Shepherd’s Drift", tone: blank ? "" : "amber", onClick: () => openMountedComponentSheet({ title: "🧭 Shepherd’s Drift — Gentle Check-Ins", wideView: true, skipAutoTabs: true, renderFn: b => renderShepherdsWatch(b) }) },
+      { icon: "🧭", value: blank ? 0 : 3, label: "Shepherd’s Watch", tone: blank ? "" : "amber", onClick: () => openMountedComponentSheet({ title: "🧭 Shepherd’s Watch — Gentle Check-Ins", wideView: true, skipAutoTabs: true, renderFn: b => renderShepherdsWatch(b) }) },
       { icon: "📈", value: "93%", label: "Ministry Health", onClick: () => setTab("board") },
       { icon: "🚀", value: getLaunchpadState().activePhase.toUpperCase(), label: "Launchpad", onClick: () => openSpliceLaunchpadSheet({ renderLegacyPrintKit: b => renderLaunchStudio(b) }) }
     ]);
@@ -2000,7 +2000,7 @@ export function renderLayer3(container, tabId) {
       shelfTitle: "Personal Pastoral Care & Bedside Visits",
       tiles: filterTilesByRole([
         { id: "l3-tile-clergy-inbox", roles: ["pastor"], icon: "🔒", title: "Pastor Notes", hint: "Private locked notes for pastors", badge: "Pastor Only", badgeClass: "badge-emerald", info: "Read private confidential member notes unlocked strictly inside your browser with your Pastor Master Key.", onOpen: () => openOrdainedPastorSanctuaryInboxSheet() },
-        { id: "l3-watch", roles: ["pastor", "elder"], icon: "🧭", title: "Shepherd’s Drift", hint: "Warm check-ins when someone steps back", badge: blank ? "0 Quiet" : "3 Quiet", badgeClass: "badge-amber", wideView: true, skipAutoTabs: true, info: "Notice households quietly stepping back from serving or tables — honors 2-of-5 Sundays, shift work, and rest weeks.", renderSheet: b => renderShepherdsWatch(b) },
+        { id: "l3-watch", roles: ["pastor", "elder"], icon: "🧭", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", badge: blank ? "0 Quiet" : "3 Quiet", badgeClass: "badge-amber", wideView: true, skipAutoTabs: true, info: "Notice households quietly stepping back from serving or tables — honors 2-of-5 Sundays, shift work, and rest weeks.", renderSheet: b => renderShepherdsWatch(b) },
         { id: "l3-care-story-and-blindspots", roles: ["pastor", "elder"], icon: "🏥", title: "Walk-In Care Briefs", hint: "10-second family history before visiting", skipAutoTabs: true, info: "Review recent meals, repairs, and grief milestones in 10 seconds before walking into a hospital room.", renderSheet: b => renderWalkInBriefsOnly(b) },
         { id: "l3-beyond-walls-flock-pantry", roles: ["pastor", "elder", "office"], icon: "🕯️", title: "Shut-In & Nursing Cards", hint: "8-name visit loop and card sheet", skipAutoTabs: true, info: "Coordinate visits, 4-up handwritten cards, and optional Homebound Communion for nursing-home and deployed members.", renderSheet: b => renderShutInFlockOnly(b) }
       ])

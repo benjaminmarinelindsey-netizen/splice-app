@@ -1009,7 +1009,7 @@ export function openDeckDeepDetailsSheet(deckId, onSaved = null) {
     el('option', { value: 'Shadow a mentor on a real shift', text: 'Tag along with an experienced buddy (+1 Spot)', selected: p.learningStyle === 'Shadow a mentor on a real shift' }),
     el('option', { value: 'Saturday hands-on workshop', text: 'Practical Saturday hands-on clinic', selected: p.learningStyle === 'Saturday hands-on workshop' }),
     el('option', { value: '1-on-1 coffee mentoring', text: '1-on-1 coffee conversation', selected: p.learningStyle === '1-on-1 coffee mentoring' }),
-    el('option', { value: '5-minute mobile drills', text: '5-minute Ready Table scenarios', selected: p.learningStyle === '5-minute mobile drills' })
+    el('option', { value: '5-minute mobile drills', text: '5-minute 5-Minute Practice scenarios', selected: p.learningStyle === '5-minute mobile drills' })
   ]);
   styleSel.addEventListener('change', () => { p.learningStyle = styleSel.value; });
 

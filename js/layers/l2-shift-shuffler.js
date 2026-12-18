@@ -1,9 +1,9 @@
 import { renderLiveSquadBalancerStrip } from './w5-desk-safeguards.js';
 /**
- * Splice™ v20.2 — 12-Household Neighborhood Care Squads + Weekend & Team Coverage (Step 2C-4)
+ * Splice™ v20.2 — 12-Household Neighborhood Care Teams + Weekend & Team Coverage (Step 2C-4)
  * Preserves exported renderShiftShuffler and #l2-shuffler anchor losslessly.
  * Enforces:
- *  - 12-Household Neighborhood Care Squad balancing (Two-Deep Captain + Co-Captain, helper pace health)
+ *  - 12-Household Neighborhood Care Team balancing (Two-Deep Captain + Co-Captain, helper pace health)
  *  - Active, unexpired Church-Verified clearances on sensitive roles (Kids/Nursery/Youth/Driving/Safety)
  *  - Centralized Safety Separation via filterSafePairs() & isSafetySeparated()
  *  - Two-Adult staffing floors & 1 callout per ministry team per service window cooldown
@@ -213,7 +213,7 @@ function openSquadBalanceSheet(squad, allSquads, onUpdated) {
     [6, 7, 8, 9, 10, 11, 12, 13, 14].map(n =>
       el('option', {
         value: String(n),
-        text: n > 12 ? `${n} Households (Ready to Multiply Into 2 Squads)` : `${n} of 12 Households`,
+        text: n > 12 ? `${n} Households (Ready to Multiply Into 2 Teams)` : `${n} of 12 Households`,
         selected: Number(squad.householdCount) === n
       })
     )
@@ -232,7 +232,7 @@ function openSquadBalanceSheet(squad, allSquads, onUpdated) {
       el('div', { class: 'data-list' }, [
         el('div', {
           class: 'notice-bar notice-emerald',
-          text: 'Why 12-Home Squads Prevent Burnout: Routing everyday meals and favors to 8–12 nearby households first builds real street friendships and stops church-wide blast fatigue. When a squad passes 12 homes, multiply cleanly with your Co-Captain.'
+          text: 'Why 12-Home Care Teams Prevent Burnout: Routing everyday meals and favors to 8–12 nearby households first builds real street friendships and stops church-wide blast fatigue. When a squad passes 12 homes, multiply cleanly with your Co-Captain.'
         }),
         el('div', { class: 'field' }, [el('label', { text: 'Co-Captain (Two-Deep Backup)' }), coCapIn]),
         el('div', { class: 'field' }, [el('label', { text: 'Current Household Count' }), countSel]),
@@ -282,7 +282,7 @@ function renderNeighborhoodSquadsSection(container) {
 
     card.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: '12-Household Neighborhood Care Squads' }),
+        el('h2', { text: '12-Household Neighborhood Care Teams' }),
         el('p', {
           class: 'muted',
           text: 'First-ring care circles (8–12 nearby homes each) with Captain + Co-Captain coverage so practical favors get met locally within 4 hours.'

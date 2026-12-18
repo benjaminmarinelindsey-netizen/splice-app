@@ -155,7 +155,7 @@ export function renderLiveSquadBalancerStrip(container) {
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
           el('h2', { text: 'Live Care Squad Pace & Rest Balancer' }),
-          el('p', { class: 'muted', text: 'Spot thin-margin circles early and grant a 7-day squad rest breather so neighboring squads cover new requests.' })
+          el('p', { class: 'muted', text: 'Spot thin-margin circles early and grant a 7-day team rest breather so neighboring teams cover new requests.' })
         ]),
         el('span', { class: 'badge badge-emerald', text: 'Burnout Shield Active' })
       ]),
@@ -178,7 +178,7 @@ export function renderLiveSquadBalancerStrip(container) {
                 idbSet(SQUAD_BREATHERS_KEY, next);
                 recordReversibleAction({ id: "sq_rest_" + sq.id, label: (onBreather ? "Resumed squad: " : "Granted 7-day breather: ") + sq.label, onUndo: () => { const cur = idbGet(SQUAD_BREATHERS_KEY, {}) || {}; if (onBreather) cur[sq.id] = "rest"; else delete cur[sq.id]; idbSet(SQUAD_BREATHERS_KEY, cur); draw(); } });
                 draw();
-                showToast(onBreather ? "Squad returned to steady rotation." : "7-day squad rest breather active \u2014 neighboring squads covering \u2713");
+                showToast(onBreather ? "Team returned to steady rotation." : "7-day team rest breather active \u2014 neighboring teams covering \u2713");
               }
             })
           ])

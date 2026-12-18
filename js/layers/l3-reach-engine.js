@@ -106,12 +106,12 @@ export function openElderBoardBrief(tenant, cfg) {
           text: 'Governance Standard: Summarizes aggregate care steadiness, newcomer belonging, volunteer rest, and neighborhood reach — zero financial giving records and zero confidential pastoral disclosures.'
         }),
         el('div', { class: 'brief-box' }, [
-          el('strong', { text: '1. Care Velocity, Shepherd’s Drift & Answered Prayers' }),
+          el('strong', { text: '1. Care Velocity, Shepherd’s Watch & Answered Prayers' }),
           el('div', { class: 'data-list block-gap-sm' }, [
             el('div', { class: 'data-row' }, [el('span', { text: 'Active Open Care Requests' }), el('strong', { text: String(openCare) })]),
             el('div', { class: 'data-row' }, [el('span', { text: '90-Day Meaningful Care Actions (25-Action Benchmark)' }), el('strong', { text: `${pilot90Count} Logged ✓` })]),
             el('div', { class: 'data-row' }, [el('span', { text: 'Good News & Answered Prayers Shared' }), el('strong', { text: `${goodNewsCount} Praises` })]),
-            el('div', { class: 'data-row' }, [el('span', { text: "Shepherd’s Drift Active Check-Ins" }), el('strong', { text: `${driftActive} Households` })]),
+            el('div', { class: 'data-row' }, [el('span', { text: "Shepherd’s Watch Active Check-Ins" }), el('strong', { text: `${driftActive} Households` })]),
             el('div', { class: 'data-row' }, [el('span', { text: 'Walked-This-Road Peer Introductions' }), el('strong', { text: `${valleyCount} Active (Pastor-Screened)` })]),
             el('div', { class: 'data-row' }, [el('span', { text: 'Crisis / Pastor / Help Response Goals' }), el('strong', { text: `${getResponseWindow('crisis')} · ${getResponseWindow('pastor')} · ${getResponseWindow('help')}` })])
           ])
@@ -608,7 +608,7 @@ export function renderShepherdRadar(container, tenant, cfg) {
       load: 'Steady (Green)',
       bar: 'heat-bar-50',
       cls: 'heat-low',
-      note: '12-Home Squads & Care Pages covering Weeks 1–4 smoothly'
+      note: '12-Home Care Teams & Care Pages covering Weeks 1–4 smoothly'
     },
     {
       label: 'Hospital, Rehab & Bereavement',
@@ -629,7 +629,7 @@ export function renderShepherdRadar(container, tenant, cfg) {
       load: recentServes >= 3 ? 'Rest Breather Active (Rose)' : 'Healthy Margin (Green)',
       bar: recentServes >= 3 ? 'heat-bar-95' : 'heat-bar-25',
       cls: recentServes >= 3 ? 'heat-high' : 'heat-low',
-      note: 'Quiet Weeks, 12-home squads & monthly caps protecting helpers'
+      note: 'Quiet Weeks, 12-home care teams & monthly caps protecting helpers'
     }
   ];
 
