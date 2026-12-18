@@ -536,7 +536,7 @@ export function renderMyPassCalendarBadgeAndDoctorCard(container) {
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
           el('span', { class: 'greeting-kicker', text: 'Live Phone Calendar Sync \u00B7 Verified Badge \u00B7 Clinic Companion' }),
-          el('h3', { text: 'Live Calendar Feed, Verified Helper Pass & 3 Doctor Questions' }),
+          el('h3', { text: 'Live Calendar Feed & Verified Helper Pass' }),
           el('p', { class: 'muted', text: 'Keep claimed stops on your phone calendar without street-address leaks, show your verified church screening pass, or jot 3 clinic questions on-device.' })
         ])
       ]),
@@ -559,7 +559,6 @@ export function renderMyPassCalendarBadgeAndDoctorCard(container) {
           const qr = createQrCodeCardBlock({ url: "https://www.splicetogether.com/?church=" + encodeURIComponent(tenant.id) + "#verified-pass", title: tenant.name + " Verified Helper Badge", caption: "Zero-PII Screening & Curb-to-Door Driver Attestation Pass (Offline Ready)" });
           openSheet({ title: "Portable Verified Helper Pass", subtitle: "Works offline at church doors & hospital desks — compatible with mobile Wallet presentation", bodyNodes: [qr], footerNodes: [el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Done", onClick: () => closeShell(true) })] });
         } }),
-        el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '\u{1FA7A} 3 Questions for My Doctor', onClick: () => openDoctorCompanionSheet() })
       ])
     );
   };
@@ -596,6 +595,21 @@ export function renderSundaySlideAndPewCardsOnly(container) {
     el("div", { class: "stack-row block-gap-md" }, [
       el("button", { type: "button", class: "btn btn-amber btn-sm", text: "📺 Open 1920×1080 Slide & Bulletin Copy", onClick: () => openSundaySlideAndBulletinSheet() }),
       el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "📋 Copy Pew Welcome Link", onClick: () => { navigator.clipboard?.writeText?.(pewUrl); showToast("Copied Pew Welcome Link ✓"); } })
+    ])
+  ]));
+}
+
+export function renderDoctorVisitPrepCard(container) {
+  container.appendChild(el('div', { class: 'card card-harbor' }, [
+    el('h3', { text: '3 Questions for My Doctor' }),
+    el('p', { class: 'muted', text: 'Jot up to three quick questions before a clinic visit so nothing gets forgotten in the room. Saved privately on this device.' }),
+    el('div', { class: 'stack-row block-gap-sm' }, [
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber btn-sm',
+        text: 'Open 3 Questions for My Doctor',
+        onClick: () => openDoctorCompanionSheet()
+      })
     ])
   ]));
 }

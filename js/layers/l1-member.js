@@ -1,7 +1,7 @@
 import { openVerifyChurchMessageSheet, renderUniversalPersonaQuickBar, renderSkipTypingCallMeBar, triggerImmediateSafeQuickExit } from './w19-launchpad-personas.js';
 import { renderSevenDeckHouseholdVisualStudio, openSingleHouseholdDeckMicroSheet, renderVisualTogetherFourTabs, openSegmentedVisualMicroSheet } from './w18-visual-micro-sheets.js';
 import { renderZeroKnowledgeBinderCard } from './w3-emergency-binder.js';
-import { renderMyPassCalendarBadgeAndDoctorCard } from './w12-wave4-stewardship-os.js';
+import { renderMyPassCalendarBadgeAndDoctorCard, renderDoctorVisitPrepCard } from './w12-wave4-stewardship-os.js';
 import { renderGuiTileShelf, renderMentoringAndWalkingPartnersTile, renderPortableChurchAndDisabilityAccessBar, openMountedComponentSheet } from './w17-gui-cockpit.js';
 import { renderPodsLoneTimerAedAndAdvocateDrawer, renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer } from './w16-build-d-enterprise-freeze.js';
 import { renderActiveTempoBannerIfNeeded, renderSickHelperBatonPassAndShareBar } from './w14-build-b-ai-tempo-global.js';
@@ -2760,7 +2760,8 @@ function renderMyCare(container) {
       tiles: [
         { id: 'l1-mycare-boundaries', icon: '🔔', title: 'Quiet Hours & Texts', hint: 'Protect your sleep and rest hours', info: 'Control how often Splice messages you, set night/Sabbath quiet hours, or export/clear your personal data.', renderSheet: box => renderAlertsAndBoundariesView(box) },
         { id: 'l1-tile-emergency-binder', icon: '🔐', title: 'Emergency Binder', hint: 'Device-locked family medical notes', info: 'Private device-locked family emergency binder saved on your phone for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
-        { id: 'l1-tile-pass-doctor-cal', icon: '🪪', title: 'Helper Pass & Calendar', hint: 'Sync claimed stops to your phone', info: 'Sync your commitments to Apple/Google Calendar, view your Verified Helper badge, or jot 3 questions before a clinic appointment.', renderSheet: box => renderMyPassCalendarBadgeAndDoctorCard(box) },
+        { id: 'l1-tile-pass-doctor-cal', icon: '🪪', title: 'Helper Pass & Calendar', hint: 'Sync claimed stops to your phone', info: 'Sync your commitments to Apple or Google Calendar and view your Verified Helper badge.', renderSheet: box => renderMyPassCalendarBadgeAndDoctorCard(box) },
+      { id: 'l1-tile-doctor-prep', icon: '\u{1FA7A}', title: 'Doctor Visit Prep', hint: 'Jot 3 questions before a visit', info: 'Write down up to three private questions on this device before your next clinic or doctor appointment.', renderSheet: box => renderDoctorVisitPrepCard(box) },
         { id: 'l1-tile-peace-anon-repair', icon: '☕', title: 'Family Peace Link', hint: 'Share an I-am-okay link with family', info: 'Share a read-only green morning status link with out-of-state family, mint an anonymous member proof, or run a 1-tap app health check.', renderSheet: box => { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(box); const d = box.querySelector('details'); if (d) d.open = true; } },
         { id: 'l1-tile-resiliency-guides', icon: '🧭', title: 'Storm & Home Readiness', hint: 'Checklists before weather or outages', info: 'Step-by-step household storm/hospital readiness checklists, outage roll call, and your private gratitude keepsake.', wideView: true, renderSheet: box => renderResiliencyAndGrowthSuite(box) },
         { id: 'l1-tile-sunday-access-fridge', icon: '♿', title: 'Sunday Access & Fridge Card', hint: 'Captions and printable fridge card', info: 'Set Sunday hearing/mobility preferences, open 2-Min Quick Look assist, or print an emergency fridge card.', wideView: true, renderSheet: box => renderAccessibilityAndPorchCard(box) }
