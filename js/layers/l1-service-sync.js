@@ -1237,7 +1237,7 @@ export function renderErrandRadarAndFreeGear(container) {
     const titleIn = el('input', { class: 'input', maxlength: '100', placeholder: 'e.g., 5 Unopened Trays of Roasted Chicken & Rolls (Event Surplus)' });
     const spotIn = el('input', { class: 'input', maxlength: '80', placeholder: 'Pickup point (e.g., Church Fellowship Kitchen Door — Next 90 Min)' });
     const allergenIn = el('input', { class: 'input', maxlength: '100', placeholder: 'FDA Top-9 allergens & holding temp (e.g., Contains Wheat, Milk · Refrigerated 38°F)' });
-    constportionsSel = el('select', { class: 'select', 'aria-label': 'Family shares available' }, [
+    const portionsSel = el('select', { class: 'select', 'aria-label': 'Family shares available' }, [
       el('option', { value: '2', text: '2 family pickups' }),
       el('option', { value: '4', text: '4 family pickups' }),
       el('option', { value: '6', text: '6 family pickups' }),
@@ -1258,7 +1258,7 @@ export function renderErrandRadarAndFreeGear(container) {
           el('div', { class: 'field' }, [el('label', { text: 'Surplus Food Description' }), titleIn]),
           el('div', { class: 'field' }, [el('label', { text: 'Pickup Location (Next 90 Minutes)' }), spotIn]),
           el('div', { class: 'field' }, [el('label', { text: 'FDA Top-9 Allergens & Holding Temperature' }), allergenIn]),
-          el('div', { class: 'field' }, [el('label', { text: 'Family Shares Available' }), constportionsSel]),
+          el('div', { class: 'field' }, [el('label', { text: 'Family Shares Available' }), portionsSel]),
           el('label', { class: 'check-tile' }, [
             tempSafeCb,
             el('span', { text: 'Time & Temperature Verified: Kept continuously at 40°F or colder (or 140°F or hotter) and out of temperature control for less than 2 hours.' })
@@ -1291,7 +1291,7 @@ export function renderErrandRadarAndFreeGear(container) {
               title,
               pickupSpot: spotIn.value.trim() || 'Church Kitchen Pickup',
               allergenNote: allergenIn.value.trim(),
-              portionsLeft: Number(constportionsSel.value) || 4,
+              portionsLeft: Number(portionsSel.value) || 4,
               claimedByMe: false,
               expiresAt: Date.now() + 90 * 60000
             });
