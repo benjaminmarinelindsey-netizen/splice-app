@@ -744,7 +744,7 @@ export function renderVisualTogetherFourTabs(container, {
   const cirWrap = el('div', { id: 'l1-gather-bridges' });
   const circleGrid = el('div', { class: 'gui-tile-grid' }, [
     { icon: '🧭', title: '1-on-1 Mentoring', hint: '90-day coffee walking partner', fn: onOpenMentoring },
-    { icon: '👋', title: 'Common Ground', hint: '2 shared life-stage interests', fn: onOpenCommonGround },
+    { icon: '👋', title: 'Common Ground', hint: 'People like me in shared stages', fn: onOpenCommonGround },
     { icon: '👶', title: 'Parent Bridge', hint: 'Kids in same Sunday class', fn: onOpenParentBridge },
     { icon: '🏡', title: 'Block Neighbor Kit', hint: 'Meet your closest 5 homes', fn: onOpenBlockKit },
     { icon: '🛟', title: '2-Hr Caregiver Break', hint: 'Screened pair gives caregivers a break', fn: onOpenRespite },

@@ -1334,3 +1334,19 @@ export function renderSafetyAndContinuity(container) {
   loadStateCompliancePack().then(draw);
   draw();
 }
+// Sunday-First Staffing Summary: surfaces core Sunday team shortages before weekday requests
+export function getSundayStaffingGapSummary() {
+  const list = Array.isArray(DEFAULT_STAFFING) ? DEFAULT_STAFFING : [];
+  let openSlots = 0;
+  const shortTeams = [];
+  for (const row of list) {
+    const req = Number(row.required || 0);
+    const sch = Number(row.scheduled || 0);
+    if (sch < req) {
+      const gap = req - sch;
+      openSlots += gap;
+      shortTeams.push({ ministry: row.ministry, scheduled: sch, required: req, gap, note: row.note || '' });
+    }
+  }
+  return { openSlots, shortTeams, totalTeams: list.length };
+}
