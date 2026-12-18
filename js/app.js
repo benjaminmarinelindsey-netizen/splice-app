@@ -65,7 +65,8 @@ import { renderLayer2 } from './layers/l2-care.js';
 import { renderLayer3 } from './layers/l3-leader.js';
 import { openFieldManualHub } from './layers/l3-field-manual.js';
 import {
-  startRoleSpotlightTour, stopRoleSpotlightTour, initLongPressCardGuides,
+  startRoleSpotlightTour, stopRoleSpotlightTour, pauseRoleSpotlightTourToPill,
+  launchWavetopTour, launchCompleteTutorial, initLongPressCardGuides,
   openWelcomeCurtain, maybeShowWelcomeCurtain
 } from './core/tours.js';
 import { initOfflineQueueSync } from './core/offline-queue.js';
@@ -546,10 +547,24 @@ export function openQuickJumpPalette() {
     },
     {
       group: 'Comfort & Help Guides',
-      label: 'Interactive Spotlight Walkthrough',
-      sub: 'Take a non-blocking guided tour of this screen.',
-      keywords: 'tour walkthrough guide help spotlight',
+      label: 'Guided Tours Hub (60s Spotlight · Wavetop · Complete Tutorial)',
+      sub: 'Choose a 60-second preview, 3-minute all-app flyover, or A-to-Z hands-on tutorial.',
+      keywords: 'tour walkthrough guide help spotlight wavetop tutorial',
       run: () => startRoleSpotlightTour(state.layer)
+    },
+    {
+      group: 'Comfort & Help Guides',
+      label: '3-Minute Wavetop All-App Walkthrough',
+      sub: 'Follow a real church week from Startup/ZIP import across Member, Helper, Care Team & Pastor.',
+      keywords: 'wavetop overview adopter pastor evaluation tour',
+      run: () => launchWavetopTour(0)
+    },
+    {
+      group: 'Comfort & Help Guides',
+      label: 'Complete Splice Interactive Tutorial (A-to-Z)',
+      sub: 'Self-paced 6-module hands-on walkthrough with try-live resume pill.',
+      keywords: 'complete tutorial learn training onboarding modules',
+      run: () => launchCompleteTutorial(0, 0)
     },
     {
       group: 'Comfort & Help Guides',
@@ -1261,7 +1276,7 @@ function renderRoleMenu() {
       role: 'menuitem',
       onClick: () => {
         closeMenus();
-        stopRoleSpotlightTour();
+        pauseRoleSpotlightTourToPill({ reason: 'role_switch' });
         activeForChurchesLanding = false;
         setLayer(hatId);
       }
@@ -1319,7 +1334,7 @@ function renderAvatarMenu() {
           onClick: () => {
             const nextHat = hats[(hats.indexOf(state.layer) + 1) % hats.length];
             closeMenus();
-            stopRoleSpotlightTour();
+            pauseRoleSpotlightTourToPill({ reason: 'role_switch' });
             activeForChurchesLanding = false;
             setLayer(nextHat);
             showToast(`Switched role to ${LAYERS[nextHat]?.label || nextHat}`);
@@ -1460,7 +1475,7 @@ function renderAvatarMenu() {
     class: 'menu-item',
     role: 'menuitem',
     onClick: () => { closeMenus(); startRoleSpotlightTour(state.layer); }
-  }, [el('span', { text: '60-Second Spotlight Tour' }), el('span', { class: 'badge badge-amber', text: 'Tour' })]));
+  }, [el('span', { text: 'Guided Tours & Tutorial' }), el('span', { class: 'badge badge-amber', text: 'Tour' })]));
 
   menu.appendChild(el('button', {
     type: 'button',
@@ -2259,7 +2274,7 @@ function buildMobileSectionJumpBar(activeTabId) {
   moreMenu.appendChild(el('button', {
     type: 'button',
     class: 'menu-item',
-    text: '\u2728 60-Sec Tour',
+    text: '✨ Guided Tours',
     onClick: () => { moreDetails.open = false; startRoleSpotlightTour(state.layer); }
   }));
   moreMenu.appendChild(el('button', {
@@ -2360,7 +2375,7 @@ function buildDesktopRail(layerDef, activeTabId) {
     onClick: () => startRoleSpotlightTour(state.layer)
   }, [
     el('span', { text: '\u2728', 'aria-hidden': 'true' }),
-    el('span', { text: '60-Second Spotlight Tour' })
+    el('span', { text: 'Guided Tours & Tutorial' })
   ]));
 
   rail.appendChild(el('button', {
@@ -3050,8 +3065,8 @@ function initWave0MobileMeAndSafeSwReload() {
       if (!reloadArmed) return;
       reloadArmed = false;
       try {
-        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.6.6") return;
-        sessionStorage.setItem("splice_sw_reloaded_ver", "25.6.6");
+        if (sessionStorage.getItem("splice_sw_reloaded_ver") === "25.6.7") return;
+        sessionStorage.setItem("splice_sw_reloaded_ver", "25.6.7");
       } catch {}
       window.location.reload();
     });

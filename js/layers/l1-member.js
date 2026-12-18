@@ -371,7 +371,7 @@ export function downloadIcsFile(title, whenLabel, daysOut = 2, startIso = '') {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Splice Church Care//v25.6.6//EN',
+    'PRODID:-//Splice Church Care//v25.6.7//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}`,

@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, crawlPublicChurchWebsite } from './watchtower.js';
 
-const BUILD_VERSION = 'v25.6.6';
+const BUILD_VERSION = 'v25.6.7';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;

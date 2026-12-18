@@ -5069,3 +5069,45 @@ h1, h2, h3, .door-title, .shell-title { font-optical-sizing: auto; letter-spacin
   .porch-quick-controls { width: 100%; justify-content: flex-start; }
   .porch-comfort-pill, .porch-thanks-pill { flex: 0 1 auto; min-height: 42px; padding-inline: 12px; }
 }
+
+/* v25.6.7 3-Tier Device-Adaptive Tour Engine: 4-Quadrant Non-Occluding Placement, Chapter Strip & Try-Live Resume Pill */
+.tour-hub-tabs { flex-wrap: wrap; }
+.tour-chapter-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-block: 4px; max-width: 100%; }
+.tour-step-pill { flex: 0 0 auto; border: 1px solid var(--border); background: var(--bg-soft); color: var(--text); border-radius: 999px; padding: 3px 9px; font-size: 0.75rem; font-weight: 600; cursor: pointer; min-height: 28px; }
+.tour-step-pill.is-current { background: var(--brand); color: #ffffff; border-color: var(--brand); }
+.tour-step-pill.is-done:not(.is-current) { border-color: var(--brand); color: var(--brand-ink); }
+.tour-missing-note { margin: 2px 0 0; font-size: 0.79rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .tour-spotlight-target { transition: outline-color 0.2s ease, box-shadow 0.22s ease; }
+}
+@media (min-width: 768px) {
+  .tour-dock.tour-pos-br, .tour-coachmark.tour-pos-br { inset-inline: auto 20px; top: auto; bottom: 22px; margin-inline: 0; width: min(420px, calc(100% - 40px)); }
+  .tour-dock.tour-pos-bl, .tour-coachmark.tour-pos-bl { inset-inline: 20px auto; top: auto; bottom: 22px; margin-inline: 0; width: min(420px, calc(100% - 40px)); }
+  .tour-dock.tour-pos-tr, .tour-coachmark.tour-pos-tr { inset-inline: auto 20px; bottom: auto; top: calc(var(--header-height) + 14px); margin-inline: 0; width: min(420px, calc(100% - 40px)); }
+  .tour-dock.tour-pos-tl, .tour-coachmark.tour-pos-tl { inset-inline: 20px auto; bottom: auto; top: calc(var(--header-height) + 14px); margin-inline: 0; width: min(420px, calc(100% - 40px)); }
+}
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 1023px) {
+  .tour-dock.tour-pos-landscape-right, .tour-coachmark.tour-pos-landscape-right { inset-inline: auto 12px; top: calc(var(--header-height) + 6px); bottom: auto; margin-inline: 0; width: min(340px, 46%); max-height: calc(100dvh - var(--header-height) - 14px); overflow-y: auto; }
+  .tour-dock.tour-pos-landscape-left, .tour-coachmark.tour-pos-landscape-left { inset-inline: 12px auto; top: calc(var(--header-height) + 6px); bottom: auto; margin-inline: 0; width: min(340px, 46%); max-height: calc(100dvh - var(--header-height) - 14px); overflow-y: auto; }
+}
+.tour-resume-pill {
+  position: fixed;
+  inset-inline-end: 14px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 1200;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  border: 2px solid var(--brand);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-elevated);
+  max-width: calc(100% - 28px);
+}
+@media (min-width: 768px) {
+  .tour-resume-pill { bottom: 20px; inset-inline-end: 20px; }
+}
+@media print {
+  .tour-resume-pill { display: none !important; }
+}

@@ -3295,3 +3295,33 @@ console.log('ALL SPLICE v25.4.0 (SHELL RAF BROWSER FIX, ALL 4 CARE DOORS + SUB-M
   assert.ok(l1Src.includes('renderOneTapThankYouEchoCard(echoHost)'), 'Thank-You Echo must mount inside Porch Say Thanks sheet');
   assert.ok(l2Src.includes("renderActiveQueue(b, 'queue')") && l2Src.includes("renderFieldOpsWorkspace(b, 'huddle')") && l2Src.includes("renderDriftWorkspace(b, 'visits')"), 'Care Team tiles must open focused single-purpose sheets');
 }
+
+// 61. v25.6.7 3-Tier Device-Adaptive Tour Engine: 60s Spotlight, 6-Stop Wavetop, 6-Module Tutorial & Try-Live Pill (v2567ThreeTierDeviceAdaptiveToursVerified)
+{
+  const tours61 = await import('../js/core/tours.js');
+  assert.equal(typeof tours61.launchQuick60SecOverview, 'function', 'Tier 1 60-Sec Spotlight launcher must exist');
+  assert.equal(typeof tours61.launchWavetopTour, 'function', 'Tier 2 Wavetop All-App launcher must exist');
+  assert.equal(typeof tours61.launchCompleteTutorial, 'function', 'Tier 3 Complete Tutorial launcher must exist');
+  assert.equal(typeof tours61.pauseRoleSpotlightTourToPill, 'function', 'Try-live pause-to-pill lifecycle must exist');
+  assert.equal(typeof tours61.resumeRoleSpotlightTour, 'function', 'Try-live resume-from-pill lifecycle must exist');
+  assert.equal(tours61.WAVETOP_ALL_APP_STEPS.length, 6, 'Wavetop All-App tour must cover all 6 adoption stops');
+  const wtLayers = new Set(tours61.WAVETOP_ALL_APP_STEPS.map(s => s.layer));
+  for (const reqLayer of ['l1', 'l15', 'l2', 'l3']) {
+    assert.ok(wtLayers.has(reqLayer), `Wavetop tour must traverse layer ${reqLayer}`);
+  }
+  assert.equal(tours61.COMPLETE_TUTORIAL_MODULES.length, 6, 'Complete Tutorial must provide 6 structured modules');
+  const totalLessons = tours61.COMPLETE_TUTORIAL_MODULES.reduce((n, m) => n + m.steps.length, 0);
+  assert.equal(totalLessons, 18, 'Complete Tutorial must provide 18 interactive hands-on lessons');
+  for (const [lid, branches] of Object.entries(tours61.ROLE_TOUR_BRANCHES)) {
+    for (const br of branches) {
+      for (const rawStep of br.steps) {
+        const norm = tours61.normalizeTourStep(rawStep, lid, 0);
+        assert.ok(norm.title && norm.summary, `Normalized step in ${lid} must resolve non-empty title and summary`);
+      }
+    }
+  }
+  const css61 = fs.readFileSync('assets/splice.css', 'utf8');
+  for (const cls of ['.tour-pos-br', '.tour-pos-bl', '.tour-pos-tr', '.tour-pos-tl', '.tour-pos-landscape-right', '.tour-resume-pill']) {
+    assert.ok(css61.includes(cls), `assets/splice.css must define device-adaptive tour class ${cls}`);
+  }
+}

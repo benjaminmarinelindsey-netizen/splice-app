@@ -1,17 +1,17 @@
 /**
- * Splice™ v20.4.0 — Welcome Curtain, Non-Occluding Cutout-Spotlight Tours & 500ms Long-Press Guides
+ * Splice v25.6.7 — 3-Tier Device-Adaptive Guided Tours, Wavetop Adopter Walkthrough,
+ * Complete Interactive Tutorial, Non-Occluding 4-Quadrant Spotlight & Try-and-Resume Pill.
  * Tier 1 Core Module (strictly imports ./dom.js, ./state.js, ./shells.js, ./art.js only).
- * Mobile Spotlight Guarantee: Scrolls target into unobstructed viewport space, illuminates target
- * with a CSS cutout frame, and docks a compact 2-line coachmark at the opposite screen edge.
  */
 
 import { el, clear, showToast } from './dom.js';
-import { state, LAYERS, getTenant, setLayer, setTab, markWelcomeSeen } from './state.js';
-import { openSheet, closeShell, isShellOpen } from './shells.js';
+import { state, LAYERS, getTenant, getConfig, setLayer, setTab, markWelcomeSeen } from './state.js';
+import { openSheet, closeShell, isShellOpen, speakTextSafely, stopSpeakingSafely } from './shells.js';
 import { spotArt, botanicalDivider, lofiTourCard } from './art.js';
 
 const LONG_PRESS_MS = 500;
 const MOVE_CANCEL_PX = 12;
+const TOUR_STORAGE_KEY = 'splice_v2567_tour_progress';
 
 function dispatchL1SubView(tab, sub) {
   if (!tab || !sub) return;
@@ -346,253 +346,1108 @@ export const ROLE_TOUR_BRANCHES = {
   ]
 };
 
+
+
+
+
+// ============================================================================
+// TIER 2: 3-MINUTE WAVETOP ALL-APP WALKTHROUGH (CHURCH ADOPTER EVALUATION ARC)
+// ============================================================================
+export const WAVETOP_ALL_APP_STEPS = [
+  {
+    id: 'wt_1_startup',
+    chapterLabel: '1. Add Church',
+    layer: 'l3',
+    tab: 'setup',
+    anchorId: 'l3-launch-studio',
+    selector: '#l3-launch-studio, #l3-setup-identity',
+    title: '1. Start in 60 Seconds (Launchpad & Church Setup)',
+    summary: 'Import your church website and 5-digit ZIP to set your name, local map, and rollout pace — while keeping your current church app for giving and check-in.',
+    why: 'Churches should never have to rip out Planning Center, Subsplash, or Tithe.ly just to care well for hurting neighbors during the week.',
+    how: 'Tap "Try It Live" (or click Splice Launchpad directly) to test importing a church website or choosing your Crawl → Walk → Run pace.',
+    reassurance: 'Practice Sandbox: Exploring here never sends real texts or emails to your congregation.'
+  },
+  {
+    id: 'wt_2_porch',
+    chapterLabel: '2. Member Porch',
+    layer: 'l1',
+    tab: 'home',
+    anchorId: 'l1-core-doors',
+    selector: '#l1-core-doors',
+    title: '2. Everyday Member Front Porch (The 4 Care Doors)',
+    summary: 'Members open four calm doors: Practical Help, Prayer & Good News, Private Pastor Talk, and Crisis & Care — plus 1-tap Simple View and Say Thanks.',
+    why: 'Most church families hesitate to ask for a meal or ride because they do not want to be a spectacle. Clear, private doors help the quiet 80% speak up early.',
+    how: 'Tap any Care Door to preview the calm 2-step request flow (the tour minimizes into a corner pill so you can click around and come right back).',
+    reassurance: 'Street addresses stay hidden until one trusted helper confirms, then erase automatically 7 days after completion.'
+  },
+  {
+    id: 'wt_3_house',
+    chapterLabel: '3. My House',
+    layer: 'l1',
+    tabHint: 'mycare',
+    selector: '#layerContent .card',
+    title: '3. My House & Belonging Around Real Tables',
+    summary: 'Each household sets its own quiet hours, allergies, and weekly margin once, and checks off everyday skills, tools, or hospitality they enjoy sharing.',
+    why: 'Prevents routing the same 10 volunteers to every need by quietly discovering who has a truck, snowblower, second language, or lived wisdom.',
+    how: 'Look over how members control their own message pace, rest weeks, and allergy notes with zero public social feed.',
+    reassurance: 'Zero donor or giving tracking exists anywhere in Splice.'
+  },
+  {
+    id: 'wt_4_helper',
+    chapterLabel: '4. Care Helper',
+    layer: 'l15',
+    selector: '#layerContent .card, #layerContent .gui-tile-card',
+    title: '4. Pitching In Safely as a Care Helper',
+    summary: 'Approved helpers claim 20-minute porch drops, invite a +1 Ride-Along buddy, check out church Shed gear, and warm up with 5-Minute Practice scenarios.',
+    why: 'Concrete scopes ("drop soup on porch cooler between 5–6 PM") and automatic 7-day rest breathers keep ordinary members serving joyfully without burnout.',
+    how: 'Try opening a helper card or 5-Minute Practice scenario to see how allergy locks and 20-second check-outs work.',
+    reassurance: 'Completing 3 favors in 14 days automatically grants a 7-day rest breather.'
+  },
+  {
+    id: 'wt_5_careteam',
+    chapterLabel: '5. Care Team',
+    layer: 'l2',
+    tab: 'active',
+    anchorId: 'l2-queue',
+    selector: '#l2-queue',
+    title: '5. Holding the Line on the Care Team',
+    summary: 'Deacons and Care Leads assign Primary + Backup owners, log 20-second phone calls, check Shepherd’s Watch for quiet stepping back, and verify utility bills directly.',
+    why: 'Replaces scattered pastor text threads and sticky notes with focused single-purpose tools — while keeping private pastoral counseling locked away from lay leads.',
+    how: 'Tap "Open Care Requests" to see how focused Care Team sheets keep triage clean without dumping unrelated menus onto one screen.',
+    reassurance: 'Direct-to-vendor bill verification pays landlords or utilities without handling cash or Social Security numbers.'
+  },
+  {
+    id: 'wt_6_pastor',
+    chapterLabel: '6. Pastor Desk',
+    layer: 'l3',
+    tab: 'board',
+    anchorId: 'l3-tile-involvement-dial',
+    selector: '#l3-tile-involvement-dial, #l3-board',
+    title: '6. Protecting the Shepherd & Briefing Elders',
+    summary: 'Pastors set their 5-stop Care Control dial, guard weekly Sabbath rest, spot local blind spots on the Community Outreach Map, and print a 1-page Elder Board Brief.',
+    why: 'Protects pastoral time for prayer, preaching, and true bedside crises while giving elders clear proof of care velocity and stewardship.',
+    how: 'Tap "Pastor Care Control" or switch to the "Community Map" tab to test the 5Ws Neighborhood Outreach Map.',
+    reassurance: '100% church-owned archive exportable to JSON/CSV anytime with zero lock-in.'
+  }
+];
+
+// ============================================================================
+// TIER 3: COMPLETE INTERACTIVE SPLICE TUTORIAL (6 MODULES / 18 HANDS-ON LESSONS)
+// ============================================================================
+export const COMPLETE_TUTORIAL_MODULES = [
+  {
+    id: 'mod_startup',
+    badge: 'Module 1 · ~2 min',
+    title: '1. Church Startup & App Coexistence',
+    desc: 'Import your church website and ZIP, link your existing church app in 2 minutes, and match Care Switches to real volunteer capacity.',
+    lofi: 'doors',
+    steps: [
+      {
+        id: 'tut_1_1',
+        layer: 'l3',
+        tab: 'setup',
+        anchorId: 'l3-launch-studio',
+        selector: '#l3-launch-studio',
+        title: '1.1 Auto-Import Your Church in Launchpad',
+        summary: 'Open Splice Launchpad to scan your public church website, pull your city/state/ZIP, center your Community Map, and set your Crawl → Walk → Run rollout phase.',
+        why: 'Saves 30 minutes of manual typing and tailors terminology (Deacons, Care Team, Small Groups) to your congregation size.',
+        how: 'Click the highlighted Splice Launchpad tile to test website/ZIP import, then close the sheet to auto-resume here.',
+        reassurance: 'If a homepage omits a ZIP code, Splice checks /contact automatically or prompts for your 5-digit ZIP inline.'
+      },
+      {
+        id: 'tut_1_2',
+        layer: 'l3',
+        tab: 'setup',
+        anchorId: 'l3-multisite',
+        selector: '#l3-multisite',
+        title: '1.2 Plug Into Your Current Church App',
+        summary: 'Add Church App Tab generates a 2-minute embed link for Planning Center (Church Center), Subsplash, Tithe.ly, or Rock plus one-way calendar sync.',
+        why: 'Members keep one familiar Sunday app on their phone while gaining weekday neighbor care.',
+        how: 'Tap "Add Church App Tab" to preview step-by-step instructions for your church platform.',
+        reassurance: 'Splice never touches online giving, tithing records, or child check-in databases.'
+      },
+      {
+        id: 'tut_1_3',
+        layer: 'l3',
+        tab: 'setup',
+        anchorId: 'l3-tile-capabilities',
+        selector: '#l3-tile-capabilities',
+        title: '1.3 Match Care Switches to Real Capacity',
+        summary: 'Care Category Switches let you turn individual help lanes (like rides or minor home fixes) on or off before inviting members.',
+        why: 'A healthy church never promises more front doors than its current volunteers can faithfully carry.',
+        how: 'Open "Care Category Switches" to see how a smaller church can launch with just Meals & Prayer in week one.',
+        reassurance: 'Paused categories disappear cleanly from the Member Porch until you turn them on.'
+      }
+    ]
+  },
+  {
+    id: 'mod_member',
+    badge: 'Module 2 · ~2 min',
+    title: '2. Member Porch, Tables & My House',
+    desc: 'Experience Splice as an everyday church member asking for help, joining a Shared Table, using Simple View, or sending a 1-Tap Thank-You Echo.',
+    lofi: 'doors',
+    steps: [
+      {
+        id: 'tut_2_1',
+        layer: 'l1',
+        tab: 'home',
+        anchorId: 'l1-core-doors',
+        selector: '#l1-core-doors',
+        title: '2.1 The 4 Care Doors & Privacy Choices',
+        summary: 'Every member sees four plain-English doors above the fold: Ask for Practical Help, Prayer & Good News, Private Pastor Talk, and Crisis & Care.',
+        why: 'Separating routine meals from confidential pastor talks ensures sensitive struggles never land in a lay volunteer queue.',
+        how: 'Tap "Ask for Practical Help" or "Private Pastor Talk" to inspect the privacy receipt at the bottom of the request.',
+        reassurance: 'Every form displays a clear "Who sees it / How we reach out / Your control" receipt before sending.'
+      },
+      {
+        id: 'tut_2_2',
+        layer: 'l1',
+        tab: 'home',
+        selector: '.porch-quick-controls, .porch-top-bar',
+        title: '2.2 Mobile Simple View & 1-Tap Say Thanks',
+        summary: 'Right at the top of the Porch, members can toggle Simple View (larger text and 52px buttons) or open Say Thanks to send a 1-Tap Thank-You Echo.',
+        why: 'Seniors, tired parents, and recovering patients need zero-clutter controls and zero pressure to write individual thank-you cards.',
+        how: 'Tap "Simple View" to feel the instant zoom and button expansion, or tap "Say Thanks" to preview the 1-Tap Thank-You Echo.',
+        reassurance: 'Splice never sends automated reminders nagging a recovering family to say thank you.'
+      },
+      {
+        id: 'tut_2_3',
+        layer: 'l1',
+        tab: 'gather',
+        selector: '#layerContent .card, #layerContent .gui-tile-card',
+        title: '2.3 Together: Open Seats, Shared Tables & Care Pages',
+        summary: 'The Together space helps solo attenders find a friendly Sunday seat, gathers neighbors around casual Shared Tables, and coordinates multi-week Family Care Pages.',
+        why: 'Moves people from sitting alone in a row to belonging around a real kitchen table before a crisis ever hits.',
+        how: 'Browse the Together cards on screen to see how newcomers and regulars connect without awkwardness.',
+        reassurance: 'Host addresses stay private until a guest RSVP is confirmed.'
+      }
+    ]
+  },
+  {
+    id: 'mod_helper',
+    badge: 'Module 3 · ~2 min',
+    title: '3. Pitching In as a Care Helper',
+    desc: 'See how approved neighbors claim concrete 20-minute favors, bring a +1 buddy, loan Shed gear, and warm up with 5-Minute Practice.',
+    lofi: 'doors',
+    steps: [
+      {
+        id: 'tut_3_1',
+        layer: 'l15',
+        selector: '#layerContent .card, #layerContent .gui-tile-card',
+        title: '3.1 Claiming Scoped Needs & +1 Buddy Spots',
+        summary: 'Care Helpers browse verified, time-bounded favors near their route — with allergy notes, porch-drop instructions, and +1 Ride-Along spots for newer members.',
+        why: 'Clear start-and-finish boundaries make it safe and easy for busy working families to say yes.',
+        how: 'Explore the open Care Helper tools on screen to see how helpers claim or hand off a slot cleanly.',
+        reassurance: 'If plans change, a 1-tap "Hand Off Shift" alerts a backup neighbor quietly and smoothly.'
+      },
+      {
+        id: 'tut_3_2',
+        layer: 'l15',
+        tabHint: 'practice',
+        selector: '#l15-ready-table, #layerContent .card, #layerContent .gui-tile-card',
+        title: '3.2 5-Minute Practice (Micro-Scenarios, Zero LMS Bloat)',
+        summary: 'Short, practical 5-minute real-life care scenarios teach porch-drop privacy, grief etiquette, and healthy two-adult boundaries right on a phone.',
+        why: 'Equips volunteers with common-sense wisdom in 5 minutes without turning your church app into a 40-video corporate training portal.',
+        how: 'Open a 5-Minute Practice scenario to test a quick real-world hospital or porch-drop decision.',
+        reassurance: 'Helpers learn practical do-and-do-not habits before their first visit.'
+      },
+      {
+        id: 'tut_3_3',
+        layer: 'l1',
+        tabHint: 'mycare',
+        selector: '#layerContent .card',
+        title: '3.3 My House Pace & Automatic Rest Breathers',
+        summary: 'In My House, every helper controls quiet hours, night-shift sleep windows, and "Season Off Until" pauses.',
+        why: 'Burnout happens when dependable volunteers feel trapped. Built-in rest weeks protect faithful helpers for the long haul.',
+        how: 'Check the pace and quiet-hours controls in My House.',
+        reassurance: 'Routine notifications automatically pause overnight from 8:00 PM to 9:00 AM local time.'
+      }
+    ]
+  },
+  {
+    id: 'mod_careteam',
+    badge: 'Module 4 · ~3 min',
+    title: '4. Care Team Operations & Shepherd’s Watch',
+    desc: 'Run daily triage in focused single-purpose windows, catch quiet back-door drift early, and verify Care Fund utility bills safely.',
+    lofi: 'doors',
+    steps: [
+      {
+        id: 'tut_4_1',
+        layer: 'l2',
+        tab: 'active',
+        anchorId: 'l2-queue',
+        selector: '#l2-queue',
+        title: '4.1 Focused Open Care Requests & 20-Sec Phone Intake',
+        summary: 'Each Care Team tile opens its own focused window: Open Care Requests handles live triage and 8-hour backup checks, while 20-Sec Phone Intake logs front-desk calls fast.',
+        why: 'Volunteer leads should go straight to the exact job they clicked without wading through five unrelated menus.',
+        how: 'Tap "Open Care Requests" or "20-Sec Phone Intake" to test a single-purpose Care Team sheet.',
+        reassurance: 'Every open item pairs a Primary Owner with a Named Backup so nothing falls through the cracks.'
+      },
+      {
+        id: 'tut_4_2',
+        layer: 'l2',
+        tab: 'drift',
+        anchorId: 'l2-drift',
+        selector: '#l2-drift',
+        title: '4.2 Shepherd’s Watch (Warm Check-Ins Before People Slip Away)',
+        summary: 'Shepherd’s Watch notices sustained stepping back from tables or serving early — while honoring two-weekend-a-month rhythms, shift workers, and rest weeks.',
+        why: 'Helps care teams send a warm "thinking of you, no pressure" check-in months before a family quietly slips out the back door.',
+        how: 'Open "Shepherd’s Watch" to review the rest-safe check-in guide and household cards.',
+        reassurance: 'Zero attendance grading or point scoring — built strictly for warm relationship care.'
+      },
+      {
+        id: 'tut_4_3',
+        layer: 'l2',
+        tab: 'carefund',
+        anchorId: 'l2-tile-vendor-verify',
+        selector: '#l2-tile-vendor-verify, #l2-vault',
+        title: '4.3 Direct Bill Relief, Vouchers & Screening Renewals',
+        summary: 'Verify a utility or rent bill directly with the clerk in 20 minutes, unlock 5x public/veteran grants, issue grocery vouchers, and track 30-day background renewals.',
+        why: 'Protects both household dignity and church stewardship with two-key elder thresholds and clean treasurer exports.',
+        how: 'Tap "Verify Utility or Rent" or "Vouchers & Treasurer" to preview accountable Care Fund workflows.',
+        reassurance: 'Zero cash handoffs and zero Social Security numbers stored.'
+      }
+    ]
+  },
+  {
+    id: 'mod_pastor',
+    badge: 'Module 5 · ~3 min',
+    title: '5. Pastor Desk, Outreach Map & Elder Board',
+    desc: 'Navigate the frequency-ordered Pastor Desk: daily bedside briefs, weekly Sunday welcome, monthly Team & Board reports, and the 5Ws Community Outreach Map.',
+    lofi: 'doors',
+    steps: [
+      {
+        id: 'tut_5_1',
+        layer: 'l3',
+        tab: 'overview',
+        anchorId: 'l3-tile-clergy-inbox',
+        selector: '#l3-tile-clergy-inbox, #l3-watch',
+        title: '5.1 Pastor Home: Locked Notes & 10-Second Walk-In Briefs',
+        summary: 'Pastor Home puts daily shepherding first: Private Pastor Notes (unlocked only by ordained pastors), Shepherd’s Watch, Walk-In Hospital Briefs, and Who Do We Have?.',
+        why: 'Gives a pastor a 10-second memory refresh before walking into a hospital room while keeping confidential counseling strictly sealed.',
+        how: 'Tap "Walk-In Care Briefs" or "Who Do We Have?" to test daily pastoral tools.',
+        reassurance: 'Private Pastor Notes remain inaccessible to lay Care Leads and IT admins.'
+      },
+      {
+        id: 'tut_5_2',
+        layer: 'l3',
+        tab: 'board',
+        anchorId: 'l3-tile-involvement-dial',
+        selector: '#l3-tile-involvement-dial, #l3-board',
+        title: '5.2 Pastor Care Control, Workload Balance & Elder Brief',
+        summary: 'In Team & Board, tune your 5-stop Pastor Care Control dial, protect weekly staff Sabbath rest, check Team Workload Balance, and print the 1-Page Elder Board Brief.',
+        why: 'Lets bi-vocational and solo pastors delegate everyday logistics confidently while staying first in line for hospital, grief, and crisis care.',
+        how: 'Open "Pastor Care Control" or "1-Page Elder Board Brief" to inspect the printable board summary.',
+        reassurance: 'Elder Board summaries show aggregate care fruit and stewardship totals with zero private household gossip.'
+      },
+      {
+        id: 'tut_5_3',
+        layer: 'l3',
+        tab: 'mission',
+        anchorId: 'l3-map',
+        selector: '#l3-map',
+        title: '5.3 Community Outreach Map (5Ws, Live Streets & Gap Matrix)',
+        summary: 'Switch freely between the Community Outreach Map, Live Street Map, and Area Gap Matrix — with a built-in 5Ws guide and severe-weather-only roll call alerts.',
+        why: 'Pairs public neighborhood need signals (solo seniors, tight-budget renters) with your church’s helper coverage so outreach turns into concrete Saturday action.',
+        how: 'Open the "How This Map Works (The 5Ws)" bar or click "Live Street Map" and "Area Gap Matrix" to test live map views.',
+        reassurance: 'Zero individual home pins — small counts automatically group into privacy-safe ranges, and weather hides completely on clear days.'
+      }
+    ]
+  },
+  {
+    id: 'mod_guardrails',
+    badge: 'Module 6 · ~2 min',
+    title: '6. Safety Guardrails, Accessibility & Going Live',
+    desc: 'Review Sunday tools, Team Keys & 24-hour break-glass accountability, Simple View/Read-Aloud accessibility, and wiping demo data cleanly.',
+    lofi: 'doors',
+    steps: [
+      {
+        id: 'tut_6_1',
+        layer: 'l3',
+        tab: 'outreach',
+        anchorId: 'l3-tile-sunday-slide',
+        selector: '#l3-tile-sunday-slide, #l3-tile-welcome-kit',
+        title: '6.1 Sunday Slide, Bulletin Snap & 8-Language Captions',
+        summary: 'Sunday & Bridges equips weekly worship with a widescreen Sunday invitation slide, 10-second paper bulletin photo snap, 30-day guest welcome, and live translated captions.',
+        why: 'Meets paper-bulletin seniors, first-time guests, and multilingual neighbors right where they already are on Sunday morning.',
+        how: 'Tap "Sunday Slide & Pew Cards" or "30-Day Guest Welcome" to preview Sunday-ready materials.',
+        reassurance: 'Paper tear-off stubs and front-desk calls enter the exact same care safety net as smartphone requests.'
+      },
+      {
+        id: 'tut_6_2',
+        layer: 'l3',
+        tab: 'setup',
+        anchorId: 'l3-governance',
+        selector: '#l3-governance',
+        title: '6.2 Team Keys, Role Lenses & Safety Locks',
+        summary: 'Team Keys & Locks lets elders issue revocable role keys (Pastor, Care Team, Care Helper, Setup Admin) with instant step-down rotation and audit transparency.',
+        why: 'Ensures leadership transitions stay graceful and sensitive records remain protected by clear two-deep accountability.',
+        how: 'Tap "Team Keys & Locks" to review how role permissions and 7-day address auto-erase work.',
+        reassurance: 'Revoking a key ends active leader access immediately.'
+      },
+      {
+        id: 'tut_6_3',
+        layer: 'l3',
+        tab: 'setup',
+        anchorId: 'l3-tile-reset-blank',
+        selector: '#l3-tile-reset-blank',
+        title: '6.3 Reset Practice Clicks or Start Your Live Blank Slate',
+        summary: 'When you finish testing, Reset / Blank Slate lets you either refresh sample demo data for another leader preview or clear all sample rows to launch live.',
+        why: 'Gives pastors and boards total confidence to click every button during evaluation knowing cleanup takes one tap.',
+        how: 'Tap "Reset / Blank Slate" anytime to see the two safe reset options.',
+        reassurance: 'Resetting member test clicks preserves your imported church name, ZIP, and theme settings.'
+      }
+    ]
+  }
+];
+
+export const TOUR_GLOSSARY_AND_FAQ = [
+  { q: 'Will clicking around during a tour text or email real church members?', a: 'No. Practice Mode and tour highlights run safely inside your workspace with zero real outbound messages.' },
+  { q: 'Does Splice replace Planning Center, Subsplash, or Tithe.ly?', a: 'No. Keep your existing church system for giving, check-in, and databases; add Splice as a 2-minute weekday Care Tab.' },
+  { q: 'What is Shepherd’s Watch?', a: 'A warm, rest-safe check-in list that notices when an involved household quietly steps back, while honoring bi-weekly schedules, shift work, and rest weeks.' },
+  { q: 'What is 12-Home Care Teams?', a: 'Small neighborhood circles of 8 to 12 nearby homes so everyday meals and favors stay close to home and nobody burns out.' },
+  { q: 'What is 5-Minute Practice?', a: 'Quick, practical 5-minute care scenarios (porch-drop privacy, hospital etiquette, two-adult safety) for volunteers on their phone.' },
+  { q: 'Can lay volunteers or deacons read Private Pastor Talk notes?', a: 'Never. Private Pastor Notes stay locked strictly to ordained pastors.' },
+  { q: 'Why did the weather bar disappear on the Community Outreach Map?', a: 'By design: weather takes 0 pixels on clear days and appears only when an active severe weather alert hits your church region, paired with Senior Roll Call.' }
+];
+
+// ============================================================================
+// TOUR STATE, PERSISTENCE & STEP NORMALIZATION
+// ============================================================================
 let activeTour = null;
-let dockEl = null;
 let highlightedEl = null;
-let longPressWired = false;
+let dockEl = null;
+let pillEl = null;
 let resizeRepositionWired = false;
+let longPressWired = false;
+let shellObserver = null;
+let targetClickCleanup = null;
+let routeTimer = null;
+
+function loadTourProgress() {
+  try {
+    if (typeof localStorage === 'undefined') return { completed: {} };
+    const raw = localStorage.getItem(TOUR_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === 'object' ? { completed: parsed.completed || {}, lastMode: parsed.lastMode || '' } : { completed: {} };
+  } catch {
+    return { completed: {} };
+  }
+}
+
+function saveTourStepCompleted(stepId, mode = '') {
+  if (!stepId) return;
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const cur = loadTourProgress();
+    cur.completed[stepId] = true;
+    if (mode) cur.lastMode = mode;
+    localStorage.setItem(TOUR_STORAGE_KEY, JSON.stringify(cur));
+  } catch { /* ignore private-browsing quota */ }
+}
+
+function resolveTabHint(layerId, tabHint) {
+  if (!tabHint) return '';
+  const tabs = LAYERS[layerId]?.tabs || [];
+  const direct = tabs.find(t => t.id === tabHint);
+  if (direct) return direct.id;
+  if (tabHint === 'mycare') {
+    const m = tabs.find(t => /care|pass|house/i.test(t.id + ' ' + t.label));
+    return m ? m.id : (tabs[tabs.length - 1]?.id || '');
+  }
+  if (tabHint === 'practice') {
+    const p = tabs.find(t => /ready|practice|drill|equip|train/i.test(t.id + ' ' + t.label));
+    return p ? p.id : (tabs[tabs.length - 1]?.id || '');
+  }
+  return '';
+}
+
+export function normalizeTourStep(raw = {}, fallbackLayer = 'l1', idx = 0) {
+  const layer = raw.layer || fallbackLayer || 'l1';
+  const tab = raw.tab || resolveTabHint(layer, raw.tabHint) || '';
+  const anchorId = raw.anchorId || raw.anchor || raw.targetId || '';
+  const selector = raw.selector || raw.target || (anchorId ? '#' + anchorId : '');
+  const title = String(raw.title || raw.heading || 'Step ' + (idx + 1)).trim();
+  const summary = String(raw.summary || raw.text || raw.body || raw.what || raw.desc || 'Explore this tool on screen.').trim();
+  const why = String(raw.why || raw.when || raw.detail || raw.more || '').trim();
+  const how = String(raw.how || raw.tryIt || raw.actionHint || '').trim();
+  const reassurance = String(raw.reassurance || raw.followup || raw.privacy || '').trim();
+  return {
+    id: raw.id || (layer + '_' + (tab || 'main') + '_' + (anchorId || idx)),
+    chapterLabel: raw.chapterLabel || '',
+    layer,
+    tab,
+    sub: raw.sub || '',
+    anchorId,
+    selector,
+    title,
+    summary,
+    why,
+    how,
+    reassurance,
+    ctaLabel: raw.ctaLabel || '',
+    onCta: typeof raw.onCta === 'function' ? raw.onCta : null
+  };
+}
 
 function clearHighlight() {
+  if (targetClickCleanup) {
+    targetClickCleanup();
+    targetClickCleanup = null;
+  }
   if (highlightedEl) {
-    highlightedEl.classList.remove('tour-highlight', 'tour-spotlight-target');
+    highlightedEl.classList.remove('tour-spotlight-target');
     highlightedEl = null;
+  }
+  if (typeof document !== 'undefined') {
+    for (const node of document.querySelectorAll('.tour-spotlight-target')) {
+      node.classList.remove('tour-spotlight-target');
+    }
+  }
+}
+
+function removeDockAndPill() {
+  if (dockEl) {
+    dockEl.remove();
+    dockEl = null;
+  }
+  if (pillEl) {
+    pillEl.remove();
+    pillEl = null;
   }
 }
 
 export function stopRoleSpotlightTour() {
+  if (routeTimer) {
+    clearTimeout(routeTimer);
+    routeTimer = null;
+  }
+  stopSpeakingSafely();
   clearHighlight();
-  if (dockEl && dockEl.isConnected) dockEl.remove();
-  dockEl = null;
+  removeDockAndPill();
   activeTour = null;
 }
 
-/**
- * Scrolls the target card into the unobstructed viewport zone OPPOSITE the docked coachmark
- * so the tour bar never covers the subject matter on mobile portrait or landscape screens.
- */
-function positionTargetAndChooseDockEdge(target, forceFlip = false) {
-  if (!target || typeof window === 'undefined') return 'bottom';
+// ============================================================================
+// DEVICE-ADAPTIVE NON-OCCLUDING GEOMETRY (DESKTOP, TABLET, MOBILE PORTRAIT/LANDSCAPE)
+// ============================================================================
+function getViewportBox() {
+  if (typeof window === 'undefined') return { w: 1280, h: 800, headerH: 60, bottomDockH: 0 };
+  const vv = window.visualViewport;
+  const w = Math.round(vv?.width || window.innerWidth || 1280);
+  const h = Math.round(vv?.height || window.innerHeight || 800);
+  const hdr = document.querySelector('.app-header');
+  const headerH = hdr ? Math.max(48, Math.round(hdr.getBoundingClientRect().bottom)) : 60;
+  const mDock = document.getElementById('mobileDock');
+  let bottomDockH = 0;
+  if (mDock) {
+    const mr = mDock.getBoundingClientRect();
+    if (mr.height > 0 && mr.top < h) bottomDockH = Math.round(h - mr.top);
+  }
+  return { w, h, headerH, bottomDockH };
+}
 
-  const headerH = document.getElementById('appHeader')?.offsetHeight || 68;
-  const jumpH = document.querySelector('.mobile-jump-strip')?.offsetHeight || 0;
-  const topClearance = headerH + jumpH + 14;
+function rectOverlapArea(a, b) {
+  const xOverlap = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+  const yOverlap = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  return xOverlap * yOverlap;
+}
 
-  const rect = target.getBoundingClientRect();
-  const absTop = window.scrollY + rect.top;
-  const docHeight = Math.max(
-    document.documentElement?.scrollHeight || 0,
-    document.body?.scrollHeight || 0
-  );
-  const viewH = window.innerHeight || 800;
-
-  // Default: place target cleanly at topClearance and dock coachmark at the bottom.
-  // If the target sits near the very bottom of the page (cannot scroll up to topClearance),
-  // dock the coachmark at the top instead!
-  const desiredScrollY = Math.max(0, absTop - topClearance);
-  const maxPossibleScrollY = Math.max(0, docHeight - viewH);
-  const willSitInLowerHalf = desiredScrollY > maxPossibleScrollY + 40;
-
-  let dockEdge = willSitInLowerHalf ? 'top' : 'bottom';
-  if (forceFlip) {
-    dockEdge = dockEdge === 'bottom' ? 'top' : 'bottom';
+function chooseAdaptiveDockClassAndScroll(target, dockNode, flipIndex = 0) {
+  const POS_CLASSES = [
+    'tour-pos-top',
+    'tour-pos-br',
+    'tour-pos-bl',
+    'tour-pos-tr',
+    'tour-pos-tl',
+    'tour-pos-landscape-right',
+    'tour-pos-landscape-left',
+    'tour-pos-center'
+  ];
+  if (dockNode) dockNode.classList.remove(...POS_CLASSES);
+  if (!target || typeof window === 'undefined') {
+    if (dockNode) dockNode.classList.add('tour-pos-br');
+    return 'tour-pos-br';
   }
 
-  const finalScrollY = dockEdge === 'bottom'
-    ? Math.max(0, absTop - topClearance)
-    : Math.max(0, absTop - Math.round(viewH * 0.36));
+  const reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  const scrollBehavior = reducedMotion ? 'auto' : 'smooth';
+  const { w, h, headerH, bottomDockH } = getViewportBox();
+  const cardH = Math.min(310, Math.max(176, Math.round(dockNode?.getBoundingClientRect().height || 210)));
+  const cardW = Math.min(430, Math.max(290, Math.round(dockNode?.getBoundingClientRect().width || 380)));
 
-  window.scrollTo({ top: finalScrollY, behavior: 'smooth' });
-  return dockEdge;
+  const isLandscapePhone = h <= 520 && w > h && w < 1024;
+  const isMobilePortrait = !isLandscapePhone && w < 768;
+
+  // 1. Mobile Landscape: side-dock left or right so vertical height is preserved
+  if (isLandscapePhone) {
+    const r0 = target.getBoundingClientRect();
+    if (r0.top < headerH + 8 || r0.bottom > h - 12) {
+      const targetMid = window.scrollY + r0.top - Math.max(headerH + 10, Math.round((h - Math.min(r0.height, h - headerH - 20)) / 2));
+      window.scrollTo({ top: Math.max(0, targetMid), behavior: 'auto' });
+    }
+    const r = target.getBoundingClientRect();
+    const targetCenterX = (r.left + r.right) / 2;
+    let cls = targetCenterX > w * 0.52 ? 'tour-pos-landscape-left' : 'tour-pos-landscape-right';
+    if (flipIndex % 2 === 1) {
+      cls = cls === 'tour-pos-landscape-left' ? 'tour-pos-landscape-right' : 'tour-pos-landscape-left';
+    }
+    if (dockNode) dockNode.classList.add(cls);
+    return cls;
+  }
+
+  // 2. Mobile Portrait: scroll target into unobstructed safe band above bottom card (or below top card)
+  if (isMobilePortrait) {
+    const preferTop = flipIndex % 2 === 1;
+    if (!preferTop) {
+      const safeTop = headerH + 12;
+      const safeBottom = h - bottomDockH - cardH - 18;
+      const bandH = Math.max(90, safeBottom - safeTop);
+      const r0 = target.getBoundingClientRect();
+      const desiredTop = r0.height > bandH ? safeTop : Math.round(safeTop + (bandH - r0.height) * 0.35);
+      const deltaY = r0.top - desiredTop;
+      if (Math.abs(deltaY) > 10) {
+        window.scrollBy({ top: deltaY, behavior: 'auto' });
+      }
+      const r1 = target.getBoundingClientRect();
+      if (r1.top >= safeTop - 16 && Math.min(r1.bottom, r1.top + 130) <= safeBottom + 14) {
+        return '';
+      }
+    }
+    // Flip to top edge and scroll target into lower unobstructed band
+    const topCardBottom = headerH + cardH + 16;
+    const r2 = target.getBoundingClientRect();
+    if (r2.top < topCardBottom) {
+      window.scrollBy({ top: r2.top - topCardBottom - 8, behavior: scrollBehavior });
+    }
+    if (dockNode) dockNode.classList.add('tour-pos-top');
+    return 'tour-pos-top';
+  }
+
+  // 3. Tablet, Laptop & Desktop (>= 768px): scroll target on-screen, then pick best non-overlapping corner
+  const rInit = target.getBoundingClientRect();
+  const viewTop = headerH + 18;
+  const viewBottom = h - bottomDockH - 24;
+  if (rInit.top < viewTop || rInit.bottom > viewBottom) {
+    const fitTop = rInit.height > (viewBottom - viewTop - cardH * 0.45)
+      ? viewTop + 6
+      : Math.round(viewTop + ((viewBottom - viewTop) - rInit.height) * 0.28);
+    window.scrollBy({ top: rInit.top - fitTop, behavior: 'auto' });
+  }
+
+  let r = target.getBoundingClientRect();
+  const pad = 16;
+  const paddedTarget = {
+    left: r.left - pad,
+    top: r.top - pad,
+    right: r.right + pad,
+    bottom: r.bottom + pad
+  };
+
+  const marginX = 20;
+  const topY = headerH + 14;
+  const botY = h - bottomDockH - 22;
+
+  const candidates = [
+    { cls: 'tour-pos-br', box: { left: w - cardW - marginX, right: w - marginX, top: botY - cardH, bottom: botY } },
+    { cls: 'tour-pos-bl', box: { left: marginX, right: marginX + cardW, top: botY - cardH, bottom: botY } },
+    { cls: 'tour-pos-tr', box: { left: w - cardW - marginX, right: w - marginX, top: topY, bottom: topY + cardH } },
+    { cls: 'tour-pos-tl', box: { left: marginX, right: marginX + cardW, top: topY, bottom: topY + cardH } }
+  ];
+
+  const tCx = (r.left + r.right) / 2;
+  const tCy = (r.top + r.bottom) / 2;
+
+  const scored = candidates.map(c => {
+    const overlap = rectOverlapArea(paddedTarget, c.box);
+    const cCx = (c.box.left + c.box.right) / 2;
+    const cCy = (c.box.top + c.box.bottom) / 2;
+    const dist = Math.hypot(cCx - tCx, cCy - tCy);
+    return { ...c, overlap, dist };
+  }).sort((a, b) => (a.overlap - b.overlap) || (b.dist - a.dist));
+
+  // If a very wide & tall target overlaps all 4 corners, nudge scroll so its primary controls sit clear above bottom-right
+  if (scored[0].overlap > 0 && flipIndex === 0) {
+    const clearAboveBotCard = (botY - cardH - 18) - Math.min(r.bottom, r.top + Math.min(r.height, 240));
+    if (clearAboveBotCard < 0) {
+      window.scrollBy({ top: -clearAboveBotCard, behavior: 'auto' });
+    }
+  }
+
+  const chosen = scored[flipIndex % scored.length] || scored[0];
+  if (dockNode) dockNode.classList.add(chosen.cls);
+  return chosen.cls;
 }
 
 export function scrollAndFocusAnchor(anchorId, selector) {
-  const target = (anchorId ? document.getElementById(anchorId) : null)
-    || (selector ? document.querySelector(selector) : null)
-    || document.querySelector('#layerContent .card');
-  if (target) {
-    positionTargetAndChooseDockEdge(target, false);
+  if (typeof document === 'undefined') return null;
+  const target = (anchorId && document.getElementById(anchorId)) || (selector ? document.querySelector(selector) : null);
+  if (!target) return null;
+  const { h, headerH } = getViewportBox();
+  const rect = target.getBoundingClientRect();
+  if (rect.top < headerH + 12 || rect.bottom > h - 40) {
+    const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    window.scrollBy({ top: rect.top - (headerH + 28), behavior: reduced ? 'auto' : 'smooth' });
   }
+  target.classList.add('tour-highlight');
+  window.setTimeout(() => target.classList.remove('tour-highlight'), 2200);
   return target;
 }
 
-function waitForTarget(anchorId, selector, attemptsLeft, onFound) {
-  const target = (anchorId ? document.getElementById(anchorId) : null)
-    || (selector ? document.querySelector(selector) : null)
-    || document.querySelector('#layerContent .card');
-  if (target || attemptsLeft <= 0) {
-    onFound(target);
+function findStepElement(step) {
+  if (typeof document === 'undefined') return null;
+  if (step.anchorId) {
+    const byId = document.getElementById(step.anchorId);
+    if (byId && byId.offsetParent !== null) return byId;
+  }
+  if (step.selector) {
+    const parts = String(step.selector).split(',').map(s => s.trim()).filter(Boolean);
+    for (const sel of parts) {
+      try {
+        const node = document.querySelector(sel);
+        if (node && node.offsetParent !== null) return node;
+      } catch { /* ignore invalid selector */ }
+    }
+  }
+  const fallback = document.querySelector('#layerContent .door-card, #layerContent .gui-tile-card, #layerContent .card');
+  return (fallback && fallback.offsetParent !== null) ? fallback : null;
+}
+
+function waitForStepElement(step, attemptsLeft, onDone) {
+  const found = findStepElement(step);
+  if (found || attemptsLeft <= 0) {
+    onDone(found || null);
     return;
   }
-  window.setTimeout(() => waitForTarget(anchorId, selector, attemptsLeft - 1, onFound), 110);
+  routeTimer = window.setTimeout(() => {
+    waitForStepElement(step, attemptsLeft - 1, onDone);
+  }, 65);
+}
+
+// ============================================================================
+// TRY-IT-AND-COME-BACK FLOATING PILL & SHELL LIFECYCLE OBSERVER
+// ============================================================================
+export function pauseRoleSpotlightTourToPill({ reason = 'manual', markCompleted = false } = {}) {
+  if (!activeTour) return;
+  stopSpeakingSafely();
+  clearHighlight();
+  if (dockEl) {
+    dockEl.remove();
+    dockEl = null;
+  }
+  const steps = activeTour.steps || [];
+  const curStep = steps[activeTour.stepIdx];
+  if (markCompleted && curStep?.id) {
+    saveTourStepCompleted(curStep.id, activeTour.mode);
+  }
+  activeTour.paused = true;
+  activeTour.pauseReason = reason;
+  renderResumePill();
+}
+
+export function resumeRoleSpotlightTour() {
+  if (!activeTour) return;
+  activeTour.paused = false;
+  activeTour.pauseReason = '';
+  if (pillEl) {
+    pillEl.remove();
+    pillEl = null;
+  }
+  if (isShellOpen()) closeShell(true);
+  renderTourStep();
+}
+
+function advanceTourStep(delta = 1) {
+  if (!activeTour) return;
+  const steps = activeTour.steps || [];
+  const curStep = steps[activeTour.stepIdx];
+  if (delta > 0 && curStep?.id) {
+    saveTourStepCompleted(curStep.id, activeTour.mode);
+  }
+  const nextIdx = activeTour.stepIdx + delta;
+  if (nextIdx >= 0 && nextIdx < steps.length) {
+    activeTour.stepIdx = nextIdx;
+    activeTour.flipIndex = 0;
+    activeTour.paused = false;
+    activeTour.pauseReason = '';
+    if (pillEl) { pillEl.remove(); pillEl = null; }
+    if (isShellOpen()) closeShell(true);
+    renderTourStep();
+    return;
+  }
+  if (delta > 0 && activeTour.onTrackComplete) {
+    const nextFn = activeTour.onTrackComplete;
+    nextFn();
+    return;
+  }
+  const finishedTitle = activeTour.trackTitle || 'Splice Guided Tour';
+  stopRoleSpotlightTour();
+  showToast(finishedTitle + ' complete ✓ — reopen Guided Tours anytime or press & hold any card for 0.5s.');
+}
+
+function renderResumePill() {
+  if (!activeTour || typeof document === 'undefined') return;
+  if (!pillEl) {
+    pillEl = el('aside', {
+      class: 'tour-resume-pill',
+      role: 'region',
+      'aria-label': 'Paused Splice Guided Tour'
+    });
+    document.body.appendChild(pillEl);
+  }
+  clear(pillEl);
+  const total = activeTour.steps.length;
+  const stepNum = activeTour.stepIdx + 1;
+  const hasNext = stepNum < total;
+
+  pillEl.appendChild(el('button', {
+    type: 'button',
+    class: 'btn btn-amber btn-sm tour-pill-main',
+    text: '▶ Back to Tour (' + stepNum + '/' + total + ')',
+    onClick: () => resumeRoleSpotlightTour()
+  }));
+
+  if (hasNext) {
+    pillEl.appendChild(el('button', {
+      type: 'button',
+      class: 'btn btn-harbor btn-sm',
+      text: 'Next →',
+      onClick: () => advanceTourStep(1)
+    }));
+  }
+
+  pillEl.appendChild(el('button', {
+    type: 'button',
+    class: 'btn btn-neutral btn-sm tour-icon-btn',
+    'aria-label': 'Exit tour',
+    title: 'Exit Guided Tour',
+    text: '✕',
+    onClick: () => stopRoleSpotlightTour()
+  }));
+}
+
+function triggerTryTargetLive(step, targetNode) {
+  if (!activeTour) return;
+  if (step.onCta) {
+    pauseRoleSpotlightTourToPill({ reason: 'try_cta', markCompleted: true });
+    step.onCta();
+    return;
+  }
+  if (!targetNode) {
+    pauseRoleSpotlightTourToPill({ reason: 'explore', markCompleted: true });
+    showToast('Tour minimized to corner pill — explore freely and tap "Back to Tour" anytime.');
+    return;
+  }
+  const clickable = targetNode.matches('button, a, summary, [role="button"]')
+    ? targetNode
+    : targetNode.querySelector('.door-card, .gui-tile-card, button:not([disabled]), summary, [role="button"]');
+  pauseRoleSpotlightTourToPill({ reason: 'shell_try', markCompleted: true });
+  if (clickable && typeof clickable.click === 'function') {
+    clickable.click();
+  } else {
+    showToast('Tour paused so you can try this section — tap "Back to Tour" when ready.');
+  }
+}
+
+function wireShellAndViewportObservers() {
+  if (resizeRepositionWired || typeof window === 'undefined') return;
+  resizeRepositionWired = true;
+
+  let rafPending = false;
+  const scheduleReposition = () => {
+    if (!activeTour || activeTour.paused || !dockEl || rafPending) return;
+    rafPending = true;
+    window.requestAnimationFrame(() => {
+      rafPending = false;
+      if (!activeTour || activeTour.paused || !dockEl) return;
+      chooseAdaptiveDockClassAndScroll(highlightedEl, dockEl, activeTour.flipIndex || 0);
+    });
+  };
+
+  window.addEventListener('resize', scheduleReposition, { passive: true });
+  window.addEventListener('orientationchange', scheduleReposition, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleReposition, { passive: true });
+  }
+
+  // Watch #shellRoot so opening a sheet pauses to the corner pill and closing that sheet auto-resumes!
+  const shellRoot = document.getElementById('shellRoot');
+  if (shellRoot && typeof MutationObserver !== 'undefined' && !shellObserver) {
+    shellObserver = new MutationObserver(() => {
+      if (!activeTour) return;
+      const shellNowOpen = !shellRoot.hidden;
+      if (shellNowOpen && !activeTour.paused) {
+        pauseRoleSpotlightTourToPill({ reason: 'shell_try', markCompleted: true });
+      } else if (!shellNowOpen && activeTour.paused && activeTour.pauseReason === 'shell_try') {
+        window.setTimeout(() => {
+          if (activeTour && activeTour.paused && activeTour.pauseReason === 'shell_try' && shellRoot.hidden) {
+            resumeRoleSpotlightTour();
+          }
+        }, 180);
+      }
+    });
+    shellObserver.observe(shellRoot, { attributes: true, attributeFilter: ['hidden'] });
+  }
+}
+
+// ============================================================================
+// TOUR STEP RENDERER
+// ============================================================================
+function routeToStepDestination(step) {
+  let switched = false;
+  const desiredTab = step.tab || resolveTabHint(step.layer, step.tabHint) || '';
+  if (step.layer && state.layer !== step.layer) {
+    setLayer(step.layer, desiredTab || undefined);
+    switched = true;
+  } else if (desiredTab && state.tab !== desiredTab) {
+    setTab(desiredTab);
+    switched = true;
+  }
+  if (step.layer === 'l1' && step.sub) {
+    dispatchL1SubView(desiredTab || state.tab, step.sub);
+    switched = true;
+  }
+  return switched;
 }
 
 function renderTourStep() {
-  if (!activeTour) return;
-  const branches = ROLE_TOUR_BRANCHES[activeTour.layer] || ROLE_TOUR_BRANCHES.l1;
-  const branch = branches[activeTour.branchIdx];
-  if (!branch) { stopRoleSpotlightTour(); return; }
-  const step = branch.steps[activeTour.stepIdx];
-  if (!step) { stopRoleSpotlightTour(); return; }
-
-  if (state.layer !== activeTour.layer) {
-    setLayer(activeTour.layer, step.tab || undefined);
-  }
-  if (activeTour.layer === 'l1' && step.sub) {
-    dispatchL1SubView(step.tab, step.sub);
-  }
-  if (step.tab && state.tab !== step.tab) {
-    setTab(step.tab);
+  if (!activeTour || activeTour.paused || typeof document === 'undefined') return;
+  stopSpeakingSafely();
+  clearHighlight();
+  if (pillEl) {
+    pillEl.remove();
+    pillEl = null;
   }
 
-  requestAnimationFrame(() => {
-    if (!activeTour) return;
-    waitForTarget(step.anchor, step.selector, 6, target => {
-      if (!activeTour) return;
-      clearHighlight();
+  const steps = activeTour.steps || [];
+  const step = steps[activeTour.stepIdx];
+  if (!step) {
+    stopRoleSpotlightTour();
+    return;
+  }
 
-      let dockEdge = 'bottom';
-      if (target) {
-        highlightedEl = target;
-        highlightedEl.classList.add('tour-highlight', 'tour-spotlight-target');
-        dockEdge = positionTargetAndChooseDockEdge(highlightedEl, Boolean(activeTour.flipEdge));
-      } else if (activeTour.flipEdge) {
-        dockEdge = 'top';
-      }
+  const didSwitch = routeToStepDestination(step);
+  const initialAttempts = didSwitch ? 12 : 6;
 
-      const dockCls = `tour-dock tour-coachmark ${dockEdge === 'top' ? 'tour-pos-top' : 'tour-pos-bottom'}`;
-      if (!dockEl) {
-        dockEl = el('aside', {
-          class: dockCls,
-          role: 'dialog',
-          'aria-label': 'Interactive Step-by-Step Guide'
-        });
-        document.body.appendChild(dockEl);
-      } else {
-        dockEl.className = dockCls;
-      }
+  waitForStepElement(step, initialAttempts, target => {
+    if (!activeTour || activeTour.paused) return;
 
-      clear(dockEl);
-      const isLastInBranch = activeTour.stepIdx >= branch.steps.length - 1;
-      const hasNextBranch = activeTour.branchIdx < branches.length - 1;
+    if (target) {
+      highlightedEl = target;
+      target.classList.add('tour-spotlight-target');
+      const onTargetTap = e => {
+        if (!activeTour || activeTour.paused) return;
+        const interactive = e.target?.closest?.('button, a, input, select, textarea, summary, .door-card, .gui-tile-card');
+        if (interactive) {
+          window.setTimeout(() => {
+            if (activeTour && !activeTour.paused) {
+              pauseRoleSpotlightTourToPill({ reason: isShellOpen() ? 'shell_try' : 'target_tap', markCompleted: true });
+            }
+          }, 40);
+        }
+      };
+      target.addEventListener('click', onTargetTap, true);
+      targetClickCleanup = () => target.removeEventListener('click', onTargetTap, true);
+    }
 
-      // Line 1: Compact Step Counter + Title + Flip Edge + Skip
-      dockEl.appendChild(el('div', { class: 'tour-coachmark-head' }, [
-        el('div', { class: 'tour-coachmark-title-wrap' }, [
-          el('span', { class: 'badge badge-amber', text: `${activeTour.stepIdx + 1}/${branch.steps.length}` }),
-          el('strong', { text: step.title })
-        ]),
-        el('div', { class: 'stack-row' }, [
-          el('button', {
+    if (!dockEl) {
+      dockEl = el('aside', {
+        class: 'tour-dock tour-coachmark',
+        role: 'dialog',
+        'aria-modal': 'false',
+        'aria-live': 'polite',
+        'aria-label': 'Splice Interactive Tour Guide'
+      });
+      document.body.appendChild(dockEl);
+    }
+    clear(dockEl);
+
+    const progress = loadTourProgress();
+    const isDone = Boolean(progress.completed[step.id]);
+    const total = steps.length;
+    const stepNum = activeTour.stepIdx + 1;
+
+    // Optional Chapter Jump Bar for Wavetop / Multi-Step Tracks
+    const showChapterPills = activeTour.mode === 'wavetop' || (activeTour.mode === 'tutorial' && total > 1);
+    const chapterStrip = showChapterPills
+      ? el('div', { class: 'tour-chapter-strip', role: 'tablist', 'aria-label': 'Tour steps' }, steps.map((s, idx) => {
+          const done = Boolean(progress.completed[s.id]);
+          const current = idx === activeTour.stepIdx;
+          const lbl = s.chapterLabel || ('Step ' + (idx + 1));
+          return el('button', {
             type: 'button',
-            class: 'btn btn-neutral btn-sm tour-icon-btn',
-            title: 'Move guide bar to opposite edge of screen',
-            text: dockEdge === 'bottom' ? '↑ Top' : '↓ Bottom',
+            role: 'tab',
+            'aria-selected': String(current),
+            class: 'tour-step-pill' + (current ? ' is-current' : '') + (done ? ' is-done' : ''),
+            text: done && !current ? ('✓ ' + lbl) : lbl,
             onClick: () => {
-              activeTour.flipEdge = !activeTour.flipEdge;
+              activeTour.stepIdx = idx;
+              activeTour.flipIndex = 0;
               renderTourStep();
             }
-          }),
-          el('button', {
-            type: 'button',
-            class: 'btn btn-neutral btn-sm tour-icon-btn',
-            text: 'Skip ✕',
-            onClick: () => stopRoleSpotlightTour()
-          })
-        ])
-      ]));
+          });
+        }))
+      : null;
 
-      // Line 2: Single Crisp Sentence (Never buries the live card!)
-      dockEl.appendChild(el('p', { class: 'tour-coachmark-summary', text: step.what }));
+    const modeBadgeText = activeTour.mode === 'wavetop'
+      ? ('Wavetop ' + stepNum + '/' + total)
+      : (activeTour.mode === 'tutorial' ? ('Lesson ' + stepNum + '/' + total) : (stepNum + '/' + total));
 
-      // Optional 1-Tap Fold for When / How / Privacy (Collapsed by default so mobile viewport stays open)
-      dockEl.appendChild(el('details', { class: 'tour-more-fold' }, [
-        el('summary', { text: 'How it works & privacy details ▾' }),
-        el('div', { class: 'tour-more-body' }, [
-          el('p', { class: 'muted', text: `When to use: ${step.when}` }),
-          el('p', { class: 'muted', text: `How it works: ${step.how}` }),
-          el('p', { class: 'muted', text: `Privacy & follow-up: ${step.followup}` })
-        ])
-      ]));
-
-      // Compact Bottom Navigation Row
-      const actionButtons = [
+    const headRow = el('div', { class: 'tour-coachmark-head' }, [
+      el('div', { class: 'tour-coachmark-title-wrap' }, [
+        el('span', { class: isDone ? 'badge badge-emerald' : 'badge badge-amber', text: isDone ? ('✓ ' + modeBadgeText) : modeBadgeText }),
+        el('strong', { text: step.title })
+      ]),
+      el('div', { class: 'stack-row' }, [
         el('button', {
           type: 'button',
-          class: 'btn btn-neutral btn-sm',
-          text: 'All Guides',
+          class: 'btn btn-neutral btn-sm tour-icon-btn',
+          title: 'Read this step aloud',
+          'aria-label': 'Read step aloud',
+          text: '🔊',
           onClick: () => {
-            const lyr = activeTour.layer;
-            stopRoleSpotlightTour();
-            startRoleSpotlightTour(lyr);
+            const speech = [step.title, step.summary, step.why ? ('Why this matters: ' + step.why) : '', step.how ? ('Try it: ' + step.how) : ''].filter(Boolean).join('. ');
+            speakTextSafely(speech);
           }
         }),
-        activeTour.stepIdx > 0
-          ? el('button', {
-              type: 'button',
-              class: 'btn btn-neutral btn-sm',
-              text: '← Back',
-              onClick: () => { activeTour.stepIdx -= 1; renderTourStep(); }
-            })
-          : null,
-        step.ctaLabel && typeof step.onCta === 'function'
-          ? el('button', {
-              type: 'button',
-              class: 'btn btn-harbor btn-sm',
-              text: step.ctaLabel,
-              onClick: () => {
-                const fn = step.onCta;
-                stopRoleSpotlightTour();
-                fn();
-              }
-            })
-          : null,
         el('button', {
           type: 'button',
-          class: 'btn btn-amber btn-sm',
-          text: !isLastInBranch
-            ? 'Next →'
-            : (hasNextBranch ? 'Next Guide →' : 'Done ✓'),
+          class: 'btn btn-neutral btn-sm tour-icon-btn',
+          title: 'Move tour card to another corner',
+          'aria-label': 'Move tour card position',
+          text: '⇅',
           onClick: () => {
-            if (!isLastInBranch) {
-              activeTour.stepIdx += 1;
-              renderTourStep();
-            } else if (hasNextBranch) {
-              activeTour.branchIdx += 1;
-              activeTour.stepIdx = 0;
-              renderTourStep();
-            } else {
-              const lbl = LAYERS[activeTour.layer]?.label || 'Splice';
-              stopRoleSpotlightTour();
-              showToast(`${lbl} tour complete — press & hold any card for 0.5s anytime for a quick guide.`);
-            }
+            activeTour.flipIndex = (activeTour.flipIndex || 0) + 1;
+            chooseAdaptiveDockClassAndScroll(highlightedEl, dockEl, activeTour.flipIndex);
           }
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm tour-icon-btn',
+          title: 'Minimize tour to try this screen freely',
+          'aria-label': 'Minimize tour to corner pill',
+          text: 'Try',
+          onClick: () => pauseRoleSpotlightTourToPill({ reason: 'manual', markCompleted: false })
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm tour-icon-btn',
+          title: 'Exit Guided Tour',
+          'aria-label': 'Exit Guided Tour',
+          text: '✕',
+          onClick: () => stopRoleSpotlightTour()
         })
-      ].filter(Boolean);
+      ])
+    ]);
 
-      dockEl.appendChild(el('div', { class: 'tour-coachmark-actions' }, actionButtons));
-    });
+    dockEl.appendChild(headRow);
+    if (chapterStrip) dockEl.appendChild(chapterStrip);
+
+    dockEl.appendChild(el('p', { class: 'tour-coachmark-summary', text: step.summary }));
+
+    if (!target) {
+      dockEl.appendChild(el('p', {
+        class: 'muted tour-missing-note',
+        text: 'Note: This specific card is currently tucked inside another role filter or paused category — tap Next to continue smoothly.'
+      }));
+    }
+
+    const hasDeepContext = Boolean(step.why || step.how || step.reassurance);
+    if (hasDeepContext) {
+      const openByDefault = activeTour.mode === 'tutorial' && getViewportBox().h >= 660;
+      const detailsEl = el('details', { class: 'tour-more-fold', ...(openByDefault ? { open: '' } : {}) }, [
+        el('summary', { text: activeTour.mode === 'tutorial' ? 'Why It Matters, Hands-On Tip & Privacy' : 'Why It Matters & How to Try It' }),
+        el('div', { class: 'tour-more-body' }, [
+          step.why ? el('p', {}, [el('strong', { text: 'Why it matters: ' }), el('span', { text: step.why })]) : null,
+          step.how ? el('p', {}, [el('strong', { text: 'Try it yourself: ' }), el('span', { text: step.how })]) : null,
+          step.reassurance ? el('p', { class: 'muted' }, [el('strong', { text: 'Guardrail: ' }), el('span', { text: step.reassurance })]) : null
+        ].filter(Boolean))
+      ]);
+      dockEl.appendChild(detailsEl);
+    }
+
+    const isFirst = activeTour.stepIdx === 0;
+    const isLast = activeTour.stepIdx >= total - 1;
+
+    const actionButtons = [
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: 'All Tours',
+        onClick: () => {
+          const curMode = activeTour?.mode || 'wavetop';
+          stopRoleSpotlightTour();
+          startRoleSpotlightTour(state.layer, curMode);
+        }
+      }),
+      !isFirst
+        ? el('button', {
+            type: 'button',
+            class: 'btn btn-neutral btn-sm',
+            text: '← Back',
+            onClick: () => advanceTourStep(-1)
+          })
+        : null,
+      (target || step.onCta)
+        ? el('button', {
+            type: 'button',
+            class: 'btn btn-harbor btn-sm',
+            text: step.ctaLabel || '⚡ Try It Live',
+            onClick: () => triggerTryTargetLive(step, target)
+          })
+        : null,
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber btn-sm',
+        text: !isLast
+          ? 'Next →'
+          : (activeTour.nextTrackLabel || 'Finish ✓'),
+        onClick: () => advanceTourStep(1)
+      })
+    ].filter(Boolean);
+
+    dockEl.appendChild(el('div', { class: 'tour-coachmark-actions' }, actionButtons));
+
+    // Position after content is in DOM so actual height/width are measured accurately
+    chooseAdaptiveDockClassAndScroll(target, dockEl, activeTour.flipIndex || 0);
   });
 }
 
-function wireTourViewportListeners() {
-  if (resizeRepositionWired || typeof window === 'undefined') return;
-  resizeRepositionWired = true;
-  const onViewportShift = () => {
-    if (!activeTour || !highlightedEl) return;
-    renderTourStep();
+// ============================================================================
+// TOUR LAUNCHERS (SPOTLIGHT, WAVETOP ALL-APP, COMPLETE TUTORIAL & CHAPTERS)
+// ============================================================================
+function startNormalizedTrack({ mode, trackTitle, steps, startIdx = 0, nextTrackLabel = '', onTrackComplete = null }) {
+  wireShellAndViewportObservers();
+  closeShell(true);
+  activeTour = {
+    mode,
+    trackTitle,
+    steps,
+    stepIdx: Math.max(0, Math.min(steps.length - 1, Number(startIdx) || 0)),
+    flipIndex: 0,
+    paused: false,
+    pauseReason: '',
+    nextTrackLabel,
+    onTrackComplete
   };
-  window.addEventListener('orientationchange', onViewportShift, { passive: true });
+  renderTourStep();
 }
 
 function launchBranch(layerId, branchIdx = 0) {
-  wireTourViewportListeners();
-  activeTour = {
-    layer: ROLE_TOUR_BRANCHES[layerId] ? layerId : 'l1',
-    branchIdx,
-    stepIdx: 0,
-    flipEdge: false
-  };
-  renderTourStep();
+  const safeLayer = ROLE_TOUR_BRANCHES[layerId] ? layerId : 'l1';
+  const branches = ROLE_TOUR_BRANCHES[safeLayer] || ROLE_TOUR_BRANCHES.l1;
+  const br = branches[branchIdx] || branches[0];
+  const hasNextBranch = branchIdx < branches.length - 1;
+  const normSteps = (br.steps || []).map((s, idx) => normalizeTourStep(s, safeLayer, idx));
+
+  startNormalizedTrack({
+    mode: branchIdx === 0 ? 'quick' : 'chapters',
+    trackTitle: br.title || ((LAYERS[safeLayer]?.label || 'Splice') + ' Guide'),
+    steps: normSteps,
+    startIdx: 0,
+    nextTrackLabel: hasNextBranch ? 'Next Chapter →' : 'Done ✓',
+    onTrackComplete: hasNextBranch ? () => launchBranch(safeLayer, branchIdx + 1) : null
+  });
 }
 
 export function launchQuick60SecOverview(layerId = state.layer) {
@@ -601,83 +1456,296 @@ export function launchQuick60SecOverview(layerId = state.layer) {
   launchBranch(targetLayer, 0);
 }
 
-export function startRoleSpotlightTour(layerId = state.layer) {
+export function launchWavetopTour(startIdx = 0) {
+  const steps = WAVETOP_ALL_APP_STEPS.map((s, idx) => normalizeTourStep(s, s.layer, idx));
+  startNormalizedTrack({
+    mode: 'wavetop',
+    trackTitle: 'Splice Wavetop All-App Walkthrough',
+    steps,
+    startIdx
+  });
+}
+
+export function launchCompleteTutorial(moduleIdx = 0, stepIdx = 0) {
+  const safeModIdx = Math.max(0, Math.min(COMPLETE_TUTORIAL_MODULES.length - 1, Number(moduleIdx) || 0));
+  const mod = COMPLETE_TUTORIAL_MODULES[safeModIdx];
+  const hasNextMod = safeModIdx < COMPLETE_TUTORIAL_MODULES.length - 1;
+  const steps = mod.steps.map((s, idx) => normalizeTourStep({
+    ...s,
+    chapterLabel: 'Lesson ' + (safeModIdx + 1) + '.' + (idx + 1)
+  }, s.layer, idx));
+
+  startNormalizedTrack({
+    mode: 'tutorial',
+    trackTitle: mod.title,
+    steps,
+    startIdx: stepIdx,
+    nextTrackLabel: hasNextMod ? ('Module ' + (safeModIdx + 2) + ' →') : 'Complete Tutorial ✓',
+    onTrackComplete: hasNextMod ? () => launchCompleteTutorial(safeModIdx + 1, 0) : null
+  });
+}
+
+function buildQuickStartCheatSheetText(tenantName) {
+  return [
+    tenantName + ' — Splice 1-Page Quick-Start Guide',
+    '1. Everyday Members (Porch & My House): Open the 4 Care Doors to ask for meals/rides, request prayer, or message a pastor privately. Toggle Simple View anytime for bigger text.',
+    '2. Care Helpers (Pitch In): Claim concrete 20-minute favors near your route, invite a +1 buddy, or try a 5-Minute Practice scenario. Addresses auto-erase 7 days after completion.',
+    "3. Care Team (Care Desk): Assign Primary + Backup coverage in Open Care Requests, check Shepherd's Watch for warm rhythm check-ins, and verify utility/rent bills directly.",
+    '4. Pastors & Elders (Pastor Desk): Tune your 5-stop Pastor Care Control dial, check the 5Ws Community Outreach Map for local gaps, and print the 1-Page Elder Board Brief.',
+    'Tip: Press and hold any card for 0.5 seconds anywhere in Splice to open its Quick Field Guide.'
+  ].join('\n\n');
+}
+
+export function startRoleSpotlightTour(layerId = state.layer, initialTab = '') {
   const targetLayer = ROLE_TOUR_BRANCHES[layerId] ? layerId : 'l1';
   const branches = ROLE_TOUR_BRANCHES[targetLayer];
   const layerLabel = LAYERS[targetLayer]?.label || 'Splice';
-  let activeGear = 'quick';
+  const tenant = getTenant();
+  const saved = loadTourProgress();
+  let activeGear = initialTab || (saved.lastMode === 'tutorial' ? 'tutorial' : (saved.lastMode === 'wavetop' ? 'wavetop' : 'wavetop'));
+  if (!['quick', 'wavetop', 'tutorial', 'chapters', 'glossary'].includes(activeGear)) activeGear = 'wavetop';
+
   const gearHost = el('div', { class: 'data-list' });
 
   const repaintGear = () => {
     clear(gearHost);
-    gearHost.appendChild(el('div', { class: 'seg-toggle block-gap-sm', role: 'group', 'aria-label': 'Walkthrough pace gear' }, [
+    const prog = loadTourProgress();
+    const totalTutorialLessons = COMPLETE_TUTORIAL_MODULES.reduce((n, m) => n + m.steps.length, 0);
+    const doneTutorialLessons = COMPLETE_TUTORIAL_MODULES.reduce(
+      (n, m) => n + m.steps.filter(s => prog.completed[s.id]).length,
+      0
+    );
+
+    gearHost.appendChild(el('div', { class: 'seg-toggle tour-hub-tabs block-gap-sm', role: 'group', 'aria-label': 'Walkthrough pace gear' }, [
       el('button', {
         type: 'button',
         class: 'seg-btn',
         'aria-pressed': String(activeGear === 'quick'),
-        text: '⚡ Gear 1: 60-Sec Quick Tour',
+        text: '⚡ 1. 60-Sec Spotlight',
         onClick: () => { activeGear = 'quick'; repaintGear(); }
       }),
       el('button', {
         type: 'button',
         class: 'seg-btn',
+        'aria-pressed': String(activeGear === 'wavetop'),
+        text: '🌊 2. Wavetop All-App (3m)',
+        onClick: () => { activeGear = 'wavetop'; repaintGear(); }
+      }),
+      el('button', {
+        type: 'button',
+        class: 'seg-btn',
+        'aria-pressed': String(activeGear === 'tutorial'),
+        text: '🎓 3. Complete Tutorial (' + doneTutorialLessons + '/' + totalTutorialLessons + ')',
+        onClick: () => { activeGear = 'tutorial'; repaintGear(); }
+      }),
+      el('button', {
+        type: 'button',
+        class: 'seg-btn',
         'aria-pressed': String(activeGear === 'chapters'),
-        text: `📖 Gear 2: ${branches.length} Deep-Dive Chapters`,
+        text: '📖 Deep-Dive Chapters',
         onClick: () => { activeGear = 'chapters'; repaintGear(); }
+      }),
+      el('button', {
+        type: 'button',
+        class: 'seg-btn',
+        'aria-pressed': String(activeGear === 'glossary'),
+        text: '🧭 FAQ & Cheat Sheet',
+        onClick: () => { activeGear = 'glossary'; repaintGear(); }
       })
     ]));
+
     gearHost.appendChild(el('div', {
       class: 'notice-bar',
-      text: 'Safe Practice: Highlighting live tools on screen never sends real messages or changes church records.'
+      text: 'Practice Sandbox & Try-Live Mode: Every tour positions itself clear of what it highlights, lets you click real buttons without losing your place, and never sends real congregation texts.'
     }));
+
     if (activeGear === 'quick') {
       const first = branches[0];
       gearHost.appendChild(el('div', { class: 'tour-branch-card' }, [
         lofiTourCard(first?.lofi || 'doors'),
         el('div', {}, [
-          el('span', { class: 'badge badge-emerald', text: '60-Second Essentials' }),
-          el('strong', { class: 'block-gap-sm', text: `${layerLabel} Fast Start` }),
-          el('p', { class: 'muted block-gap-sm', text: 'Frames the top everyday essentials on your screen in under a minute — ideal for Sunday morning or first-time visitors.' })
+          el('span', { class: 'badge badge-emerald', text: 'Tier 1 · 60-Second Screen Preview' }),
+          el('strong', { class: 'block-gap-sm', text: layerLabel + ' Fast Start' }),
+          el('p', { class: 'muted block-gap-sm', text: 'Highlights the core everyday essentials on your current ' + layerLabel + ' screen in under a minute — ideal for a quick Sunday morning look.' })
         ]),
         el('button', {
           type: 'button',
           class: 'btn btn-amber btn-sm',
-          text: 'Start 60-Sec Quick Tour →',
+          text: 'Start 60-Sec ' + layerLabel + ' Spotlight →',
           onClick: () => launchQuick60SecOverview(targetLayer)
         })
       ]));
-    } else {
+      return;
+    }
+
+    if (activeGear === 'wavetop') {
+      gearHost.appendChild(el('div', { class: 'card card-amber block-gap-sm' }, [
+        el('div', { class: 'stack-row' }, [
+          el('span', { class: 'badge badge-amber', text: 'Recommended for Pastors, Elders & Evaluators · ~3 Min' }),
+          el('span', { class: 'badge badge-emerald', text: 'All 5 Layers Connected' })
+        ]),
+        el('strong', { class: 'block-gap-sm', text: 'Wavetop All-App Walkthrough: Startup to Shepherd Desk' }),
+        el('p', { class: 'muted block-gap-sm', text: 'Follows a real church week from 60-second Church Startup/ZIP import through Member Porch, My House, Care Helper, Care Team, and Pastor Desk. Start from Stop 1 or jump to any stop below:' }),
+        el('div', { class: 'stack-row block-gap-sm' }, [
+          el('button', {
+            type: 'button',
+            class: 'btn btn-amber btn-sm',
+            text: 'Start Full 6-Stop Wavetop Walkthrough →',
+            onClick: () => launchWavetopTour(0)
+          })
+        ])
+      ]));
+
+      gearHost.appendChild(el('div', { class: 'tour-branch-grid' }, WAVETOP_ALL_APP_STEPS.map((st, idx) => {
+        const done = Boolean(prog.completed[st.id]);
+        return el('div', { class: 'tour-branch-card' }, [
+          el('div', {}, [
+            el('span', { class: done ? 'badge badge-emerald' : 'badge badge-harbor', text: done ? ('✓ Stop ' + (idx + 1) + ' Viewed') : ('Stop ' + (idx + 1) + ' of ' + WAVETOP_ALL_APP_STEPS.length) }),
+            el('strong', { class: 'block-gap-sm', text: st.title }),
+            el('p', { class: 'muted block-gap-sm', text: st.summary })
+          ]),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-harbor btn-sm',
+            text: 'Jump to Stop ' + (idx + 1) + ' →',
+            onClick: () => launchWavetopTour(idx)
+          })
+        ]);
+      })));
+      return;
+    }
+
+    if (activeGear === 'tutorial') {
+      gearHost.appendChild(el('div', { class: 'card card-emerald block-gap-sm' }, [
+        el('div', { class: 'stack-row' }, [
+          el('span', { class: 'badge badge-emerald', text: 'Self-Paced Interactive Tutorial · ' + doneTutorialLessons + '/' + totalTutorialLessons + ' Completed' }),
+          doneTutorialLessons > 0
+            ? el('button', {
+                type: 'button',
+                class: 'btn btn-neutral btn-sm',
+                text: 'Reset Checkmarks',
+                onClick: () => {
+                  try { localStorage.removeItem(TOUR_STORAGE_KEY); } catch {}
+                  repaintGear();
+                  showToast('Tutorial progress checkmarks cleared.');
+                }
+              })
+            : null
+        ].filter(Boolean)),
+        el('strong', { class: 'block-gap-sm', text: 'Complete A-to-Z Splice Walkthrough & Hands-On Tutorial' }),
+        el('p', { class: 'muted block-gap-sm', text: 'Six plain-English modules covering initial church setup, everyday member care, helper safety, Care Team operations, Pastor Desk leadership, and going live. Try real buttons during any lesson and pick back up right where you paused.' }),
+        el('div', { class: 'stack-row block-gap-sm' }, [
+          el('button', {
+            type: 'button',
+            class: 'btn btn-amber btn-sm',
+            text: 'Start Module 1 (Full A-to-Z Tutorial) →',
+            onClick: () => launchCompleteTutorial(0, 0)
+          })
+        ])
+      ]));
+
+      gearHost.appendChild(el('div', { class: 'tour-branch-grid' }, COMPLETE_TUTORIAL_MODULES.map((mod, mIdx) => {
+        const modDoneCount = mod.steps.filter(s => prog.completed[s.id]).length;
+        const allModDone = modDoneCount === mod.steps.length;
+        return el('div', { class: 'tour-branch-card' }, [
+          lofiTourCard(mod.lofi || 'doors'),
+          el('div', {}, [
+            el('span', {
+              class: allModDone ? 'badge badge-emerald' : 'badge badge-harbor',
+              text: mod.badge + ' · ' + modDoneCount + '/' + mod.steps.length + ' ✓'
+            }),
+            el('strong', { class: 'block-gap-sm', text: mod.title }),
+            el('p', { class: 'muted block-gap-sm', text: mod.desc }),
+            el('div', { class: 'stack-row block-gap-xs' }, mod.steps.map((ls, lIdx) =>
+              el('button', {
+                type: 'button',
+                class: 'chip-btn chip-compact',
+                text: (prog.completed[ls.id] ? '✓ ' : '') + (mIdx + 1) + '.' + (lIdx + 1),
+                title: ls.title,
+                onClick: () => launchCompleteTutorial(mIdx, lIdx)
+              })
+            ))
+          ]),
+          el('button', {
+            type: 'button',
+            class: allModDone ? 'btn btn-emerald btn-sm' : 'btn btn-harbor btn-sm',
+            text: allModDone ? ('Review Module ' + (mIdx + 1) + ' →') : ('Start Module ' + (mIdx + 1) + ' (' + mod.steps.length + ' Lessons) →'),
+            onClick: () => launchCompleteTutorial(mIdx, 0)
+          })
+        ]);
+      })));
+      return;
+    }
+
+    if (activeGear === 'chapters') {
       gearHost.appendChild(el('div', { class: 'tour-branch-grid' }, branches.map((br, idx) =>
         el('div', { class: 'tour-branch-card' }, [
           lofiTourCard(br.lofi || 'doors'),
           el('div', {}, [
-            el('span', { class: 'badge badge-harbor', text: `Chapter ${idx + 1} of ${branches.length} · ~${Math.max(30, br.steps.length * 15)}s` }),
+            el('span', { class: 'badge badge-harbor', text: layerLabel + ' Chapter ' + (idx + 1) + ' of ' + branches.length + ' · ~' + Math.max(30, br.steps.length * 15) + 's' }),
             el('strong', { class: 'block-gap-sm', text: br.title }),
             el('p', { class: 'muted block-gap-sm', text: br.desc })
           ]),
           el('button', {
             type: 'button',
             class: 'btn btn-harbor btn-sm',
-            text: `Open Chapter ${idx + 1} (${br.steps.length} steps) →`,
+            text: 'Open Chapter ' + (idx + 1) + ' (' + br.steps.length + ' steps) →',
             onClick: () => { closeShell(true); launchBranch(targetLayer, idx); }
           })
         ])
       )));
+      return;
     }
+
+    // Glossary, Common Fears Answered & 1-Page Quick-Start Cheat Sheet
+    gearHost.appendChild(el('div', { class: 'card card-amber block-gap-sm' }, [
+      el('strong', { text: '1-Page Sunday Quick-Start Summary (Share With Elders or Deacons)' }),
+      el('p', { class: 'muted block-gap-sm', text: 'Copy a clean plain-English summary of all 4 church roles to paste into an elder email or print for Sunday morning.' }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber btn-sm',
+        text: 'Copy 1-Page Quick-Start Guide',
+        onClick: async () => {
+          const summaryTxt = buildQuickStartCheatSheetText(tenant.name);
+          try {
+            if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(summaryTxt);
+            showToast('Copied 1-Page Quick-Start Guide for ' + tenant.name + ' ✓');
+          } catch {
+            showToast('Quick-Start summary ready.');
+          }
+        }
+      })
+    ]));
+
+    gearHost.appendChild(el('div', { class: 'data-list' }, TOUR_GLOSSARY_AND_FAQ.map(item =>
+      el('div', { class: 'data-row' }, [
+        el('div', {}, [
+          el('strong', { text: item.q }),
+          el('p', { class: 'muted', text: item.a })
+        ])
+      ])
+    )));
   };
+
   repaintGear();
 
   openSheet({
-    title: `${layerLabel} — Two-Gear Interactive Walkthrough`,
-    subtitle: 'Choose a 60-second overview or step through individual chapters at your own pace.',
+    title: 'Splice Guided Tours & Interactive Tutorial',
+    subtitle: 'Choose a 60-second screen preview, a 3-minute all-app wavetop flyover, or the complete hands-on tutorial.',
     bodyNodes: [gearHost],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => closeShell(true) }),
       el('button', {
         type: 'button',
+        class: 'btn btn-harbor',
+        text: '3-Min Wavetop →',
+        onClick: () => launchWavetopTour(0)
+      }),
+      el('button', {
+        type: 'button',
         class: 'btn btn-amber',
-        text: 'Start 60-Sec Tour →',
-        onClick: () => launchQuick60SecOverview(targetLayer)
+        text: 'Complete Tutorial →',
+        onClick: () => launchCompleteTutorial(0, 0)
       })
     ]
   });
@@ -705,7 +1773,7 @@ export function openWelcomeCurtain() {
   ];
 
   openSheet({
-    title: `Welcome to ${tenant.name}`,
+    title: 'Welcome to ' + tenant.name,
     bottomSheet: false,
     subtitle: 'A calm, private front porch for everyday neighbor care, prayer, and real community.',
     bodyNodes: [
@@ -726,7 +1794,7 @@ export function openWelcomeCurtain() {
         ),
         el('div', { class: 'card card-emerald block-gap-sm' }, [
           el('strong', { text: 'Where would you like to start today? (Optional)' }),
-          el('p', { class: 'muted block-gap-sm', text: 'Choose what fits best, or explore the porch at your own pace.' }),
+          el('p', { class: 'muted block-gap-sm', text: 'Choose what fits best, or take a guided tour across Splice.' }),
           el('div', { class: 'stack-row block-gap-sm' }, [
             el('button', {
               type: 'button',
@@ -758,6 +1826,15 @@ export function openWelcomeCurtain() {
                 closeShell(true);
                 setLayer('guest', 'welcome');
               }
+            }),
+            el('button', {
+              type: 'button',
+              class: 'btn btn-harbor btn-sm',
+              text: '🌊 Evaluating for Our Church (3-Min Wavetop)',
+              onClick: () => {
+                markWelcomeSeen('tour');
+                launchWavetopTour(0);
+              }
             })
           ])
         ])
@@ -767,11 +1844,11 @@ export function openWelcomeCurtain() {
       el('button', {
         type: 'button',
         class: 'btn btn-harbor btn-sm',
-        text: '60-Sec Spotlight Tour',
+        text: 'Guided Tours (60s · Wavetop · Full)',
         onClick: () => {
           markWelcomeSeen('tour');
           closeShell(true);
-          launchBranch(state.layer, 0);
+          startRoleSpotlightTour(state.layer, 'wavetop');
         }
       }),
       el('button', {
@@ -794,7 +1871,7 @@ export function maybeShowWelcomeCurtain() {
 
 function resolveRichGuideForCard(cardNode) {
   const rawHeading = cardNode.querySelector('h2, .door-title, strong')?.textContent?.trim() || '';
-  const fullText = `${rawHeading} ${cardNode.textContent?.slice(0, 220) || ''}`;
+  const fullText = rawHeading + ' ' + (cardNode.textContent?.slice(0, 220) || '');
   for (const entry of CARD_GUIDE_REGISTRY) {
     const re = new RegExp(entry.match, 'i');
     if (re.test(fullText)) return entry;
@@ -812,7 +1889,7 @@ function openCardGuideForElement(cardNode) {
   const guide = resolveRichGuideForCard(cardNode);
 
   openSheet({
-    title: `Quick Field Guide — ${guide.title}`,
+    title: 'Quick Field Guide — ' + guide.title,
     subtitle: 'Opened via 0.5s press-and-hold · Zero personal data changed',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
@@ -826,7 +1903,7 @@ function openCardGuideForElement(cardNode) {
       el('button', {
         type: 'button',
         class: 'btn btn-harbor btn-sm',
-        text: 'Spotlight Tour',
+        text: 'Guided Tours & Tutorial',
         onClick: () => { closeShell(true); startRoleSpotlightTour(state.layer); }
       }),
       el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Got It', onClick: () => closeShell(true) })
@@ -835,7 +1912,7 @@ function openCardGuideForElement(cardNode) {
 }
 
 export function initLongPressCardGuides() {
-  if (longPressWired) return;
+  if (longPressWired || typeof document === 'undefined') return;
   longPressWired = true;
 
   let pressTimer = null;
@@ -851,8 +1928,8 @@ export function initLongPressCardGuides() {
 
   document.addEventListener('pointerdown', e => {
     if (state.calmMode || activeTour) return;
-    if (e.target.closest('input, textarea, select, a, button, summary, .shell-panel, .tour-dock')) return;
-    const card = e.target.closest('#layerContent .card, #layerContent .door-card');
+    if (e.target.closest('input, textarea, select, a, button, summary, .shell-panel, .tour-dock, .tour-resume-pill')) return;
+    const card = e.target.closest('#layerContent .card, #layerContent .door-card, #layerContent .gui-tile-card');
     if (!card) return;
 
     startX = e.clientX;
@@ -876,8 +1953,26 @@ export function initLongPressCardGuides() {
   });
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && activeTour) {
-      stopRoleSpotlightTour();
+    if (!activeTour) return;
+    const tag = String(e.target?.tagName || '').toLowerCase();
+    const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(e.target?.isContentEditable);
+    if (e.key === 'Escape') {
+      if (isShellOpen()) return; // Let open sheet close first so tour auto-resumes!
+      if (!activeTour.paused) {
+        pauseRoleSpotlightTourToPill({ reason: 'esc_minimize', markCompleted: false });
+        showToast('Tour minimized to corner pill — press Esc again or tap X to exit.');
+      } else {
+        stopRoleSpotlightTour();
+      }
+      return;
+    }
+    if (typing || activeTour.paused || isShellOpen()) return;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      advanceTourStep(1);
+    } else if (e.key === 'ArrowLeft' && activeTour.stepIdx > 0) {
+      e.preventDefault();
+      advanceTourStep(-1);
     }
   });
 }

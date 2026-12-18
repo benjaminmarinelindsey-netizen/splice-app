@@ -27,7 +27,7 @@ function startLocalDistServer() {
       const u = new URL(req.url || "/", "http://127.0.0.1");
       if (u.pathname === "/api/health") {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ ok: true, build: "v25.6.6", d1Connected: true }));
+        res.end(JSON.stringify({ ok: true, build: "v25.6.7", d1Connected: true }));
         return;
       }
       if (u.pathname === "/api/onboarding/crawl") {
@@ -309,7 +309,15 @@ try {
     await send("Emulation.setTouchEmulationEnabled", { enabled: v.mobile });
     const navUrl = targetBaseUrl + (targetBaseUrl.includes("?") ? "&" : "?") + "smoke_bust=" + Date.now();
     await send("Page.navigate", { url: navUrl });
-    await new Promise(r => setTimeout(r, 1700));
+    for (let attempt = 0; attempt < 28; attempt++) {
+      await new Promise(r => setTimeout(r, 200));
+      const rdy = await send("Runtime.evaluate", {
+        expression: "Boolean(document.readyState === 'complete' && document.getElementById('avatarBtn') && document.querySelectorAll('#layerContent .door-card').length >= 4)",
+        returnByValue: true
+      });
+      if (rdy.result?.result?.value === true) break;
+    }
+    await new Promise(r => setTimeout(r, 450));
     const expr = `(${browserPageAudit.toString()})(${JSON.stringify({ vp: v.vp, fullSweep: v.fullSweep })})`;
     const evalMsg = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
     const val = evalMsg.result?.result?.value;
