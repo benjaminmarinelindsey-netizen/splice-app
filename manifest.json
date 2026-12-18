@@ -10,9 +10,9 @@
   "theme_color": "#faf8f5",
   "icons": [
     {
-      "src": "/assets/splice-arch.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/assets/icon-96.png",
+      "sizes": "96x96",
+      "type": "image/png",
       "purpose": "any"
     },
     {
@@ -41,10 +41,9 @@
       "url": "/?door=help",
       "icons": [
         {
-          "src": "/assets/splice-arch.svg",
-          "sizes": "any",
-          "type": "image/svg+xml",
-          "purpose": "any"
+          "src": "/assets/icon-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
         }
       ]
     },
@@ -54,23 +53,21 @@
       "url": "/?go=pitch-in",
       "icons": [
         {
-          "src": "/assets/splice-arch.svg",
-          "sizes": "any",
-          "type": "image/svg+xml",
-          "purpose": "any"
+          "src": "/assets/icon-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
         }
       ]
     },
     {
-      "name": "My Household & Pace",
-      "short_name": "My Household",
+      "name": "My House & Pace",
+      "short_name": "My House",
       "url": "/?go=my-household",
       "icons": [
         {
-          "src": "/assets/splice-arch.svg",
-          "sizes": "any",
-          "type": "image/svg+xml",
-          "purpose": "any"
+          "src": "/assets/icon-96.png",
+          "sizes": "96x96",
+          "type": "image/png"
         }
       ]
     }
@@ -98,6 +95,7 @@
       "title": "shared_title",
       "text": "shared_text",
       "url": "shared_url"
-    }
+    },
+    "enctype": "application/x-www-form-urlencoded"
   }
 }
