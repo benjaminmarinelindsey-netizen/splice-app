@@ -643,9 +643,13 @@ function openPostCrisisHoldOntoHopeSheet({ isSafeHarbor = false, prayerCount = 7
 
 export function openNeighborBulletinPostSheet() {
   const areaLbl = getAreaLabel();
-  const laneSel = el('select', { class: 'select', 'aria-label': 'Directory lane' }, [
-    el('option', { value: 'chores', text: 'Lane A · Everyday Chores, Yard, Pets, Cooking & Cleaning' }),
-    el('option', { value: 'babysitting', text: 'Lane B · In-Home Babysitting (Private Family Arrangement Only)' })
+  const laneSel = el('select', { class: 'select', 'aria-label': 'Help category' }, [
+    el('option', { value: 'chores', text: 'Chores, Yard, Pets & Home Repair' }),
+    el('option', { value: 'meals', text: 'Meals, Cooking & Freezer Drops' }),
+    el('option', { value: 'rides', text: 'Rides, Errands & Grocery Runs' }),
+    el('option', { value: 'tech', text: 'Tech, Phone & Paperwork Help' }),
+    el('option', { value: 'tutoring', text: 'Tutoring, Resume & Mentoring' }),
+    el('option', { value: 'babysitting', text: 'In-Home Babysitting (Private Family Arrangement)' })
   ]);
   const titleIn = el('input', { class: 'input', placeholder: 'e.g., Leaf Raking & Snow Shoveling, Dog Walking, or Friday Babysitting' });
   const whoIn = el('input', { class: 'input', placeholder: 'Your first name (or Parent/Household Name if posting for a teen)' });
@@ -2258,8 +2262,12 @@ function renderServe(container) {
       el('div', { class: 'bulletin-lane-bar block-gap-sm' }, [
         el('div', { class: 'stage-tabs' }, [
           { k: 'all', lbl: `All (${safeListings.length})` },
-          { k: 'chores', lbl: 'Chores, Pets & Household' },
-          { k: 'babysitting', lbl: 'In-Home Babysitting (Private)' }
+          { k: 'chores', lbl: 'Chores & Home' },
+          { k: 'meals', lbl: 'Meals' },
+          { k: 'rides', lbl: 'Rides & Errands' },
+          { k: 'tech', lbl: 'Tech & Paperwork' },
+          { k: 'tutoring', lbl: 'Tutoring' },
+          { k: 'babysitting', lbl: 'Babysitting (Private)' }
         ].map(opt => el('button', {
           type: 'button',
           class: l1Local.bulletinLane === opt.k ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
@@ -2267,7 +2275,7 @@ function renderServe(container) {
           onClick: () => { l1Local.bulletinLane = opt.k; notify(); }
         })))
       ]),
-      l1Local.bulletinLane !== 'chores'
+      (l1Local.bulletinLane === 'all' || l1Local.bulletinLane === 'babysitting')
         ? el('div', { class: 'notice-bar notice-amber block-gap-end', text: 'Private Family Arrangement Only: Babysitting listings are a neighbor directory—not a church-operated, supervised, or insured program. Parents interview and check references directly.' })
         : null,
       el('div', { class: 'data-list' },
