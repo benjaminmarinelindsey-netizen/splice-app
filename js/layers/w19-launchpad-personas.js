@@ -186,7 +186,7 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
             lp.pendingDeepReview = {
               url: normUrl,
               crawled,
-              selected: { livestream: true, ministries: true, staff: true, events: true, resources: true }
+              selected: { livestream: true, ministries: true, staff: true, staffPhotos: true, events: true, resources: true }
             };
           }
           lp.importedWebsiteUrl = normUrl;
@@ -264,7 +264,7 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
               lp.pendingDeepReview = {
                 url: liveCfg.churchWebsiteUrl || lp.importedWebsiteUrl || '',
                 crawled: res,
-                selected: { livestream: true, ministries: true, staff: true, events: true, resources: true }
+                selected: { livestream: true, ministries: true, staff: true, staffPhotos: true, events: true, resources: true }
               };
               saveLaunchpadState(lp);
               showToast('Bulletin / newsletter populated across Splice — uncheck anything stale below ✓');
@@ -295,20 +295,30 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
             { key: 'ministries', label: `Ministries & Groups (${(d.ministries || []).length})`, hint: (d.ministries || []).slice(0, 4).map(m => m.name).join(', ') || 'None detected', tag: 'Website — verify current', count: (d.ministries || []).length },
             { key: 'events', label: `Upcoming Events (${(d.events || []).length})`, hint: (d.events || []).slice(0, 3).map(e => e.title).join(', ') || 'None detected', tag: 'Upcoming only', count: (d.events || []).length },
             { key: 'staff', label: `Public Staff Roles (${(d.staff || []).length})`, hint: (d.staff || []).slice(0, 3).map(s => `${s.name} (${s.roleTitle})`).join(', ') || 'None detected', tag: 'Public roles only', count: (d.staff || []).length },
+            { key: 'staffPhotos', label: `Public Staff Photos (${(d.staff || []).filter(s => s.photoUrl).length})`, hint: 'Matched strictly from your public /staff page — uncheck to use clean initials instead.', tag: 'Verify faces', count: (d.staff || []).filter(s => s.photoUrl).length, thumbs: (d.staff || []).filter(s => s.photoUrl).slice(0, 6) },
             { key: 'livestream', label: `Livestream, YouTube & Podcast (${(d.sermons || []).length + (d.livestreamUrl ? 1 : 0) + (d.podcastFeedUrl ? 1 : 0)})`, hint: d.sermons?.[0]?.title || d.livestreamUrl || d.podcastFeedUrl || 'None detected', tag: 'Live feed', count: (d.sermons || []).length + (d.livestreamUrl ? 1 : 0) + (d.podcastFeedUrl ? 1 : 0) },
             { key: 'resources', label: `Resources & Giving Links (${(d.resources || []).length + (d.externalGivingUrl ? 1 : 0)})`, hint: (d.resources || []).slice(0, 3).map(r => r.title).join(', ') || d.externalGivingUrl || 'None detected', tag: 'Outbound links', count: (d.resources || []).length + (d.externalGivingUrl ? 1 : 0) }
           ].filter(r => r.count > 0);
           if (!rows.length) return null;
 
-          const sel = { ...(rev.selected || { livestream: true, ministries: true, staff: true, events: true, resources: true }) };
+          const sel = { ...(rev.selected || { livestream: true, ministries: true, staff: true, staffPhotos: true, events: true, resources: true }) };
           const list = el('div', { class: 'data-list block-gap-sm' }, rows.map(r => {
             const cb = el('input', { type: 'checkbox', role: 'switch', class: 'splice-switch', checked: sel[r.key] !== false });
             cb.addEventListener('change', () => { sel[r.key] = cb.checked; });
+            const thumbStrip = Array.isArray(r.thumbs) && r.thumbs.length
+              ? el('div', { class: 'staff-preview-strip' }, r.thumbs.map(st => {
+                  const img = el('img', { class: 'staff-preview-thumb', src: st.photoUrl, alt: st.name, loading: 'lazy' });
+                  img.referrerPolicy = 'no-referrer';
+                  img.addEventListener('error', () => { img.remove(); });
+                  return img;
+                }))
+              : null;
             return el('label', { class: 'check-tile' }, [
               cb,
               el('div', {}, [
                 el('strong', { text: `${r.label} · ${r.tag}` }),
-                el('p', { class: 'muted', text: r.hint })
+                el('p', { class: 'muted', text: r.hint }),
+                thumbStrip
               ])
             ]);
           }));

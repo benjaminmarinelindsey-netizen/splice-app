@@ -2502,8 +2502,17 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
   }
   if (allowCat('staff')) {
     if (Array.isArray(deep.staff) && deep.staff.length) {
-      patch.importedStaff = deep.staff.slice(0, 12);
-      appliedChanges.push(`${deep.staff.length} Public Staff Roles`);
+      const keepPhotos = allowCat('staffPhotos');
+      patch.importedStaff = deep.staff.slice(0, 12).map(s => ({
+        ...s,
+        photoUrl: keepPhotos && /^https:\/\//i.test(String(s?.photoUrl || '')) ? String(s.photoUrl).slice(0, 280) : ''
+      }));
+      const photoCount = patch.importedStaff.filter(s => s.photoUrl).length;
+      appliedChanges.push(
+        photoCount
+          ? `${patch.importedStaff.length} Public Staff Roles (${photoCount} photos)`
+          : `${patch.importedStaff.length} Public Staff Roles`
+      );
     }
   } else if (sel) {
     patch.importedStaff = [];

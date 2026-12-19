@@ -1308,6 +1308,99 @@ async function enrichChurchWithWorkersAi(env, churchName, combinedText) {
   return { data: null, status: lastErr };
 }
 
+function normalizeStaffNameTokens(name = '') {
+  return String(name || '')
+    .replace(/\b(?:pastor|rev\.?|reverend|dr\.?|elder|deacon|minister|father|fr\.?|mr\.?|mrs\.?|ms\.?)\b/gi, ' ')
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(w => w.length >= 2);
+}
+
+function isLikelyHeadshotUrl(url = '') {
+  const u = String(url || '').trim();
+  if (!/^https:\/\//i.test(u) || u.length > 280) return false;
+  if (/\.(?:svg|ico|gif)(?:\?|$)/i.test(u)) return false;
+  if (/(?:logo|icon|favicon|sprite|spacer|placeholder|blank|pixel|avatar-default|banner|hero|header-bg|facebook|instagram|youtube|twitter)/i.test(u)) return false;
+  return true;
+}
+
+function extractStaffHeadshotsFromPages(pages = []) {
+  const candidates = [];
+  const seenUrls = new Set();
+
+  for (const p of pages) {
+    const pageUrl = String(p?.url || '');
+    const isStaffPage = p?.key === 'staff' || /\/(?:staff|team|leadership|pastors?|elders?|clergy|our-team|meet-the-team)\b/i.test(pageUrl);
+    if (!isStaffPage) continue;
+    const html = String(p?.html || '');
+
+    // 1. Schema.org Person JSON-LD (highest confidence)
+    for (const m of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+      try {
+        const parsed = JSON.parse(m[1].trim());
+        const nodes = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.['@graph']) ? parsed['@graph'] : [parsed]);
+        for (const n of nodes) {
+          if (!n || typeof n !== 'object' || !/Person/i.test(String(n['@type'] || ''))) continue;
+          const rawImg = typeof n.image === 'string' ? n.image : (n.image?.url || '');
+          if (!n.name || !rawImg) continue;
+          let resolved = '';
+          try { resolved = new URL(rawImg, pageUrl).href; } catch { continue; }
+          if (!isLikelyHeadshotUrl(resolved) || seenUrls.has(resolved)) continue;
+          seenUrls.add(resolved);
+          candidates.push({ url: resolved, hint: String(n.name).toLowerCase(), strong: true });
+        }
+      } catch { /* ignore malformed JSON-LD */ }
+    }
+
+    // 2. Deterministic <img> tags on the /staff page with alt or immediate card context
+    for (const im of html.matchAll(/<img\b([^>]{8,600})>/gi)) {
+      const attrs = im[1] || '';
+      const srcMatch = attrs.match(/(?:data-src|src)=["']([^"'\s>]+)["']/i);
+      if (!srcMatch) continue;
+      let resolved = '';
+      try { resolved = new URL(srcMatch[1].trim(), pageUrl).href; } catch { continue; }
+      if (!isLikelyHeadshotUrl(resolved) || seenUrls.has(resolved)) continue;
+
+      const alt = ((attrs.match(/alt=["']([^"']{2,140})["']/i) || [])[1] || '').trim();
+      const idx = im.index || 0;
+      const nearby = html
+        .slice(Math.max(0, idx - 180), Math.min(html.length, idx + im[0].length + 280))
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      seenUrls.add(resolved);
+      candidates.push({
+        url: resolved,
+        altLower: alt.toLowerCase(),
+        hint: `${alt} ${nearby}`.toLowerCase(),
+        strong: Boolean(alt && alt.length >= 4)
+      });
+    }
+  }
+  return candidates;
+}
+
+function matchStaffHeadshot(staffName, candidates = []) {
+  const tokens = normalizeStaffNameTokens(staffName);
+  if (tokens.length < 2 || !candidates.length) return '';
+  const first = tokens[0];
+  const last = tokens[tokens.length - 1];
+  const full = `${first} ${last}`;
+
+  // Pass 1: exact full name in alt text or JSON-LD Person
+  for (const c of candidates) {
+    if (c.strong && (c.altLower?.includes(full) || c.hint.includes(full))) return c.url;
+  }
+  // Pass 2: both first and last name in immediate card text around the <img>
+  for (const c of candidates) {
+    if (c.hint.includes(first) && c.hint.includes(last)) return c.url;
+  }
+  return '';
+}
+
 function isLikelyServiceTime(txt = '') {
   const s = String(txt || '').trim();
   if (!s || s.length > 96) return false;
@@ -1501,12 +1594,17 @@ export async function crawlPublicChurchWebsite(rawUrl, {
     if (cleanTimes.length) data.serviceTimes = cleanTimes.join(' · ');
   }
 
+  const staffHeadshotCandidates = extractStaffHeadshotsFromPages(scannedPages);
   const cleanStaff = mergeBy(
-    Array.isArray(aiExtracted?.staff) ? aiExtracted.staff.map(s => ({
-      name: String(s?.name || '').trim().slice(0, 60),
-      roleTitle: String(s?.roleTitle || s?.role || 'Staff').trim().slice(0, 60),
-      publicEmail: /@/.test(String(s?.publicEmail || '')) ? String(s.publicEmail).trim().slice(0, 90) : ''
-    })).filter(s => isValidPublicStaffMember(s, data.churchName || '')) : [],
+    Array.isArray(aiExtracted?.staff) ? aiExtracted.staff.map(s => {
+      const name = String(s?.name || '').trim().slice(0, 60);
+      return {
+        name,
+        roleTitle: String(s?.roleTitle || s?.role || 'Staff').trim().slice(0, 60),
+        publicEmail: /@/.test(String(s?.publicEmail || '')) ? String(s.publicEmail).trim().slice(0, 90) : '',
+        photoUrl: matchStaffHeadshot(name, staffHeadshotCandidates)
+      };
+    }).filter(s => isValidPublicStaffMember(s, data.churchName || '')) : [],
     s => s.name,
     12
   );

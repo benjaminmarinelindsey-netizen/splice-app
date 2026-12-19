@@ -782,6 +782,32 @@ export function renderVisualTogetherFourTabs(container, {
     }
     const staffList = Array.isArray(cfg.importedStaff) ? cfg.importedStaff : [];
     if (staffList.length) {
+      const staffInitials = name => {
+        const parts = String(name || '')
+          .replace(/\b(?:pastor|rev\.?|reverend|dr\.?|elder|deacon|minister|father|fr\.?)\b/gi, ' ')
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+        if (!parts.length) return 'CH';
+        return parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      };
+      const buildStaffAvatar = st => {
+        const wrap = el('span', { class: 'staff-avatar-wrap', 'aria-hidden': 'true' });
+        const mono = el('span', { class: 'staff-avatar-monogram', text: staffInitials(st.name) });
+        const photoHref = safeUrl(st.photoUrl);
+        if (photoHref) {
+          const img = el('img', { class: 'staff-avatar-img', src: photoHref, alt: st.name || 'Church leader', loading: 'lazy' });
+          img.referrerPolicy = 'no-referrer';
+          img.addEventListener('error', () => {
+            img.remove();
+            if (!wrap.contains(mono)) wrap.appendChild(mono);
+          });
+          wrap.appendChild(img);
+        } else {
+          wrap.appendChild(mono);
+        }
+        return wrap;
+      };
       const importedStaffCard = el('div', { class: 'card block-gap-sm' }, [
         el('div', { class: 'card-head' }, [
           el('strong', { text: '👋 Pastors & Church Leadership' }),
@@ -789,9 +815,12 @@ export function renderVisualTogetherFourTabs(container, {
         ]),
         el('div', { class: 'data-list block-gap-sm' }, staffList.slice(0, 8).map(st =>
           el('div', { class: 'data-row' }, [
-            el('div', {}, [
-              el('strong', { text: st.name }),
-              el('p', { class: 'muted', text: st.roleTitle || 'Ministry Staff' })
+            el('div', { class: 'staff-row-lead' }, [
+              buildStaffAvatar(st),
+              el('div', {}, [
+                el('strong', { text: st.name }),
+                el('p', { class: 'muted', text: st.roleTitle || 'Ministry Staff' })
+              ])
             ]),
             st.publicEmail
               ? el('a', { class: 'btn btn-neutral btn-sm', href: `mailto:${st.publicEmail}`, text: 'Email' })
