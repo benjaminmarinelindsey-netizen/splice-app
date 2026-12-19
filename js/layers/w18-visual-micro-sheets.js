@@ -711,13 +711,15 @@ export function renderVisualTogetherFourTabs(container, {
     const podHref = safeUrl(cfg.podcastFeedUrl);
     const giveHref = safeUrl(cfg.externalGivingUrl);
     const socials = (cfg.socialLinks && typeof cfg.socialLinks === 'object') ? cfg.socialLinks : {};
-    if (cfg.serviceTimesNote || liveHref || sermons.length || podHref || giveHref) {
+    const siteHref = safeUrl(cfg.churchWebsiteUrl);
+    if (cfg.serviceTimesNote || liveHref || sermons.length || podHref || giveHref || siteHref) {
       const actionLinks = [
         liveHref ? el('a', { class: 'btn btn-emerald btn-sm', href: liveHref, target: '_blank', rel: 'noopener noreferrer', text: '▶ Watch Live / Sermons' }) : null,
         podHref ? el('a', { class: 'btn btn-neutral btn-sm', href: podHref, target: '_blank', rel: 'noopener noreferrer', text: '🎙️ Sermon Podcast' }) : null,
         giveHref ? el('a', { class: 'btn btn-neutral btn-sm', href: giveHref, target: '_blank', rel: 'noopener noreferrer', text: '🤲 Church Giving' }) : null,
         safeUrl(socials.youtube) ? el('a', { class: 'btn btn-neutral btn-sm', href: safeUrl(socials.youtube), target: '_blank', rel: 'noopener noreferrer', text: 'YouTube' }) : null,
-        safeUrl(socials.facebook) ? el('a', { class: 'btn btn-neutral btn-sm', href: safeUrl(socials.facebook), target: '_blank', rel: 'noopener noreferrer', text: 'Facebook' }) : null
+        safeUrl(socials.facebook) ? el('a', { class: 'btn btn-neutral btn-sm', href: safeUrl(socials.facebook), target: '_blank', rel: 'noopener noreferrer', text: 'Facebook' }) : null,
+        siteHref ? el('a', { class: 'btn btn-neutral btn-sm', href: siteHref, target: '_blank', rel: 'noopener noreferrer', text: 'Church Website' }) : null
       ].filter(Boolean);
 
       const importedSundayRhythmCard = el('div', { class: 'card card-harbor block-gap-end' }, [

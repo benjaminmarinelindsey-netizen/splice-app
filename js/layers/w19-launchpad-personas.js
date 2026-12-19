@@ -168,20 +168,7 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
             }
           } catch { /* offline or unreachable fallback */ }
 
-          const hasDeepItems = Boolean(crawled?.deepImport && (
-            (crawled.deepImport.ministries || []).length ||
-            (crawled.deepImport.events || []).length ||
-            (crawled.deepImport.staff || []).length ||
-            (crawled.deepImport.sermons || []).length ||
-            (crawled.deepImport.resources || []).length ||
-            crawled.deepImport.livestreamUrl ||
-            crawled.deepImport.podcastFeedUrl ||
-            crawled.deepImport.externalGivingUrl
-          ));
-          const initialPayload = hasDeepItems
-            ? { ...crawled, _selectedCategories: { livestream: false, ministries: false, staff: false, events: false, resources: false } }
-            : (crawled || { websiteUrl: normUrl });
-          const applied = applyImportedChurchProfile(initialPayload, normUrl);
+          const applied = applyImportedChurchProfile(crawled || { websiteUrl: normUrl }, normUrl);
 
           if (applied.suggestedSizeTier && SCALE_TO_3AXIS[applied.suggestedSizeTier]) {
             updateChurchProfile3Axis({ sizeBand: SCALE_TO_3AXIS[applied.suggestedSizeTier] });
@@ -271,13 +258,16 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
               }
               const res = await apiExtractChurchBulletin(payload);
               if (!res?.ok || !res?.deepImport) throw new Error(res?.error || 'Could not extract bulletin details.');
+              const bApplied = applyImportedChurchProfile(res, liveCfg.churchWebsiteUrl || lp.importedWebsiteUrl || '');
+              lp.importedChanges = bApplied.appliedChanges;
+              lp.importedSummary = `Applied from bulletin / newsletter: ${bApplied.appliedChanges.join(' · ')} ✓`;
               lp.pendingDeepReview = {
                 url: liveCfg.churchWebsiteUrl || lp.importedWebsiteUrl || '',
                 crawled: res,
                 selected: { livestream: true, ministries: true, staff: true, events: true, resources: true }
               };
               saveLaunchpadState(lp);
-              showToast('Bulletin / newsletter scanned — review and apply below ✓');
+              showToast('Bulletin / newsletter populated across Splice — uncheck anything stale below ✓');
               repaint();
             } catch (err) {
               drawerStatus.textContent = `Could not extract: ${String(err?.message || 'please paste plain text and retry')}`;
@@ -333,7 +323,7 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
               el('button', {
                 type: 'button',
                 class: 'btn btn-emerald btn-sm',
-                text: 'Apply Selected to Splice ✓',
+                text: 'Save Selection ✓',
                 onClick: () => {
                   const res = applyImportedChurchProfile({ ...rev.crawled, _selectedCategories: sel }, rev.url);
                   lp.importedChanges = res.appliedChanges;
@@ -347,7 +337,7 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
               el('button', {
                 type: 'button',
                 class: 'btn btn-neutral btn-sm',
-                text: 'Keep Core Info Only',
+                text: 'Done Reviewing',
                 onClick: () => {
                   delete lp.pendingDeepReview;
                   saveLaunchpadState(lp);

@@ -2818,10 +2818,15 @@ function renderServe(container) {
 function renderGather(container) {
   const tenant = getTenant();
   const tables = filterSafePairs(state.memberHash || "member_local", loadTables(), { idField: "id" });
-  const churchEvents = getVisibleChurchEvents().map(ev => ({
-    ...ev,
-    whenLabel: `${formatCalendarEventWhen(ev.startsAt, ev.allDay)}${ev.locationLabel ? " · " + ev.locationLabel : ""}`
-  }));
+  const churchEvents = getVisibleChurchEvents().map(ev => {
+    const baseWhen = ev.startsAt
+      ? formatCalendarEventWhen(ev.startsAt, ev.allDay)
+      : (ev.dateText || ev.whenLabel || 'Upcoming');
+    return {
+      ...ev,
+      whenLabel: `${baseWhen}${ev.locationLabel ? " · " + ev.locationLabel : ""}`
+    };
+  });
 
   renderVisualTogetherFourTabs(container, {
     activeSub: l1Local.gatherSub || "tables",

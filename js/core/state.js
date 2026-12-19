@@ -2487,18 +2487,34 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
       patch.podcastFeedUrl = String(deep.podcastFeedUrl).slice(0, 240);
       appliedChanges.push('Sermon Podcast RSS Linked');
     }
+  } else if (sel) {
+    patch.livestreamUrl = '';
+    patch.recentSermons = [];
+    patch.podcastFeedUrl = '';
   }
-  if (allowCat('ministries') && Array.isArray(deep.ministries) && deep.ministries.length) {
-    patch.importedMinistries = deep.ministries.slice(0, 12);
-    appliedChanges.push(`${deep.ministries.length} Ministries & Groups`);
+  if (allowCat('ministries')) {
+    if (Array.isArray(deep.ministries) && deep.ministries.length) {
+      patch.importedMinistries = deep.ministries.slice(0, 12);
+      appliedChanges.push(`${deep.ministries.length} Ministries & Groups`);
+    }
+  } else if (sel) {
+    patch.importedMinistries = [];
   }
-  if (allowCat('staff') && Array.isArray(deep.staff) && deep.staff.length) {
-    patch.importedStaff = deep.staff.slice(0, 12);
-    appliedChanges.push(`${deep.staff.length} Public Staff Roles`);
+  if (allowCat('staff')) {
+    if (Array.isArray(deep.staff) && deep.staff.length) {
+      patch.importedStaff = deep.staff.slice(0, 12);
+      appliedChanges.push(`${deep.staff.length} Public Staff Roles`);
+    }
+  } else if (sel) {
+    patch.importedStaff = [];
   }
-  if (allowCat('events') && Array.isArray(deep.events) && deep.events.length) {
-    patch.importedEvents = deep.events.slice(0, 12);
-    appliedChanges.push(`${deep.events.length} Upcoming Events`);
+  if (allowCat('events')) {
+    if (Array.isArray(deep.events) && deep.events.length) {
+      patch.importedEvents = deep.events.slice(0, 12);
+      appliedChanges.push(`${deep.events.length} Upcoming Events`);
+    }
+  } else if (sel) {
+    patch.importedEvents = [];
   }
   if (allowCat('resources')) {
     if (Array.isArray(deep.resources) && deep.resources.length) {
@@ -2512,6 +2528,8 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
     if (deep.socialLinks && typeof deep.socialLinks === 'object' && Object.keys(deep.socialLinks).length) {
       patch.socialLinks = deep.socialLinks;
     }
+  } else if (sel) {
+    patch.importedResources = [];
   }
 
   updateTenantConfig(patch);
