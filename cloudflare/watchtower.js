@@ -997,6 +997,254 @@ export function extractPublicChurchMetadataFromHtml(rawHtml = "", pageUrl = "htt
   };
 }
 
+// ============================================================================
+// 9B. v27.1.0 Deep Church Website, Sermon Feed (YouTube UULF / Podcast) & Workers AI Intake
+// ============================================================================
+function stripHtmlToPlainText(html = '', maxChars = 4000) {
+  return String(html || '')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, ' ')
+    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<\/(?:h[1-6]|p|li|div|tr|section|article)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{2,}/g, '\n')
+    .trim()
+    .slice(0, maxChars);
+}
+
+function collectHighSignalSubpages(html, baseUrl, targetOrigin) {
+  const buckets = [
+    { key: 'visit', re: /\b(?:visit|plan-a-visit|times|service|about|location|contact|directions)\b/i },
+    { key: 'staff', re: /\b(?:staff|team|leadership|pastor|elder|clergy)\b/i },
+    { key: 'ministries', re: /\b(?:kids|children|youth|student|ministries|ministry|groups|small-group|connect|care)\b/i },
+    { key: 'events', re: /\b(?:events|calendar|upcoming|happenings)\b/i },
+    { key: 'watch', re: /\b(?:watch|live|sermon|media|message|stream)\b/i },
+    { key: 'resources', re: /\b(?:resources|give|giving|serve|volunteer|next-steps)\b/i }
+  ];
+  const chosen = new Map();
+  const seenUrls = new Set([baseUrl]);
+  const matches = String(html || '').matchAll(/href=["']([^"'#\s>]+)["']/gi);
+  for (const m of matches) {
+    if (chosen.size >= 6) break;
+    const rawHref = String(m[1] || '').trim();
+    if (!rawHref || /^(?:mailto:|tel:|javascript:)/i.test(rawHref)) continue;
+    let resolved;
+    try { resolved = new URL(rawHref, baseUrl); } catch { continue; }
+    if (resolved.origin !== targetOrigin) continue;
+    if (/\.(?:pdf|jpg|jpeg|png|gif|webp|svg|css|js|xml|ico|mp4|mp3|zip)$/i.test(resolved.pathname)) continue;
+    const cleanHref = resolved.origin + resolved.pathname;
+    if (seenUrls.has(cleanHref)) continue;
+    for (const b of buckets) {
+      if (!chosen.has(b.key) && b.re.test(resolved.pathname)) {
+        if (isSafePublicHttpsChurchUrl(cleanHref)) {
+          chosen.set(b.key, { key: b.key, url: cleanHref });
+          seenUrls.add(cleanHref);
+        }
+        break;
+      }
+    }
+  }
+  return [...chosen.values()];
+}
+
+function extractDeterministicDeepSignals(pages = []) {
+  const socialLinks = {};
+  let livestreamUrl = '';
+  let externalGivingUrl = '';
+  let icsUrl = '';
+  const events = [];
+  const ministries = [];
+  const resources = [];
+  const seenEvents = new Set();
+  const seenMin = new Set();
+  const seenRes = new Set();
+  const sevenDaysAgoMs = Date.now() - 7 * 86400000;
+
+  for (const p of pages) {
+    const html = String(p.html || '');
+    const pageUrl = p.url || '';
+
+    // 1. JSON-LD Event blocks
+    for (const m of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+      try {
+        const parsed = JSON.parse(m[1].trim());
+        const nodes = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.['@graph']) ? parsed['@graph'] : [parsed]);
+        for (const n of nodes) {
+          if (!n || typeof n !== 'object') continue;
+          const t = String(n['@type'] || '');
+          if (/Event/i.test(t) && n.name) {
+            const startRaw = String(n.startDate || '').trim();
+            const startMs = startRaw ? Date.parse(startRaw) : NaN;
+            if (Number.isFinite(startMs) && startMs < sevenDaysAgoMs) continue;
+            const title = String(n.name).trim().slice(0, 90);
+            const k = title.toLowerCase();
+            if (title && !seenEvents.has(k) && events.length < 12) {
+              seenEvents.add(k);
+              events.push({
+                title,
+                dateText: startRaw ? startRaw.slice(0, 16).replace('T', ' ') : 'Upcoming',
+                location: String(n.location?.name || n.location?.address?.streetAddress || '').trim().slice(0, 70),
+                url: String(n.url || pageUrl).trim().slice(0, 220),
+                source: 'Website Event Schema'
+              });
+            }
+          }
+        }
+      } catch { /* ignore invalid JSON-LD */ }
+    }
+
+    // 2. Outbound links: YouTube, Vimeo, Livestream, Facebook, Instagram, Giving, .ics
+    for (const m of html.matchAll(/href=["'](https?:\/\/[^"'\s>]+)["']/gi)) {
+      const href = String(m[1] || '').trim();
+      if (!socialLinks.youtube && /(?:youtube\.com\/(?:@|channel\/|c\/|user\/)|youtu\.be\/)/i.test(href)) {
+        socialLinks.youtube = href.slice(0, 220);
+      }
+      if (!socialLinks.facebook && /facebook\.com\/(?!sharer)/i.test(href)) {
+        socialLinks.facebook = href.slice(0, 220);
+      }
+      if (!socialLinks.instagram && /instagram\.com\//i.test(href)) {
+        socialLinks.instagram = href.slice(0, 220);
+      }
+      if (!livestreamUrl && /(?:live\.church|boxcast\.tv|vimeo\.com\/|youtube\.com\/(?:@|channel\/|live))/i.test(href)) {
+        livestreamUrl = href.slice(0, 220);
+      }
+      if (!externalGivingUrl && /(?:tithe\.ly|pushpay\.com|subsplash\.com\/.*give|churchcenter\.com\/giving|breezechms\.com\/give|easytithe\.com)/i.test(href)) {
+        externalGivingUrl = href.slice(0, 220);
+      }
+      if (!icsUrl && /(?:\.ics(?:\?|$)|calendar\.google\.com\/calendar\/ical\/)/i.test(href)) {
+        icsUrl = href.slice(0, 240);
+      }
+    }
+
+    // 3. Deterministic ministry & resource headings on targeted pages
+    if (p.key === 'ministries' || p.key === 'home') {
+      const minPatterns = [
+        { re: /\b(?:kids|children|nursery|preschool|awana|sunday school)\b/i, lane: 'kids' },
+        { re: /\b(?:youth|students|middle school|high school|teen)\b/i, lane: 'youth' },
+        { re: /\b(?:small group|life group|community group|bible study|men['’]?s|women['’]?s)\b/i, lane: 'groups' },
+        { re: /\b(?:care|prayer|recovery|griefshare|celebrate recovery|food pantry|meal)\b/i, lane: 'care' }
+      ];
+      for (const hm of html.matchAll(/<h[2-4][^>]*>([\s\S]{3,90}?)<\/h[2-4]>/gi)) {
+        const heading = hm[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!heading || heading.length < 3 || heading.length > 72) continue;
+        const matched = minPatterns.find(mp => mp.re.test(heading));
+        if (matched && !seenMin.has(heading.toLowerCase()) && ministries.length < 10) {
+          seenMin.add(heading.toLowerCase());
+          ministries.push({ name: heading, lane: matched.lane, schedule: '', summary: '', url: pageUrl });
+        }
+      }
+    }
+
+    if (p.key === 'resources' || p.key === 'watch') {
+      if (pageUrl && !seenRes.has(pageUrl) && resources.length < 8) {
+        seenRes.add(pageUrl);
+        resources.push({
+          title: p.key === 'watch' ? 'Watch Sermons & Livestream' : 'Church Resources & Next Steps',
+          category: p.key === 'watch' ? 'Sermons' : 'Resources',
+          url: pageUrl
+        });
+      }
+    }
+  }
+
+  return { socialLinks, livestreamUrl, externalGivingUrl, icsUrl, events, ministries, resources };
+}
+
+async function fetchYoutubeRecentSermons(youtubeUrl, fetchImpl, ua) {
+  if (!youtubeUrl) return [];
+  try {
+    let channelId = (youtubeUrl.match(/\/channel\/(UC[A-Za-z0-9_-]{18,})/) || [])[1] || '';
+    if (!channelId) {
+      const resp = await fetchImpl(youtubeUrl, {
+        headers: { 'User-Agent': ua, Accept: 'text/html' },
+        redirect: 'follow',
+        signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(2500) : undefined
+      });
+      if (resp?.ok) {
+        const ytHtml = (await resp.text()).slice(0, 120000);
+        channelId = (ytHtml.match(/channel_id=(UC[A-Za-z0-9_-]{18,})/) || ytHtml.match(/"channelId":"(UC[A-Za-z0-9_-]{18,})"/) || [])[1] || '';
+      }
+    }
+    if (!channelId) return [];
+    // Prefer UULF playlist (long-form Sunday sermons only, excluding Shorts), fall back to channel_id
+    const uulfId = 'UULF' + channelId.slice(2);
+    let feedResp = await fetchImpl(`https://www.youtube.com/feeds/videos.xml?playlist_id=${uulfId}`, {
+      headers: { 'User-Agent': ua, Accept: 'application/xml,text/xml' },
+      signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(2500) : undefined
+    });
+    if (!feedResp?.ok) {
+      feedResp = await fetchImpl(`https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`, {
+        headers: { 'User-Agent': ua, Accept: 'application/xml,text/xml' },
+        signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(2500) : undefined
+      });
+    }
+    if (!feedResp?.ok) return [];
+    const xml = (await feedResp.text()).slice(0, 80000);
+    const sermons = [];
+    for (const em of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/gi)) {
+      if (sermons.length >= 4) break;
+      const block = em[1];
+      const title = ((block.match(/<title>([^<]+)<\/title>/i) || [])[1] || '').trim().slice(0, 100);
+      const videoId = ((block.match(/<yt:videoId>([^<]+)<\/yt:videoId>/i) || [])[1] || '').trim();
+      const published = ((block.match(/<published>([^<]+)<\/published>/i) || [])[1] || '').slice(0, 10);
+      if (title && videoId) {
+        sermons.push({ title, url: `https://www.youtube.com/watch?v=${videoId}`, publishedAt: published, source: 'Live YouTube Feed' });
+      }
+    }
+    return sermons;
+  } catch {
+    return [];
+  }
+}
+
+async function fetchChurchPodcastFeed(churchName, city, fetchImpl) {
+  const q = [churchName, city].filter(Boolean).join(' ').trim();
+  if (!q || q.length < 4) return '';
+  try {
+    const resp = await fetchImpl(`https://itunes.apple.com/search?media=podcast&limit=2&term=${encodeURIComponent(q)}`, {
+      headers: { Accept: 'application/json' },
+      signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(2200) : undefined
+    });
+    if (!resp?.ok) return '';
+    const json = await resp.json();
+    const first = Array.isArray(json?.results) ? json.results[0] : null;
+    const feedUrl = String(first?.feedUrl || '').trim();
+    return /^https:\/\//i.test(feedUrl) ? feedUrl.slice(0, 240) : '';
+  } catch {
+    return '';
+  }
+}
+
+async function enrichChurchWithWorkersAi(env, churchName, combinedText) {
+  if (!env?.AI || typeof env.AI.run !== 'function' || !combinedText || combinedText.length < 180) {
+    return null;
+  }
+  try {
+    const prompt = [
+      'Extract public church ministry details from the website text below into STRICT JSON only (no markdown, no explanation).',
+      'Rules: public ministry info ONLY. Never include personal cell phones, home addresses, or children/minor names.',
+      'JSON shape: {"serviceTimes":[""],"staff":[{"name":"","roleTitle":"","publicEmail":""}],"ministries":[{"name":"","lane":"kids|youth|groups|care|serve","schedule":"","summary":""}],"events":[{"title":"","dateText":"","location":""}],"resources":[{"title":"","category":"","url":""}]}',
+      `Church: ${churchName || 'Unknown'}`,
+      'Website text:',
+      combinedText.slice(0, 8500)
+    ].join('\n');
+    const aiOut = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { prompt, max_tokens: 750 });
+    const raw = String(aiOut?.response || '').trim();
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) return null;
+    const parsed = JSON.parse(match[0]);
+    return (parsed && typeof parsed === 'object') ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function crawlPublicChurchWebsite(rawUrl, {
   env = null,
   ip = "anon",
@@ -1104,6 +1352,126 @@ export async function crawlPublicChurchWebsite(rawUrl, {
       }
     } catch { /* offline or rate-limited fallback uses state coords */ }
   }
+
+  // Phase A (v27.1.0): Bounded Multi-Page Crawl + YouTube UULF + Podcast RSS + Workers AI Extraction
+  const scannedPages = [{ key: 'home', url: pageResp.url || target.href, html }];
+  const subTargets = collectHighSignalSubpages(html, pageResp.url || target.href, target.origin);
+  if (subTargets.length) {
+    const subResults = await Promise.allSettled(
+      subTargets.map(async st => {
+        const r = await fetchImpl(st.url, {
+          headers: { 'User-Agent': ua, Accept: 'text/html,application/xhtml+xml' },
+          redirect: 'follow',
+          signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(3500) : undefined
+        });
+        if (!r?.ok || (r.url && !isSafePublicHttpsChurchUrl(r.url))) return null;
+        const subHtml = (await r.text()).slice(0, 120000);
+        return { key: st.key, url: r.url || st.url, html: subHtml };
+      })
+    );
+    for (const sr of subResults) {
+      if (sr.status === 'fulfilled' && sr.value) scannedPages.push(sr.value);
+    }
+  }
+
+  const det = extractDeterministicDeepSignals(scannedPages);
+  if (!data.icsUrl && det.icsUrl) data.icsUrl = det.icsUrl;
+
+  const [sermons, podcastFeedUrl] = await Promise.all([
+    fetchYoutubeRecentSermons(det.socialLinks.youtube, fetchImpl, ua),
+    fetchChurchPodcastFeed(data.churchName || '', data.city || '', fetchImpl)
+  ]);
+
+  const combinedText = scannedPages
+    .map(p => `[${p.key.toUpperCase()} · ${p.url}]\n${stripHtmlToPlainText(p.html, 1800)}`)
+    .join('\n\n');
+  const aiExtracted = await enrichChurchWithWorkersAi(env, data.churchName || '', combinedText);
+
+  const mergeBy = (arr, keyFn, cap) => {
+    const seen = new Set();
+    const out = [];
+    for (const item of arr) {
+      if (!item || typeof item !== 'object') continue;
+      const k = String(keyFn(item) || '').trim().toLowerCase();
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      out.push(item);
+      if (out.length >= cap) break;
+    }
+    return out;
+  };
+
+  if (!data.serviceTimes && Array.isArray(aiExtracted?.serviceTimes) && aiExtracted.serviceTimes.length) {
+    data.serviceTimes = aiExtracted.serviceTimes.map(s => String(s || '').trim()).filter(Boolean).slice(0, 4).join(' · ');
+  }
+
+  const cleanStaff = mergeBy(
+    Array.isArray(aiExtracted?.staff) ? aiExtracted.staff.map(s => ({
+      name: String(s?.name || '').trim().slice(0, 60),
+      roleTitle: String(s?.roleTitle || s?.role || 'Staff').trim().slice(0, 60),
+      publicEmail: /@/.test(String(s?.publicEmail || '')) ? String(s.publicEmail).trim().slice(0, 90) : ''
+    })).filter(s => s.name) : [],
+    s => s.name,
+    12
+  );
+
+  const cleanMinistries = mergeBy(
+    [
+      ...(Array.isArray(aiExtracted?.ministries) ? aiExtracted.ministries.map(m => ({
+        name: String(m?.name || '').trim().slice(0, 70),
+        lane: ['kids', 'youth', 'groups', 'care', 'serve'].includes(String(m?.lane || '').toLowerCase())
+          ? String(m.lane).toLowerCase() : 'groups',
+        schedule: String(m?.schedule || '').trim().slice(0, 70),
+        summary: String(m?.summary || '').trim().slice(0, 140),
+        url: pageResp.url || target.href
+      })).filter(m => m.name) : []),
+      ...det.ministries
+    ],
+    m => m.name,
+    12
+  );
+
+  const cleanEvents = mergeBy(
+    [
+      ...det.events,
+      ...(Array.isArray(aiExtracted?.events) ? aiExtracted.events.map(ev => ({
+        title: String(ev?.title || '').trim().slice(0, 90),
+        dateText: String(ev?.dateText || 'Upcoming').trim().slice(0, 40),
+        location: String(ev?.location || '').trim().slice(0, 70),
+        url: pageResp.url || target.href,
+        source: 'Website Page'
+      })).filter(ev => ev.title) : [])
+    ],
+    ev => ev.title,
+    12
+  );
+
+  const cleanResources = mergeBy(
+    [
+      ...(Array.isArray(aiExtracted?.resources) ? aiExtracted.resources.map(r => ({
+        title: String(r?.title || '').trim().slice(0, 80),
+        category: String(r?.category || 'Resource').trim().slice(0, 32),
+        url: /^https:\/\//i.test(String(r?.url || '')) ? String(r.url).trim().slice(0, 220) : (pageResp.url || target.href)
+      })).filter(r => r.title) : []),
+      ...det.resources
+    ],
+    r => r.title,
+    10
+  );
+
+  data.deepImport = {
+    pagesScanned: scannedPages.length,
+    aiEnriched: Boolean(aiExtracted),
+    livestreamUrl: det.livestreamUrl || (sermons[0]?.url || ''),
+    sermons,
+    podcastFeedUrl,
+    socialLinks: det.socialLinks,
+    externalGivingUrl: det.externalGivingUrl,
+    staff: cleanStaff,
+    ministries: cleanMinistries,
+    events: cleanEvents,
+    resources: cleanResources
+  };
 
   return { ok: true, status: 200, data };
 }

@@ -154,8 +154,8 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
           }
           urlInput.value = normUrl;
           importBtn.disabled = true;
-          importBtn.textContent = 'Scanning homepage…';
-          importStatus.textContent = 'Reading public church homepage (respects robots.txt)…';
+          importBtn.textContent = 'Scanning website & feeds…';
+          importStatus.textContent = 'Scanning public pages, ministries, staff, events & YouTube/Podcast feeds (respects robots.txt)…';
 
           let crawled = null;
           let crawlFailedMsg = '';
@@ -168,7 +168,20 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
             }
           } catch { /* offline or unreachable fallback */ }
 
-          const applied = applyImportedChurchProfile(crawled || { websiteUrl: normUrl }, normUrl);
+          const hasDeepItems = Boolean(crawled?.deepImport && (
+            (crawled.deepImport.ministries || []).length ||
+            (crawled.deepImport.events || []).length ||
+            (crawled.deepImport.staff || []).length ||
+            (crawled.deepImport.sermons || []).length ||
+            (crawled.deepImport.resources || []).length ||
+            crawled.deepImport.livestreamUrl ||
+            crawled.deepImport.podcastFeedUrl ||
+            crawled.deepImport.externalGivingUrl
+          ));
+          const initialPayload = hasDeepItems
+            ? { ...crawled, _selectedCategories: { livestream: false, ministries: false, staff: false, events: false, resources: false } }
+            : (crawled || { websiteUrl: normUrl });
+          const applied = applyImportedChurchProfile(initialPayload, normUrl);
 
           if (applied.suggestedSizeTier && SCALE_TO_3AXIS[applied.suggestedSizeTier]) {
             updateChurchProfile3Axis({ sizeBand: SCALE_TO_3AXIS[applied.suggestedSizeTier] });
@@ -182,6 +195,13 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
             lp.techRhythm = 'existing_app';
           }
 
+          if (crawled?.deepImport) {
+            lp.pendingDeepReview = {
+              url: normUrl,
+              crawled,
+              selected: { livestream: true, ministries: true, staff: true, events: true, resources: true }
+            };
+          }
           lp.importedWebsiteUrl = normUrl;
           lp.importedChanges = applied.appliedChanges;
           lp.detectedPlatform = applied.detectedPlatform;
@@ -195,6 +215,67 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
           repaint();
         };
         importBtn.addEventListener('click', runWebsiteImport);
+
+        const deepReviewBox = (() => {
+          const rev = lp.pendingDeepReview;
+          const d = rev?.crawled?.deepImport;
+          if (!d) return null;
+          const rows = [
+            { key: 'ministries', label: `Ministries & Groups (${(d.ministries || []).length})`, hint: (d.ministries || []).slice(0, 4).map(m => m.name).join(', ') || 'None detected', tag: 'Website — verify current', count: (d.ministries || []).length },
+            { key: 'events', label: `Upcoming Events (${(d.events || []).length})`, hint: (d.events || []).slice(0, 3).map(e => e.title).join(', ') || 'None detected', tag: 'Upcoming only', count: (d.events || []).length },
+            { key: 'staff', label: `Public Staff Roles (${(d.staff || []).length})`, hint: (d.staff || []).slice(0, 3).map(s => `${s.name} (${s.roleTitle})`).join(', ') || 'None detected', tag: 'Public roles only', count: (d.staff || []).length },
+            { key: 'livestream', label: `Livestream, YouTube & Podcast (${(d.sermons || []).length + (d.livestreamUrl ? 1 : 0) + (d.podcastFeedUrl ? 1 : 0)})`, hint: d.sermons?.[0]?.title || d.livestreamUrl || d.podcastFeedUrl || 'None detected', tag: 'Live feed', count: (d.sermons || []).length + (d.livestreamUrl ? 1 : 0) + (d.podcastFeedUrl ? 1 : 0) },
+            { key: 'resources', label: `Resources & Giving Links (${(d.resources || []).length + (d.externalGivingUrl ? 1 : 0)})`, hint: (d.resources || []).slice(0, 3).map(r => r.title).join(', ') || d.externalGivingUrl || 'None detected', tag: 'Outbound links', count: (d.resources || []).length + (d.externalGivingUrl ? 1 : 0) }
+          ].filter(r => r.count > 0);
+          if (!rows.length) return null;
+
+          const sel = { ...(rev.selected || { livestream: true, ministries: true, staff: true, events: true, resources: true }) };
+          const list = el('div', { class: 'data-list block-gap-sm' }, rows.map(r => {
+            const cb = el('input', { type: 'checkbox', role: 'switch', class: 'splice-switch', checked: sel[r.key] !== false });
+            cb.addEventListener('change', () => { sel[r.key] = cb.checked; });
+            return el('label', { class: 'check-tile' }, [
+              cb,
+              el('div', {}, [
+                el('strong', { text: `${r.label} · ${r.tag}` }),
+                el('p', { class: 'muted', text: r.hint })
+              ])
+            ]);
+          }));
+
+          return el('div', { class: 'card card-harbor block-gap-sm' }, [
+            el('div', { class: 'card-head' }, [
+              el('strong', { text: `Review What We Pulled (${d.pagesScanned || 1} pages scanned${d.aiEnriched ? ' · AI-structured' : ''})` }),
+              el('span', { class: 'badge badge-emerald', text: 'Uncheck anything stale' })
+            ]),
+            list,
+            el('div', { class: 'stack-row block-gap-sm' }, [
+              el('button', {
+                type: 'button',
+                class: 'btn btn-emerald btn-sm',
+                text: 'Apply Selected to Splice ✓',
+                onClick: () => {
+                  const res = applyImportedChurchProfile({ ...rev.crawled, _selectedCategories: sel }, rev.url);
+                  lp.importedChanges = res.appliedChanges;
+                  lp.importedSummary = `Applied selected items from ${rev.url}: ${res.appliedChanges.join(' · ')} ✓`;
+                  delete lp.pendingDeepReview;
+                  saveLaunchpadState(lp);
+                  showToast('Applied selected website & feed details ✓');
+                  repaint();
+                }
+              }),
+              el('button', {
+                type: 'button',
+                class: 'btn btn-neutral btn-sm',
+                text: 'Keep Core Info Only',
+                onClick: () => {
+                  delete lp.pendingDeepReview;
+                  saveLaunchpadState(lp);
+                  repaint();
+                }
+              })
+            ])
+          ]);
+        })();
 
         const zipPromptBox = liveCfg.churchNameOverride && lp.importedZipMissing
           ? (() => {
@@ -243,7 +324,7 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
           : null;
 
         const appliedChangesList = (appliedPills || zipPromptBox)
-          ? el('div', {}, [appliedPills, zipPromptBox].filter(Boolean))
+          ? el('div', {}, [appliedPills, deepReviewBox, zipPromptBox].filter(Boolean))
           : null;
 
         const postImportActions = liveCfg.churchNameOverride
