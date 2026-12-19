@@ -5,7 +5,7 @@
  */
 
 import { el } from '../core/dom.js';
-import { getConfig, getActiveStateCode } from '../core/state.js';
+import { getConfig, getActiveStateCode, deriveStateFromZip, getRepresentativeCoordsForState } from '../core/state.js';
 import { encodePlusCode } from '../core/bus.js';
 
 const MAPLIBRE_JS = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
@@ -187,9 +187,14 @@ export function mountTacticalStreetMap({
   onFallback
 }) {
   const cfg = getConfig();
-  const stCode = getActiveStateCode();
-  const centerLng = Number(cfg.churchLng) || -93.6650;
-  const centerLat = Number(cfg.churchLat) || 45.2102;
+  const churchZip = String(cfg?.zipCode || cfg?.churchZip || '').trim().slice(0, 5);
+  const stCode = deriveStateFromZip(churchZip) || getActiveStateCode();
+  const repCoords = getRepresentativeCoordsForState(stCode);
+  const rawLat = Number(cfg.churchLat);
+  const rawLng = Number(cfg.churchLng);
+  const isStaleMnDefault = stCode !== 'MN' && Number.isFinite(rawLat) && Number.isFinite(rawLng) && Math.abs(rawLat - 45.2102) < 0.08 && Math.abs(rawLng - (-93.6650)) < 0.08;
+  const centerLat = (Number.isFinite(rawLat) && !isStaleMnDefault) ? rawLat : (repCoords ? repCoords[0] : 45.2102);
+  const centerLng = (Number.isFinite(rawLng) && !isStaleMnDefault) ? rawLng : (repCoords ? repCoords[1] : -93.6650);
   const center = [centerLng, centerLat];
   let currentHubs = Array.isArray(hubs) ? hubs : [];
 

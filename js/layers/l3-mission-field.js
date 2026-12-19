@@ -2,7 +2,7 @@ import { mountTacticalStreetMap } from './l3-maplibre-basemap.js';
 import { renderReconPanel } from './l3-recon-leads.js';
 import { renderWaveAndMentorPanel } from './l3-wave-mentor.js';
 import { el, clear, showToast } from '../core/dom.js';
-import { state, getAreaLabel, getActiveStateCode, getConfig } from '../core/state.js';
+import { state, getAreaLabel, getActiveStateCode, getConfig, updateTenantConfig, deriveStateFromZip, getRepresentativeCoordsForState } from '../core/state.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import {
   formatPlusCode, getScheduledHubDrops, getAidPartners,
@@ -230,10 +230,53 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
   if (!rawCorridors.length) return;
 
   const cfg = getConfig();
-  const stCode = getActiveStateCode();
-  const churchZip = cfg?.zipCode || cfg?.churchZip || '55101';
-  const centerLat = Number(cfg?.churchLat) || 45.2102;
-  const centerLng = Number(cfg?.churchLng) || -93.6650;
+  const churchZip = String(cfg?.zipCode || cfg?.churchZip || '55101').trim().slice(0, 5);
+  const zipState = deriveStateFromZip(churchZip);
+  const stCode = zipState || getActiveStateCode();
+  const repCoords = getRepresentativeCoordsForState(stCode);
+  const rawLat = Number(cfg?.churchLat);
+  const rawLng = Number(cfg?.churchLng);
+  const isStaleMnDefault = stCode !== 'MN' && Number.isFinite(rawLat) && Number.isFinite(rawLng) && Math.abs(rawLat - 45.2102) < 0.08 && Math.abs(rawLng - (-93.6650)) < 0.08;
+  const centerLat = (Number.isFinite(rawLat) && !isStaleMnDefault) ? rawLat : (repCoords ? repCoords[0] : 45.2102);
+  const centerLng = (Number.isFinite(rawLng) && !isStaleMnDefault) ? rawLng : (repCoords ? repCoords[1] : -93.6650);
+
+  // Self-heal already-imported churches whose ZIP was saved before exact lat/lng or stateCodeOverride were persisted
+  if (/^\d{5}$/.test(churchZip) && churchZip !== '55101' && (cfg?.churchCoordsZip !== churchZip || (zipState && cfg?.stateCodeOverride !== zipState))) {
+    const healKey = `__spliceZipHeal_${churchZip}`;
+    if (typeof window !== 'undefined' && !window[healKey]) {
+      window[healKey] = true;
+      fetch(`https://api.zippopotam.us/us/${churchZip}`, { signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(3000) : undefined })
+        .then(r => (r && r.ok ? r.json() : null))
+        .then(j => {
+          const pl = Array.isArray(j?.places) ? j.places[0] : null;
+          const lat = Number(pl?.latitude);
+          const lng = Number(pl?.longitude);
+          const st2 = String(pl?.['state abbreviation'] || zipState || '').toUpperCase().slice(0, 2);
+          const healPatch = { churchCoordsZip: churchZip };
+          if (Number.isFinite(lat) && Number.isFinite(lng)) { healPatch.churchLat = lat; healPatch.churchLng = lng; }
+          else if (repCoords) { healPatch.churchLat = repCoords[0]; healPatch.churchLng = repCoords[1]; }
+          if (st2) {
+            healPatch.stateCodeOverride = st2;
+            healPatch.manualStateLock = true;
+            healPatch.campusStateCodes = { ...(cfg?.campusStateCodes || {}), [state.campusId || 'main']: st2 };
+          }
+          if (pl?.['place name'] && !cfg?.cityOverride) healPatch.cityOverride = String(pl['place name']).slice(0, 45);
+          updateTenantConfig(healPatch);
+        })
+        .catch(() => {
+          if (zipState && repCoords) {
+            updateTenantConfig({
+              stateCodeOverride: zipState,
+              manualStateLock: true,
+              campusStateCodes: { ...(cfg?.campusStateCodes || {}), [state.campusId || 'main']: zipState },
+              churchLat: repCoords[0],
+              churchLng: repCoords[1],
+              churchCoordsZip: churchZip
+            });
+          }
+        });
+    }
+  }
   const isImportedChurch = Boolean(cfg?.churchNameOverride || cfg?.cityOverride || (stCode && stCode !== 'MN'));
   const cityStem = String(cfg?.cityOverride || '').split(',')[0].trim();
   const corridors = isImportedChurch
