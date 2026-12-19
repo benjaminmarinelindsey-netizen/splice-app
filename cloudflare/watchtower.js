@@ -851,6 +851,19 @@ export function extractPublicChurchMetadataFromHtml(rawHtml = "", pageUrl = "htt
   try { targetHost = new URL(pageUrl).hostname.replace(/^www\./i, ""); } catch {}
 
   let churchName = "";
+  const GENERIC_CHURCH_TITLE_RE = /^(?:home|homepage|welcome|welcome home|index|main|church|start|about|about us|plan a visit|visit us|watch live|live|giving|give|contact|contact us|log ?in|sign ?in)$/i;
+  const pickNonGenericChurchName = raw => {
+    const str = String(raw || "").trim();
+    if (!str) return "";
+    const direct = cleanChurchTitle(str);
+    if (direct && direct.length >= 3 && !GENERIC_CHURCH_TITLE_RE.test(direct)) return direct;
+    const parts = str.split(/\s*[|\u2013\u2014\u2022\u00B7:]\s*|\s+-\s+/);
+    for (const part of parts) {
+      const candidate = cleanChurchTitle(part);
+      if (candidate && candidate.length >= 3 && !GENERIC_CHURCH_TITLE_RE.test(candidate)) return candidate;
+    }
+    return "";
+  };
   let city = "";
   let stateCode = "";
   let zipCode = "";
@@ -866,7 +879,7 @@ export function extractPublicChurchMetadataFromHtml(rawHtml = "", pageUrl = "htt
     if (Array.isArray(node["@graph"])) inspectLdNode(node["@graph"]);
     const t = String(Array.isArray(node["@type"]) ? node["@type"].join(" ") : (node["@type"] || ""));
     if (/Church|PlaceOfWorship|Organization|LocalBusiness|CivicStructure/i.test(t)) {
-      if (!churchName && typeof node.name === "string") churchName = cleanChurchTitle(node.name);
+      if (!churchName && typeof node.name === "string") churchName = pickNonGenericChurchName(node.name);
       if (!phone && typeof node.telephone === "string") phone = decodeBasicEntities(node.telephone).slice(0, 28);
       if (!publicEmail && typeof node.email === "string") publicEmail = node.email.replace(/^mailto:/i, "").trim().slice(0, 110);
       const addr = Array.isArray(node.address) ? node.address[0] : node.address;
@@ -891,10 +904,10 @@ export function extractPublicChurchMetadataFromHtml(rawHtml = "", pageUrl = "htt
     const re2 = new RegExp(`<meta[^>]*content=["']([^"']+)["'][^>]*${attrName}=["']${attrVal}["']`, "i");
     return (html.match(re1)?.[1] || html.match(re2)?.[1] || "").trim();
   };
-  if (!churchName) churchName = cleanChurchTitle(metaTag("property", "og:site_name") || metaTag("property", "og:title"));
+  if (!churchName) churchName = pickNonGenericChurchName(metaTag("property", "og:site_name")) || pickNonGenericChurchName(metaTag("property", "og:title"));
   if (!churchName) {
     const tMatch = html.match(/<title[^>]*>([^<]{2,110})<\/title>/i);
-    if (tMatch) churchName = cleanChurchTitle(tMatch[1]);
+    if (tMatch) churchName = pickNonGenericChurchName(tMatch[1]);
   }
   if (!churchName) {
     churchName = targetHost.split(".")[0].replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase()).slice(0, 64);

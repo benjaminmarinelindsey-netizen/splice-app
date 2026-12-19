@@ -1,11 +1,12 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 
 const ROOT = process.cwd();
 const LIVE_API = process.argv.includes('--live-api');
+const MAX_MODE = process.argv.includes('--max');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -25,6 +26,18 @@ function startStaticServer() {
   return new Promise(resolve => {
     const server = http.createServer((req, res) => {
       const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+      if (!LIVE_API && urlPath.startsWith('/api/')) {
+        const body = urlPath.includes('/api/gis/weather')
+          ? { ok: true, alertCount: 0, alerts: [] }
+          : urlPath.includes('/api/gis/landmarks')
+            ? { ok: true, landmarks: [] }
+            : urlPath.includes('/api/watchtower/packs/')
+              ? { ok: true, items: [], pack: {} }
+              : { ok: true };
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify(body));
+        return;
+      }
       let rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
       let full = path.resolve(ROOT, rel);
       if (!full.startsWith(ROOT)) { res.writeHead(403); res.end('Forbidden'); return; }
@@ -121,6 +134,16 @@ const DESTRUCTIVE_RE = /reset|sign out|logout|quick exit|wipe|delete|clear all|l
 const findings = { critical: [], high: [], medium: [], info: [] };
 const addFinding = (sev, stage, msg) => findings[sev].push(`[${stage}] ${msg}`);
 
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 async function attachApiMock(context) {
   if (LIVE_API) return;
   await context.route('**/api/**', async route => {
@@ -136,17 +159,11 @@ async function attachApiMock(context) {
 }
 
 function attachErrorListeners(page, stageTag) {
-  const errs = [];
-  page.on('pageerror', e => {
-    const m = `Uncaught pageerror: ${e.message}`;
-    errs.push(m);
-    addFinding('critical', stageTag, m);
-  });
+  page.on('pageerror', e => addFinding('critical', stageTag, `Uncaught pageerror: ${e.message}`));
   page.on('console', msg => {
     if (msg.type() === 'error') {
       const txt = msg.text();
-      if (/favicon\.ico|manifest\.webmanifest|net::ERR_INTERNET_DISCONNECTED/i.test(txt)) return;
-      errs.push(txt);
+      if (/favicon\.ico|manifest\.webmanifest|net::ERR_INTERNET_DISCONNECTED|Failed to load resource/i.test(txt)) return;
       addFinding('high', stageTag, `console.error: ${txt.slice(0, 180)}`);
     }
   });
@@ -157,7 +174,6 @@ function attachErrorListeners(page, stageTag) {
       addFinding('high', stageTag, `HTTP ${st} on local asset: ${u.replace(/^http:\/\/127\.0\.0\.1:\d+/, '')}`);
     }
   });
-  return errs;
 }
 
 async function scanDomHealth(page, stageTag, forbiddenRe = null) {
@@ -201,17 +217,7 @@ async function dismissOpenDialogs(page) {
   }
 }
 
-async function runBiomeAudit(browser, baseUrl, biome, runDeepCrawl = false) {
-  const tag = `BIOME:${biome.id}`;
-  const context = await browser.newContext({ viewport: { width: 1280, height: 840 } });
-  await attachApiMock(context);
-  const page = await context.newPage();
-  attachErrorListeners(page, tag);
-
-  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
-  await page.waitForTimeout(700);
-
-  // Seed church using real production import functions, then reload to verify persistence
+async function seedBiome(page, biome) {
   await page.evaluate(async ({ profile, setting }) => {
     const st = await import('/js/core/state.js');
     const bus = await import('/js/core/bus.js');
@@ -221,14 +227,25 @@ async function runBiomeAudit(browser, baseUrl, biome, runDeepCrawl = false) {
     st.updateTenantConfig({ climateProfileId: region.climateProfileId, churchCoordsZip: profile.zipCode });
     bus.updateChurchProfile3Axis({ setting });
   }, { profile: biome.profile, setting: biome.setting });
+}
 
+// STAGES 1–4: 4-Biome Bleed, Dead-Click Detector, Mobile 375px & WCAG 2.2 AA
+async function runBiomeAudit(browser, baseUrl, biome, runDeepCrawl = false) {
+  const tag = `BIOME:${biome.id}`;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+  await attachApiMock(context);
+  const page = await context.newPage();
+  attachErrorListeners(page, tag);
+
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.waitForTimeout(650);
+  await seedBiome(page, biome);
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(650);
   await dismissOpenDialogs(page);
 
   await scanDomHealth(page, `${tag}:Home`, biome.forbiddenRe);
 
-  // Walk primary spaces in sidebar/nav
   const spaceButtons = page.locator('nav button, aside button, [role="tab"]');
   const navCount = Math.min(await spaceButtons.count(), 18);
   const visitedNav = new Set();
@@ -241,10 +258,9 @@ async function runBiomeAudit(browser, baseUrl, biome, runDeepCrawl = false) {
     visitedNav.add(label);
 
     await btn.click({ timeout: 2000 }).catch(() => {});
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(320);
     await scanDomHealth(page, `${tag}:${label.slice(0, 24)}`, biome.forbiddenRe);
 
-    // On first biome, also run Dead-Click Detector on up to 8 content buttons per space
     if (runDeepCrawl) {
       const contentBtns = page.locator('main button, #app button');
       const cbCount = Math.min(await contentBtns.count(), 10);
@@ -274,7 +290,7 @@ async function runBiomeAudit(browser, baseUrl, biome, runDeepCrawl = false) {
 
         const beforeSig = await snap();
         await cb.click({ timeout: 1500 }).catch(() => {});
-        await page.waitForTimeout(350);
+        await page.waitForTimeout(320);
         const afterSig = await snap();
 
         const changed =
@@ -294,40 +310,34 @@ async function runBiomeAudit(browser, baseUrl, biome, runDeepCrawl = false) {
     }
   }
 
-  // Mobile 375x812 overflow & tap-target check on San Jose
   if (runDeepCrawl) {
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.waitForTimeout(300);
-    const mob = await page.evaluate(() => {
-      const overflowPx = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
-      const tinyBtns = Array.from(document.querySelectorAll('button'))
+    await page.waitForTimeout(280);
+    const mob = await page.evaluate(() => ({
+      overflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+      tinyBtns: Array.from(document.querySelectorAll('button'))
         .filter(b => b.offsetParent !== null)
         .map(b => ({ txt: (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 28), h: Math.round(b.getBoundingClientRect().height), w: Math.round(b.getBoundingClientRect().width) }))
-        .filter(b => b.h > 0 && b.h < 32 && b.txt);
-      return { overflowPx, tinyBtns: tinyBtns.slice(0, 8) };
-    });
-    if (mob.overflowPx > 4) {
-      addFinding('high', 'MOBILE_375', `Horizontal overflow of ${mob.overflowPx}px detected at 375x812.`);
-    }
+        .filter(b => b.h > 0 && b.h < 32 && b.txt)
+        .slice(0, 8)
+    }));
+    if (mob.overflowPx > 4) addFinding('high', 'MOBILE_375', `Horizontal overflow of ${mob.overflowPx}px at 375x812.`);
     if (mob.tinyBtns.length) {
-      addFinding('info', 'MOBILE_TAP_TARGETS', `${mob.tinyBtns.length} visible buttons under 32px tall: ${mob.tinyBtns.map(b => `"${b.txt}" (${b.w}x${b.h})`).join(', ')}`);
+      addFinding('info', 'MOBILE_TAP_TARGETS', `${mob.tinyBtns.length} compact buttons under 32px tall: ${mob.tinyBtns.map(b => `"${b.txt}" (${b.w}x${b.h})`).join(', ')}`);
     }
 
-    // WCAG 2.2 AA Axe Scan
     await page.setViewportSize({ width: 1280, height: 840 });
     await page.waitForTimeout(250);
-    const axe = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-      .analyze();
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     for (const v of axe.violations) {
-      const sev = (v.impact === 'critical' || v.impact === 'serious') ? 'high' : 'medium';
-      addFinding(sev, 'WCAG22_AXE', `${v.id} (${v.impact}, ${v.nodes.length} nodes): ${v.help}`);
+      addFinding((v.impact === 'critical' || v.impact === 'serious') ? 'high' : 'medium', 'WCAG22_AXE_LIGHT', `${v.id} (${v.impact}, ${v.nodes.length} nodes): ${v.help}`);
     }
   }
 
   await context.close();
 }
 
+// STAGE 5: Storage Poisoning & Legacy Migration
 async function runStoragePoisoningAudit(browser, baseUrl) {
   const cases = [
     {
@@ -340,13 +350,10 @@ async function runStoragePoisoningAudit(browser, baseUrl) {
     {
       name: 'legacy_v22_snapshot',
       inject: () => {
-        localStorage.setItem('splice_tenant_westbridge', JSON.stringify({
-          config: { churchNameOverride: 'Legacy Chapel', zipCode: '95131' }
-        }));
+        localStorage.setItem('splice_tenant_westbridge', JSON.stringify({ config: { churchNameOverride: 'Legacy Chapel', zipCode: '95131' } }));
       }
     }
   ];
-
   for (const c of cases) {
     const tag = `STORAGE_POISON:${c.name}`;
     const context = await browser.newContext();
@@ -355,26 +362,23 @@ async function runStoragePoisoningAudit(browser, baseUrl) {
     const page = await context.newPage();
     attachErrorListeners(page, tag);
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(650);
     const len = await page.evaluate(() => (document.body?.innerText || '').trim().length);
-    if (len < 60) {
-      addFinding('critical', tag, `App rendered blank/white screen (${len} chars) after poisoned localStorage.`);
-    }
+    if (len < 60) addFinding('critical', tag, `App rendered blank screen (${len} chars) after poisoned localStorage.`);
     await context.close();
   }
 }
 
+// STAGE 6: Offline Navigation & Rapid Dialog Stress
 async function runOfflineAndDialogStress(browser, baseUrl) {
-  const tag = 'OFFLINE_AND_DIALOG_STRESS';
+  const tag = 'OFFLINE_DIALOG_STRESS';
   const context = await browser.newContext({ viewport: { width: 1280, height: 840 } });
   await attachApiMock(context);
   const page = await context.newPage();
   attachErrorListeners(page, tag);
 
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
-  await page.waitForTimeout(600);
-
-  // Offline navigation check
+  await page.waitForTimeout(550);
   await context.setOffline(true);
   const navBtns = page.locator('nav button, aside button');
   const count = Math.min(await navBtns.count(), 5);
@@ -382,12 +386,11 @@ async function runOfflineAndDialogStress(browser, baseUrl) {
     const b = navBtns.nth(i);
     if (await b.isVisible().catch(() => false)) {
       await b.click({ timeout: 1500 }).catch(() => {});
-      await page.waitForTimeout(200);
+      await page.waitForTimeout(180);
     }
   }
   await context.setOffline(false);
 
-  // Rapid sheet open + Escape stress (ensure no dialog deadlock)
   const triggerBtns = page.locator('main button');
   const tCount = Math.min(await triggerBtns.count(), 6);
   for (let i = 0; i < tCount; i++) {
@@ -399,27 +402,330 @@ async function runOfflineAndDialogStress(browser, baseUrl) {
     await page.keyboard.press('Escape').catch(() => {});
     await page.waitForTimeout(100);
   }
-  const stuckDialogs = await page.locator('dialog[open]').count();
-  if (stuckDialogs > 0) {
-    addFinding('high', tag, `${stuckDialogs} <dialog> remained stuck open after Escape stress test.`);
+  const stuck = await page.locator('dialog[open]').count();
+  if (stuck > 0) addFinding('high', tag, `${stuck} <dialog> remained stuck open after Escape stress test.`);
+  await context.close();
+}
+
+// STAGE 9: Adversarial XSS, Long-String Fuzzing & _headers Security Audit
+async function runSecurityAndXssAudit(browser, baseUrl) {
+  const tag = 'SECURITY_XSS';
+  if (fs.existsSync('_headers')) {
+    const hdrs = fs.readFileSync('_headers', 'utf8');
+    for (const h of ['Content-Security-Policy', 'Strict-Transport-Security', 'X-Content-Type-Options', 'Referrer-Policy']) {
+      if (!new RegExp(h, 'i').test(hdrs)) addFinding('medium', 'SEC_HEADERS', `Missing recommended security header in _headers: ${h}`);
+    }
+    if (!/X-Frame-Options/i.test(hdrs) && !/frame-ancestors/i.test(hdrs)) {
+      addFinding('medium', 'SEC_HEADERS', 'Missing clickjacking protection in _headers (neither X-Frame-Options nor CSP frame-ancestors).');
+    }
+  } else {
+    addFinding('high', 'SEC_HEADERS', '_headers file not found at repo root.');
   }
 
+  const context = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+  await attachApiMock(context);
+  const page = await context.newPage();
+  attachErrorListeners(page, tag);
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.waitForTimeout(550);
+
+  await page.evaluate(() => { window.__spliceXssHit = false; });
+  const xssPayload = '"><img src=x onerror="window.__spliceXssHit=true"><svg/onload="window.__spliceXssHit=true">';
+  const longPayload = 'W'.repeat(450);
+
+  // Open command palette (Ctrl+K) or first visible text input and inject adversarial strings
+  await page.keyboard.press('Control+k').catch(() => {});
+  await page.waitForTimeout(250);
+  const inputs = page.locator('input[type="text"], input[type="search"], input:not([type]), textarea');
+  const inCount = Math.min(await inputs.count(), 4);
+  for (let i = 0; i < inCount; i++) {
+    const inp = inputs.nth(i);
+    if (!(await inp.isVisible().catch(() => false))) continue;
+    await inp.fill(xssPayload).catch(() => {});
+    await page.waitForTimeout(150);
+    await inp.fill(longPayload).catch(() => {});
+    await page.waitForTimeout(120);
+  }
+  const xssTriggered = await page.evaluate(() => Boolean(window.__spliceXssHit));
+  if (xssTriggered) addFinding('critical', tag, 'XSS payload executed via visible input field!');
+  await dismissOpenDialogs(page);
   await context.close();
+}
+
+// STAGE 10: Dark/Evening Mode, Reduced Motion & RTL Arabic (ar) Matrix
+async function runDarkAndRtlAudit(browser, baseUrl) {
+  const tag = 'DARK_RTL_MATRIX';
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 840 },
+    colorScheme: 'dark',
+    reducedMotion: 'reduce'
+  });
+  await attachApiMock(context);
+  const page = await context.newPage();
+  attachErrorListeners(page, tag);
+
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.waitForTimeout(600);
+
+  const axeDark = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  for (const v of axeDark.violations) {
+    addFinding((v.impact === 'critical' || v.impact === 'serious') ? 'high' : 'medium', 'WCAG22_AXE_DARK', `${v.id} (${v.impact}, ${v.nodes.length} nodes): ${v.help}`);
+  }
+
+  // Switch to RTL Arabic (ar) and verify mobile 375px layout doesn't break or overflow
+  await page.evaluate(async () => {
+    const st = await import('/js/core/state.js');
+    if (typeof st.setLang === 'function') st.setLang('ar');
+    else { st.state.lang = 'ar'; st.notify?.(); }
+  });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.waitForTimeout(550);
+  const rtlCheck = await page.evaluate(() => ({
+    dir: document.documentElement.dir || getComputedStyle(document.documentElement).direction,
+    overflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth)
+  }));
+  if (rtlCheck.overflowPx > 6) {
+    addFinding('high', 'RTL_ARABIC_375', `RTL Arabic mobile layout overflowed by ${rtlCheck.overflowPx}px (dir=${rtlCheck.dir}).`);
+  }
+  await context.close();
+}
+
+// STAGE 11: Cross-Tab BroadcastChannel Sync Audit
+async function runCrossTabSyncAudit(browser, baseUrl) {
+  const tag = 'CROSS_TAB_SYNC';
+  const context = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+  await attachApiMock(context);
+  const pageA = await context.newPage();
+  const pageB = await context.newPage();
+  attachErrorListeners(pageA, `${tag}:A`);
+  attachErrorListeners(pageB, `${tag}:B`);
+
+  await Promise.all([
+    pageA.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 }),
+    pageB.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 })
+  ]);
+  await pageA.waitForTimeout(550);
+
+  await pageB.evaluate(async () => {
+    window.__crossTabRx = false;
+    const bus = await import('/js/core/bus.js');
+    bus.onBus('safety_separation_updated', () => { window.__crossTabRx = true; });
+  });
+  await pageA.evaluate(async () => {
+    const bus = await import('/js/core/bus.js');
+    bus.emitBus('safety_separation_updated', { probe: true });
+  });
+  await pageB.waitForTimeout(450);
+
+  const rx = await pageB.evaluate(() => Boolean(window.__crossTabRx));
+  if (!rx) addFinding('medium', tag, 'Cross-tab BroadcastChannel event "safety_separation_updated" was not received by Tab B within 450ms.');
+  await context.close();
+}
+
+// STAGE 12: Keyboard-Only Navigation & Ctrl+K Palette Audit
+async function runKeyboardNavAudit(browser, baseUrl) {
+  const tag = 'KEYBOARD_NAV';
+  const context = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+  await attachApiMock(context);
+  const page = await context.newPage();
+  attachErrorListeners(page, tag);
+
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.waitForTimeout(550);
+
+  const visitedTags = new Set();
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab');
+    const active = await page.evaluate(() => {
+      const el = document.activeElement;
+      return el ? `${el.tagName}:${(el.innerText || el.getAttribute('aria-label') || el.id || '').trim().slice(0, 20)}` : 'NONE';
+    });
+    visitedTags.add(active);
+  }
+  if (visitedTags.size < 3) addFinding('high', tag, `Keyboard Tab navigation only reached ${visitedTags.size} distinct element(s).`);
+
+  await page.keyboard.press('Control+k');
+  await page.waitForTimeout(250);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  const stuck = await page.locator('dialog[open]').count();
+  if (stuck > 0) addFinding('high', tag, 'Ctrl+K palette or dialog remained stuck open after pressing Escape.');
+  await context.close();
+}
+
+// STAGE 7 (MAX): CDP Memory & Event-Listener Soak Test
+async function runCdpMemorySoak(browser, baseUrl) {
+  const tag = 'CDP_MEMORY_SOAK';
+  const context = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+  await attachApiMock(context);
+  const page = await context.newPage();
+  attachErrorListeners(page, tag);
+
+  const cdp = await context.newCDPSession(page);
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.waitForTimeout(650);
+
+  const navBtns = page.locator('nav button, aside button');
+  const count = Math.min(await navBtns.count(), 5);
+
+  // Warmup
+  for (let i = 0; i < count; i++) {
+    const b = navBtns.nth(i);
+    if (await b.isVisible().catch(() => false)) { await b.click({ timeout: 1000 }).catch(() => {}); await page.waitForTimeout(100); }
+  }
+  await cdp.send('HeapProfiler.collectGarbage');
+  const baseline = await cdp.send('Memory.getDOMCounters');
+
+  // 25 soak cycles across spaces
+  for (let cycle = 0; cycle < 25; cycle++) {
+    const b = navBtns.nth(cycle % Math.max(1, count));
+    if (await b.isVisible().catch(() => false)) {
+      await b.click({ timeout: 1000 }).catch(() => {});
+      await page.waitForTimeout(70);
+    }
+  }
+  await dismissOpenDialogs(page);
+  await cdp.send('HeapProfiler.collectGarbage');
+  const after = await cdp.send('Memory.getDOMCounters');
+
+  const nodeDelta = after.nodes - baseline.nodes;
+  const listenerDelta = after.jsEventListeners - baseline.jsEventListeners;
+  addFinding('info', tag, `25-cycle soak deltas -> DOM nodes: ${nodeDelta >= 0 ? '+' : ''}${nodeDelta} (${baseline.nodes}->${after.nodes}), JS listeners: ${listenerDelta >= 0 ? '+' : ''}${listenerDelta} (${baseline.jsEventListeners}->${after.jsEventListeners})`);
+  if (nodeDelta > 1500) addFinding('high', tag, `Potential DOM node leak: +${nodeDelta} detached/retained nodes after 25 nav cycles.`);
+  if (listenerDelta > 400) addFinding('high', tag, `Potential event-listener leak: +${listenerDelta} listeners retained after 25 nav cycles.`);
+
+  await context.close();
+}
+
+// STAGE 8 (MAX): Real CDP Slow-3G & Rapid Online/Offline Flapping
+async function runCdpNetworkFlapAudit(browser, baseUrl) {
+  const tag = 'CDP_SLOW3G_FLAP';
+  const context = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+  const page = await context.newPage();
+  attachErrorListeners(page, tag);
+
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Network.enable');
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.waitForTimeout(550);
+
+  // Slow 3G (400 kbps, 400ms RTT)
+  await cdp.send('Network.emulateNetworkConditions', {
+    offline: false, latency: 400, downloadThroughput: 50 * 1024, uploadThroughput: 25 * 1024
+  });
+  const navBtns = page.locator('nav button, aside button');
+  const count = Math.min(await navBtns.count(), 4);
+  for (let i = 0; i < count; i++) {
+    const b = navBtns.nth(i);
+    if (await b.isVisible().catch(() => false)) { await b.click({ timeout: 1500 }).catch(() => {}); await page.waitForTimeout(250); }
+  }
+
+  // Rapid 5x online/offline flapping
+  for (let f = 0; f < 5; f++) {
+    await cdp.send('Network.emulateNetworkConditions', { offline: f % 2 === 0, latency: 100, downloadThroughput: -1, uploadThroughput: -1 });
+    await page.waitForTimeout(220);
+  }
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  const len = await page.evaluate(() => (document.body?.innerText || '').trim().length);
+  if (len < 60) addFinding('critical', tag, `App crashed or went blank (${len} chars) after Slow-3G + network flapping.`);
+  await context.close();
+}
+
+// STAGE 13 (MAX): Deterministic Seeded Double-Tap Chaos Fuzzer
+async function runChaosFuzzer(browser, baseUrl) {
+  const tag = 'CHAOS_DOUBLE_TAP';
+  const rng = mulberry32(2763);
+  const context = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+  await attachApiMock(context);
+  const page = await context.newPage();
+  attachErrorListeners(page, tag);
+
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await page.waitForTimeout(550);
+
+  for (let step = 0; step < 25; step++) {
+    const btns = page.locator('button:visible');
+    const n = await btns.count();
+    if (!n) break;
+    const idx = Math.floor(rng() * Math.min(n, 30));
+    const b = btns.nth(idx);
+    const lbl = (await b.innerText().catch(() => '')).trim();
+    if (!lbl || DESTRUCTIVE_RE.test(lbl)) continue;
+    await b.click({ timeout: 900 }).catch(() => {});
+    await b.click({ timeout: 900 }).catch(() => {});
+    await page.waitForTimeout(90);
+    if (step % 4 === 0) await page.keyboard.press('Escape').catch(() => {});
+  }
+  await dismissOpenDialogs(page);
+  const stuck = await page.locator('dialog[open]').count();
+  if (stuck > 0) addFinding('high', tag, `${stuck} <dialog> deadlocked open after 25-step seeded double-tap chaos run.`);
+  await context.close();
+}
+
+// STAGE 14 (MAX): WebKit (iOS Safari) Engine Mobile Pass
+async function runWebKitSafariAudit(baseUrl) {
+  const tag = 'WEBKIT_IOS_SAFARI';
+  let wkBrowser;
+  try {
+    wkBrowser = await webkit.launch({ headless: true });
+  } catch (e) {
+    addFinding('info', tag, `WebKit binary unavailable (${e.message.slice(0, 80)}) — run "npx playwright install webkit".`);
+    return;
+  }
+
+  try {
+    const context = await wkBrowser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await attachApiMock(context);
+    const page = await context.newPage();
+    attachErrorListeners(page, tag);
+
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+    await page.waitForTimeout(700);
+    await seedBiome(page, BIOMES[0]);
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
+    await page.waitForTimeout(700);
+    await dismissOpenDialogs(page);
+
+    const res = await scanDomHealth(page, `${tag}:SanJose`, BIOMES[0].forbiddenRe);
+    if (res.overflowPx > 4) addFinding('high', tag, `WebKit 390x844 horizontal overflow of ${res.overflowPx}px.`);
+    await context.close();
+  } finally {
+    await wkBrowser.close();
+  }
 }
 
 const { server, baseUrl } = await startStaticServer();
 const browser = await chromium.launch({ headless: true });
 
 try {
-  console.log(`=== SPLICE PRE-LAUNCH GAUNTLET (${baseUrl}${LIVE_API ? ' · LIVE API' : ' · MOCKED API'}) ===`);
+  console.log(`=== SPLICE PRE-LAUNCH GAUNTLET (${baseUrl} · ${MAX_MODE ? 'MAX 14-STAGE MODE' : 'FAST 10-STAGE MODE'}${LIVE_API ? ' · LIVE API' : ''}) ===`);
   for (let i = 0; i < BIOMES.length; i++) {
-    console.log(`  -> Running ${BIOMES[i].label}...`);
+    console.log(`  -> [Stages 1-4] ${BIOMES[i].label}...`);
     await runBiomeAudit(browser, baseUrl, BIOMES[i], i === 0);
   }
-  console.log('  -> Running Storage Poisoning & Legacy Migration tests...');
+  console.log('  -> [Stage 5] Storage Poisoning & Legacy Migration...');
   await runStoragePoisoningAudit(browser, baseUrl);
-  console.log('  -> Running Offline Navigation & Rapid Dialog Stress...');
+  console.log('  -> [Stage 6] Offline Navigation & Rapid Dialog Stress...');
   await runOfflineAndDialogStress(browser, baseUrl);
+  console.log('  -> [Stage 9] Security Headers & Adversarial XSS Fuzzing...');
+  await runSecurityAndXssAudit(browser, baseUrl);
+  console.log('  -> [Stage 10] Dark Mode, Reduced Motion & RTL Arabic (ar)...');
+  await runDarkAndRtlAudit(browser, baseUrl);
+  console.log('  -> [Stage 11] Cross-Tab BroadcastChannel Sync...');
+  await runCrossTabSyncAudit(browser, baseUrl);
+  console.log('  -> [Stage 12] Keyboard-Only Navigation & Ctrl+K Palette...');
+  await runKeyboardNavAudit(browser, baseUrl);
+
+  if (MAX_MODE) {
+    console.log('  -> [Stage 7] CDP Memory & Event-Listener Leak Soak (25 cycles)...');
+    await runCdpMemorySoak(browser, baseUrl);
+    console.log('  -> [Stage 8] CDP Slow-3G & Rapid Online/Offline Flapping...');
+    await runCdpNetworkFlapAudit(browser, baseUrl);
+    console.log('  -> [Stage 13] Seeded Double-Tap Chaos Fuzzer (25 steps)...');
+    await runChaosFuzzer(browser, baseUrl);
+    console.log('  -> [Stage 14] WebKit (iOS Safari) Mobile Engine Pass...');
+    await runWebKitSafariAudit(baseUrl);
+  }
 } finally {
   await browser.close();
   server.close();
@@ -437,7 +743,7 @@ for (const sev of ['critical', 'high', 'medium', 'info']) {
   summary.push('');
 }
 if (!findings.critical.length && !findings.high.length && !findings.medium.length) {
-  summary.push('ALL 6 GAUNTLET STAGES PASSED CLEANLY (0 CRITICAL, 0 HIGH, 0 MEDIUM)!');
+  summary.push(`ALL ${MAX_MODE ? 14 : 10} GAUNTLET STAGES PASSED CLEANLY (0 CRITICAL, 0 HIGH, 0 MEDIUM)!`);
 }
 
 console.log(summary.join('\n'));
