@@ -9,7 +9,7 @@ import { exportCommunityLocaleTemplate, applyCommunityLocalePack, clearCommunity
  */
 import { el, clear, showToast, openZeroCostMessengerShare } from '../core/dom.js';
 import { copyTextReliable, createSafePhotoInput } from '../core/webview-safe-io.js';
-import { state, getTenant, getConfig, updateTenantConfig, pushCareQueueItem, setSpace, notify } from '../core/state.js';
+import { state, getTenant, getConfig, updateTenantConfig, pushCareQueueItem, setSpace, notify, US_CONGREGATION_ARCHETYPES, resolveStateSafeguardingCue } from '../core/state.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import { openSheet, openQuickCard, closeShell } from '../core/shells.js';
 import { createQrCodeCardBlock } from '../core/qr-svg.js';
@@ -565,7 +565,25 @@ export function renderCongregationTempoAndGlobalPackCard(container) {
             });
             return el('div', { class: 'field' }, [el('label', { text: '6. Auto-Shred Retention TTL (Privacy & OpSec)' }), ttlSel]);
           })()
-        ])
+        ]),
+        (() => {
+          const curArch = cfg.congregationArchetype || 'standard';
+          const archSel = el('select', { class: 'select', 'aria-label': 'Congregation community archetype' },
+            Object.values(US_CONGREGATION_ARCHETYPES).map(a => el('option', { value: a.id, text: a.label, selected: a.id === curArch }))
+          );
+          archSel.addEventListener('change', () => {
+            updateTenantConfig({ congregationArchetype: archSel.value });
+            showToast('Community rhythm set to ' + (US_CONGREGATION_ARCHETYPES[archSel.value]?.label || archSel.value) + ' ✓');
+          });
+          const cue = resolveStateSafeguardingCue(cfg.stateCodeOverride || 'US', { countryCode: curCountry.code });
+          return el('div', { class: 'data-list block-gap-sm' }, [
+            el('div', { class: 'field' }, [el('label', { text: '7. Congregation Rhythm Archetype (Military, Snowbird, College, Small Church)' }), archSel]),
+            el('div', { class: 'notice-bar' }, [
+              el('strong', { text: cue.badge + ': ' }),
+              el('span', { text: cue.detail })
+            ])
+          ]);
+        })()
       ])
     );
   };

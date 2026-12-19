@@ -1413,6 +1413,7 @@ export function renderLayer2(container, tabId) {
     onSelect: k => setTab(k)
   });
   renderTodayPillIfNeeded(container, { spaceLabel: 'Care Desk' });
+  renderDay1StarterAndMemberEyesBar(container);
 
   renderStatusPulseStrip(container, [
     { icon: "🔔", value: openQ.length, label: "Waiting Now", tone: openQ.length ? "amber" : "", onClick: () => setTab("active") },
@@ -1504,4 +1505,73 @@ export function renderLayer2(container, tabId) {
       { id: "l2-tile-role-health", icon: "📈", title: "7-Role Ministry Health", hint: "13-week care trends for leaders", skipAutoTabs: true, info: "View 13-week ministry health across 7 leader lenses and print a 1-page summary.", renderSheet: b => renderSevenRolePastoralAnalyticsCard(b) }
     ]
   });
+}
+
+const DAY1_CHECKLIST_KEY = 'splice_day1_checklist_v1';
+
+function renderDay1StarterAndMemberEyesBar(container) {
+  if (!container) return;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(DAY1_CHECKLIST_KEY) || '{}') || {}; } catch { saved = {}; }
+  const steps = [
+    { id: 'words', label: '1. Confirm your church words & languages (30 sec)' },
+    { id: 'test_ask', label: '2. Send yourself 1 test care request on your phone (1 min)' },
+    { id: 'sunday_qr', label: '3. Print Sunday’s Chair-Back QR or copy your invite link (1 min)' }
+  ];
+  const doneCount = steps.filter(s => saved[s.id]).length;
+  const allDone = doneCount === steps.length;
+
+  const box = el('details', {
+    class: 'card card-spaced',
+    id: 'l2-day1-starter-bar',
+    open: !allDone && !saved._collapsed ? '' : undefined
+  });
+
+  const summary = el('summary', { class: 'wp-hero-top' }, [
+    el('div', {}, [
+      el('span', { class: 'badge badge-emerald', text: allDone ? 'Launch Ready ✓' : 'First-Week Start (' + doneCount + '/3)' }),
+      el('strong', { class: 'block-gap-xs', text: ' Calm Day-1 Pastor Checklist & Member-Eyes Preview' })
+    ]),
+    el('span', { class: 'muted', text: allDone ? 'Expand ▾' : 'Collapse ▾' })
+  ]);
+
+  const list = el('div', { class: 'data-list block-gap-sm' });
+  steps.forEach(step => {
+    const chk = el('input', { type: 'checkbox', checked: saved[step.id] ? '' : undefined });
+    chk.addEventListener('change', () => {
+      saved[step.id] = chk.checked;
+      if (steps.every(s => saved[s.id])) saved._collapsed = true;
+      try { localStorage.setItem(DAY1_CHECKLIST_KEY, JSON.stringify(saved)); } catch { /* ignore */ }
+      showToast(chk.checked ? 'Checked off: ' + step.label + ' ✓' : 'Step unchecked');
+    });
+    list.appendChild(el('label', { class: 'check-tile' }, [chk, el('span', { text: step.label })]));
+  });
+
+  const actions = el('div', { class: 'action-row block-gap-sm' }, [
+    el('button', {
+      type: 'button',
+      class: 'btn btn-harbor btn-sm',
+      text: '👁️ View Through a 75-Year-Old Member’s Eyes',
+      onClick: () => {
+        document.documentElement.dataset.largeSimple = 'true';
+        document.documentElement.dataset.memberEyesPreview = 'true';
+        const porchBtn = document.querySelector('[data-space="porch"], button[aria-label="Porch"]');
+        if (porchBtn) porchBtn.click();
+        showToast('Member-Eyes Preview ON (Large & Simple Porch) — tap Desk anytime to return ✓');
+      }
+    }),
+    el('button', {
+      type: 'button',
+      class: 'btn btn-neutral btn-sm',
+      text: 'Hide Checklist',
+      onClick: () => {
+        saved._collapsed = true;
+        try { localStorage.setItem(DAY1_CHECKLIST_KEY, JSON.stringify(saved)); } catch { /* ignore */ }
+        box.open = false;
+      }
+    })
+  ]);
+
+  box.append(summary, list, actions);
+  container.appendChild(box);
 }

@@ -51,8 +51,93 @@ export const VOCAB_PRESETS = {
     careTeam: 'Care Ministry Team',
     smallGroup: 'Life Group',
     careFund: 'Neighbor Relief Fund'
+  },
+  heritage_deacon_board: {
+    label: 'Deacons, Deaconesses & Mothers’ Board (Historic / Sick & Shut-In)',
+    pastor: 'Pastor',
+    careLead: 'Deacon / Deaconess Lead',
+    careTeam: 'Deacon & Mothers’ Care Board',
+    smallGroup: 'Fellowship Circle',
+    careFund: 'Repast & Benevolence Fund'
   }
 };
+
+export const US_CONGREGATION_ARCHETYPES = Object.freeze({
+  standard: {
+    id: 'standard',
+    label: 'Neighborhood Congregation (Standard Rhythm)',
+    quickAsks: ['Meal Drop', 'Doctor / Errand Ride', 'Short Porch Visit']
+  },
+  military_base: {
+    id: 'military_base',
+    label: 'Military-Base Community (Deployments & PCS Turnover)',
+    quickAsks: ['Deployment Yard / Car Check', 'PCS Move-In Meal & Boxes', 'Spouse Respite Babysitting']
+  },
+  snowbird_seasonal: {
+    id: 'snowbird_seasonal',
+    label: 'Snowbird / Retirement Belt (Seasonal Roster & Solo Seniors)',
+    quickAsks: ['Clinic / Rehab Ride', 'Solo-Senior Weekly Phone Check', 'Storm Shutter / Home Watch']
+  },
+  college_town: {
+    id: 'college_town',
+    label: 'College-Town Church (Semester Rhythm & Student Care)',
+    quickAsks: ['Sunday Host-Family Dinner', 'Airport / Bus Station Ride', 'Finals-Week Care Package']
+  },
+  bivocational_small: {
+    id: 'bivocational_small',
+    label: 'Bi-Vocational / Small Church (<150 · Zero-Admin Mode)',
+    quickAsks: ['Neighbor Meal Swap', 'Utility / 211 Bridge Call', 'Shared-Porch Prayer Visit']
+  }
+});
+
+const UNIVERSAL_REPORTING_STATES = new Set(['CT', 'FL', 'IN', 'MS', 'NC', 'NE', 'NH', 'NJ', 'OK', 'RI', 'TN', 'TX', 'UT', 'WV']);
+
+export function resolveStateSafeguardingCue(stateCode = '', opts = {}) {
+  const cfg = typeof getConfig === 'function' ? getConfig() : {};
+  const country = String(opts.countryCode || cfg.countryCode || 'US').trim().toUpperCase();
+  if (country && country !== 'US') {
+    return {
+      code: country,
+      badge: 'Global Safeguarding',
+      detail: 'Follow your local church child/vulnerable-adult protection policy and two-adult rule. Splice never stores IDs or background-check PDFs.'
+    };
+  }
+  const st = String(stateCode || cfg.stateCodeOverride || 'US').trim().toUpperCase();
+  if (st === 'CA') {
+    return {
+      code: 'CA',
+      badge: 'CA AB 506 / CalVECHS',
+      detail: 'California AB 506 requires Live Scan fingerprinting, mandated-reporter training, and two-adult supervision for regular youth volunteers (CalVECHS enrollment deadline Jan 1, 2027). Splice tracks renewal dates only—zero SSNs or PDFs stored.'
+    };
+  }
+  if (st === 'PA') {
+    return {
+      code: 'PA',
+      badge: 'PA Act 153 Clearances',
+      detail: 'Pennsylvania Act 153 requires 3-part volunteer clearances (ChildLine, PSP criminal check, and FBI/residency affidavit) renewed every 36 months. Splice tracks expiry dates only—zero clearance PDFs stored.'
+    };
+  }
+  if (UNIVERSAL_REPORTING_STATES.has(st)) {
+    return {
+      code: st,
+      badge: st + ' Universal Reporting',
+      detail: st + ' maintains broad mandatory-reporting rules for suspected abuse or neglect—confirm clergy/volunteer reporting boundaries with your board and maintain the two-adult rule.'
+    };
+  }
+  return {
+    code: st || 'US',
+    badge: (st || 'US') + ' Two-Adult Standard',
+    detail: 'Maintain two-adult visibility for youth and respite visits, renew volunteer screenings on schedule, and keep background-check PDFs strictly offline (never uploaded to Splice).'
+  };
+}
+
+export function getSeasonalUsCarePrompts(monthIndex = new Date().getMonth()) {
+  if (monthIndex === 7 || monthIndex === 8) return ['Back-to-School Supply & Ride Share', 'Teacher / Family Encouragement Note'];
+  if (monthIndex === 10 || monthIndex === 11) return ['Holiday Table Open Seat', 'Blue Christmas Grief & Quiet Check-In'];
+  if (monthIndex === 2 || monthIndex === 3) return ['Spring Utility & Heating Bridge Check', 'Yard / Gutter Reset for Solo Seniors'];
+  if (monthIndex === 5 || monthIndex === 6) return ['Summer Cooling & Hydration Check', 'Light-Lift Helper Rotation (Vacation Coverage)'];
+  return ['Neighbor Meal Drop', 'Errand / Pharmacy Pickup'];
+}
 
 export const LEGACY_GO_ALIASES = {
   'open-table': 'shared-table',
