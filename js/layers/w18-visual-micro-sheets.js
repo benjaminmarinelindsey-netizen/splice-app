@@ -603,7 +603,8 @@ export function renderVisualTogetherFourTabs(container, {
   onOpenParentBridge,
   onOpenBlockKit,
   onOpenRespite,
-  onOpenGoodNews
+  onOpenGoodNews,
+  onOpenPastorTalk
 }) {
   const norm = (activeSub === 'weekend' || activeSub === 'tables')
     ? 'tables'
@@ -624,6 +625,128 @@ export function renderVisualTogetherFourTabs(container, {
     onClick: () => onSelectSub(tb.key)
   })));
   container.appendChild(tabBar);
+
+  const safeHttps = u => /^https:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
+  function resolveChurchWebsiteAction(itemUrl, sectionUrl, siteUrl, specificLabel) {
+    const isDeep = u => {
+      try {
+        const parsed = new URL(u);
+        return Boolean(parsed.pathname && parsed.pathname !== '/');
+      } catch {
+        return false;
+      }
+    };
+    const candItem = safeHttps(itemUrl);
+    const candSec = safeHttps(sectionUrl);
+    const candSite = safeHttps(siteUrl);
+    if (candItem && isDeep(candItem)) return { href: candItem, label: specificLabel };
+    if (candSec && isDeep(candSec)) return { href: candSec, label: specificLabel };
+    const fallback = candItem || candSec || candSite;
+    return fallback ? { href: fallback, label: 'Open Church Website ↗' } : null;
+  }
+
+  function openEventQuickSheet(ev) {
+    const cfg = getConfig();
+    const tenant = getTenant();
+    const extLink = resolveChurchWebsiteAction(ev.url, cfg.importedSectionUrls?.events, cfg.churchWebsiteUrl, 'Event Details & Signup ↗');
+    const bodyNodes = [
+      el('div', { class: 'card card-harbor block-gap-end' }, [
+        el('strong', { text: ev.whenLabel || ev.dateText || 'Upcoming Church Event' }),
+        ev.locationLabel ? el('p', { class: 'muted block-gap-sm', text: `📍 ${ev.locationLabel}` }) : null,
+        ev.source ? el('p', { class: 'muted block-gap-sm', text: `Source: ${ev.source} · ${tenant.name}` }) : null
+      ]),
+      el('div', { class: 'stack-row block-gap-sm' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn btn-emerald btn-sm',
+          text: '📅 + Add to Phone (.ics)',
+          onClick: () => { if (typeof onAddEventIcs === 'function') onAddEventIcs(ev); }
+        }),
+        typeof onOpenWalkInDoor === 'function'
+          ? el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '🪑 Meet at Door', onClick: () => { closeShell(true); onOpenWalkInDoor(); } })
+          : null,
+        typeof onOpenSundayRide === 'function'
+          ? el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '🚗 Need a Ride', onClick: () => { closeShell(true); onOpenSundayRide(); } })
+          : null
+      ].filter(Boolean))
+    ];
+    const footerNodes = [
+      extLink ? el('a', { class: 'btn btn-harbor', href: extLink.href, target: '_blank', rel: 'noopener noreferrer', text: extLink.label }) : null,
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => closeShell(true) })
+    ].filter(Boolean);
+    openSheet({
+      title: ev.title || 'Church Event',
+      subtitle: ev.whenLabel || 'Upcoming Schedule',
+      bodyNodes,
+      footerNodes
+    });
+  }
+
+  function openStaffQuickSheet(st, buildAvatarFn) {
+    const cfg = getConfig();
+    const tenant = getTenant();
+    const extLink = resolveChurchWebsiteAction(st.url, cfg.importedSectionUrls?.staff, cfg.churchWebsiteUrl, 'View Staff Page ↗');
+    const bodyNodes = [
+      el('div', { class: 'card card-harbor block-gap-end' }, [
+        el('div', { class: 'staff-row-lead' }, [
+          typeof buildAvatarFn === 'function' ? buildAvatarFn(st) : null,
+          el('div', {}, [
+            el('strong', { text: st.name }),
+            el('p', { class: 'muted', text: `${st.roleTitle || 'Ministry Staff'} · ${tenant.name}` })
+          ])
+        ].filter(Boolean))
+      ]),
+      el('div', { class: 'stack-row block-gap-sm' }, [
+        st.publicEmail
+          ? el('a', { class: 'btn btn-emerald btn-sm', href: `mailto:${st.publicEmail}`, text: `✉️ Email ${st.name.split(/\s+/)[0]}` })
+          : null,
+        typeof onOpenPastorTalk === 'function'
+          ? el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '💬 Request Private Pastor Talk', onClick: () => { closeShell(true); onOpenPastorTalk(); } })
+          : null
+      ].filter(Boolean))
+    ];
+    const footerNodes = [
+      extLink ? el('a', { class: 'btn btn-harbor', href: extLink.href, target: '_blank', rel: 'noopener noreferrer', text: extLink.label }) : null,
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => closeShell(true) })
+    ].filter(Boolean);
+    openSheet({
+      title: st.name || 'Church Leadership',
+      subtitle: st.roleTitle || 'Public Leadership Role',
+      bodyNodes,
+      footerNodes
+    });
+  }
+
+  function openMinistryQuickSheet(m) {
+    const cfg = getConfig();
+    const tenant = getTenant();
+    const extLink = resolveChurchWebsiteAction(
+      m.url,
+      cfg.importedSectionUrls?.ministries,
+      cfg.churchWebsiteUrl,
+      `Visit ${m.name || 'Ministry'} Page ↗`
+    );
+    const bodyNodes = [
+      el('div', { class: 'card card-harbor block-gap-end' }, [
+        el('div', { class: 'card-head' }, [
+          el('strong', { text: m.name || 'Church Ministry' }),
+          el('span', { class: 'badge badge-harbor', text: (m.lane || 'groups').toUpperCase() })
+        ]),
+        m.schedule ? el('p', { class: 'block-gap-sm', text: `🕒 ${m.schedule}` }) : null,
+        el('p', { class: 'muted block-gap-sm', text: m.summary || `Active ministry at ${tenant.name}.` })
+      ])
+    ];
+    const footerNodes = [
+      extLink ? el('a', { class: 'btn btn-harbor', href: extLink.href, target: '_blank', rel: 'noopener noreferrer', text: extLink.label }) : null,
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => closeShell(true) })
+    ].filter(Boolean);
+    openSheet({
+      title: m.name || 'Church Ministry',
+      subtitle: m.schedule || 'Church Ministry & Group',
+      bodyNodes,
+      footerNodes
+    });
+  }
 
   if (norm === 'tables') {
     let filterKey = 'all';
@@ -767,14 +890,14 @@ export function renderVisualTogetherFourTabs(container, {
           el('button', {
             type: 'button',
             class: 'gui-two-line-row',
-            onClick: () => { if (typeof onAddEventIcs === 'function') onAddEventIcs(ev); }
+            onClick: () => openEventQuickSheet(ev)
           }, [
             el('span', { class: 'gui-row-icon', 'aria-hidden': 'true', text: '📅' }),
             el('span', { class: 'gui-row-main' }, [
               el('strong', { class: 'gui-row-title', text: ev.title }),
               el('span', { class: 'gui-row-meta', text: ev.whenLabel || 'This Week' })
             ]),
-            el('span', { class: 'badge badge-harbor', text: '+ Phone' })
+            el('span', { class: 'badge badge-harbor', text: 'Details ›' })
           ])
         ))
       ]);
@@ -814,7 +937,11 @@ export function renderVisualTogetherFourTabs(container, {
           el('span', { class: 'badge badge-harbor', text: `${staffList.length} roles` })
         ]),
         el('div', { class: 'data-list block-gap-sm' }, staffList.slice(0, 8).map(st =>
-          el('div', { class: 'data-row' }, [
+          el('button', {
+            type: 'button',
+            class: 'data-row data-row-btn',
+            onClick: () => openStaffQuickSheet(st, buildStaffAvatar)
+          }, [
             el('div', { class: 'staff-row-lead' }, [
               buildStaffAvatar(st),
               el('div', {}, [
@@ -822,9 +949,7 @@ export function renderVisualTogetherFourTabs(container, {
                 el('p', { class: 'muted', text: st.roleTitle || 'Ministry Staff' })
               ])
             ]),
-            st.publicEmail
-              ? el('a', { class: 'btn btn-neutral btn-sm', href: `mailto:${st.publicEmail}`, text: 'Email' })
-              : null
+            el('span', { class: 'badge badge-harbor', text: 'Contact ›' })
           ])
         ))
       ]);
@@ -868,12 +993,16 @@ export function renderVisualTogetherFourTabs(container, {
         el('span', { class: 'badge badge-emerald', text: `${minList.length} active` })
       ]),
       el('div', { class: 'data-list block-gap-sm' }, minList.slice(0, 10).map(m =>
-        el('div', { class: 'data-row' }, [
+        el('button', {
+          type: 'button',
+          class: 'data-row data-row-btn',
+          onClick: () => openMinistryQuickSheet(m)
+        }, [
           el('div', {}, [
             el('strong', { text: `${laneIcons[m.lane] || '🌱'} ${m.name}` }),
             el('p', { class: 'muted', text: [m.schedule, m.summary].filter(Boolean).join(' · ') || 'Active church ministry' })
           ]),
-          el('span', { class: 'badge badge-harbor', text: (m.lane || 'groups').toUpperCase() })
+          el('span', { class: 'badge badge-harbor', text: `${(m.lane || 'groups').toUpperCase()} ›` })
         ])
       ))
     ]));

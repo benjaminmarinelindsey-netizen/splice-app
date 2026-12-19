@@ -1438,7 +1438,7 @@ export async function crawlPublicChurchWebsite(rawUrl, {
 
   // 10-minute KV cache for repeat lookups (skips rate-limit & AI cost; bypassed for unit-test mock fetchImpl)
   const useKvCache = (fetchImpl === globalThis.fetch) && env?.SPLICE_KV && typeof env.SPLICE_KV.get === "function";
-  const cacheKey = `crawl_cache:v273:${target.origin}${target.pathname}`.slice(0, 220);
+  const cacheKey = `crawl_cache:v274:${target.origin}${target.pathname}`.slice(0, 220);
   if (useKvCache) {
     const cached = await env.SPLICE_KV.get(cacheKey, "json").catch(() => null);
     if (cached && typeof cached === "object" && cached.deepImport) {
@@ -1663,6 +1663,26 @@ export async function crawlPublicChurchWebsite(rawUrl, {
     10
   );
 
+  const sectionUrls = {};
+  for (const p of scannedPages) {
+    if (p?.key && p.key !== 'home' && /^https:\/\//i.test(String(p.url || ''))) {
+      sectionUrls[p.key] = String(p.url).slice(0, 220);
+    }
+  }
+  const homeUrl = pageResp.url || target.href;
+  const enrichedEvents = cleanEvents.map(ev => ({
+    ...ev,
+    url: (ev.url && ev.url !== homeUrl && ev.url !== target.href) ? ev.url : (sectionUrls.events || ev.url || '')
+  }));
+  const enrichedMinistries = cleanMinistries.map(m => ({
+    ...m,
+    url: (m.url && m.url !== homeUrl && m.url !== target.href) ? m.url : (sectionUrls.ministries || m.url || '')
+  }));
+  const enrichedStaff = cleanStaff.map(st => ({
+    ...st,
+    url: st.url || sectionUrls.staff || ''
+  }));
+
   data.deepImport = {
     pagesScanned: scannedPages.length,
     aiEnriched: Boolean(aiExtracted),
@@ -1672,9 +1692,10 @@ export async function crawlPublicChurchWebsite(rawUrl, {
     podcastFeedUrl,
     socialLinks: det.socialLinks,
     externalGivingUrl: det.externalGivingUrl,
-    staff: cleanStaff,
-    ministries: cleanMinistries,
-    events: cleanEvents,
+    sectionUrls,
+    staff: enrichedStaff,
+    ministries: enrichedMinistries,
+    events: enrichedEvents,
     resources: cleanResources
   };
 

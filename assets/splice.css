@@ -5393,3 +5393,18 @@ h1, h2, h3, .door-title, .shell-title { font-optical-sizing: auto; letter-spacin
   object-fit: cover;
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.18));
 }
+
+/* v27.4.0 Interactive Quick-Sheet Rows (Events, Staff, Ministries) */
+.data-row-btn {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.data-row-btn:hover,
+.data-row-btn:focus-visible {
+  border-color: var(--accent, #5eead4);
+  background: var(--surface-elevated, rgba(255, 255, 255, 0.06));
+}

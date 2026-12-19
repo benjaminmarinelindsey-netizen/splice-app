@@ -2540,6 +2540,9 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
   } else if (sel) {
     patch.importedResources = [];
   }
+  if (deep.sectionUrls && typeof deep.sectionUrls === 'object' && Object.keys(deep.sectionUrls).length) {
+    patch.importedSectionUrls = deep.sectionUrls;
+  }
 
   updateTenantConfig(patch);
 

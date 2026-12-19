@@ -2860,6 +2860,7 @@ function renderGather(container) {
     onOpenParentBridge: () => openMountedComponentSheet({ title: "Parent Class & Backup Village", renderFn: b => renderFriendshipAndFamilyBridgeCard(b) }),
     onOpenBlockKit: () => openMountedComponentSheet({ title: "Front-Yard Block Neighbor Kit", renderFn: b => renderComfortBoundariesSoftSocializingAndFrontYardDrawer(b) }),
     onOpenRespite: () => openMountedComponentSheet({ title: "2-Hour Screened Caregiver Break", renderFn: b => renderNeuroWelcomeAndRespiteCard(b) }),
+    onOpenPastorTalk: () => openCoreDoor("pastor"),
     onOpenGoodNews: () => openCoreDoor("prayer")
   });
 }
