@@ -2391,7 +2391,18 @@ const STATE_APS_HOTLINES = {
   WA: '1-877-734-6277'
 };
 
-export function resolveStateApsSafeguard(stateCode = '') {
+export function resolveStateApsSafeguard(stateCode = '', opts = {}) {
+  const cfg = typeof getConfig === 'function' ? getConfig() : {};
+  const country = String(opts.countryCode || cfg.countryCode || 'US').trim().toUpperCase();
+  if (country && country !== 'US') {
+    const localNum = String(opts.customEmergencyNumber || cfg.customEmergencyNumber || '112').trim();
+    return {
+      stateCode: country,
+      hotline: localNum,
+      label: `Local Emergency / Safeguarding (${country}): ${localNum}`,
+      eldercareFallback: localNum
+    };
+  }
   const st = String(stateCode || '').trim().toUpperCase();
   const hotline = STATE_APS_HOTLINES[st] || '';
   return {

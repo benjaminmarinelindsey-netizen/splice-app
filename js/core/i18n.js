@@ -125,9 +125,73 @@ export async function loadLocaleDictionary(lang = state.lang || 'en') {
   return null;
 }
 
+const COMMUNITY_LOCALE_STORAGE_KEY = 'splice_community_locale_v1';
+
+export function exportCommunityLocaleTemplate() {
+  const base = localeOverlays.get('en') || {};
+  return JSON.stringify(base, null, 2);
+}
+
+export function applyCommunityLocalePack({ code = 'custom', label = 'Community Language', rtl = false, strings = {} } = {}) {
+  if (!strings || typeof strings !== 'object' || Array.isArray(strings)) {
+    return { ok: false, error: 'Translation JSON must be a flat key-value object.' };
+  }
+  const cleanCode = String(code || 'custom').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 12) || 'custom';
+  const cleanLabel = String(label || 'Community Language').trim().slice(0, 36) || 'Community Language';
+  const cleanStrings = {};
+  for (const [k, v] of Object.entries(strings)) {
+    if (typeof k === 'string' && typeof v === 'string' && k.length <= 120) {
+      cleanStrings[k] = v.slice(0, 600);
+    }
+  }
+  const keyCount = Object.keys(cleanStrings).length;
+  if (!keyCount) return { ok: false, error: 'No valid string keys found in JSON.' };
+
+  localeOverlays.set(cleanCode, cleanStrings);
+  const existingIdx = SUPPORTED_LANGUAGES.findIndex(l => l.code === cleanCode);
+  const entry = { code: cleanCode, label: cleanLabel, rtl: Boolean(rtl) };
+  if (existingIdx >= 0) SUPPORTED_LANGUAGES[existingIdx] = entry;
+  else SUPPORTED_LANGUAGES.push(entry);
+
+  try {
+    localStorage.setItem(COMMUNITY_LOCALE_STORAGE_KEY, JSON.stringify({ ...entry, strings: cleanStrings }));
+  } catch { /* ignore quota */ }
+
+  state.lang = cleanCode;
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = cleanCode;
+    document.documentElement.dir = entry.rtl ? 'rtl' : 'ltr';
+  }
+  return { ok: true, code: cleanCode, label: cleanLabel, keyCount };
+}
+
+export function clearCommunityLocalePack() {
+  try { localStorage.removeItem(COMMUNITY_LOCALE_STORAGE_KEY); } catch { /* ignore */ }
+  state.lang = 'en';
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = 'en';
+    document.documentElement.dir = 'ltr';
+  }
+}
+
+function hydrateSavedCommunityLocale() {
+  try {
+    const raw = localStorage.getItem(COMMUNITY_LOCALE_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.code && parsed.strings && typeof parsed.strings === 'object') {
+      localeOverlays.set(parsed.code, parsed.strings);
+      if (!SUPPORTED_LANGUAGES.some(l => l.code === parsed.code)) {
+        SUPPORTED_LANGUAGES.push({ code: parsed.code, label: parsed.label || parsed.code, rtl: Boolean(parsed.rtl) });
+      }
+    }
+  } catch { /* ignore corrupt local pack */ }
+}
+
 export async function initI18n() {
   packs = await loadI18nPacks();
   await loadLocaleDictionary("en");
+  hydrateSavedCommunityLocale();
   await loadLocaleDictionary(state.lang || "en");
   rebuildReversePhraseMap(state.lang || "en");
   applyDocumentLanguageAttributes(state.lang || "en");

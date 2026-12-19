@@ -1,3 +1,4 @@
+import { exportCommunityLocaleTemplate, applyCommunityLocalePack, clearCommunityLocalePack } from '../core/i18n.js';
 /**
  * Splice™ v24.2.0 — Build B Layer Module:
  * 1. "Ask Our Care Desk in Plain Words" + 1-Tap Action, 10-Sec Lobby Note -> 30/60/90-Day Care Arc,
@@ -6,7 +7,7 @@
  * 3. Borderless ISO-3166 Country Packs (999/112/000/111/911, Southern Hemisphere, DB_EU GDPR Art. 9, WhatsApp/Signal Zero-PII Share)
  * 4. 1-Tap "Under the Weather — Pass My Stop" Sick-Helper Relief & 48h Symptom-Free Extra-Care Shield
  */
-import { el, clear, showToast } from '../core/dom.js';
+import { el, clear, showToast, openZeroCostMessengerShare } from '../core/dom.js';
 import { copyTextReliable, createSafePhotoInput } from '../core/webview-safe-io.js';
 import { state, getTenant, getConfig, updateTenantConfig, pushCareQueueItem, setSpace, notify } from '../core/state.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
@@ -438,6 +439,75 @@ export function renderCongregationTempoAndGlobalPackCard(container) {
         el('div', { class: 'notice-bar' }, [
           el('strong', { text: `${curCountry.label} Active Standards: ` }),
           el('span', { text: `${curCountry.crisisLifelineLabel} · ${curCountry.safeguardingBadge} · ${curCountry.stewardshipRule}.` })
+        ]),
+        el('div', { class: 'field-row block-gap-sm' }, [
+          (() => {
+            const emergIn = el('input', {
+              class: 'input',
+              type: 'text',
+              value: cfg.customEmergencyNumber || '',
+              placeholder: `Local emergency # (default ${curCountry.emergencyNumber})`,
+              'aria-label': 'Custom local emergency number'
+            });
+            emergIn.addEventListener('change', () => {
+              updateTenantConfig({ customEmergencyNumber: emergIn.value.trim().slice(0, 24) });
+              showToast('Local emergency number updated ✓');
+            });
+            return el('div', { class: 'field' }, [el('label', { text: '3. Any-Country Emergency # Override' }), emergIn]);
+          })(),
+          (() => {
+            const curIn = el('input', {
+              class: 'input',
+              type: 'text',
+              value: cfg.currencySymbol || '',
+              placeholder: 'Currency ($, €, £, KES, ₱, R$)',
+              'aria-label': 'Local currency symbol'
+            });
+            curIn.addEventListener('change', () => {
+              updateTenantConfig({ currencySymbol: curIn.value.trim().slice(0, 8) });
+              showToast('Local currency symbol saved ✓');
+            });
+            return el('div', { class: 'field' }, [el('label', { text: '4. Local Currency Symbol' }), curIn]);
+          })()
+        ]),
+        el('div', { class: 'action-row block-gap-sm' }, [
+          el('button', {
+            type: 'button',
+            class: 'btn btn-emerald btn-sm',
+            text: '💬 Share via WhatsApp ($0)',
+            onClick: () => openZeroCostMessengerShare('whatsapp', {
+              text: `${tenant.name} Care Porch — ask for help, pray, or pitch in together:`,
+              url: `https://www.splicetogether.com/?church=${encodeURIComponent(tenant.id)}`
+            })
+          }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-neutral btn-sm',
+            text: '✈️ Share via Telegram ($0)',
+            onClick: () => openZeroCostMessengerShare('telegram', {
+              text: `${tenant.name} Care Porch — ask for help, pray, or pitch in together:`,
+              url: `https://www.splicetogether.com/?church=${encodeURIComponent(tenant.id)}`
+            })
+          }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-neutral btn-sm',
+            text: '🌍 Community Translation (Any Language)',
+            onClick: () => openCommunityTranslationSheet()
+          }),
+          el('button', {
+            type: 'button',
+            class: cfg.stealthPorchMode ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
+            text: cfg.stealthPorchMode ? '🛡️ Stealth Porch: ON (Neighborhood Notes)' : '🛡️ Stealth Porch Mode (Restricted Regions)',
+            onClick: () => {
+              const next = !cfg.stealthPorchMode;
+              updateTenantConfig({ stealthPorchMode: next });
+              document.title = next ? 'Neighborhood Notes' : `${tenant.name} · Splice`;
+              document.documentElement.dataset.stealthPorch = next ? 'true' : 'false';
+              draw();
+              showToast(next ? 'Stealth Porch ON — tab disguised as "Neighborhood Notes" ✓' : 'Stealth Porch OFF ✓');
+            }
+          })
         ])
       ])
     );
@@ -497,6 +567,71 @@ async function openBlackoutQrBucketBrigadeSheet() {
             showToast(`Verified signature & merged offline ledger (${res.totalMergedOps} total households accounted for) ✓`);
           } catch {
             showToast('Invalid peer QR frame JSON.');
+          }
+        }
+      })
+    ]
+  });
+}
+
+function openCommunityTranslationSheet() {
+  const codeIn = el('input', { class: 'input', type: 'text', placeholder: 'e.g. sw, pt, tl, ko, ur', value: '' });
+  const labelIn = el('input', { class: 'input', type: 'text', placeholder: 'e.g. Kiswahili, Português, Tagalog', value: '' });
+  const rtlChk = el('input', { type: 'checkbox' });
+  const jsonIn = el('textarea', { class: 'textarea', rows: '6', placeholder: 'Paste translated JSON dictionary here (same keys as exported English template)…' });
+
+  openSheet({
+    title: 'Community Translation Pack (Any Language on Earth)',
+    subtitle: 'Export the 694-key English file, translate it for your local congregation or mission plant, and load it directly offline.',
+    detent: 'full',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', { class: 'field-row' }, [
+          el('div', { class: 'field' }, [el('label', { text: 'ISO Language Code' }), codeIn]),
+          el('div', { class: 'field' }, [el('label', { text: 'Display Language Name' }), labelIn])
+        ]),
+        el('label', { class: 'check-tile' }, [rtlChk, el('span', { text: 'Right-to-Left script (RTL — e.g., Urdu, Farsi, Pashto, Hebrew)' })]),
+        el('div', { class: 'field' }, [el('label', { text: 'Translated JSON Pack' }), jsonIn])
+      ])
+    ],
+    footerNodes: [
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: 'Copy 694-Key English Template',
+        onClick: () => {
+          copyTextReliable(exportCommunityLocaleTemplate());
+          showToast('Copied English 694-key template JSON ✓');
+        }
+      }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: 'Reset to English',
+        onClick: () => {
+          clearCommunityLocalePack();
+          closeShell(true);
+          showToast('Cleared custom language pack ✓');
+        }
+      }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-emerald btn-sm',
+        text: 'Load Language Pack ✓',
+        onClick: () => {
+          try {
+            const parsed = JSON.parse(jsonIn.value.trim());
+            const res = applyCommunityLocalePack({
+              code: codeIn.value || 'custom',
+              label: labelIn.value || 'Community Language',
+              rtl: rtlChk.checked,
+              strings: parsed
+            });
+            if (!res.ok) { showToast(res.error); return; }
+            closeShell(true);
+            showToast(`Loaded ${res.label} (${res.keyCount} translated strings) ✓`);
+          } catch {
+            showToast('Invalid JSON format — check quotes and commas.');
           }
         }
       })

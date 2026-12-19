@@ -235,6 +235,26 @@ export async function nativeShareOrCopy({ title = 'Splice™', text = '', url = 
   return { ok: false, method: 'unsupported' };
 }
 
+// v28.2.0 Zero-Cost Global Messaging Handoff (WhatsApp & Telegram — $0 telecom overhead)
+export function buildWhatsAppShareUrl(text = '', url = window.location.href) {
+  const shareUrl = safeHttpsUrl(url) || window.location.href;
+  const body = [String(text || '').trim(), shareUrl].filter(Boolean).join('\n');
+  return `https://wa.me/?text=${encodeURIComponent(body)}`;
+}
+
+export function buildTelegramShareUrl(text = '', url = window.location.href) {
+  const shareUrl = safeHttpsUrl(url) || window.location.href;
+  return `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(String(text || '').trim())}`;
+}
+
+export function openZeroCostMessengerShare(channel = 'whatsapp', { text = '', url = window.location.href } = {}) {
+  const target = channel === 'telegram'
+    ? buildTelegramShareUrl(text, url)
+    : buildWhatsAppShareUrl(text, url);
+  window.open(target, '_blank', 'noopener,noreferrer');
+  return { ok: true, channel, url: target };
+}
+
 // Calm Leader-Only App Badge (Idea #20) — never used for routine member announcements
 export function setLeaderAppBadge(urgentCount = 0) {
   if (typeof navigator.setAppBadge !== 'function') return;
