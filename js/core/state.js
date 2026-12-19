@@ -1189,8 +1189,8 @@ export async function initStateAsync() {
 export function getTenant() {
   const base = TENANT_CATALOG[state.tenantId] || TENANT_CATALOG.westbridge;
   const cfg = getConfig();
-  const overrideName = String(cfg.churchNameOverride || '').trim();
-  const overrideCity = String(cfg.cityOverride || '').trim();
+  const overrideName = String(cfg.churchNameOverride || cfg.churchName || '').trim();
+  const overrideCity = String(cfg.cityOverride || cfg.city || '').trim();
   const overrideState = String(cfg.stateCodeOverride || '').trim().toUpperCase();
   const overrideZip = String(cfg.zipCode || cfg.churchZip || '').trim();
   const overridePhone = String(cfg.carePhoneOverride || '').trim();
