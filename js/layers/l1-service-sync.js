@@ -136,7 +136,7 @@ const FALLBACK_SHARED_CARE_PAGES = [
     shareToken: 'peterson-recovery',
     title: 'Post-Surgery Recovery — Peterson Family',
     seasonType: 'Medical Recovery',
-    neighborhoodLabel: 'Northside · Meadowbrook',
+    neighborhoodLabel: 'Northside Area',
     allergies: 'Nut-free · Mild spice',
     porchNotes: 'Leave in blue cooler by side garage door. Resting 2–4 PM.',
     freezerFull: false,

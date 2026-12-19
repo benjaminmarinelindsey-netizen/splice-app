@@ -119,7 +119,7 @@ const DEFAULT_CARE_PAGES = [
     shareToken: 'peterson-recovery',
     title: 'Post-Surgery Recovery — Peterson Family',
     seasonType: 'Medical Recovery',
-    neighborhoodLabel: 'Northside · Meadowbrook',
+    neighborhoodLabel: 'Northside Area',
     allergies: 'Nut-free · Mild spice',
     porchNotes: 'Leave in blue cooler by side garage door. Resting 2–4 PM.',
     freezerFull: false,
@@ -697,7 +697,7 @@ export function openNeighborBulletinPostSheet() {
   ]);
   const titleIn = el('input', { class: 'input', placeholder: 'e.g., Leaf Raking & Snow Shoveling, Dog Walking, or Friday Babysitting' });
   const whoIn = el('input', { class: 'input', placeholder: 'Your first name (or Parent/Household Name if posting for a teen)' });
-  const areaIn = el('input', { class: 'input', placeholder: `${areaLbl} (e.g., Meadowbrook / Northside)` });
+  const areaIn = el('input', { class: 'input', placeholder: `${areaLbl} (e.g., Northside / West Area)` });
   const exchangeSel = el('select', { class: 'select', 'aria-label': 'Exchange type' }, [
     el('option', { value: 'Free Favor', text: 'Free Favor (Gift to a Neighbor)' }),
     el('option', { value: 'Skill / Time Swap', text: 'Skill / Time Swap (Trade Help Ahead of Time)' }),

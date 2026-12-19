@@ -134,7 +134,7 @@ const DEFAULT_BULLETIN = [
     lane: 'chores',
     title: 'Snow Shoveling, Lawn Mowing & Dog Walking',
     offeredBy: 'Lindsey Family (Parent-Managed Teen)',
-    area: 'Meadowbrook / Northside',
+    area: 'Northside Area',
     exchange: 'Paid Side-Job / Teen Work',
     leadTime: '3+ Days Notice',
     notes: 'Happy to help neighbors ahead of storms or weekend trips. All inquiries go through parents.',

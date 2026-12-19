@@ -2000,7 +2000,7 @@ export function toggleSteadyTouch() {
 export function applyPilotScaleDemoCollections(scaleId = state.pilotScale, tenantId = state.tenantId) {
   if (!isPracticeMode()) return;
   const isGrace = tenantId === 'grace';
-  const town = isGrace ? 'Harborview' : 'Meadowbrook';
+  const town = String(getConfig().cityOverride || getTenant().city || 'Local Area').split(',')[0].trim() || 'Local Area';
   if (scaleId === 'chapel_45') {
     demoCollections.myUpcoming = [
       { id: 'u1', type: 'serve', title: 'Warm Soup Drop — Mrs. Hanson (' + town + ')', when: 'Thu · 5:30 PM', daysOut: 2, status: 'active' },
@@ -2027,7 +2027,7 @@ export function applyPilotScaleDemoCollections(scaleId = state.pilotScale, tenan
     demoCollections.careQueue = [
       { id: 'q1', label: 'Group-First Meal Tide — Outpatient Recovery (' + town + ')', tier: 'Life Group Care Lead', category: 'meals', status: 'open', waitingMins: 12, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
       { id: 'q2', label: '20-Min Porch Grocery Pick-Up — Flu Week', tier: 'Twin-Seat Neighbor Favor', category: 'help', status: 'open', waitingMins: 18, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
-      { id: 'q3', label: 'Direct Utility Bridge Review — Winter Heating', tier: 'Care Fund Two-Signer', category: 'help', status: 'open', waitingMins: 31, isProxy: false, proxyConsented: true, careStage: 'steady_circle' }
+      { id: 'q3', label: 'Direct Utility Bridge Review — Essential Utilities', tier: 'Care Fund Two-Signer', category: 'help', status: 'open', waitingMins: 31, isProxy: false, proxyConsented: true, careStage: 'steady_circle' }
     ];
   } else if (scaleId === 'larger_850') {
     demoCollections.myUpcoming = [
@@ -2037,7 +2037,7 @@ export function applyPilotScaleDemoCollections(scaleId = state.pilotScale, tenan
     ];
     demoCollections.careQueue = [
       { id: 'q1', label: 'North Zone · 14-Day Post-Hospital Care Tide', tier: 'Zone Care Lead', category: 'meals', status: 'open', waitingMins: 10, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
-      { id: 'q2', label: 'West Zone · Senior Winter Driveway & Salt Crew', tier: 'Neighborhood Squad', category: 'help', status: 'open', waitingMins: 17, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
+      { id: 'q2', label: 'West Zone · Senior Walkway & Storm Readiness Crew', tier: 'Neighborhood Squad', category: 'help', status: 'open', waitingMins: 17, isProxy: false, proxyConsented: true, careStage: 'stabilize' },
       { id: 'q3', label: 'Caregiver Saturday 2-Hour Errand Breather', tier: 'Screened Care Helper', category: 'rides', status: 'open', waitingMins: 24, isProxy: false, proxyConsented: true, careStage: 'steady_circle' },
       { id: 'q4', label: 'Hospital Family Waiting-Room Visit', tier: 'Pastor On-Call', category: 'crisis', status: 'open', waitingMins: 8, isProxy: false, proxyConsented: true, careStage: 'stabilize' }
     ];
@@ -2655,6 +2655,8 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
   }
 
   updateTenantConfig(patch);
+  applyPilotScaleDemoCollections(state.pilotScale, state.tenantId);
+  syncActiveCollections();
 
   return {
     websiteUrl,

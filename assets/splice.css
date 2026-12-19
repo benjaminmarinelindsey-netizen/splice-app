@@ -5481,3 +5481,13 @@ h1, h2, h3, .door-title, .shell-title { font-optical-sizing: auto; letter-spacin
   padding: 0.25rem 0.5rem;
   font-size: 0.9rem;
 }
+
+/* v27.6.2 WCAG 2.2 AA Contrast & Target-Size Lock */
+.seo-wt-mock .seo-wt-pill.seo-wt-pill-active {
+  background-color: #92550a;
+  color: #ffffff;
+}
+button, [role="button"], a.btn {
+  min-height: 24px;
+  min-width: 24px;
+}

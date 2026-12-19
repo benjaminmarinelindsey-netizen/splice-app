@@ -15,6 +15,11 @@
     "test": "node tools/build-locales.mjs && node tests/test-connectors.mjs && node tests/test-e2e-safeguards.mjs && node tests/test-spatial-v20.mjs && node tests/verify-ledger.mjs && node tests/ledger-diff.mjs",
     "db:migrate:remote": "npx wrangler d1 migrations apply splice-prod-db --remote",
     "deploy:worker": "npx wrangler deploy",
-    "deploy:pages": "node tools/stage-pages.mjs && npx wrangler pages deploy .pages-dist --project-name splice --commit-dirty=true"
+    "deploy:pages": "node tools/stage-pages.mjs && npx wrangler pages deploy .pages-dist --project-name splice --commit-dirty=true",
+    "audit:gauntlet": "node tools/splice-gauntlet.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "playwright": "^1.66.1"
   }
 }
