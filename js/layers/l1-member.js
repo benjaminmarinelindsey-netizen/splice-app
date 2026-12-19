@@ -316,6 +316,7 @@ function getVisibleChurchEvents() {
   const cfg = getConfig();
   const synced = Array.isArray(cfg.syncedEvents) ? cfg.syncedEvents : [];
   const imported = normalizeImportedChurchEvents(cfg.importedEvents);
+  const isRealChurch = Boolean(cfg.churchWebsiteUrl || cfg.churchNameOverride);
   if (synced.length || imported.length) {
     const seen = new Set();
     const merged = [];
@@ -327,6 +328,21 @@ function getVisibleChurchEvents() {
     }
     saveJsonKey(OFFLINE_CAL_CACHE_KEY, merged.slice(0, 12));
     return merged;
+  }
+  if (isRealChurch) {
+    if (cfg.serviceTimesNote) {
+      return [{
+        id: 'imported_weekly_worship',
+        title: `${getTenant().name} — Weekly Worship Services`,
+        startsAt: '',
+        dateText: cfg.serviceTimesNote,
+        whenLabel: cfg.serviceTimesNote,
+        locationLabel: [cfg.cityOverride, cfg.stateCodeOverride].filter(Boolean).join(', '),
+        url: cfg.importedSectionUrls?.events || cfg.churchWebsiteUrl || '',
+        source: 'Imported Service Times'
+      }];
+    }
+    return [];
   }
   const cachedOffline = loadJsonKey(OFFLINE_CAL_CACHE_KEY, []);
   if (cachedOffline.length) return cachedOffline;

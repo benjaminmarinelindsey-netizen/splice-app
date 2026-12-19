@@ -1478,8 +1478,8 @@ function scoreImportConfidence(kind, item, homeUrl = '') {
 
 function isLikelyServiceTime(txt = '') {
   const s = String(txt || '').trim();
-  if (!s || s.length > 96) return false;
-  return /\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}:\d{2}\b/i.test(s);
+  if (!s || s.length > 160) return false;
+  return /\b\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?|[ap])\b|\b\d{1,2}:\d{2}\b/i.test(s);
 }
 
 function isValidPublicStaffMember(item, churchName = '') {
@@ -1513,7 +1513,7 @@ export async function crawlPublicChurchWebsite(rawUrl, {
 
   // 10-minute KV cache for repeat lookups (skips rate-limit & AI cost; bypassed for unit-test mock fetchImpl)
   const useKvCache = (fetchImpl === globalThis.fetch) && env?.SPLICE_KV && typeof env.SPLICE_KV.get === "function";
-  const cacheKey = `crawl_cache:v275:${target.origin}${target.pathname}`.slice(0, 220);
+  const cacheKey = `crawl_cache:v276:${target.origin}${target.pathname}`.slice(0, 220);
   if (useKvCache) {
     const cached = await env.SPLICE_KV.get(cacheKey, "json").catch(() => null);
     if (cached && typeof cached === "object" && cached.deepImport) {
