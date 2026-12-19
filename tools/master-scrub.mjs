@@ -766,13 +766,13 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
 {
   const verChecks = [
     ["js/core/state.js", /SPLICE_VERSION = 25\.68;/],
-    ["sw.js", /CACHE_NAME = 'splice-v25\.6\.8';/],
-    ["cloudflare/worker.js", /BUILD_VERSION = 'v25\.6\.8';/],
-    ["js/ops/founder.js", /return '25\.6\.8';/],
-    ["package.json", /"version":\s*"25\.6\.8"/]
+    ["sw.js", /CACHE_NAME = 'splice-v27\.0\.0';/],
+    ["cloudflare/worker.js", /BUILD_VERSION = 'v27\.0\.0';/],
+    ["js/ops/founder.js", /return '27\.0\.0';/],
+    ["package.json", /"version":\s*"27\.0\.0"/]
   ];
   for (const [f, re] of verChecks) {
-    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v25.6.8 lock`);
+    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v27.0.0 lock`);
   }
 }
 
