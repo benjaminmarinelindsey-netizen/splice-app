@@ -1,3 +1,4 @@
+import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
 import { renderFiduciaryQboAplosAndResourceMultiplierDrawer } from './w16-build-d-enterprise-freeze.js';
 import { renderStatusPulseStrip, renderTwoLinePriorityList, renderGuiTileShelf, openMountedComponentSheet } from './w17-gui-cockpit.js';
 import { renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer, renderWalkInBriefsOnly, renderShutInFlockOnly, openSecretaryPhoneIntakeSheet } from './w15-build-c-connection-safeguarding.js';
@@ -20,12 +21,7 @@ import { renderCareDeskInboxZeroCard } from './w1-signature-cards.js';
 import { el, clear, showToast, scheduleUndoableSend, iconEl } from '../core/dom.js';
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded } from '../core/phase0-chrome.js';
 import { apiLogVerbalTcpaOptOut, apiFetchGoodNews, apiModerateGoodNews } from '../core/api.js';
-import {
-  state, getTenant, getConfig, getTerm, getActiveStateCode, getResponseWindow,
-  isPlaceholderPhone, isDelegatedToCareTeam, getAuthorizedHats,
-  updateCareQueueStatus, updateValleyBridgeStatus, pushCareQueueItem,
-  addAuditEntry, notify, markMemberHomegoing
-, isLargeSimpleViewActive, toggleLargeSimpleView } from '../core/state.js';
+import { state, getTenant, getConfig, getTerm, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isDelegatedToCareTeam, getAuthorizedHats, updateCareQueueStatus, updateValleyBridgeStatus, pushCareQueueItem, addAuditEntry, notify, markMemberHomegoing, isLargeSimpleViewActive, toggleLargeSimpleView } from '../core/state.js';
 import {
   getVouchers, issueBusinessVoucher, getAidPartners, recordAidOutcome,
   getMemberAssetsSummary, getWarmTouchCues
@@ -216,13 +212,15 @@ export function openTenSecCrisisAssetMatchSheet(prefillNeed = '') {
   const openPartners = partners.filter(p => p.status === 'Open');
   const careLeadTerm = getTerm('careLead', 'Care Lead');
 
+  const activeCfg = getConfig();
+  const lc = resolvePostalToRegionAndPlaybooks(activeCfg.zipCode || activeCfg.churchZip || '55101', activeCfg.stateCodeOverride || '').localCopy;
   const scenarios = [
     {
       id: 'winter_power',
-      title: 'Furnace Outage, Blizzard or Power Loss',
-      readyCount: `${assets.snowblowers || 4} Standby Snowblowers · ${assets.shortTermHospitalityRooms || 2} Outage Warm Rooms (≤72h)`,
+      title: lc.crisisTitle,
+      readyCount: `${assets.snowblowers || 4} ${lc.crisisGearLabel} · ${assets.shortTermHospitalityRooms || 2} ${lc.crisisRoomLabel}`,
       guardrail: 'Outage warm rooms are strictly for known, vetted neighbors (≤72 hours). Route domestic safety or strangers to Commercial Motel Voucher.',
-      pingLabel: 'Ping Standby Snow & Outage Bench'
+      pingLabel: lc.crisisPingLabel
     },
     {
       id: 'urgent_lodging',
@@ -949,7 +947,7 @@ function renderActiveQueue(container, sectionMode = 'all') {
         onClick: () => openTenSecCrisisAssetMatchSheet()
       }, [
         el('strong', { text: '⚡ 10-Sec Crisis Asset Match' }),
-        el('span', { class: 'muted', text: 'Snowblowers · Motel Partners · Warm Rooms · ASL & 211' })
+        el('span', { class: 'muted', text: resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy.crisisCardHint })
       ]),
       el('button', {
         type: 'button',

@@ -10,6 +10,7 @@
  *    Silent-Flock & Month-2 Grief Blind-Spot Radar, Secretary 20-Sec Phone Intake, Bi-Vocational Guard, Pastor/Spouse External Care Hatch,
  *    8-Name Beyond-the-Walls Deacon Flock + 4-Up Handwritten Card Batch, 365-Day Holiday Grief Arc & Dormant Homebound Communion Toggle
  */
+import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
 import { el, clear, showToast } from '../core/dom.js';
 import { copyTextReliable, printSafeOrOpenTopWindow } from '../core/webview-safe-io.js';
 import { state, getTenant, getConfig, updateTenantConfig, pushCareQueueItem, saveProfileSilent, notify } from '../core/state.js';
@@ -233,11 +234,11 @@ export function renderDayOfRelayReverseOfferAndWorkbenchDrawer(container) {
       el('div', { class: 'data-row wp-check-row' }, [
         el('div', {}, [
           el('strong', { text: '🛒 Post an "Already Heading Out" Open-Hand Window (Zero Awkwardness to Accept)' }),
-          el('p', { class: 'muted', text: 'Neighbors who hesitate to ask cold will gladly grab 1 of 2 extra spots when you’re already running the snowblower or heading to Costco.' })
+          el('p', { class: 'muted', text: resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy.reverseOfferHint })
         ]),
         el('div', { class: 'stack-row' }, [
           ['🛒 Grocery / Pharmacy Run (2 Porch Drops)', 'Reverse-Offer: Heading to Grocery/Pharmacy — 2 Extra Porch Drops Open'],
-          ['❄️ Firing Up Snowblower / Mower (2 Yards)', 'Reverse-Offer: Clearing Steps/Yards in Corridor — 2 Extra Homes Open']
+          (() => { const lc = resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy; return [lc.reverseOfferBtn, lc.reverseOfferQueue]; })()
         ].map(([lbl, qText]) => el('button', {
           type: 'button',
           class: 'btn btn-amber btn-sm',

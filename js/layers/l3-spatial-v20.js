@@ -4,6 +4,7 @@
  * Zero PII: sends only k>=5 / k>=11 coarse area bands to /api/gis/copilot.
  */
 
+import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
 import { el, showToast } from '../core/dom.js';
 import { state, getActiveStateCode, getConfig } from '../core/state.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
@@ -304,7 +305,7 @@ export async function openSpatialCopilotSheet({ corridors = [], hubs = [] } = {}
       priority: 1,
       corridorName: topArea?.name || 'Highest-Need Neighborhood Area',
       title: 'Invite 2–3 Nearby Households Into a Neighborhood Care Squad',
-      rationale: 'Places snowblowers, porch meal helpers, and a Neighborhood Care Lead closer to areas where helper coverage is thin.'
+      rationale: `Places ${resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy.spatialGearPhrase}, and a Neighborhood Care Lead closer to areas where helper coverage is thin.`
     },
     secondArea
       ? {

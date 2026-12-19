@@ -13,7 +13,22 @@ export const CLIMATE_PLAYBOOK_PROFILES = Object.freeze({
       { item: 'HEPA Air Purifier / MERV-13 Box-Fan Filter Kit', season: 'Wildfire Smoke Days', need: 'Protects asthma/COPD elders during high-AQI plumes' },
       { item: 'Folding Aluminum Wheelchair / Walker Threshold Ramp', season: 'Year-Round Mobility', need: '72-hour hospital-to-home step-free entry' }
     ],
-    crisisGroupPriority: ['Winter & Storm', 'Medical & Hospital', 'Grief & Loss', 'Home & Utility']
+    crisisGroupPriority: ['Winter & Storm', 'Medical & Hospital', 'Grief & Loss', 'Home & Utility'],
+    localCopy: {
+      crisisTitle: 'Furnace Outage, Blizzard or Power Loss',
+      crisisGearLabel: 'Standby Snowblowers',
+      crisisRoomLabel: 'Outage Warm Rooms (≤72h)',
+      crisisPingLabel: 'Ping Standby Snow & Outage Bench',
+      crisisCardHint: 'Snowblowers · Motel Partners · Warm Rooms · ASL & 211',
+      mapBriefTitle: 'Winter Driveway Support',
+      mapBriefMissing: '0 snowblowers staged locally',
+      mapBriefReady: 'standby snowblowers ready',
+      mapBriefAct: 'Stage Snow & Driveway Crew',
+      spatialGearPhrase: 'snowblowers, porch meal helpers',
+      reverseOfferHint: 'Neighbors who hesitate to ask cold will gladly grab 1 of 2 extra spots when you’re already running the snowblower, mower, or making a grocery run.',
+      reverseOfferBtn: '❄️ Firing Up Snowblower / Mower (2 Yards)',
+      reverseOfferQueue: 'Reverse-Offer: Clearing Steps/Yards in Corridor — 2 Extra Homes Open'
+    }
   },
   gulf_atlantic_hurricane: {
     id: 'gulf_atlantic_hurricane',
@@ -25,7 +40,22 @@ export const CLIMATE_PLAYBOOK_PROFILES = Object.freeze({
       { item: 'Heavy Roof Tarps, Furring Strips & Portable Coolers', season: 'Post-Wind Stabilization', need: 'Protects interior ceilings & chilled medications' },
       { item: 'Folding Aluminum Wheelchair / Walker Threshold Ramp', season: 'Year-Round Mobility', need: '72-hour hospital-to-home step-free entry' }
     ],
-    crisisGroupPriority: ['Storm & Flood', 'Medical & Hospital', 'Home & Utility', 'Grief & Loss']
+    crisisGroupPriority: ['Storm & Flood', 'Medical & Hospital', 'Home & Utility', 'Grief & Loss'],
+    localCopy: {
+      crisisTitle: 'Hurricane Prep, Flood Muck-Out or Power Loss',
+      crisisGearLabel: 'Standby Generators & Tarps',
+      crisisRoomLabel: 'Evac & Cooling Rooms (≤72h)',
+      crisisPingLabel: 'Ping Storm Prep & Generator Bench',
+      crisisCardHint: 'Generators · Motel Partners · Cooling Rooms · ASL & 211',
+      mapBriefTitle: 'Storm Prep & Generator Readiness',
+      mapBriefMissing: '0 standby generators or shutter crews staged locally',
+      mapBriefReady: 'storm-ready kits available',
+      mapBriefAct: 'Stage Storm Prep & Limb Crew',
+      spatialGearPhrase: 'standby generators, wet-vacs, porch meal helpers',
+      reverseOfferHint: 'Neighbors who hesitate to ask cold will gladly grab 1 of 2 extra spots when you’re already hauling storm supplies, checking yards, or making a grocery run.',
+      reverseOfferBtn: '🌀 Storm Prep / Yard & Debris Help (2 Homes)',
+      reverseOfferQueue: 'Reverse-Offer: Storm Prep, Tarps or Yard Help in Corridor — 2 Extra Homes Open'
+    }
   },
   western_wildfire_heat: {
     id: 'western_wildfire_heat',
@@ -37,7 +67,22 @@ export const CLIMATE_PLAYBOOK_PROFILES = Object.freeze({
       { item: 'Collapsible Pet Crates & 5-Gallon Drinking Water Jugs', season: 'Evacuation Standby', need: 'Rapid family & pet relocation readiness' },
       { item: 'Folding Aluminum Wheelchair / Walker Threshold Ramp', season: 'Year-Round Mobility', need: '72-hour hospital-to-home step-free entry' }
     ],
-    crisisGroupPriority: ['Wildfire & Heat', 'Medical & Hospital', 'Grief & Loss', 'Home & Utility']
+    crisisGroupPriority: ['Wildfire & Heat', 'Medical & Hospital', 'Grief & Loss', 'Home & Utility'],
+    localCopy: {
+      crisisTitle: 'Wildfire Smoke, Extreme Heat or PSPS Power Shutoff',
+      crisisGearLabel: 'HEPA Purifiers & Battery Packs',
+      crisisRoomLabel: 'Cool / Clean-Air Rooms (≤72h)',
+      crisisPingLabel: 'Ping Clean-Air & Power-Backup Bench',
+      crisisCardHint: 'HEPA & Power Packs · Motel Partners · Cool Rooms · ASL & 211',
+      mapBriefTitle: 'Heat-Wave & Clean-Air Senior Check',
+      mapBriefMissing: '0 HEPA purifiers or backup batteries staged locally',
+      mapBriefReady: 'clean-air & power-backup kits ready',
+      mapBriefAct: 'Stage Clean-Air & Hydration Crew',
+      spatialGearPhrase: 'HEPA purifiers, hydration drops, porch meal helpers',
+      reverseOfferHint: 'Neighbors who hesitate to ask cold will gladly grab 1 of 2 extra spots when you’re already heading to the store, dropping off clean-air filters, or checking on a senior.',
+      reverseOfferBtn: '🌬️ Clean-Air Filter / AC & Water Drop (2 Homes)',
+      reverseOfferQueue: 'Reverse-Offer: Delivering HEPA Filters, Ice or Groceries — 2 Extra Homes Open'
+    }
   },
   heartland_tornado_ridge: {
     id: 'heartland_tornado_ridge',
@@ -49,7 +94,22 @@ export const CLIMATE_PLAYBOOK_PROFILES = Object.freeze({
       { item: ' Yard Cart, Rakes & Limbs/Debris Cleanup Kit', season: 'Post-Storm Yard Aid', need: 'Clears driveways for solo seniors' },
       { item: 'Folding Aluminum Wheelchair / Walker Threshold Ramp', season: 'Year-Round Mobility', need: '72-hour hospital-to-home step-free entry' }
     ],
-    crisisGroupPriority: ['Storm & Utility', 'Medical & Hospital', 'Grief & Loss', 'Family & Care']
+    crisisGroupPriority: ['Storm & Utility', 'Medical & Hospital', 'Grief & Loss', 'Family & Care'],
+    localCopy: {
+      crisisTitle: 'Severe Storm, Flood or Heating/Power Outage',
+      crisisGearLabel: 'Sump Pumps & Space Heaters',
+      crisisRoomLabel: 'Outage Safe Rooms (≤72h)',
+      crisisPingLabel: 'Ping Storm & Utility Outage Bench',
+      crisisCardHint: 'Pumps & Heaters · Motel Partners · Safe Rooms · ASL & 211',
+      mapBriefTitle: 'Storm Debris & Utility Check-In',
+      mapBriefMissing: '0 standby pumps or storm kits staged locally',
+      mapBriefReady: 'storm & utility kits ready',
+      mapBriefAct: 'Stage Storm & Neighbor Aid Crew',
+      spatialGearPhrase: 'utility pumps, yard crews, porch meal helpers',
+      reverseOfferHint: 'Neighbors who hesitate to ask cold will gladly grab 1 of 2 extra spots when you’re already clearing storm limbs, running errands, or making a grocery run.',
+      reverseOfferBtn: '⛈️ Yard / Storm Cleanup & Errands (2 Homes)',
+      reverseOfferQueue: 'Reverse-Offer: Clearing Limbs/Walkways or Errands — 2 Extra Homes Open'
+    }
   }
 });
 
@@ -114,7 +174,8 @@ export function resolvePostalToRegionAndPlaybooks(rawPostal = '55101', manualSta
     climateLabel: profile.label,
     topHazards: [...profile.topHazards],
     seasonalShedItems: [...profile.seasonalShedItems],
-    crisisGroupPriority: [...profile.crisisGroupPriority]
+    crisisGroupPriority: [...profile.crisisGroupPriority],
+    localCopy: { ...profile.localCopy }
   };
 }
 

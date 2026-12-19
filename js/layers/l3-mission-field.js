@@ -1,3 +1,4 @@
+import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
 import { mountTacticalStreetMap } from './l3-maplibre-basemap.js';
 import { renderReconPanel } from './l3-recon-leads.js';
 import { renderWaveAndMentorPanel } from './l3-wave-mentor.js';
@@ -188,10 +189,10 @@ function buildDecisionCards(corridors, hubs, templates, assets, handlers) {
       tone: 'dc-urgent',
       badge: 'Weather & Coverage Gap',
       badgeCls: 'badge badge-rose',
-      title: `Winter Driveway Support · ${nwHex?.name || 'Northwest Area'}`,
-      body: `${nwHex?.acsSeniors || 'Higher share of solo seniors 65+'} with 0 snowblowers staged locally (${assets.snowblowers} standby snowblowers ready in our Church Shed).`,
+      title: `${resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy.mapBriefTitle} · ${nwHex?.name || 'Northwest Area'}`,
+      body: (() => { const lc = resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy; return `${nwHex?.acsSeniors || 'Higher share of solo seniors 65+'} with ${lc.mapBriefMissing} (${assets.snowblowers} ${lc.mapBriefReady}).`; })(),
       corridorId: nwHex?.id,
-      actLabel: 'Stage Snow & Driveway Crew',
+      actLabel: resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy.mapBriefAct,
       onAct: () => snowTpl && handlers.onLaunchMission?.(snowTpl, nwHex)
     },
     {

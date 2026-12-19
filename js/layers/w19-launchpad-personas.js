@@ -1,4 +1,5 @@
-import { updateChurchProfile3Axis } from '../core/bus.js';
+import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
+import { updateChurchProfile3Axis, inferSettingIdForCity } from '../core/bus.js';
 import { apiCrawlChurchWebsite, apiExtractChurchBulletin } from '../core/api.js';
 /**
  * Splice™ v25.1.0 (v25.0-A.1) — Adaptive Crawl -> Walk -> Run "Splice Launchpad",
@@ -170,14 +171,25 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
 
           const applied = applyImportedChurchProfile(crawled || { websiteUrl: normUrl }, normUrl);
 
+          const regionFit = resolvePostalToRegionAndPlaybooks(applied.zipCode || '55101', applied.stateCode || '');
+          updateTenantConfig({ climateProfileId: regionFit.climateProfileId });
+          const inferredSetting = inferSettingIdForCity(applied.city || '') || (
+            ['large_420', 'larger_850', 'regional_1800', 'multicampus_900'].includes(applied.suggestedSizeTier)
+              ? 'suburban'
+              : 'small_town'
+          );
+          const axisPatch = { setting: inferredSetting };
           if (applied.suggestedSizeTier && SCALE_TO_3AXIS[applied.suggestedSizeTier]) {
-            updateChurchProfile3Axis({ sizeBand: SCALE_TO_3AXIS[applied.suggestedSizeTier] });
+            axisPatch.sizeBand = SCALE_TO_3AXIS[applied.suggestedSizeTier];
             if (['large_420', 'larger_850', 'regional_1800', 'multicampus_900'].includes(applied.suggestedSizeTier)) {
               lp.bench = 'multi_staff';
             } else if (applied.suggestedSizeTier === 'chapel_45') {
               lp.bench = 'solo_bivoc';
             }
           }
+          updateChurchProfile3Axis(axisPatch);
+          const settingLabels = { urban: 'Urban Core', suburban: 'Suburban', small_town: 'Small Town / Exurban', rural: 'Rural' };
+          applied.appliedChanges.push(`Local Fit → ${settingLabels[inferredSetting] || inferredSetting} · ${regionFit.climateLabel}`);
           if (applied.detectedPlatform) {
             lp.techRhythm = 'existing_app';
           }
