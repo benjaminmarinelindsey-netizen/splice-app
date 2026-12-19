@@ -1401,6 +1401,81 @@ function matchStaffHeadshot(staffName, candidates = []) {
   return '';
 }
 
+function isLikelyNavNoiseMinistry(name = '') {
+  const s = String(name || '').trim().toLowerCase();
+  if (!s || s.length < 3) return true;
+  return /^(?:home|about(?:\s+us)?|plan\s+a\s+visit|new\s+here|i(?:'|’)?m\s+new|visit(?:\s+us)?|welcome|contact(?:\s+us)?|give|giving|donate|watch(?:\s+live)?|sermons?|messages?|media|podcast|blog|news|events?|calendar|staff|leadership|our\s+team|beliefs?|what\s+we\s+believe|values|mission|vision|locations?|campuses?|service\s+times?|times?|christmas|easter|good\s+friday|store|shop|careers?|jobs?|login|sign\s+in|sign\s+up|register|privacy|terms)$/i.test(s);
+}
+
+function deriveSourcePath(url = '', homeUrl = '') {
+  try {
+    const u = new URL(url);
+    const h = homeUrl ? new URL(homeUrl) : null;
+    if (h && u.origin !== h.origin) return u.hostname.replace(/^www\./i, '');
+    const p = u.pathname.replace(/\/+$/, '');
+    return p || '/';
+  } catch {
+    return '/';
+  }
+}
+
+function dedupeMinistriesSmart(list = [], homeUrl = '') {
+  const genericLaneRe = {
+    kids: /\b(?:kids?|children(?:'|’)?s?|nursery|preschool|elementary|early\s+childhood|sunday\s+school)\b/i,
+    youth: /\b(?:youth|students?|middle\s+school|high\s+school|jr\.?\s*high|sr\.?\s*high)\b/i,
+    groups: /\b(?:small\s+groups?|life\s+groups?|community\s+groups?|home\s+groups?|connect\s+groups?)\b/i,
+    care: /\b(?:care\s+ministr|pastoral\s+care|prayer\s+team|support\s+groups?)\b/i,
+    serve: /\b(?:serve\s+team|volunteer|dream\s+team|hospitality|welcome\s+team)\b/i
+  };
+  const scoreItem = m => {
+    let sc = 0;
+    const p = deriveSourcePath(m.url, homeUrl);
+    if (p && p !== '/') sc += 3;
+    if (m.schedule) sc += 2;
+    if (m.summary && m.summary.length > 18) sc += 1;
+    if (m.name && m.name.length <= 36) sc += 1;
+    return sc;
+  };
+  const buckets = new Map();
+  for (const m of list) {
+    if (!m?.name || isLikelyNavNoiseMinistry(m.name)) continue;
+    const lane = ['kids', 'youth', 'groups', 'care', 'serve'].includes(m.lane) ? m.lane : 'groups';
+    const norm = m.name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const isGeneric = genericLaneRe[lane] && genericLaneRe[lane].test(m.name);
+    // Collapse generic same-lane duplicates (e.g. "Westbridge Kids", "Kids Ministry", "Nursery") into one clean entry
+    const bucketKey = isGeneric ? `lane:${lane}` : `exact:${lane}:${norm}`;
+    const prev = buckets.get(bucketKey);
+    if (!prev || scoreItem(m) > scoreItem(prev)) {
+      buckets.set(bucketKey, {
+        ...m,
+        lane,
+        schedule: m.schedule || prev?.schedule || '',
+        summary: (m.summary && m.summary.length >= (prev?.summary?.length || 0)) ? m.summary : (prev?.summary || '')
+      });
+    }
+  }
+  return Array.from(buckets.values()).slice(0, 12);
+}
+
+function scoreImportConfidence(kind, item, homeUrl = '') {
+  const sp = deriveSourcePath(item?.url || '', homeUrl);
+  const hasDeepUrl = Boolean(sp && sp !== '/');
+  if (kind === 'ministries') {
+    const knownWord = /\b(?:kids?|children|youth|students?|groups?|bible|men|women|young\s+adults?|seniors?|care|prayer|recovery|grief|outreach|missions?|serve|worship|choir|nursery|preschool|marriage|family|food\s+pantry)\b/i.test(String(item?.name || ''));
+    return (knownWord || hasDeepUrl || Boolean(item?.schedule)) ? 'high' : 'review';
+  }
+  if (kind === 'events') {
+    const dt = String(item?.dateText || '').trim();
+    const hasSpecificDate = Boolean(dt && !/^(?:upcoming|tba|tbd)$/i.test(dt));
+    return (hasSpecificDate || (item?.source && item.source !== 'Website Page')) ? 'high' : 'review';
+  }
+  if (kind === 'staff') {
+    const hasRole = Boolean(item?.roleTitle && !/^staff$/i.test(String(item.roleTitle).trim()));
+    return (item?.photoUrl || item?.publicEmail || hasRole) ? 'high' : 'review';
+  }
+  return hasDeepUrl ? 'high' : 'review';
+}
+
 function isLikelyServiceTime(txt = '') {
   const s = String(txt || '').trim();
   if (!s || s.length > 96) return false;
@@ -1438,7 +1513,7 @@ export async function crawlPublicChurchWebsite(rawUrl, {
 
   // 10-minute KV cache for repeat lookups (skips rate-limit & AI cost; bypassed for unit-test mock fetchImpl)
   const useKvCache = (fetchImpl === globalThis.fetch) && env?.SPLICE_KV && typeof env.SPLICE_KV.get === "function";
-  const cacheKey = `crawl_cache:v274:${target.origin}${target.pathname}`.slice(0, 220);
+  const cacheKey = `crawl_cache:v275:${target.origin}${target.pathname}`.slice(0, 220);
   if (useKvCache) {
     const cached = await env.SPLICE_KV.get(cacheKey, "json").catch(() => null);
     if (cached && typeof cached === "object" && cached.deepImport) {
@@ -1670,17 +1745,39 @@ export async function crawlPublicChurchWebsite(rawUrl, {
     }
   }
   const homeUrl = pageResp.url || target.href;
-  const enrichedEvents = cleanEvents.map(ev => ({
-    ...ev,
-    url: (ev.url && ev.url !== homeUrl && ev.url !== target.href) ? ev.url : (sectionUrls.events || ev.url || '')
-  }));
-  const enrichedMinistries = cleanMinistries.map(m => ({
+  const enrichedEvents = cleanEvents.map(ev => {
+    const url = (ev.url && ev.url !== homeUrl && ev.url !== target.href) ? ev.url : (sectionUrls.events || ev.url || '');
+    return {
+      ...ev,
+      url,
+      sourcePath: deriveSourcePath(url, homeUrl),
+      confidence: scoreImportConfidence('events', { ...ev, url }, homeUrl)
+    };
+  });
+  const enrichedMinistries = dedupeMinistriesSmart(
+    cleanMinistries.map(m => ({
+      ...m,
+      url: (m.url && m.url !== homeUrl && m.url !== target.href) ? m.url : (sectionUrls.ministries || m.url || '')
+    })),
+    homeUrl
+  ).map(m => ({
     ...m,
-    url: (m.url && m.url !== homeUrl && m.url !== target.href) ? m.url : (sectionUrls.ministries || m.url || '')
+    sourcePath: deriveSourcePath(m.url, homeUrl),
+    confidence: scoreImportConfidence('ministries', m, homeUrl)
   }));
-  const enrichedStaff = cleanStaff.map(st => ({
-    ...st,
-    url: st.url || sectionUrls.staff || ''
+  const enrichedStaff = cleanStaff.map(st => {
+    const url = st.url || sectionUrls.staff || '';
+    return {
+      ...st,
+      url,
+      sourcePath: deriveSourcePath(url, homeUrl),
+      confidence: scoreImportConfidence('staff', { ...st, url }, homeUrl)
+    };
+  });
+  const enrichedResources = cleanResources.map(r => ({
+    ...r,
+    sourcePath: deriveSourcePath(r.url, homeUrl),
+    confidence: scoreImportConfidence('resources', r, homeUrl)
   }));
 
   data.deepImport = {
@@ -1696,7 +1793,7 @@ export async function crawlPublicChurchWebsite(rawUrl, {
     staff: enrichedStaff,
     ministries: enrichedMinistries,
     events: enrichedEvents,
-    resources: cleanResources
+    resources: enrichedResources
   };
 
   if (useKvCache && typeof env.SPLICE_KV.put === "function") {

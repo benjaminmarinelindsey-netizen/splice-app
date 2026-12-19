@@ -291,56 +291,235 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
           const rev = lp.pendingDeepReview;
           const d = rev?.crawled?.deepImport;
           if (!d) return null;
-          const rows = [
-            { key: 'ministries', label: `Ministries & Groups (${(d.ministries || []).length})`, hint: (d.ministries || []).slice(0, 4).map(m => m.name).join(', ') || 'None detected', tag: 'Website — verify current', count: (d.ministries || []).length },
-            { key: 'events', label: `Upcoming Events (${(d.events || []).length})`, hint: (d.events || []).slice(0, 3).map(e => e.title).join(', ') || 'None detected', tag: 'Upcoming only', count: (d.events || []).length },
-            { key: 'staff', label: `Public Staff Roles (${(d.staff || []).length})`, hint: (d.staff || []).slice(0, 3).map(s => `${s.name} (${s.roleTitle})`).join(', ') || 'None detected', tag: 'Public roles only', count: (d.staff || []).length },
-            { key: 'staffPhotos', label: `Public Staff Photos (${(d.staff || []).filter(s => s.photoUrl).length})`, hint: 'Matched strictly from your public /staff page — uncheck to use clean initials instead.', tag: 'Verify faces', count: (d.staff || []).filter(s => s.photoUrl).length, thumbs: (d.staff || []).filter(s => s.photoUrl).slice(0, 6) },
-            { key: 'livestream', label: `Livestream, YouTube & Podcast (${(d.sermons || []).length + (d.livestreamUrl ? 1 : 0) + (d.podcastFeedUrl ? 1 : 0)})`, hint: d.sermons?.[0]?.title || d.livestreamUrl || d.podcastFeedUrl || 'None detected', tag: 'Live feed', count: (d.sermons || []).length + (d.livestreamUrl ? 1 : 0) + (d.podcastFeedUrl ? 1 : 0) },
-            { key: 'resources', label: `Resources & Giving Links (${(d.resources || []).length + (d.externalGivingUrl ? 1 : 0)})`, hint: (d.resources || []).slice(0, 3).map(r => r.title).join(', ') || d.externalGivingUrl || 'None detected', tag: 'Outbound links', count: (d.resources || []).length + (d.externalGivingUrl ? 1 : 0) }
-          ].filter(r => r.count > 0);
-          if (!rows.length) return null;
 
+          const dismissedSet = new Set(Array.isArray(liveCfg.dismissedImportKeys) ? liveCfg.dismissedImportKeys : []);
+          const itemKey = (cat, item) => `${cat}:${String(item?.name || item?.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 64)}`;
           const sel = { ...(rev.selected || { livestream: true, ministries: true, staff: true, staffPhotos: true, events: true, resources: true }) };
-          const list = el('div', { class: 'data-list block-gap-sm' }, rows.map(r => {
-            const cb = el('input', { type: 'checkbox', role: 'switch', class: 'splice-switch', checked: sel[r.key] !== false });
-            cb.addEventListener('change', () => { sel[r.key] = cb.checked; });
-            const thumbStrip = Array.isArray(r.thumbs) && r.thumbs.length
-              ? el('div', { class: 'staff-preview-strip' }, r.thumbs.map(st => {
-                  const img = el('img', { class: 'staff-preview-thumb', src: st.photoUrl, alt: st.name, loading: 'lazy' });
-                  img.referrerPolicy = 'no-referrer';
-                  img.addEventListener('error', () => { img.remove(); });
-                  return img;
-                }))
+
+          const makeEntries = (cat, arr, titleField, subFn) => (Array.isArray(arr) ? arr : []).map((raw, idx) => {
+            const key = itemKey(cat, raw);
+            const defaultKeep = !dismissedSet.has(key) && raw?.confidence !== 'review';
+            return {
+              cat,
+              idx,
+              key,
+              raw,
+              titleField,
+              label: String(raw?.[titleField] || '').trim(),
+              sub: subFn(raw),
+              sourcePath: String(raw?.sourcePath || '').trim(),
+              needsReview: raw?.confidence === 'review',
+              photoUrl: cat === 'staff' ? String(raw?.photoUrl || '').trim() : '',
+              kept: defaultKeep
+            };
+          }).filter(e => e.label);
+
+          const categories = [
+            {
+              key: 'ministries',
+              title: 'Ministries & Groups',
+              entries: makeEntries('ministries', d.ministries, 'name', m => [m.lane ? m.lane.toUpperCase() : '', m.schedule || m.summary].filter(Boolean).join(' · '))
+            },
+            {
+              key: 'events',
+              title: 'Upcoming Events',
+              entries: makeEntries('events', d.events, 'title', ev => [ev.dateText, ev.location].filter(Boolean).join(' · '))
+            },
+            {
+              key: 'staff',
+              title: 'Public Staff Roles',
+              entries: makeEntries('staff', d.staff, 'name', st => [st.roleTitle, st.publicEmail].filter(Boolean).join(' · '))
+            },
+            {
+              key: 'sermons',
+              title: 'YouTube Sermons',
+              entries: makeEntries('sermons', d.sermons, 'title', sm => sm.publishedAt || 'Recent sermon')
+            },
+            {
+              key: 'resources',
+              title: 'Church Resources',
+              entries: makeEntries('resources', d.resources, 'title', r => r.category || 'Link')
+            }
+          ].filter(c => c.entries.length > 0);
+
+          const hasFeedLinks = Boolean(d.livestreamUrl || d.podcastFeedUrl || d.externalGivingUrl);
+          if (!categories.length && !hasFeedLinks) return null;
+
+          const catNodes = categories.map(cat => {
+            const countBadge = el('span', { class: 'badge badge-emerald' });
+            const updateCount = () => {
+              const kept = cat.entries.filter(e => e.kept).length;
+              countBadge.textContent = `${kept} of ${cat.entries.length} kept`;
+            };
+            updateCount();
+
+            const rowCbs = [];
+            const itemRows = cat.entries.map(entry => {
+              const cb = el('input', { type: 'checkbox', class: 'splice-switch', checked: entry.kept, 'aria-label': `Keep ${entry.label}` });
+              cb.addEventListener('change', () => {
+                entry.kept = cb.checked;
+                updateCount();
+              });
+              rowCbs.push({ cb, entry });
+
+              const titleNode = el('strong', { class: 'review-item-title', text: entry.label });
+              const editBtn = el('button', {
+                type: 'button',
+                class: 'btn btn-neutral btn-sm',
+                text: 'Rename',
+                onClick: ev => {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  if (titleNode.tagName === 'INPUT') return;
+                  const inp = el('input', {
+                    type: 'text',
+                    class: 'input review-rename-input',
+                    value: entry.label,
+                    maxlength: '80',
+                    'aria-label': `Rename ${entry.label}`
+                  });
+                  const commit = () => {
+                    const next = inp.value.trim();
+                    if (next) entry.label = next;
+                    titleNode.textContent = entry.label;
+                    inp.replaceWith(titleNode);
+                  };
+                  inp.addEventListener('blur', commit);
+                  inp.addEventListener('keydown', ke => {
+                    if (ke.key === 'Enter') { ke.preventDefault(); commit(); }
+                  });
+                  titleNode.replaceWith(inp);
+                  inp.focus();
+                }
+              });
+
+              let avatarNode = null;
+              if (entry.photoUrl) {
+                const img = el('img', { class: 'staff-preview-thumb', src: entry.photoUrl, alt: entry.label, loading: 'lazy' });
+                img.referrerPolicy = 'no-referrer';
+                img.addEventListener('error', () => { img.remove(); });
+                avatarNode = img;
+              }
+
+              return el('div', { class: 'review-item-row' }, [
+                cb,
+                avatarNode,
+                el('div', { class: 'review-item-main' }, [
+                  el('div', { class: 'review-item-head' }, [
+                    titleNode,
+                    entry.sourcePath ? el('span', { class: 'review-source-pill', text: `from ${entry.sourcePath}` }) : null,
+                    entry.needsReview ? el('span', { class: 'review-flag-pill', text: 'Needs a quick look' }) : null
+                  ].filter(Boolean)),
+                  entry.sub ? el('p', { class: 'muted review-item-meta', text: entry.sub }) : null
+                ].filter(Boolean)),
+                editBtn
+              ].filter(Boolean));
+            });
+
+            const keepAllBtn = el('button', {
+              type: 'button',
+              class: 'btn btn-neutral btn-sm',
+              text: 'Keep All',
+              onClick: () => {
+                rowCbs.forEach(({ cb, entry }) => { entry.kept = true; cb.checked = true; });
+                updateCount();
+              }
+            });
+            const clearAllBtn = el('button', {
+              type: 'button',
+              class: 'btn btn-neutral btn-sm',
+              text: 'Clear All',
+              onClick: () => {
+                rowCbs.forEach(({ cb, entry }) => { entry.kept = false; cb.checked = false; });
+                updateCount();
+              }
+            });
+
+            const staffPhotoToggle = (cat.key === 'staff' && cat.entries.some(e => e.photoUrl))
+              ? (() => {
+                  const pcb = el('input', { type: 'checkbox', role: 'switch', class: 'splice-switch', checked: sel.staffPhotos !== false });
+                  pcb.addEventListener('change', () => { sel.staffPhotos = pcb.checked; });
+                  return el('label', { class: 'stack-row' }, [
+                    pcb,
+                    el('span', { class: 'muted', text: 'Include public staff photos (uncheck for initials)' })
+                  ]);
+                })()
               : null;
-            return el('label', { class: 'check-tile' }, [
-              cb,
-              el('div', {}, [
-                el('strong', { text: `${r.label} · ${r.tag}` }),
-                el('p', { class: 'muted', text: r.hint }),
-                thumbStrip
+
+            const shouldOpen = cat.key === 'ministries' || cat.entries.some(e => e.needsReview);
+            const details = el('details', { class: 'review-cat-card' }, [
+              el('summary', { class: 'review-cat-summary' }, [
+                el('strong', { text: cat.title }),
+                countBadge
+              ]),
+              el('div', { class: 'review-cat-body' }, [
+                el('div', { class: 'stack-row block-gap-xs' }, [keepAllBtn, clearAllBtn, staffPhotoToggle].filter(Boolean)),
+                el('div', { class: 'review-item-list' }, itemRows)
               ])
             ]);
-          }));
+            if (shouldOpen) details.open = true;
+            return details;
+          });
+
+          const feedToggle = hasFeedLinks
+            ? (() => {
+                const fcb = el('input', { type: 'checkbox', role: 'switch', class: 'splice-switch', checked: sel.livestream !== false });
+                fcb.addEventListener('change', () => { sel.livestream = fcb.checked; });
+                const parts = [
+                  d.livestreamUrl ? 'Livestream' : '',
+                  d.podcastFeedUrl ? 'Podcast RSS' : '',
+                  d.externalGivingUrl ? 'Giving Link' : ''
+                ].filter(Boolean).join(' · ');
+                return el('label', { class: 'check-tile block-gap-sm' }, [
+                  fcb,
+                  el('div', {}, [
+                    el('strong', { text: `Church Links & Feeds (${parts})` }),
+                    el('p', { class: 'muted', text: 'Shown on This Sunday so members can watch live or give directly.' })
+                  ])
+                ]);
+              })()
+            : null;
 
           return el('div', { class: 'card card-harbor block-gap-sm' }, [
             el('div', { class: 'card-head' }, [
-              el('strong', { text: `Review What We Pulled (${d.pagesScanned || 1} pages scanned${d.aiEnriched ? ' · AI-structured' : ''})` }),
-              el('span', { class: 'badge badge-emerald', text: 'Uncheck anything stale' })
+              el('strong', { text: `Review Individual Items (${d.pagesScanned || 1} pages scanned${d.aiEnriched ? ' · AI-structured' : ''})` }),
+              el('span', { class: 'badge badge-emerald', text: 'Unchecked items stay hidden' })
             ]),
-            list,
+            el('p', { class: 'muted', text: 'Pick exactly which ministries, events, and staff belong in Splice. Unchecked items are remembered so future scans won’t bring them back.' }),
+            el('div', { class: 'data-list block-gap-sm' }, [...catNodes, feedToggle].filter(Boolean)),
             el('div', { class: 'stack-row block-gap-sm' }, [
               el('button', {
                 type: 'button',
                 class: 'btn btn-emerald btn-sm',
                 text: 'Save Selection ✓',
                 onClick: () => {
-                  const res = applyImportedChurchProfile({ ...rev.crawled, _selectedCategories: sel }, rev.url);
+                  const selectedItems = {};
+                  const dismissedKeys = [];
+                  const restoredKeys = [];
+                  for (const cat of categories) {
+                    const keptList = [];
+                    for (const entry of cat.entries) {
+                      if (entry.kept) {
+                        keptList.push({ ...entry.raw, [entry.titleField]: entry.label });
+                        restoredKeys.push(entry.key);
+                      } else {
+                        dismissedKeys.push(entry.key);
+                      }
+                    }
+                    selectedItems[cat.key] = keptList;
+                  }
+                  const res = applyImportedChurchProfile({
+                    ...rev.crawled,
+                    _selectedCategories: sel,
+                    _selectedItems: selectedItems,
+                    _dismissedKeys: dismissedKeys,
+                    _restoredKeys: restoredKeys
+                  }, rev.url);
                   lp.importedChanges = res.appliedChanges;
-                  lp.importedSummary = `Applied selected items from ${rev.url}: ${res.appliedChanges.join(' · ')} ✓`;
+                  lp.importedSummary = `Saved curated items from ${rev.url}: ${res.appliedChanges.join(' · ')} ✓`;
                   delete lp.pendingDeepReview;
                   saveLaunchpadState(lp);
-                  showToast('Applied selected website & feed details ✓');
+                  showToast('Saved your exact church selections ✓');
                   repaint();
                 }
               }),

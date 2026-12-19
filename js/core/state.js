@@ -2472,16 +2472,40 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
 
   const deep = (ext.deepImport && typeof ext.deepImport === 'object') ? ext.deepImport : {};
   const sel = (ext._selectedCategories && typeof ext._selectedCategories === 'object') ? ext._selectedCategories : null;
+  const selItems = (ext._selectedItems && typeof ext._selectedItems === 'object') ? ext._selectedItems : null;
   const allowCat = key => !sel || sel[key] !== false;
+  const itemKey = (cat, item) => `${cat}:${String(item?.name || item?.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 64)}`;
+
+  const dismissedSet = new Set(Array.isArray(cfg.dismissedImportKeys) ? cfg.dismissedImportKeys : []);
+  if (Array.isArray(ext._dismissedKeys)) {
+    for (const k of ext._dismissedKeys) if (k) dismissedSet.add(String(k));
+  }
+  if (Array.isArray(ext._restoredKeys)) {
+    for (const k of ext._restoredKeys) dismissedSet.delete(String(k));
+  }
+  if (Array.isArray(ext._dismissedKeys) || Array.isArray(ext._restoredKeys)) {
+    patch.dismissedImportKeys = Array.from(dismissedSet).slice(-120);
+  }
+
+  const pickList = (cat, rawList, maxCount) => {
+    if (selItems && Array.isArray(selItems[cat])) return selItems[cat].slice(0, maxCount);
+    const arr = Array.isArray(rawList) ? rawList : [];
+    return arr
+      .filter(it => !dismissedSet.has(itemKey(cat, it)) && it?.confidence !== 'review')
+      .slice(0, maxCount);
+  };
 
   if (allowCat('livestream')) {
     if (deep.livestreamUrl) {
       patch.livestreamUrl = String(deep.livestreamUrl).slice(0, 220);
       appliedChanges.push('Livestream Link Linked');
     }
-    if (Array.isArray(deep.sermons) && deep.sermons.length) {
-      patch.recentSermons = deep.sermons.slice(0, 6);
-      appliedChanges.push(`${deep.sermons.length} YouTube Sermons Synced`);
+    const chosenSermons = selItems && Array.isArray(selItems.sermons)
+      ? selItems.sermons.slice(0, 6)
+      : (Array.isArray(deep.sermons) ? deep.sermons.filter(s => !dismissedSet.has(itemKey('sermons', s))).slice(0, 6) : []);
+    if (chosenSermons.length || (selItems && Array.isArray(selItems.sermons))) {
+      patch.recentSermons = chosenSermons;
+      if (chosenSermons.length) appliedChanges.push(`${chosenSermons.length} YouTube Sermons Synced`);
     }
     if (deep.podcastFeedUrl) {
       patch.podcastFeedUrl = String(deep.podcastFeedUrl).slice(0, 240);
@@ -2492,43 +2516,53 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
     patch.recentSermons = [];
     patch.podcastFeedUrl = '';
   }
+
   if (allowCat('ministries')) {
-    if (Array.isArray(deep.ministries) && deep.ministries.length) {
-      patch.importedMinistries = deep.ministries.slice(0, 12);
-      appliedChanges.push(`${deep.ministries.length} Ministries & Groups`);
+    const chosenMin = pickList('ministries', deep.ministries, 12);
+    if (chosenMin.length || (selItems && Array.isArray(selItems.ministries))) {
+      patch.importedMinistries = chosenMin;
+      if (chosenMin.length) appliedChanges.push(`${chosenMin.length} Ministries & Groups`);
     }
   } else if (sel) {
     patch.importedMinistries = [];
   }
+
   if (allowCat('staff')) {
-    if (Array.isArray(deep.staff) && deep.staff.length) {
-      const keepPhotos = allowCat('staffPhotos');
-      patch.importedStaff = deep.staff.slice(0, 12).map(s => ({
-        ...s,
-        photoUrl: keepPhotos && /^https:\/\//i.test(String(s?.photoUrl || '')) ? String(s.photoUrl).slice(0, 280) : ''
-      }));
-      const photoCount = patch.importedStaff.filter(s => s.photoUrl).length;
-      appliedChanges.push(
-        photoCount
-          ? `${patch.importedStaff.length} Public Staff Roles (${photoCount} photos)`
-          : `${patch.importedStaff.length} Public Staff Roles`
-      );
+    const keepPhotos = allowCat('staffPhotos');
+    const chosenStaff = pickList('staff', deep.staff, 12).map(s => ({
+      ...s,
+      photoUrl: keepPhotos && /^https:\/\//i.test(String(s?.photoUrl || '')) ? String(s.photoUrl).slice(0, 280) : ''
+    }));
+    if (chosenStaff.length || (selItems && Array.isArray(selItems.staff))) {
+      patch.importedStaff = chosenStaff;
+      if (chosenStaff.length) {
+        const photoCount = chosenStaff.filter(s => s.photoUrl).length;
+        appliedChanges.push(
+          photoCount
+            ? `${chosenStaff.length} Public Staff Roles (${photoCount} photos)`
+            : `${chosenStaff.length} Public Staff Roles`
+        );
+      }
     }
   } else if (sel) {
     patch.importedStaff = [];
   }
+
   if (allowCat('events')) {
-    if (Array.isArray(deep.events) && deep.events.length) {
-      patch.importedEvents = deep.events.slice(0, 12);
-      appliedChanges.push(`${deep.events.length} Upcoming Events`);
+    const chosenEv = pickList('events', deep.events, 12);
+    if (chosenEv.length || (selItems && Array.isArray(selItems.events))) {
+      patch.importedEvents = chosenEv;
+      if (chosenEv.length) appliedChanges.push(`${chosenEv.length} Upcoming Events`);
     }
   } else if (sel) {
     patch.importedEvents = [];
   }
+
   if (allowCat('resources')) {
-    if (Array.isArray(deep.resources) && deep.resources.length) {
-      patch.importedResources = deep.resources.slice(0, 10);
-      appliedChanges.push(`${deep.resources.length} Church Resources`);
+    const chosenRes = pickList('resources', deep.resources, 10);
+    if (chosenRes.length || (selItems && Array.isArray(selItems.resources))) {
+      patch.importedResources = chosenRes;
+      if (chosenRes.length) appliedChanges.push(`${chosenRes.length} Church Resources`);
     }
     if (deep.externalGivingUrl && !cfg.externalGivingUrl) {
       patch.externalGivingUrl = String(deep.externalGivingUrl).slice(0, 220);
