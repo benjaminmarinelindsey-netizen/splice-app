@@ -5491,3 +5491,11 @@ button, [role="button"], a.btn {
   min-height: 24px;
   min-width: 24px;
 }
+
+/* WCAG 2.2 AA 2.5.8 target-size floor for compact Desk switchers */
+.chip-btn.chip-compact,
+button[aria-label="Care Team Desk"],
+button[aria-label="Pastor & Elders Desk"] {
+  min-height: 28px;
+  min-width: 28px;
+}

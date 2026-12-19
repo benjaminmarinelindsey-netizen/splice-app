@@ -2892,14 +2892,27 @@ initAdaptiveDeviceEngine();
 initFocusNotObscuredGuard();
 (() => {
   const q = new URLSearchParams(INITIAL_BOOT_SEARCH || window.location.search || '');
-  const bootCfg = typeof getConfig === 'function' ? getConfig() : null;
-  const hasImportedChurch = Boolean(bootCfg && (bootCfg.churchNameOverride || bootCfg.websiteUrl || bootCfg.websiteImportedAt));
-  if (hasImportedChurch || q.has('ops') || q.has('embed') || q.has('mode') || q.has('door') || q.has('go') || q.has('church') || q.has('tenant')) {
+  const syncLandingOverview = () => {
     const band = document.getElementById('publicLandingOverview');
     const showBtn = document.getElementById('showOverviewFooterBtn');
-    if (band) band.hidden = true;
-    if (showBtn) showBtn.hidden = false;
+    if (!band || band.dataset.userOpened === 'true') return;
+    const bootCfg = typeof getConfig === 'function' ? getConfig() : null;
+    const hasImportedChurch = Boolean(bootCfg && (bootCfg.churchNameOverride || bootCfg.churchWebsiteUrl || bootCfg.websiteUrl || bootCfg.websiteImportedAt));
+    if (hasImportedChurch || q.has('ops') || q.has('embed') || q.has('mode') || q.has('door') || q.has('go') || q.has('church') || q.has('tenant')) {
+      band.hidden = true;
+      if (showBtn) showBtn.hidden = false;
+    }
+  };
+  const showBtnEl = document.getElementById('showOverviewFooterBtn');
+  if (showBtnEl && !showBtnEl.dataset.boundOverviewFlag) {
+    showBtnEl.dataset.boundOverviewFlag = 'true';
+    showBtnEl.addEventListener('click', () => {
+      const band = document.getElementById('publicLandingOverview');
+      if (band) band.dataset.userOpened = 'true';
+    });
   }
+  syncLandingOverview();
+  subscribe(syncLandingOverview);
 })();
 initVisualViewportEngine();
 initGlobalTactileHaptics();
