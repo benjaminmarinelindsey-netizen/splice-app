@@ -780,11 +780,26 @@ function openPrintablePackOption(optionKey) {
       subtitle: 'Option 2 · Half-page insert introducing the 4 Care Doors',
       printable: true,
       items: [
-        { label: '1. Ask for Practical Help', detail: `Meals, groceries, rides, snow clearing, or utility bridges (${getResponseWindow('help')}). Anonymous until claimed; street addresses erase in 7 days.` },
+        { label: '1. Ask for Practical Help', detail: `Meals, groceries, rides, yard or storm help, or utility bridges (${getResponseWindow('help')}). Anonymous until claimed; street addresses erase in 7 days.` },
         { label: '2. Prayer & Good News', detail: 'Share a prayer request privately or on the church wall—or celebrate an answered prayer.' },
         { label: '3. Private Pastor Talk', detail: `Confidential conversation with an Ordained Pastor (${getResponseWindow('pastor')}).` },
         { label: '4. Urgent Crisis & Care Guides', detail: `Calm step-by-step checklists + 911 / 988 lifelines (${getResponseWindow('crisis')}).` },
         { label: 'Works Alongside Our Existing Church Tools', detail: 'Open https://www.splicetogether.com on any phone or right inside our church app’s Care tab.' }
+      ]
+    });
+    return;
+  }
+
+  if (optionKey === 'pulpit') {
+    openQuickCard({
+      title: `90-Second Sunday #1 Pulpit Intro Script — ${tenant.name}`,
+      subtitle: 'Option 4 · Warm stage announcement + First 14 Days care-team rhythm',
+      printable: true,
+      items: [
+        { label: '0:00–0:30 · The Heart (Why We Built a Front Porch)', detail: `"Church family, we never want anyone at ${tenant.name} to walk through a surgery, a new baby, a tough week, or a storm alone—and we also don’t want the same faithful 20% carrying every meal and ride by themselves."` },
+        { label: '0:30–1:00 · How It Works (No App Download Needed)', detail: '"Starting today, we have a simple digital front porch called Splice. No password wall, no noisy social feed, and no app download required. Scan the seatback QR code or open our church app’s Care tab to ask for practical help, share a prayer, or lend a 20-minute hand to a neighbor."' },
+        { label: '1:00–1:30 · Reassurance for Guests & Flip-Phone Households', detail: `"If you’re visiting today, our 30-day no-ask promise means zero volunteer pressure—just a warm hello. And if you prefer texting or a landline, you can text one word (PRAY, HELP, or PASTOR) or call our Care Desk at ${phoneTxt}."` },
+        { label: 'First 14 Days Care-Team Rhythm', detail: 'Day 1: Seed 3–5 Care Leads & Elders · Day 4: Post 2 real everyday needs so the Porch feels lived-in · Day 7: Share this 90-second intro from the stage · Day 14: Celebrate the first completed meal or ride so the habit sticks.' }
       ]
     });
     return;
@@ -796,7 +811,7 @@ function openPrintablePackOption(optionKey) {
     printable: true,
     items: [
       { label: 'Emergency Lifelines (24/7)', detail: 'Emergency: 911 · Suicide & Crisis Lifeline: Call or Text 988 (ASL & Spanish "Ayuda") · Domestic Safety: 1-800-799-7233.' },
-      { label: `${tenant.name} Care Desk Phone`, detail: `${phoneTxt} — Call anytime for meals, rides, snow clearing, a friendly visit, or prayer.` },
+      { label: `${tenant.name} Care Desk Phone`, detail: `${phoneTxt} — Call anytime for meals, rides, yard or storm help, a friendly visit, or prayer.` },
       { label: 'Senior Scam-Shield & AI Voice-Clone Check', detail: 'Before buying gift cards, wiring money, or responding to an urgent family call, ask for your family safe word, hang up, and call their saved number directly.' },
       { label: 'Local 211 & Eldercare Locator', detail: 'Dial 211 (County Food & Utility Help) · National Eldercare Locator: 1-800-677-1116.' },
       { label: 'Care Commitment', detail: cfg.welcomeLine }
@@ -992,7 +1007,8 @@ function renderOutreachEquip(container, tenant) {
       el('div', { class: 'stack-row block-gap-sm' }, [
         el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '1. Chair-Back QR & SMS Card', onClick: () => openPrintablePackOption('pew') }),
         el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '2. Bulletin 4-Door Insert', onClick: () => openPrintablePackOption('bulletin') }),
-        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '3. Senior Fridge Card', onClick: () => openPrintablePackOption('senior') })
+        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '3. Senior Fridge Card', onClick: () => openPrintablePackOption('senior') }),
+        el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: '4. 90-Sec Pulpit Script', onClick: () => openPrintablePackOption('pulpit') })
       ])
     ]),
     el('div', { id: 'l3-walkup-qr', class: 'card' }, [
