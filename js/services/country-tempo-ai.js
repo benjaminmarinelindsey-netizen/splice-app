@@ -137,6 +137,51 @@ export const CONGREGATION_TEMPO_MODES = Object.freeze({
     porchBannerCopy: 'Regional Storm Response Active: Spare-room / pet evacuation hosts, medical oxygen generator relays, and 72-hour wet-vac/tarp crews are active.',
     recommendedQuickAsks: ['Spare Room / Pet Evacuation Host Needed', 'Post-Storm Tarp, Wet-Vac or Limb Crew']
   },
+  monsoon_flood_landslide: {
+    id: 'monsoon_flood_landslide',
+    label: 'Monsoon Floods & Landslide Relief (Dry-Goods & High-Ground Relay)',
+    bannerVisible: true,
+    zeroContactDefault: false,
+    requires48hSymptomFreeCheck: false,
+    porchBannerCopy: 'Monsoon & Flood Care Active: High-ground host homes, dry rice/clean-water drops, and mud-out crews are prioritized for low-lying neighborhoods.',
+    recommendedQuickAsks: ['Dry Food & Clean Water Drop', 'High-Ground Temporary Host Home']
+  },
+  cyclone_typhoon_shelter: {
+    id: 'cyclone_typhoon_shelter',
+    label: 'Cyclone / Typhoon Shelter & Roof-Tarp Relay',
+    bannerVisible: true,
+    zeroContactDefault: false,
+    requires48hSymptomFreeCheck: false,
+    porchBannerCopy: 'Cyclone / Typhoon Readiness Active: Safe concrete-roof shelter relays, tin-roof/tarp repairs, and post-storm welfare check-ins are prioritized.',
+    recommendedQuickAsks: ['Safe Shelter Space Needed', 'Post-Storm Roof Tarp / Debris Crew']
+  },
+  drought_water_shortage: {
+    id: 'drought_water_shortage',
+    label: 'Severe Drought & Drinking-Water Jerrycan Relay',
+    bannerVisible: true,
+    zeroContactDefault: false,
+    requires48hSymptomFreeCheck: false,
+    porchBannerCopy: 'Water-Shortage Care Active: Drinking-water tank refills, jerrycan delivery for elderly/widowed households, and borehole transport are prioritized.',
+    recommendedQuickAsks: ['Drinking Water Jerrycan Delivery', 'Senior / Widow Water & Groceries Run']
+  },
+  outbreak_hydration_clinic: {
+    id: 'outbreak_hydration_clinic',
+    label: 'Dengue / Malaria / Cholera Outbreak Hydration & Clinic Care',
+    bannerVisible: true,
+    zeroContactDefault: true,
+    requires48hSymptomFreeCheck: true,
+    porchBannerCopy: 'Local Outbreak Care Active: Oral rehydration salts (ORS), mosquito-net drops, zero-contact meals, and clinic rides are prioritized.',
+    recommendedQuickAsks: ['ORS Hydration & Medicine Drop', 'Clinic / Hospital Transport Ride']
+  },
+  grid_loadshedding_blackout: {
+    id: 'grid_loadshedding_blackout',
+    label: 'Rolling Blackouts / Load-Shedding & Cold-Chain Tempo',
+    bannerVisible: true,
+    zeroContactDefault: false,
+    requires48hSymptomFreeCheck: false,
+    porchBannerCopy: 'Load-Shedding & Grid-Down Active: Solar/battery phone charging, insulin cold-pack swaps, and offline QR welfare check-ins are prioritized.',
+    recommendedQuickAsks: ['Insulin / Medicine Cold-Pack Swap', 'Solar Lantern or Phone Battery Charge']
+  },
   sanctuary_closed_pods: {
     id: 'sanctuary_closed_pods',
     label: 'Sanctuary-Closed / Public-Health Phone-Tree & Zero-Contact Tempo',

@@ -163,7 +163,7 @@ const queryParsers =
   (fs.existsSync('js/app.js') ? fs.readFileSync('js/app.js', 'utf8') : '') + '\n' +
   (fs.existsSync('js/core/api.js') ? fs.readFileSync('js/core/api.js', 'utf8') : '');
 
-const KNOWN_SERVER_PARAMS = new Set(['tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code', 'lane', 'claimHash', 'syncToken', 'verifyToken', 'feedToken', 'country', 'postal', 'unsubToken', 'text', 'stopId', 'qbToken', 'householdKey', 'welcome_rx', 'peace_status', 'networkId', 'room', 'ticketCode']);
+const KNOWN_SERVER_PARAMS = new Set(['url', 'text', 'tenant', 'tenantId', 'lang', 'region', 'zip', 'state', 'includeHeld', 'after', 'corridor', 'epoch', 'sinceSeq', 'code', 'lane', 'claimHash', 'syncToken', 'verifyToken', 'feedToken', 'country', 'postal', 'unsubToken', 'text', 'stopId', 'qbToken', 'householdKey', 'welcome_rx', 'peace_status', 'networkId', 'room', 'ticketCode']);
 for (const file of ['index.html', ...walk('js', ['.js'])].filter(f => fs.existsSync(f))) {
   const src = fs.readFileSync(file, 'utf8');
   for (const m of src.matchAll(/[?&]([a-zA-Z_][a-zA-Z0-9_]*)=/g)) {

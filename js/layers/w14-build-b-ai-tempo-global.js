@@ -507,7 +507,64 @@ export function renderCongregationTempoAndGlobalPackCard(container) {
               draw();
               showToast(next ? 'Stealth Porch ON — tab disguised as "Neighborhood Notes" ✓' : 'Stealth Porch OFF ✓');
             }
+          }),
+          el('button', {
+            type: 'button',
+            class: cfg.proxyCareEnabled !== false ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
+            text: cfg.proxyCareEnabled !== false ? '🤝 Quiet Shoulder-Tap Proxy Care: ON' : '🤝 Quiet Shoulder-Tap Proxy Care: OFF',
+            onClick: () => {
+              const next = cfg.proxyCareEnabled === false;
+              updateTenantConfig({ proxyCareEnabled: next });
+              draw();
+              showToast(next ? 'Quiet Shoulder-Tap Proxy Care ON (honor-dignity framing) ✓' : 'Quiet Shoulder-Tap Proxy Care OFF ✓');
+            }
+          }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-neutral btn-sm',
+            text: '🔒 Shared-Phone Quick-Clear Screen',
+            onClick: () => {
+              try { sessionStorage.clear(); } catch { /* ignore */ }
+              document.querySelectorAll('textarea, input[type="text"]').forEach(inp => { inp.value = ''; });
+              showToast('Cleared screen drafts & session cache for shared-phone privacy ✓');
+            }
           })
+        ]),
+        el('div', { class: 'field-row block-gap-sm' }, [
+          (() => {
+            const days = [
+              { id: 'sunday', label: 'Sunday (Standard Global)' },
+              { id: 'saturday', label: 'Saturday (Nepal / Sabbath Gathering)' },
+              { id: 'friday', label: 'Friday (MENA / Friday-Saturday Weekend)' },
+              { id: 'midweek', label: 'Midweek House-Church Rhythm' }
+            ];
+            const curDay = cfg.gatheringDay || 'sunday';
+            const daySel = el('select', { class: 'select', 'aria-label': 'Primary gathering day' },
+              days.map(d => el('option', { value: d.id, text: d.label, selected: d.id === curDay }))
+            );
+            daySel.addEventListener('change', () => {
+              updateTenantConfig({ gatheringDay: daySel.value });
+              showToast(`Primary gathering day set to ${daySel.value} ✓`);
+            });
+            return el('div', { class: 'field' }, [el('label', { text: '5. Primary Gathering Day (Shifts Quiet Hours & Huddle)' }), daySel]);
+          })(),
+          (() => {
+            const ttls = [
+              { id: '14', label: '14 Days (Restricted-Region OpSec)' },
+              { id: '30', label: '30 Days (GDPR / LGPD / POPIA Standard)' },
+              { id: '90', label: '90 Days (Quarterly Archive)' },
+              { id: '0', label: 'Manual Retention Only' }
+            ];
+            const curTtl = String(cfg.autoShredDays ?? '30');
+            const ttlSel = el('select', { class: 'select', 'aria-label': 'Closed care thread auto-shred window' },
+              ttls.map(x => el('option', { value: x.id, text: x.label, selected: x.id === curTtl }))
+            );
+            ttlSel.addEventListener('change', () => {
+              updateTenantConfig({ autoShredDays: Number(ttlSel.value) });
+              showToast(ttlSel.value === '0' ? 'Auto-shred set to manual ✓' : `Closed care threads auto-shred after ${ttlSel.value} days ✓`);
+            });
+            return el('div', { class: 'field' }, [el('label', { text: '6. Auto-Shred Retention TTL (Privacy & OpSec)' }), ttlSel]);
+          })()
         ])
       ])
     );
@@ -638,3 +695,12 @@ function openCommunityTranslationSheet() {
     ]
   });
 }
+
+(function initGlobalSaveDataGuard() {
+  try {
+    const conn = typeof navigator !== 'undefined' ? navigator.connection : null;
+    if (conn && (conn.saveData || /2g/i.test(String(conn.effectiveType || '')))) {
+      document.documentElement.dataset.lowSignal = 'true';
+    }
+  } catch { /* ignore unsupported navigator.connection */ }
+})();
