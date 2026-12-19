@@ -31,7 +31,7 @@ import {
   handleGisHexes,
   runPersonalBaselineDriftCheck
 } from './spatial-drift.js';
-import { runWatchtowerHorizonRadarScan, crawlPublicChurchWebsite } from './watchtower.js';
+import { runWatchtowerHorizonRadarScan, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
 const BUILD_VERSION = 'v27.0.0';
 
@@ -1742,6 +1742,13 @@ export default {
     if (url.pathname === '/api/onboarding/crawl' && request.method === 'POST') {
       const body = await request.json().catch(() => ({}));
       const result = await crawlPublicChurchWebsite(body.url, { env, ip, isLeader: isLeaderRole(viewerRole) });
+      if (!result.ok) return jsonResp({ error: result.error }, result.status, origin);
+      return jsonResp({ ok: true, ...result.data }, 200, origin);
+    }
+
+    if (url.pathname === '/api/onboarding/bulletin' && request.method === 'POST') {
+      const body = await request.json().catch(() => ({}));
+      const result = await extractChurchBulletinOrNewsletter(body, { env, ip, isLeader: isLeaderRole(viewerRole) });
       if (!result.ok) return jsonResp({ error: result.error }, result.status, origin);
       return jsonResp({ ok: true, ...result.data }, 200, origin);
     }

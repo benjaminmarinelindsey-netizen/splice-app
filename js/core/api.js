@@ -441,6 +441,7 @@ export function apiSubscribeDeclarativePush(payload) { return requestJson('/api/
 export function apiTriggerWatchtowerRadarScan() { return requestJson('/api/watchtower/radar-scan', { method: 'POST', body: {} }); }
 
 export function apiCrawlChurchWebsite(url) { return requestJson('/api/onboarding/crawl', { method: 'POST', body: { url } }); }
+export function apiExtractChurchBulletin(payload) { return requestJson('/api/onboarding/bulletin', { method: 'POST', body: payload }); }
 
 export function apiFetchVapidPublicKey() { return requestJson('/api/push/vapid-public-key'); }
 

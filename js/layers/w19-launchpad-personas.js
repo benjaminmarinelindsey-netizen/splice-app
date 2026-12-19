@@ -1,5 +1,5 @@
 import { updateChurchProfile3Axis } from '../core/bus.js';
-import { apiCrawlChurchWebsite } from '../core/api.js';
+import { apiCrawlChurchWebsite, apiExtractChurchBulletin } from '../core/api.js';
 /**
  * Splice™ v25.1.0 (v25.0-A.1) — Adaptive Crawl -> Walk -> Run "Splice Launchpad",
  * Universal Persona Spectrum Rhythm Bar, Anti-Scam Church Seal Verifier (#107),
@@ -216,6 +216,87 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
         };
         importBtn.addEventListener('click', runWebsiteImport);
 
+        const bulletinIntakeBox = (() => {
+          const fileIn = el('input', {
+            type: 'file',
+            class: 'input',
+            accept: '.pdf,.txt,application/pdf,text/plain',
+            'aria-label': 'Upload Sunday bulletin PDF or text file'
+          });
+          const textIn = el('textarea', {
+            class: 'input',
+            rows: '4',
+            placeholder: 'Or paste this week’s church email blast, Facebook About text, or Sunday bulletin text…',
+            'aria-label': 'Paste weekly church newsletter or bulletin text'
+          });
+          const extractBtn = el('button', {
+            type: 'button',
+            class: 'btn btn-harbor btn-sm',
+            text: 'Extract Bulletin / Newsletter →'
+          });
+          const drawerStatus = el('p', {
+            class: 'muted',
+            text: 'Pulls this week’s real service times, kids/youth schedules, events, and public staff roles into the review checklist below.'
+          });
+
+          extractBtn.addEventListener('click', async () => {
+            const pasted = String(textIn.value || '').trim();
+            const file = fileIn.files && fileIn.files[0] ? fileIn.files[0] : null;
+            if (!pasted && !file) {
+              showToast('Upload a Sunday bulletin PDF or paste your weekly newsletter first.');
+              return;
+            }
+            extractBtn.disabled = true;
+            extractBtn.textContent = 'Reading bulletin & extracting…';
+            drawerStatus.textContent = 'Parsing fresh church details (zero personal data saved without your review)…';
+            try {
+              const payload = {
+                churchName: liveCfg.churchNameOverride || '',
+                text: pasted
+              };
+              if (file) {
+                if (file.size > 2600000) throw new Error('Please choose a PDF under 2.5 MB.');
+                payload.fileName = file.name;
+                if (/\.txt$/i.test(file.name) || file.type === 'text/plain') {
+                  payload.text = [await file.text(), pasted].filter(Boolean).join('\n\n');
+                } else {
+                  const buf = await file.arrayBuffer();
+                  const bytes = new Uint8Array(buf);
+                  let bin = '';
+                  for (let i = 0; i < bytes.length; i += 8192) {
+                    bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+                  }
+                  payload.pdfBase64 = btoa(bin);
+                }
+              }
+              const res = await apiExtractChurchBulletin(payload);
+              if (!res?.ok || !res?.deepImport) throw new Error(res?.error || 'Could not extract bulletin details.');
+              lp.pendingDeepReview = {
+                url: liveCfg.churchWebsiteUrl || lp.importedWebsiteUrl || '',
+                crawled: res,
+                selected: { livestream: true, ministries: true, staff: true, events: true, resources: true }
+              };
+              saveLaunchpadState(lp);
+              showToast('Bulletin / newsletter scanned — review and apply below ✓');
+              repaint();
+            } catch (err) {
+              drawerStatus.textContent = `Could not extract: ${String(err?.message || 'please paste plain text and retry')}`;
+              extractBtn.disabled = false;
+              extractBtn.textContent = 'Extract Bulletin / Newsletter →';
+            }
+          });
+
+          return el('details', { class: 'card block-gap-sm' }, [
+            el('summary', { text: '📄 Or drop Sunday Bulletin PDF / paste weekly newsletter (freshest info)' }),
+            el('div', { class: 'block-gap-sm' }, [
+              drawerStatus,
+              fileIn,
+              textIn,
+              el('div', { class: 'stack-row block-gap-sm' }, [extractBtn])
+            ])
+          ]);
+        })();
+
         const deepReviewBox = (() => {
           const rev = lp.pendingDeepReview;
           const d = rev?.crawled?.deepImport;
@@ -324,7 +405,7 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
           : null;
 
         const appliedChangesList = (appliedPills || zipPromptBox)
-          ? el('div', {}, [appliedPills, deepReviewBox, zipPromptBox].filter(Boolean))
+          ? el('div', {}, [appliedPills, bulletinIntakeBox, deepReviewBox, zipPromptBox].filter(Boolean))
           : null;
 
         const postImportActions = liveCfg.churchNameOverride

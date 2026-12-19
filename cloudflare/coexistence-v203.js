@@ -16,7 +16,7 @@ import {
   dispatchOutboundEmail,
   dispatchFounderAlert,
   runWatchtowerHorizonRadarScan,
-  crawlPublicChurchWebsite,
+  crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter,
   getOrMintVapidPublicKey
 } from './watchtower.js';
 
@@ -1883,6 +1883,14 @@ export async function handleCoexistenceV203Routes({
       isLeader,
       fetchImpl: env?.MOCK_CRAWL_FETCH || globalThis.fetch
     });
+    if (!res.ok) return jsonResp({ error: res.error }, res.status, origin);
+    return jsonResp({ ok: true, ...res.data }, 200, origin);
+  }
+
+  if (url.pathname === '/api/onboarding/bulletin' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const ipHdr = request.headers.get("CF-Connecting-IP") || "anon";
+    const res = await extractChurchBulletinOrNewsletter(body, { env, ip: ipHdr, isLeader });
     if (!res.ok) return jsonResp({ error: res.error }, res.status, origin);
     return jsonResp({ ok: true, ...res.data }, 200, origin);
   }

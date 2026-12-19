@@ -1053,6 +1053,42 @@ function collectHighSignalSubpages(html, baseUrl, targetOrigin) {
   return [...chosen.values()];
 }
 
+async function collectSitemapSubpages(origin, existingTargets, fetchImpl, ua) {
+  if (existingTargets.length >= 4) return existingTargets;
+  const buckets = [
+    { key: 'visit', re: /\b(?:visit|plan-a-visit|times|service|about|location|contact)\b/i },
+    { key: 'staff', re: /\b(?:staff|team|leadership|pastor|elder)\b/i },
+    { key: 'ministries', re: /\b(?:kids|children|youth|student|ministries|ministry|groups|connect|care)\b/i },
+    { key: 'events', re: /\b(?:events|calendar|upcoming)\b/i },
+    { key: 'watch', re: /\b(?:watch|live|sermon|media|message)\b/i },
+    { key: 'resources', re: /\b(?:resources|give|giving|serve|next-steps)\b/i }
+  ];
+  const chosen = new Map(existingTargets.map(t => [t.key, t]));
+  try {
+    const r = await fetchImpl(`${origin}/sitemap.xml`, {
+      headers: { 'User-Agent': ua, Accept: 'application/xml,text/xml' },
+      redirect: 'follow',
+      signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(2500) : undefined
+    });
+    if (!r?.ok) return [...chosen.values()];
+    const xml = (await r.text()).slice(0, 120000);
+    for (const m of xml.matchAll(/<loc>([^<]+)<\/loc>/gi)) {
+      if (chosen.size >= 6) break;
+      const loc = String(m[1] || '').trim();
+      let u;
+      try { u = new URL(loc); } catch { continue; }
+      if (u.origin !== origin || !isSafePublicHttpsChurchUrl(u.href)) continue;
+      for (const b of buckets) {
+        if (!chosen.has(b.key) && b.re.test(u.pathname)) {
+          chosen.set(b.key, { key: b.key, url: u.origin + u.pathname });
+          break;
+        }
+      }
+    }
+  } catch { /* no sitemap */ }
+  return [...chosen.values()];
+}
+
 function extractDeterministicDeepSignals(pages = []) {
   const socialLinks = {};
   let livestreamUrl = '';
@@ -1204,12 +1240,12 @@ async function fetchYoutubeRecentSermons(youtubeUrl, fetchImpl, ua) {
 }
 
 async function fetchChurchPodcastFeed(churchName, city, fetchImpl) {
-  const q = [churchName, city].filter(Boolean).join(' ').trim();
+  const q = String(churchName || '').trim() || String(city || '').trim();
   if (!q || q.length < 4) return '';
   try {
     const resp = await fetchImpl(`https://itunes.apple.com/search?media=podcast&limit=2&term=${encodeURIComponent(q)}`, {
       headers: { Accept: 'application/json' },
-      signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(2200) : undefined
+      signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(3500) : undefined
     });
     if (!resp?.ok) return '';
     const json = await resp.json();
@@ -1222,27 +1258,80 @@ async function fetchChurchPodcastFeed(churchName, city, fetchImpl) {
 }
 
 async function enrichChurchWithWorkersAi(env, churchName, combinedText) {
-  if (!env?.AI || typeof env.AI.run !== 'function' || !combinedText || combinedText.length < 180) {
-    return null;
+  if (!env?.AI || typeof env.AI.run !== 'function') return { data: null, status: 'ai_unbound' };
+  if (!combinedText || combinedText.length < 100) return { data: null, status: 'text_too_short' };
+  const models = [
+    '@cf/meta/llama-3.1-8b-instruct-fast',
+    '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+    '@cf/meta/llama-3.2-3b-instruct'
+  ];
+  const payload = {
+    messages: [
+      {
+        role: 'system',
+        content: 'You extract public church website information into valid JSON only. No markdown fences, no commentary. Public ministry info only: never include personal cell phones, home addresses, or children/minor names.'
+      },
+      {
+        role: 'user',
+        content: [
+          'Return ONLY a JSON object with this exact shape:',
+          '{"serviceTimes":[""],"staff":[{"name":"","roleTitle":"","publicEmail":""}],"ministries":[{"name":"","lane":"kids|youth|groups|care|serve","schedule":"","summary":""}],"events":[{"title":"","dateText":"","location":""}],"resources":[{"title":"","category":"","url":""}]}',
+          `Church: ${churchName || 'Unknown'}`,
+          'Website text:',
+          combinedText.slice(0, 6000)
+        ].join('\n')
+      }
+    ],
+    max_tokens: 800,
+    temperature: 0.1
+  };
+  let lastErr = 'no_models';
+  for (const model of models) {
+    try {
+      const aiOut = await env.AI.run(model, payload);
+      const raw = typeof aiOut?.response === 'string'
+        ? aiOut.response.trim()
+        : JSON.stringify(aiOut?.response || '');
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (!match) {
+        lastErr = `no_json(${model.split('/').pop()})`;
+        continue;
+      }
+      const parsed = JSON.parse(match[0]);
+      if (parsed && typeof parsed === 'object') {
+        return { data: parsed, status: `ok:${model.split('/').pop()}` };
+      }
+    } catch (err) {
+      lastErr = `${model.split('/').pop()}:${String(err?.message || 'err').slice(0, 120)}`;
+    }
   }
-  try {
-    const prompt = [
-      'Extract public church ministry details from the website text below into STRICT JSON only (no markdown, no explanation).',
-      'Rules: public ministry info ONLY. Never include personal cell phones, home addresses, or children/minor names.',
-      'JSON shape: {"serviceTimes":[""],"staff":[{"name":"","roleTitle":"","publicEmail":""}],"ministries":[{"name":"","lane":"kids|youth|groups|care|serve","schedule":"","summary":""}],"events":[{"title":"","dateText":"","location":""}],"resources":[{"title":"","category":"","url":""}]}',
-      `Church: ${churchName || 'Unknown'}`,
-      'Website text:',
-      combinedText.slice(0, 8500)
-    ].join('\n');
-    const aiOut = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { prompt, max_tokens: 750 });
-    const raw = String(aiOut?.response || '').trim();
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) return null;
-    const parsed = JSON.parse(match[0]);
-    return (parsed && typeof parsed === 'object') ? parsed : null;
-  } catch {
-    return null;
-  }
+  return { data: null, status: lastErr };
+}
+
+function isLikelyServiceTime(txt = '') {
+  const s = String(txt || '').trim();
+  if (!s || s.length > 96) return false;
+  return /\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\b\d{1,2}:\d{2}\b/i.test(s);
+}
+
+function isValidPublicStaffMember(item, churchName = '') {
+  const name = String(item?.name || '').trim();
+  const role = String(item?.roleTitle || item?.role || '').trim();
+  if (!name || name.length < 3) return false;
+  const normName = name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const normChurch = String(churchName || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  if (normChurch && normChurch.length >= 4 && (normName === normChurch || normName.includes(normChurch))) return false;
+  if (/\b(?:church|fellowship|chapel|ministries|ministry|parish|cathedral)\b/i.test(name)) return false;
+  if (/^(?:church|organization|ministry|website|staff)$/i.test(role)) return false;
+  return true;
+}
+
+function isUpcomingOrRecurringEvent(dateText = '') {
+  const raw = String(dateText || '').trim();
+  if (!raw || /^(?:upcoming|weekly|monthly|tba|tbd|every\b|sundays?\b|wednesdays?\b)/i.test(raw)) return true;
+  const parsed = Date.parse(raw);
+  if (!Number.isFinite(parsed)) return true;
+  return parsed >= (Date.now() - 7 * 86400000);
 }
 
 export async function crawlPublicChurchWebsite(rawUrl, {
@@ -1354,8 +1443,12 @@ export async function crawlPublicChurchWebsite(rawUrl, {
   }
 
   // Phase A (v27.1.0): Bounded Multi-Page Crawl + YouTube UULF + Podcast RSS + Workers AI Extraction
-  const scannedPages = [{ key: 'home', url: pageResp.url || target.href, html }];
-  const subTargets = collectHighSignalSubpages(html, pageResp.url || target.href, target.origin);
+  const finalUrl = pageResp.url || target.href;
+  let finalOrigin = target.origin;
+  try { finalOrigin = new URL(finalUrl).origin; } catch { /* keep target.origin */ }
+  const scannedPages = [{ key: 'home', url: finalUrl, html }];
+  let subTargets = collectHighSignalSubpages(html, finalUrl, finalOrigin);
+  subTargets = await collectSitemapSubpages(finalOrigin, subTargets, fetchImpl, ua);
   if (subTargets.length) {
     const subResults = await Promise.allSettled(
       subTargets.map(async st => {
@@ -1385,7 +1478,8 @@ export async function crawlPublicChurchWebsite(rawUrl, {
   const combinedText = scannedPages
     .map(p => `[${p.key.toUpperCase()} · ${p.url}]\n${stripHtmlToPlainText(p.html, 1800)}`)
     .join('\n\n');
-  const aiExtracted = await enrichChurchWithWorkersAi(env, data.churchName || '', combinedText);
+  const aiResult = await enrichChurchWithWorkersAi(env, data.churchName || '', combinedText);
+  const aiExtracted = aiResult?.data || null;
 
   const mergeBy = (arr, keyFn, cap) => {
     const seen = new Set();
@@ -1401,8 +1495,10 @@ export async function crawlPublicChurchWebsite(rawUrl, {
     return out;
   };
 
+  if (data.serviceTimes && !isLikelyServiceTime(data.serviceTimes)) data.serviceTimes = '';
   if (!data.serviceTimes && Array.isArray(aiExtracted?.serviceTimes) && aiExtracted.serviceTimes.length) {
-    data.serviceTimes = aiExtracted.serviceTimes.map(s => String(s || '').trim()).filter(Boolean).slice(0, 4).join(' · ');
+    const cleanTimes = aiExtracted.serviceTimes.map(s => String(s || '').trim()).filter(isLikelyServiceTime).slice(0, 4);
+    if (cleanTimes.length) data.serviceTimes = cleanTimes.join(' · ');
   }
 
   const cleanStaff = mergeBy(
@@ -1410,7 +1506,7 @@ export async function crawlPublicChurchWebsite(rawUrl, {
       name: String(s?.name || '').trim().slice(0, 60),
       roleTitle: String(s?.roleTitle || s?.role || 'Staff').trim().slice(0, 60),
       publicEmail: /@/.test(String(s?.publicEmail || '')) ? String(s.publicEmail).trim().slice(0, 90) : ''
-    })).filter(s => s.name) : [],
+    })).filter(s => isValidPublicStaffMember(s, data.churchName || '')) : [],
     s => s.name,
     12
   );
@@ -1440,7 +1536,7 @@ export async function crawlPublicChurchWebsite(rawUrl, {
         location: String(ev?.location || '').trim().slice(0, 70),
         url: pageResp.url || target.href,
         source: 'Website Page'
-      })).filter(ev => ev.title) : [])
+      })).filter(ev => ev.title && isUpcomingOrRecurringEvent(ev.dateText)) : [])
     ],
     ev => ev.title,
     12
@@ -1462,6 +1558,7 @@ export async function crawlPublicChurchWebsite(rawUrl, {
   data.deepImport = {
     pagesScanned: scannedPages.length,
     aiEnriched: Boolean(aiExtracted),
+    scanDiag: { finalOrigin, textChars: combinedText.length, subTargetsFound: subTargets.length, aiStatus: aiResult?.status || 'none' },
     livestreamUrl: det.livestreamUrl || (sermons[0]?.url || ''),
     sermons,
     podcastFeedUrl,
@@ -1474,6 +1571,131 @@ export async function crawlPublicChurchWebsite(rawUrl, {
   };
 
   return { ok: true, status: 200, data };
+}
+
+// ============================================================================
+// 9C. v27.2.0 Phase B — Sunday Bulletin PDF & Weekly Newsletter Intake
+// ============================================================================
+export async function extractChurchBulletinOrNewsletter(payload = {}, {
+  env = null,
+  ip = 'anon',
+  isLeader = false
+} = {}) {
+  if (!isLeader && env?.SPLICE_KV && typeof env.SPLICE_KV.get === 'function') {
+    const rlKey = `bulletin_rl:${String(ip || 'anon').slice(0, 48)}`;
+    const curCount = Number(await env.SPLICE_KV.get(rlKey).catch(() => '0')) || 0;
+    if (curCount >= 12) return { ok: false, status: 429, error: 'rate_limited' };
+    await env.SPLICE_KV.put(rlKey, String(curCount + 1), { expirationTtl: 600 }).catch(() => {});
+  }
+
+  const churchName = String(payload?.churchName || '').trim().slice(0, 80);
+  const fileName = String(payload?.fileName || 'bulletin.pdf').trim().slice(0, 80);
+  let combinedText = String(payload?.text || '').trim().slice(0, 16000);
+  let sourceLabel = 'Weekly Newsletter / Text';
+
+  const rawPdfB64 = String(payload?.pdfBase64 || '').trim();
+  if (rawPdfB64) {
+    if (rawPdfB64.length > 3600000) {
+      return { ok: false, status: 413, error: 'pdf_too_large_max_2_5mb' };
+    }
+    sourceLabel = `Sunday Bulletin (${fileName})`;
+    if (env?.AI && typeof env.AI.toMarkdown === 'function') {
+      try {
+        const cleanB64 = rawPdfB64.replace(/^data:[^;]+;base64,/, '');
+        const binStr = atob(cleanB64);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+        const mdRes = await env.AI.toMarkdown([{ name: fileName, blob }]);
+        const first = Array.isArray(mdRes) ? mdRes[0] : mdRes;
+        const pdfText = String(first?.data || first?.markdown || '').trim();
+        if (pdfText) combinedText = [pdfText, combinedText].filter(Boolean).join('\n\n').slice(0, 16000);
+      } catch { /* fall back to pasted text if PDF conversion fails */ }
+    }
+  }
+
+  if (combinedText.length < 30) {
+    return { ok: false, status: 400, error: 'bulletin_text_too_short' };
+  }
+
+  const phoneMatch = combinedText.match(/(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/);
+  const emailMatch = combinedText.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+  const givingMatch = combinedText.match(/https?:\/\/[^\s)>"]*(?:tithe\.ly|pushpay\.com|subsplash\.com\/.*give|churchcenter\.com\/giving|breezechms\.com\/give)[^\s)>"]*/i);
+  const streamMatch = combinedText.match(/https?:\/\/[^\s)>"]*(?:youtube\.com\/|youtu\.be\/|vimeo\.com\/|live\.church|boxcast\.tv)[^\s)>"]*/i);
+
+  const aiResult = await enrichChurchWithWorkersAi(env, churchName, combinedText);
+  const aiExtracted = aiResult?.data || null;
+
+  const cleanTimes = Array.isArray(aiExtracted?.serviceTimes)
+    ? aiExtracted.serviceTimes.map(s => String(s || '').trim()).filter(isLikelyServiceTime).slice(0, 4)
+    : [];
+
+  const cleanStaff = (Array.isArray(aiExtracted?.staff) ? aiExtracted.staff : [])
+    .map(s => ({
+      name: String(s?.name || '').trim().slice(0, 60),
+      roleTitle: String(s?.roleTitle || s?.role || 'Staff').trim().slice(0, 60),
+      publicEmail: /@/.test(String(s?.publicEmail || '')) ? String(s.publicEmail).trim().slice(0, 90) : ''
+    }))
+    .filter(s => isValidPublicStaffMember(s, churchName))
+    .slice(0, 12);
+
+  const cleanMinistries = (Array.isArray(aiExtracted?.ministries) ? aiExtracted.ministries : [])
+    .map(m => ({
+      name: String(m?.name || '').trim().slice(0, 70),
+      lane: ['kids', 'youth', 'groups', 'care', 'serve'].includes(String(m?.lane || '').toLowerCase())
+        ? String(m.lane).toLowerCase() : 'groups',
+      schedule: String(m?.schedule || '').trim().slice(0, 70),
+      summary: String(m?.summary || '').trim().slice(0, 140),
+      url: ''
+    }))
+    .filter(m => m.name)
+    .slice(0, 12);
+
+  const cleanEvents = (Array.isArray(aiExtracted?.events) ? aiExtracted.events : [])
+    .map(ev => ({
+      title: String(ev?.title || '').trim().slice(0, 90),
+      dateText: String(ev?.dateText || 'Upcoming').trim().slice(0, 40),
+      location: String(ev?.location || '').trim().slice(0, 70),
+      url: '',
+      source: sourceLabel
+    }))
+    .filter(ev => ev.title && isUpcomingOrRecurringEvent(ev.dateText))
+    .slice(0, 12);
+
+  const cleanResources = (Array.isArray(aiExtracted?.resources) ? aiExtracted.resources : [])
+    .map(r => ({
+      title: String(r?.title || '').trim().slice(0, 80),
+      category: String(r?.category || 'Resource').trim().slice(0, 32),
+      url: /^https:\/\//i.test(String(r?.url || '')) ? String(r.url).trim().slice(0, 220) : ''
+    }))
+    .filter(r => r.title)
+    .slice(0, 10);
+
+  return {
+    ok: true,
+    status: 200,
+    data: {
+      churchName,
+      phone: phoneMatch ? phoneMatch[0].slice(0, 28) : '',
+      publicEmail: emailMatch ? emailMatch[0].slice(0, 96) : '',
+      serviceTimes: cleanTimes.join(' · '),
+      deepImport: {
+        pagesScanned: 1,
+        sourceLabel,
+        aiEnriched: Boolean(aiExtracted),
+        scanDiag: { textChars: combinedText.length, aiStatus: aiResult?.status || 'none' },
+        livestreamUrl: streamMatch ? streamMatch[0].slice(0, 220) : '',
+        sermons: [],
+        podcastFeedUrl: '',
+        socialLinks: {},
+        externalGivingUrl: givingMatch ? givingMatch[0].slice(0, 220) : '',
+        staff: cleanStaff,
+        ministries: cleanMinistries,
+        events: cleanEvents,
+        resources: cleanResources
+      }
+    }
+  };
 }
 
 // ============================================================================
