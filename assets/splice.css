@@ -5499,3 +5499,38 @@ button[aria-label="Pastor & Elders Desk"] {
   min-height: 28px;
   min-width: 28px;
 }
+
+/* v28.0.2 Menu flex-shrink & mobile button wrap fix (cascade-clean) */
+.popover-menu > * {
+  flex: 0 0 auto;
+}
+.popover-menu .menu-item {
+  flex: 0 0 auto;
+  height: auto;
+  line-height: 1.32;
+  white-space: normal;
+  align-items: center;
+}
+.popover-menu .menu-item > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.popover-menu .menu-item .badge,
+.popover-menu .menu-item .dir-arrow {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .btn,
+  .btn-sm {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.28;
+    max-width: 100%;
+    height: auto;
+  }
+  .gui-tile-btn {
+    padding-inline: 14px;
+  }
+}

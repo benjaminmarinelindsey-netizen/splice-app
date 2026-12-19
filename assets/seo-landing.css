@@ -240,7 +240,7 @@
 }
 
 /* v24.0.0 Wave 1: 100svh Widescreen Split-Screen Interactive Live Stage (>= 1080px) */
-@media (min-width: 1080px) {
+@media (min-width: 1360px) {
   body.cold-split-stage-active {
     display: grid;
     grid-template-columns: minmax(390px, 41%) minmax(0, 59%);
@@ -283,4 +283,11 @@
 }
 @media print {
   #publicLandingOverview { display: none !important; }
+}
+
+/* v28.0.2 Mobile 2x2 walkthrough tabs */
+@media (max-width: 560px) {
+  .seo-wt-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
