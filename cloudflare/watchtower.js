@@ -855,13 +855,15 @@ export function extractPublicChurchMetadataFromHtml(rawHtml = "", pageUrl = "htt
   const pickNonGenericChurchName = raw => {
     const str = String(raw || "").trim();
     if (!str) return "";
+    const parts = str.split(/\s*[|\u2013\u2014\u2022\u00B7:]\s*|\s+-\s+/).map(p => p.trim()).filter(Boolean);
+    if (parts.length > 1) {
+      for (const part of parts) {
+        const candidate = cleanChurchTitle(part);
+        if (candidate && candidate.length >= 3 && !GENERIC_CHURCH_TITLE_RE.test(candidate)) return candidate;
+      }
+    }
     const direct = cleanChurchTitle(str);
     if (direct && direct.length >= 3 && !GENERIC_CHURCH_TITLE_RE.test(direct)) return direct;
-    const parts = str.split(/\s*[|\u2013\u2014\u2022\u00B7:]\s*|\s+-\s+/);
-    for (const part of parts) {
-      const candidate = cleanChurchTitle(part);
-      if (candidate && candidate.length >= 3 && !GENERIC_CHURCH_TITLE_RE.test(candidate)) return candidate;
-    }
     return "";
   };
   let city = "";
@@ -1585,7 +1587,7 @@ export async function crawlPublicChurchWebsite(rawUrl, {
 
   // 10-minute KV cache for repeat lookups (skips rate-limit & AI cost; bypassed for unit-test mock fetchImpl)
   const useKvCache = (fetchImpl === globalThis.fetch) && env?.SPLICE_KV && typeof env.SPLICE_KV.get === "function";
-  const cacheKey = `crawl_cache:v277:${target.origin}${target.pathname}`.slice(0, 220);
+  const cacheKey = `crawl_cache:v278:${target.origin}${target.pathname}`.slice(0, 220);
   if (useKvCache) {
     const cached = await env.SPLICE_KV.get(cacheKey, "json").catch(() => null);
     if (cached && typeof cached === "object" && cached.deepImport) {

@@ -330,7 +330,7 @@ async function runBiomeAudit(browser, baseUrl, biome, runDeepCrawl = false) {
     await page.waitForTimeout(250);
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     for (const v of axe.violations) {
-      addFinding((v.impact === 'critical' || v.impact === 'serious') ? 'high' : 'medium', 'WCAG22_AXE_LIGHT', `${v.id} (${v.impact}, ${v.nodes.length} nodes): ${v.help}`);
+      addFinding((v.impact === 'critical' || v.impact === 'serious') ? 'high' : 'medium', 'WCAG22_AXE_LIGHT', `${v.id} (${v.impact}, ${v.nodes.length} nodes) [${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}]: ${v.help}`);
     }
   }
 
@@ -469,7 +469,7 @@ async function runDarkAndRtlAudit(browser, baseUrl) {
 
   const axeDark = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   for (const v of axeDark.violations) {
-    addFinding((v.impact === 'critical' || v.impact === 'serious') ? 'high' : 'medium', 'WCAG22_AXE_DARK', `${v.id} (${v.impact}, ${v.nodes.length} nodes): ${v.help}`);
+    addFinding((v.impact === 'critical' || v.impact === 'serious') ? 'high' : 'medium', 'WCAG22_AXE_DARK', `${v.id} (${v.impact}, ${v.nodes.length} nodes) [${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}]: ${v.help}`);
   }
 
   // Switch to RTL Arabic (ar) and verify mobile 375px layout doesn't break or overflow
