@@ -24,8 +24,7 @@ import {
   canAccessHelperTools, canAccessDesk, getVisibleUnifiedSpaces,
   setSpace, setPilotScale, setPilotPersona, togglePilotLensCollapsed,
   isPlaceholderPhone, pushCareQueueItem,
-  isVigilPacingActive, setVigilOverride, toggleLowOverwhelm, toggleSteadyTouch, setBedsideMode
-} from './core/state.js';
+  isVigilPacingActive, setVigilOverride, toggleLowOverwhelm, toggleSteadyTouch, setBedsideMode, resetCurrentMemberProfile } from './core/state.js';
 import { openPrivatePastorSanctuarySheet } from './layers/w10-wave2-caregiving.js';
 import { renderAlertsAndBoundariesView } from './layers/l1-my-care.js';
 import {

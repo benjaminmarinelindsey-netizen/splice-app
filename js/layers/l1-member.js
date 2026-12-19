@@ -266,6 +266,8 @@ if (typeof document !== 'undefined') {
     l1Local.sandwichGenOnly = false;
     l1Local.shelfFilter = 'All';
     l1Local.starterDismissed = false;
+    l1Local.openNeeds = l1Local.openNeeds.filter(nd => !/^n\d{10,}|^ask_\d{10,}|^need_\d{10,}/.test(String(nd.id || '')) && !nd.userCreated);
+    l1Local.prayers = l1Local.prayers.filter(pr => !/^p\d{10,}/.test(String(pr.id || '')) && !pr.userCreated);
     for (const nd of l1Local.openNeeds) { nd.status = 'open'; nd.shadowTaken = false; }
     for (const pr of l1Local.prayers) { pr.prayed = false; pr.flagged = false; }
   });
