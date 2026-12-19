@@ -17,7 +17,7 @@ import { renderPastorMorningCoffeeBrief } from './w1-signature-cards.js';
  * Zero innerHTML · Zero inline styles · Clergy-Privilege Wall permanently protected.
  */
 
-import { el, clear, showToast, compressPorchPhoto, nativeShareOrCopy } from '../core/dom.js';
+import { el, clear, showToast, compressPorchPhoto, nativeShareOrCopy, iconEl } from '../core/dom.js';
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded } from '../core/phase0-chrome.js';
 import { AREA_LABELS, RESPONSE_OPTIONS, ACCENT_PRESETS, state, getTenant, getConfig, getTerm, getAreaLabel, getResponseWindow, getActiveCollection, isPlaceholderPhone, updateTenantConfig, resetTenantConfig, setTab, setLayer, setAccentPreset, updateTeamKey, addTeamKey, pushCareQueueItem, addAuditEntry, VOCAB_PRESETS , isLargeSimpleViewActive, toggleLargeSimpleView } from '../core/state.js';
 import { loadNeedLadders, loadReachPlaybooks } from '../core/data.js';
@@ -1927,10 +1927,10 @@ export function renderLayer3(container, tabId) {
 
     renderStatusPulseStrip(container, [
       { icon: "🔒", value: "Locked", label: "Pastor Notes", onClick: () => openOrdainedPastorSanctuaryInboxSheet() },
-      { icon: "🧭", value: blank ? 0 : 3, label: "Shepherd’s Watch", tone: blank ? "" : "amber", onClick: () => openMountedComponentSheet({ title: "🧭 Shepherd’s Watch — Gentle Check-Ins", wideView: true, skipAutoTabs: true, renderFn: b => renderShepherdsWatch(b) }) },
+      { icon: "🏮", value: blank ? 0 : 3, label: "Shepherd’s Watch", tone: blank ? "" : "amber", onClick: () => openMountedComponentSheet({ title: "🧭 Shepherd’s Watch — Gentle Check-Ins", wideView: true, skipAutoTabs: true, renderFn: b => renderShepherdsWatch(b) }) },
       { icon: "📈", value: "93%", label: "Ministry Health", onClick: () => setTab("board") },
       { icon: "🚀", value: getLaunchpadState().activePhase.toUpperCase(), label: "Launchpad", onClick: () => openSpliceLaunchpadSheet({ renderLegacyPrintKit: b => renderLaunchStudio(b) }) },
-      { icon: "👓", value: isLargeSimpleViewActive() ? "ON" : "View", label: "Simple View", tone: isLargeSimpleViewActive() ? "emerald" : "", onClick: () => { const on = toggleLargeSimpleView(); showToast(on ? "Simple View active ✓" : "Standard view restored."); } }
+      { icon: iconEl("glasses", { size: 17 }), value: isLargeSimpleViewActive() ? "ON" : "View", label: "Simple View", tone: isLargeSimpleViewActive() ? "emerald" : "", onClick: () => { const on = toggleLargeSimpleView(); showToast(on ? "Simple View active ✓" : "Standard view restored."); } }
     ]);
 
     renderL3RoleFilterBar(container, paintL3);
@@ -2017,7 +2017,7 @@ export function renderLayer3(container, tabId) {
         tiles: filterTilesByRole([
           { id: "l3-tile-first-seeds", roles: ["pastor", "office"], icon: "🌱", title: "First 3 Seeds & Mode", hint: "Plant 1 table and 1 easy favor", skipAutoTabs: true, info: "Seed 1 table + 1 easy favor before Sunday or toggle Classic Mode (AI Off).", renderSheet: b => renderGovernanceArchiveAndSeedLaunchCard(b) },
           { id: "l3-tile-capabilities", roles: ["pastor", "elder"], icon: "🎚️", title: "Care Category Switches", hint: "Turn individual help options on or off", wideView: true, skipAutoTabs: true, info: "Pause or enable specific help categories so your church never promises more than volunteers can carry.", renderSheet: b => renderSetup(b, tenant, cfg, "capabilities") },
-          { id: "l3-tile-tempo-country", roles: ["pastor", "elder", "facilities"], icon: "⛈️", title: "Season & Country Mode", hint: "Cold-season cooler rules and region", skipAutoTabs: true, info: "Switch on flu-season porch cooler drops, smoke indoor alerts, or regional country packs.", renderSheet: b => renderCongregationTempoAndGlobalPackCard(b) }
+          { id: "l3-tile-tempo-country", roles: ["pastor", "elder", "facilities"], icon: "🌦️", title: "Season & Country Mode", hint: "Cold-season cooler rules and region", skipAutoTabs: true, info: "Switch on flu-season porch cooler drops, smoke indoor alerts, or regional country packs.", renderSheet: b => renderCongregationTempoAndGlobalPackCard(b) }
         ])
       });
       renderGuiTileShelf(container, {
@@ -2049,7 +2049,7 @@ export function renderLayer3(container, tabId) {
       shelfTitle: "Personal Pastoral Care & Bedside Visits",
       tiles: filterTilesByRole([
         { id: "l3-tile-clergy-inbox", roles: ["pastor"], icon: "🔒", title: "Pastor Notes", hint: "Private locked notes for pastors", badge: "Pastor Only", badgeClass: "badge-emerald", info: "Read private confidential member notes unlocked strictly inside your browser with your Pastor Master Key.", onOpen: () => openOrdainedPastorSanctuaryInboxSheet() },
-        { id: "l3-watch", roles: ["pastor", "elder"], icon: "🧭", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", badge: blank ? "0 Quiet" : "3 Quiet", badgeClass: "badge-amber", wideView: true, skipAutoTabs: true, info: "Notice households quietly stepping back from serving or tables — honors 2-of-5 Sundays, shift work, and rest weeks.", renderSheet: b => renderShepherdsWatch(b) },
+        { id: "l3-watch", roles: ["pastor", "elder"], icon: "🏮", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", badge: blank ? "0 Quiet" : "3 Quiet", badgeClass: "badge-amber", wideView: true, skipAutoTabs: true, info: "Notice households quietly stepping back from serving or tables — honors 2-of-5 Sundays, shift work, and rest weeks.", renderSheet: b => renderShepherdsWatch(b) },
         { id: "l3-care-story-and-blindspots", roles: ["pastor", "elder"], icon: "🏥", title: "Walk-In Care Briefs", hint: "10-second family history before visiting", skipAutoTabs: true, info: "Review recent meals, repairs, and grief milestones in 10 seconds before walking into a hospital room.", renderSheet: b => renderWalkInBriefsOnly(b) },
         { id: "l3-beyond-walls-flock-pantry", roles: ["pastor", "elder", "office"], icon: "🕯️", title: "Shut-In & Nursing Cards", hint: "8-name visit loop and card sheet", skipAutoTabs: true, info: "Coordinate visits, 4-up handwritten cards, and optional Homebound Communion for nursing-home and deployed members.", renderSheet: b => renderShutInFlockOnly(b) }
       ])

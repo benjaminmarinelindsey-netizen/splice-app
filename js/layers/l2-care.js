@@ -17,7 +17,7 @@ import { renderCareDeskInboxZeroCard } from './w1-signature-cards.js';
  *  - Zero innerHTML, zero inline styles, zero internal jargon
  */
 
-import { el, clear, showToast, scheduleUndoableSend } from '../core/dom.js';
+import { el, clear, showToast, scheduleUndoableSend, iconEl } from '../core/dom.js';
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded } from '../core/phase0-chrome.js';
 import { apiLogVerbalTcpaOptOut, apiFetchGoodNews, apiModerateGoodNews } from '../core/api.js';
 import {
@@ -1418,10 +1418,10 @@ export function renderLayer2(container, tabId) {
 
   renderStatusPulseStrip(container, [
     { icon: "🔔", value: openQ.length, label: "Waiting Now", tone: openQ.length ? "amber" : "", onClick: () => setTab("active") },
-    { icon: "🧭", value: "Watch", label: "Shepherd’s Watch", onClick: () => openMountedComponentSheet({ title: "🧭 Shepherd’s Watch — Gentle Rhythm Check-Ins", wideView: true, skipAutoTabs: true, renderFn: b => renderShepherdsWatch(b) }) },
-    { icon: "🏦", value: "Direct", label: "Care Fund", onClick: () => setTab("carefund") },
+    { icon: "🏮", value: "Watch", label: "Shepherd’s Watch", onClick: () => openMountedComponentSheet({ title: "🧭 Shepherd’s Watch — Gentle Rhythm Check-Ins", wideView: true, skipAutoTabs: true, renderFn: b => renderShepherdsWatch(b) }) },
+    { icon: "🤲", value: "Direct", label: "Care Fund", onClick: () => setTab("carefund") },
     { icon: "🛡️", value: "100%", label: "Screenings", onClick: () => setTab("fieldops") },
-    { icon: "👓", value: isLargeSimpleViewActive() ? "ON" : "View", label: "Simple View", tone: isLargeSimpleViewActive() ? "emerald" : "", onClick: () => { const on = toggleLargeSimpleView(); showToast(on ? "Simple View active ✓" : "Standard view restored."); } }
+    { icon: iconEl("glasses", { size: 17 }), value: isLargeSimpleViewActive() ? "ON" : "View", label: "Simple View", tone: isLargeSimpleViewActive() ? "emerald" : "", onClick: () => { const on = toggleLargeSimpleView(); showToast(on ? "Simple View active ✓" : "Standard view restored."); } }
   ]);
 
   if (tabId === "carefund") {
@@ -1439,9 +1439,9 @@ export function renderLayer2(container, tabId) {
       tiles: [
         { id: "l2-tile-vendor-verify", icon: "🧾", title: "Verify Utility or Rent", hint: "Pay a verified bill in 20 minutes", skipAutoTabs: true, info: "Send a single-use link to a landlord or utility clerk so bills verify directly with zero cash or Social Security numbers.", renderSheet: b => renderWave4CareFundStewardshipCard(b) },
         { id: "l2-tile-5x-multiplier", icon: "💡", title: "5x Public Aid Bridge", hint: "Unlock utility grants and veteran aid", skipAutoTabs: true, info: "Connect families with heating grants, 12-month utility discounts, senior equipment closets, and veteran benefits before Care Fund dollars run dry.", renderSheet: b => { renderFiduciaryQboAplosAndResourceMultiplierDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } },
-        { id: "l2-vault", aliasIds: ["l2-vouchers", "l2-partners"], icon: "🏦", title: "Vouchers & Treasurer", hint: "Grocery vouchers and accounting export", wideView: true, skipAutoTabs: true, info: "Issue restricted grocery or fuel vouchers, manage 30/60/90-day bridge plans, and export clean accounting ledgers.", renderSheet: b => renderCareFundAndAid(b, 'vouchers') },
+        { id: "l2-vault", aliasIds: ["l2-vouchers", "l2-partners"], icon: "🎟️", title: "Vouchers & Treasurer", hint: "Grocery vouchers and accounting export", wideView: true, skipAutoTabs: true, info: "Issue restricted grocery or fuel vouchers, manage 30/60/90-day bridge plans, and export clean accounting ledgers.", renderSheet: b => renderCareFundAndAid(b, 'vouchers') },
         { id: "l2-screening", icon: "🛡️", title: "Background Renewals", hint: "30-day volunteer screening reminders", skipAutoTabs: true, info: "Track volunteer background renewal dates across kids, respite, and driving teams.", renderSheet: b => renderScreeningExpiryRadar(b) },
-        { id: "l2-safety-team", icon: "🚪", title: "Sunday Lobby Safety", hint: "Weekend safety lead and check-in", skipAutoTabs: true, info: "Coordinate Sunday lobby safety presence and printable insurance readiness records.", renderSheet: b => renderSafetyAndContinuity(b) }
+        { id: "l2-safety-team", icon: "🦺", title: "Sunday Lobby Safety", hint: "Weekend safety lead and check-in", skipAutoTabs: true, info: "Coordinate Sunday lobby safety presence and printable insurance readiness records.", renderSheet: b => renderSafetyAndContinuity(b) }
       ]
     });
     return;
@@ -1451,8 +1451,8 @@ export function renderLayer2(container, tabId) {
     renderGuiTileShelf(container, {
       shelfTitle: "Shepherd’s Watch, Hospital Visits & Homebound Care",
       tiles: [
-        { id: "l2-drift", aliasIds: ["l2-drift-radar"], icon: "🧭", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", badge: "Rest-Safe", badgeClass: "badge-emerald", wideView: true, skipAutoTabs: true, info: "Notice quiet stepping back from tables or serving early — honors 2-of-5 Sundays, shift work, and Quiet Weeks with zero attendance scoring.", renderSheet: b => renderShepherdsWatch(b) },
-        { id: "l2-visit-loops", aliasIds: ["l2-pray-today", "l2-loops"], icon: "🚗", title: "Hospital Visit Pairs", hint: "2-person hospital and rehab visits", wideView: true, skipAutoTabs: true, info: "Coordinate paired hospital or rehab visit schedules and today’s household prayer focus.", renderSheet: b => renderDriftWorkspace(b, 'visits') },
+        { id: "l2-drift", aliasIds: ["l2-drift-radar"], icon: "🏮", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", badge: "Rest-Safe", badgeClass: "badge-emerald", wideView: true, skipAutoTabs: true, info: "Notice quiet stepping back from tables or serving early — honors 2-of-5 Sundays, shift work, and Quiet Weeks with zero attendance scoring.", renderSheet: b => renderShepherdsWatch(b) },
+        { id: "l2-visit-loops", aliasIds: ["l2-pray-today", "l2-loops"], icon: "💐", title: "Hospital Visit Pairs", hint: "2-person hospital and rehab visits", wideView: true, skipAutoTabs: true, info: "Coordinate paired hospital or rehab visit schedules and today’s household prayer focus.", renderSheet: b => renderDriftWorkspace(b, 'visits') },
         { id: "l2-cues", icon: "🏥", title: "Walk-In Care Stories", hint: "10-second family history before visiting", skipAutoTabs: true, info: "Leader-only household care story timelines so nobody has to repeat a painful update.", renderSheet: b => renderWalkInBriefsOnly(b) },
         { id: "l2-tile-shutin-cards", icon: "🕯️", title: "Shut-In Card Sheet", hint: "Printable cards for homebound members", skipAutoTabs: true, info: "Coordinate monthly visits and 4-up handwritten cards for nursing-home and deployed members.", renderSheet: b => renderShutInFlockOnly(b) }
       ]
@@ -1465,7 +1465,7 @@ export function renderLayer2(container, tabId) {
       shelfTitle: "Weekend Teams, Huddle & Field Guides",
       tiles: [
         { id: "l2-shuffler", icon: "🗓️", title: "Weekend Team Shifts", hint: "Balance shifts within monthly caps", wideView: true, skipAutoTabs: true, info: "Schedule greeting, meal, and ride teams while respecting every volunteer’s monthly limit and Quiet Week.", renderSheet: b => renderShiftShuffler(b) },
-        { id: "l2-tile-audio-huddle", icon: "⚡", title: "12-Min Audio Huddle", hint: "Hands-free brief and huddle timer", skipAutoTabs: true, info: "Listen to a 3-minute audio brief and run a focused 12-minute weekly Care Team huddle.", renderSheet: b => renderHandsFreeAudioBriefAndHuddleBar(b) },
+        { id: "l2-tile-audio-huddle", icon: "🎧", title: "12-Min Audio Huddle", hint: "Hands-free brief and huddle timer", skipAutoTabs: true, info: "Listen to a 3-minute audio brief and run a focused 12-minute weekly Care Team huddle.", renderSheet: b => renderHandsFreeAudioBriefAndHuddleBar(b) },
         { id: "l2-huddle", icon: "📋", title: "Staging & Text Stops", hint: "Day-of boards and verbal text opt-outs", wideView: true, skipAutoTabs: true, info: "Launch 10-minute huddle QR packs, day-of outreach boards, school supply bridges, or immediate verbal text opt-outs.", renderSheet: b => renderFieldOpsWorkspace(b, 'huddle') },
         { id: "l2-manual", icon: "📘", title: "Care Field Manual", hint: "10 plain-English 1-page guides", skipAutoTabs: true, info: "Printable 1-page Care Team guides for hospital visits, grief support, allergy safety, and healthy boundaries.", renderSheet: b => renderFieldManualSection(b) },
         { id: "l2-fieldops-screening", icon: "🛡️", title: "Screening Radar", hint: "Upcoming background renewal dates", skipAutoTabs: true, info: "Review upcoming volunteer screening renewals across kids, respite, and driving roles.", renderSheet: b => renderScreeningExpiryRadar(b) }
@@ -1501,7 +1501,7 @@ export function renderLayer2(container, tabId) {
       { id: "l2-valley", aliasIds: ["l2-safety-flags"], icon: "🤝", title: "Peer Intros & Check-Outs", hint: "Warm peer intros and safety flags", wideView: true, skipAutoTabs: true, info: "Review walked-this-road peer introductions, helper continuity cues, and sealed safety flags.", renderSheet: b => renderActiveQueue(b, 'followups') },
       { id: "l2-tile-phone-stories", icon: "☎️", title: "20-Sec Phone Intake", hint: "Log a front-desk caller in seconds", onOpen: () => openSecretaryPhoneIntakeSheet() },
       { id: "l2-tile-ask-catch", icon: "📸", title: "Lobby Note & Bulletin", hint: "Turn a quick note or photo into care", skipAutoTabs: true, info: "Capture a 10-second hallway note, snap a paper bulletin photo, or search Care Desk in plain words.", renderSheet: b => renderAskCareDeskAndLobbyCatchBar(b) },
-      { id: "l2-tile-jump-drift", icon: "🧭", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", wideView: true, skipAutoTabs: true, info: "Spot quiet stepping back early while honoring shift work and rest weeks.", renderSheet: b => renderShepherdsWatch(b) },
+      { id: "l2-tile-jump-drift", icon: "🏮", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", wideView: true, skipAutoTabs: true, info: "Spot quiet stepping back early while honoring shift work and rest weeks.", renderSheet: b => renderShepherdsWatch(b) },
       { id: "l2-tile-care-control", icon: "🎛️", title: "Care Routing Dial", hint: "Set which needs route to pastors", skipAutoTabs: true, info: "Choose how each care category routes between pastors and Care Team leads.", renderSheet: b => renderShepherdInvolvementDialCard(b, { isOrdainedPastor: false }) },
       { id: "l2-tile-role-health", icon: "📈", title: "7-Role Ministry Health", hint: "13-week care trends for leaders", skipAutoTabs: true, info: "View 13-week ministry health across 7 leader lenses and print a 1-page summary.", renderSheet: b => renderSevenRolePastoralAnalyticsCard(b) }
     ]

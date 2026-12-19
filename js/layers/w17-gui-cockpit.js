@@ -48,15 +48,18 @@ export function openRegisteredGuiTileById(anchorId) {
 export function renderStatusPulseStrip(container, tiles = []) {
   if (!container || !Array.isArray(tiles) || !tiles.length) return;
   const strip = el('div', { class: 'gui-pulse-strip' },
-    tiles.slice(0, 4).map(t => {
+    tiles.slice(0, 5).map(t => {
       const toneCls = t.tone ? ` pulse-tone-${t.tone}` : '';
+      const iconElNode = (typeof Node !== 'undefined' && t.icon instanceof Node)
+        ? el('span', { class: 'gui-pulse-icon', 'aria-hidden': 'true' }, [t.icon])
+        : el('span', { class: 'gui-pulse-icon', 'aria-hidden': 'true', text: t.icon || '•' });
       const node = el('button', {
         type: 'button',
         class: `gui-pulse-tile${toneCls}`,
         onClick: () => { if (typeof t.onClick === 'function') t.onClick(); }
       }, [
         el('div', { class: 'gui-pulse-top' }, [
-          el('span', { class: 'gui-pulse-icon', 'aria-hidden': 'true', text: t.icon || '•' }),
+          iconElNode,
           el('strong', { class: 'gui-pulse-value', text: String(t.value ?? '0') })
         ]),
         el('span', { class: 'gui-pulse-label', text: t.label || '' })

@@ -2331,8 +2331,8 @@ function renderServe(container) {
     renderGuiTileShelf(container, {
       shelfTitle: 'Workplace, Hiring & Trade Mentoring',
       tiles: [
-        { id: 'l1-biz-hiring-quick-tile', icon: '🏢', title: 'Business & Hiring Lead', hint: 'Share job openings or mentor workers', badge: state.profile?.businessOwner ? 'Active ✓' : 'Pastor Only', badgeClass: 'badge-emerald', info: 'Let your pastor & Care Lead know privately if you own a business, hire locally, or host 2-4 hr career shadowing (zero fundraising ever).', onOpen: () => openSingleHouseholdDeckMicroSheet('business_hiring_leadership') },
-        { id: 'l1-mentoring-quick-jump', icon: '🧭', title: '1-on-1 Mentoring', hint: '90-day coffee walking partner', info: 'Open Together -> Circles & Mentoring to find or offer a 90-day walking partner.', onOpen: () => { l1Local.gatherSub = 'circles'; setTab('gather'); } }
+        { id: 'l1-biz-hiring-quick-tile', icon: '💼', title: 'Business & Hiring Lead', hint: 'Share job openings or mentor workers', badge: state.profile?.businessOwner ? 'Active ✓' : 'Pastor Only', badgeClass: 'badge-emerald', info: 'Let your pastor & Care Lead know privately if you own a business, hire locally, or host 2-4 hr career shadowing (zero fundraising ever).', onOpen: () => openSingleHouseholdDeckMicroSheet('business_hiring_leadership') },
+        { id: 'l1-mentoring-quick-jump', icon: '☕', title: '1-on-1 Mentoring', hint: '90-day coffee walking partner', info: 'Open Together -> Circles & Mentoring to find or offer a 90-day walking partner.', onOpen: () => { l1Local.gatherSub = 'circles'; setTab('gather'); } }
       ]
     });
     renderSoloParentAndVillageSkillsCard(container);
@@ -2812,7 +2812,7 @@ function renderGather(container) {
         shelfTitle: "Care Tide Actions & Comfort Settings",
         tiles: [
           { id: "l1-tide-start-tile", icon: "➕", title: "Start Care Tide", hint: "14-day meal schedule for a household", info: "Create a calm 14-day recovery or new-baby calendar for a household.", onOpen: () => openCreateCarePageSheet() },
-          { id: "l1-tide-comfort-tile", icon: "🚪", title: "Porch & Allergy Rules", hint: "Set cooler and allergy instructions", info: "Set cooler drop rules, no-flowers scent boundaries, and severe anaphylaxis locks.", renderSheet: b => { renderComfortBoundariesSoftSocializingAndFrontYardDrawer(b); } }
+          { id: "l1-tide-comfort-tile", icon: "🧺", title: "Porch & Allergy Rules", hint: "Set cooler and allergy instructions", info: "Set cooler drop rules, no-flowers scent boundaries, and severe anaphylaxis locks.", renderSheet: b => { renderComfortBoundariesSoftSocializingAndFrontYardDrawer(b); } }
         ]
       });
     },
@@ -2851,11 +2851,11 @@ function renderMyCare(container) {
       tiles: [
         { id: 'l1-mycare-boundaries', icon: '🔔', title: 'Quiet Hours & Texts', hint: 'Protect your sleep and rest hours', info: 'Control how often Splice messages you and set night or Sabbath quiet hours.', renderSheet: box => renderAlertsAndBoundariesView(box) },
       { id: 'l1-mycare-privacy-exit', icon: '\u{1F512}', title: 'Privacy, Backup & Exit', hint: 'Export or clear your data', info: 'Save a backup copy of your info, review account safety, or leave cleanly anytime.', renderSheet: box => renderAccountSafetyAndExitView(box) },
-        { id: 'l1-tile-emergency-binder', icon: '🔐', title: 'Emergency Binder', hint: 'Device-locked family medical notes', info: 'Private device-locked family emergency binder saved on your phone for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
+        { id: 'l1-tile-emergency-binder', icon: '🗂️', title: 'Emergency Binder', hint: 'Device-locked family medical notes', info: 'Private device-locked family emergency binder saved on your phone for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
         { id: 'l1-tile-pass-doctor-cal', icon: '🪪', title: 'Helper Pass & Calendar', hint: 'Sync claimed stops to your phone', info: 'Sync your commitments to Apple or Google Calendar and view your Verified Helper badge.', renderSheet: box => renderMyPassCalendarBadgeAndDoctorCard(box) },
       { id: 'l1-tile-doctor-prep', icon: '\u{1FA7A}', title: 'Doctor Visit Prep', hint: 'Jot 3 questions before a visit', info: 'Write down up to three private questions on this device before your next clinic or doctor appointment.', renderSheet: box => renderDoctorVisitPrepCard(box) },
-        { id: 'l1-tile-peace-anon-repair', icon: '☕', title: 'Family Peace Link', hint: 'Share an I-am-okay link with family', info: 'Share a read-only green morning status link with out-of-state family, mint an anonymous member proof, or run a 1-tap app health check.', renderSheet: box => { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(box); const d = box.querySelector('details'); if (d) d.open = true; } },
-        { id: 'l1-tile-resiliency-guides', icon: '🧭', title: 'Storm & Home Readiness', hint: 'Checklists before weather or outages', info: 'Step-by-step household storm/hospital readiness checklists, outage roll call, and your private gratitude keepsake.', wideView: true, renderSheet: box => renderResiliencyAndGrowthSuite(box) },
+        { id: 'l1-tile-peace-anon-repair', icon: '💚', title: 'Family Peace Link', hint: 'Share an I-am-okay link with family', info: 'Share a read-only green morning status link with out-of-state family, mint an anonymous member proof, or run a 1-tap app health check.', renderSheet: box => { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(box); const d = box.querySelector('details'); if (d) d.open = true; } },
+        { id: 'l1-tile-resiliency-guides', icon: '🔦', title: 'Storm & Home Readiness', hint: 'Checklists before weather or outages', info: 'Step-by-step household storm/hospital readiness checklists, outage roll call, and your private gratitude keepsake.', wideView: true, renderSheet: box => renderResiliencyAndGrowthSuite(box) },
         { id: 'l1-tile-sunday-access-fridge', icon: '♿', title: 'Sunday Access & Fridge Card', hint: 'Captions and printable fridge card', info: 'Set Sunday hearing/mobility preferences, open 2-Min Quick Look assist, or print an emergency fridge card.', wideView: true, renderSheet: box => renderAccessibilityAndPorchCard(box) }
       ]
     });
