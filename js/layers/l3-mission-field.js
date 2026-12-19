@@ -238,7 +238,8 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
   const centerLng = (Number.isFinite(rawLng) && !isStaleMnDefault) ? rawLng : (repCoords ? repCoords[1] : -93.6650);
 
   // Self-heal already-imported churches whose ZIP was saved before exact lat/lng or stateCodeOverride were persisted
-  if (/^\d{5}$/.test(churchZip) && churchZip !== '55101' && (cfg?.churchCoordsZip !== churchZip || (zipState && cfg?.stateCodeOverride !== zipState))) {
+  const expectedClimateId = resolvePostalToRegionAndPlaybooks(churchZip, stCode).climateProfileId;
+  if (/^\d{5}$/.test(churchZip) && churchZip !== '55101' && (cfg?.churchCoordsZip !== churchZip || (zipState && cfg?.stateCodeOverride !== zipState) || cfg?.climateProfileId !== expectedClimateId)) {
     const healKey = `__spliceZipHeal_${churchZip}`;
     if (typeof window !== 'undefined' && !window[healKey]) {
       window[healKey] = true;
@@ -249,7 +250,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
           const lat = Number(pl?.latitude);
           const lng = Number(pl?.longitude);
           const st2 = String(pl?.['state abbreviation'] || zipState || '').toUpperCase().slice(0, 2);
-          const healPatch = { churchCoordsZip: churchZip };
+          const healPatch = { churchCoordsZip: churchZip, climateProfileId: expectedClimateId };
           if (Number.isFinite(lat) && Number.isFinite(lng)) { healPatch.churchLat = lat; healPatch.churchLng = lng; }
           else if (repCoords) { healPatch.churchLat = repCoords[0]; healPatch.churchLng = repCoords[1]; }
           if (st2) {

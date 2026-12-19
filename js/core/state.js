@@ -2529,7 +2529,6 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
     patch.serviceTimesNote = serviceTimes;
     const parsedTimes = String(serviceTimes).split(/[,&|;/]+|\band\b/i).map(s => s.trim()).filter(Boolean);
     if (parsedTimes.length) patch.serviceTimes = parsedTimes;
-    patch.serviceScheduleNote = serviceTimes;
     appliedChanges.push(`Sunday Rhythm → ${serviceTimes}`);
   }
   if (icsUrl) {

@@ -2855,6 +2855,12 @@ onBus('quick_exit', detail => {
   if (detail?.fromOtherTab) quickExitSafe();
 });
 
+['church_profile_changed', 'member_assets_changed', 'sanctuary_lock_toggled', 'my_care_updated'].forEach(evt => {
+  onBus(evt, () => {
+    if (typeof renderActiveView === 'function') renderActiveView();
+  });
+});
+
 function showUpdateBanner(worker) {
   waitingSw = worker;
   const banner = document.getElementById('updateBanner');

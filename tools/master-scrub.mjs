@@ -917,6 +917,59 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 65: v27.6.1 Wiring Integrity Gate (Bus Listeners, API Route Parity, Imported Config Reads & Active-Layer Demo Hygiene)
+{
+  const appRaw = fs.readFileSync("js/app.js", "utf8");
+  for (const evt of ["church_profile_changed", "member_assets_changed", "sanctuary_lock_toggled"]) {
+    if (!appRaw.includes(evt)) {
+      errors.push(`[GATE 65 · ORPHAN_BUS_EVENT] js/app.js must subscribe via onBus() to "${evt}" so UI repaints live.`);
+    }
+  }
+
+  const allJsContent = jsFiles
+    .filter(f => String(f).replace(/\\/g, "/").startsWith("js/"))
+    .map(f => fs.readFileSync(f, "utf8"))
+    .join("\n");
+  for (const key of ["publicOfficeEmail", "serviceTimesNote", "importedSectionUrls", "climateProfileId"]) {
+    if (!new RegExp(`\\b(?:cfg|config|liveCfg|activeCfg)\\??\\.${key}\\b`).test(allJsContent)) {
+      errors.push(`[GATE 65 · WRITE_ONLY_CONFIG_KEY] Imported config key "${key}" has 0 UI/config reads across js/.`);
+    }
+  }
+
+  const cfFiles = fs.existsSync("cloudflare")
+    ? fs.readdirSync("cloudflare").filter(f => f.endsWith(".js")).map(f => fs.readFileSync("cloudflare/" + f, "utf8")).join("\n")
+    : "";
+  const apiCalls = new Set();
+  for (const m of allJsContent.matchAll(/['"`](\/api\/[a-zA-Z0-9\/_-]+)(?:\?[^'"`]*)?['"`]/g)) {
+    apiCalls.add(m[1]);
+  }
+  for (const route of apiCalls) {
+    if (!cfFiles.includes(route)) {
+      errors.push(`[GATE 65 · BROKEN_API_ROUTE] Frontend calls "${route}" which is not matched in cloudflare/*.js.`);
+    }
+  }
+
+  const hygieneFiles = [
+    "js/layers/l2-care.js",
+    "js/layers/l2-shift-shuffler.js",
+    "js/layers/l2-visit-loops.js",
+    "js/layers/l3-ecosystem.js",
+    "js/layers/l3-spatial-v20.js",
+    "js/layers/w15-build-c-connection-safeguarding.js"
+  ];
+  const bleedRe = /\b(?:Meadowbrook|standby snowblowers|0 snowblowers|area=MN)\b/i;
+  for (const hf of hygieneFiles) {
+    if (fs.existsSync(hf) && bleedRe.test(fs.readFileSync(hf, "utf8"))) {
+      errors.push(`[GATE 65 · DEMO_OR_WINTER_BLEED] ${hf} contains hardcoded Meadowbrook/snowblower/area=MN string; route through getTenant()/zip-climate-resolver.js.`);
+    }
+  }
+  const mfRaw = fs.existsSync("js/layers/l3-mission-field.js") ? fs.readFileSync("js/layers/l3-mission-field.js", "utf8") : "";
+  if (/\b(?:standby snowblowers|0 snowblowers|area=MN)\b/i.test(mfRaw)) {
+    errors.push("[GATE 65 · DEMO_OR_WINTER_BLEED] js/layers/l3-mission-field.js contains hardcoded snowblower/area=MN string; route through zip-climate-resolver.js.");
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -935,7 +988,7 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 64 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 65 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
   const v26Strict = process.argv.includes('--v26') || process.env.SPLICE_ENFORCE_V26 === '1';
   const v26Phase = (process.argv.find(a => a.startsWith('--phase=')) || '--phase=0').split('=')[1];
   const v26Res = runV26Gates({ phase: v26Phase });

@@ -993,11 +993,11 @@ export function renderErrandRadarAndFreeGear(container) {
   const areaLbl = getAreaLabel();
 
   const errands = filterSafePairs(me, getActiveItems(ERRANDS_KEY, [
-    { id: 'er1', runner: 'Rachel M.', store: 'Meadowbrook Local Grocery', window: 'Next 2 Hours', note: 'Glad to pick up 1–2 porch-drop items for a recovering or homebound neighbor.', claimed: false, expiresAt: Date.now() + 3 * 3600000 }
+    { id: 'er1', runner: 'Rachel M.', store: `${areaLbl} Local Grocery`, window: 'Next 2 Hours', note: 'Glad to pick up 1–2 porch-drop items for a recovering or homebound neighbor.', claimed: false, expiresAt: Date.now() + 3 * 3600000 }
   ]), { idField: 'runner' });
 
   const freeGear = filterSafePairs(me, idbGet(FREE_GEAR_KEY, [
-    { id: 'fg1', item: 'Solid Oak Dining Table + 4 Chairs', area: 'Meadowbrook', note: 'Clean condition — happy to help load into a pickup.', claimed: false },
+    { id: 'fg1', item: 'Solid Oak Dining Table + 4 Chairs', area: areaLbl, note: 'Clean condition — happy to help load into a pickup.', claimed: false },
     { id: 'fg2', item: 'Kids Winter Coat & Snow Boots (Size 8)', area: 'Oakridge', note: 'Clean, smoke-free home.', claimed: false }
   ]), { idField: 'item' });
 

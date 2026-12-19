@@ -1,3 +1,4 @@
+import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
 import { renderPortableChurchAndDisabilityAccessBar } from './w17-gui-cockpit.js';
 import { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer } from './w16-build-d-enterprise-freeze.js';
 import { renderTemperamentSnowbirdAndQuietAvoidCard } from './w15-build-c-connection-safeguarding.js';
@@ -655,9 +656,12 @@ export function openDeckDeepDetailsSheet(deckId, onSaved = null) {
 
   if (deckId === 'garage_gear') {
     p.shedItems = Array.isArray(p.shedItems) ? p.shedItems : [];
+    const activeCfg = getConfig();
+    const activeRegion = resolvePostalToRegionAndPlaybooks(activeCfg.zipCode || activeCfg.churchZip || '55101', activeCfg.stateCodeOverride || '');
+    const seasonalGear = activeRegion.climateProfileId === 'northern_winter_frost' ? 'Snowblower' : activeRegion.localCopy.crisisGearLabel;
     const shedCatalog = [
       'Pickup Truck', 'Utility / Enclosed Trailer', 'Portable Generator',
-      'Sump Pump / Wet-Dry Vac', 'Snowblower', 'Carpet Cleaner / Pressure Washer',
+      'Sump Pump / Wet-Dry Vac', seasonalGear, 'Carpet Cleaner / Pressure Washer',
       'Pop-Up Canopy / Folding Tables', 'Hand Truck / Appliance Dolly', 'Walker / Ramp / Recovery Gear'
     ];
     const host = el('div', { class: 'chip-row' });

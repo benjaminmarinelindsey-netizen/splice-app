@@ -64,7 +64,7 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
       { id: 'veh_ramp_lift', icon: '♿', label: 'Wheelchair Ramp or Lift Van (Rigid / Power Chair)' },
       { id: 'veh_pickup', icon: '🚚', label: 'Pickup Truck or Utility Trailer Hauling', subPrompt: 'Lifting Comfort', subOptions: ['💪 Heavy Crew (40+ lbs)', '🪶 Truck Driver Only — Crew Loads'] },
       { id: 'gear_ramp', icon: '🪜', label: 'Portable Wheelchair Ramp or Recovery Gear' },
-      { id: 'gear_snow', icon: '❄️', label: 'Snowblower (Winter Pair)' },
+      { id: 'gear_snow', icon: '🧰', label: 'Seasonal Storm Gear (Snowblower / HEPA / Fans)' },
       { id: 'gear_gen', icon: '⚡', label: 'Portable Generator (Outage Standby)' },
       { id: 'gear_sump', icon: '💧', label: 'Sump Pump / Wet-Dry Shop Vac' }
     ]
@@ -835,8 +835,10 @@ export function renderVisualTogetherFourTabs(container, {
     const giveHref = safeUrl(cfg.externalGivingUrl);
     const socials = (cfg.socialLinks && typeof cfg.socialLinks === 'object') ? cfg.socialLinks : {};
     const siteHref = safeUrl(cfg.churchWebsiteUrl);
-    if (cfg.serviceTimesNote || liveHref || sermons.length || podHref || giveHref || siteHref) {
+    const officeEmail = String(cfg.publicOfficeEmail || '').trim();
+    if (cfg.serviceTimesNote || liveHref || sermons.length || podHref || giveHref || siteHref || officeEmail) {
       const actionLinks = [
+        officeEmail ? el('a', { class: 'btn btn-neutral btn-sm', href: `mailto:${officeEmail}`, text: '✉️ Email Church Office' }) : null,
         liveHref ? el('a', { class: 'btn btn-emerald btn-sm', href: liveHref, target: '_blank', rel: 'noopener noreferrer', text: '▶ Watch Live / Sermons' }) : null,
         podHref ? el('a', { class: 'btn btn-neutral btn-sm', href: podHref, target: '_blank', rel: 'noopener noreferrer', text: '🎙️ Sermon Podcast' }) : null,
         giveHref ? el('a', { class: 'btn btn-neutral btn-sm', href: giveHref, target: '_blank', rel: 'noopener noreferrer', text: '🤲 Church Giving' }) : null,

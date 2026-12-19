@@ -32,14 +32,14 @@ const SQUADS_KEY = 'splice_v202_neighborhood_care_squads';
 const DEFAULT_SQUADS = [
   {
     id: 'sq_north',
-    name: 'Northside · Meadowbrook Squad',
+    name: 'Northside Neighborhood Squad',
     captain: 'Sarah M.',
     coCaptain: 'David P.',
     householdCount: 11,
     targetCap: 12,
     readyHelpers: 6,
     restingHelpers: 1,
-    focusNote: '2 post-surgery meal drops active · 2 standby snowblowers in area'
+    focusNote: '2 post-surgery meal drops active · 2 standby storm/utility kits in area'
   },
   {
     id: 'sq_west',

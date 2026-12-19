@@ -71,9 +71,9 @@ const CHMS_PROVIDERS = [
 
 const DEFAULT_MESH = {
   surgeMode: false,
-  surgeReason: 'Regional Winter Storm / Outage Standby',
+  surgeReason: 'Regional Severe Weather / Outage Standby',
   sisterChurches: [
-    { id: 'sc_a', name: 'Oakridge Partner Church', sector: 'NW Oakridge Corridor', status: 'Ready', sharedAsset: '2 Snowblowers + Warming Gym' },
+    { id: 'sc_a', name: 'Oakridge Partner Church', sector: 'NW Oakridge Corridor', status: 'Ready', sharedAsset: 'Standby Storm Gear + Relief Gym' },
     { id: 'sc_b', name: 'Rogers / Dayton Partner Church', sector: 'East I-94 Corridor', status: 'Ready', sharedAsset: 'Commercial Kitchen + 12 Cots' },
     { id: 'sc_c', name: 'Riverview Partner Church', sector: 'SW Crow River Corridor', status: 'Standby', sharedAsset: 'Food Shelf Van + Ground Crew' }
   ],

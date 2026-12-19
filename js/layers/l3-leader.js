@@ -478,7 +478,7 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
 
   const delegations = idbGet(DELEGATION_KEY, [
     { id: 'del_1', task: 'Confirm Week 2 meal & grocery spots for Peterson recovery', owner: 'Sarah M.', dueLabel: 'Due Tomorrow 5 PM', status: 'Pending Ack' },
-    { id: 'del_2', task: 'Stage 2 standby snowblowers for NW Area winter forecast', owner: 'Marcus T. (Neighborhood Care Lead)', dueLabel: 'Due Thu 6 PM', status: 'Accepted ✓' }
+    { id: 'del_2', task: `Stage 2 ${resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy.crisisGearLabel.toLowerCase()} for NW Area weather forecast`, owner: 'Marcus T. (Neighborhood Care Lead)', dueLabel: 'Due Thu 6 PM', status: 'Accepted ✓' }
   ]).map(d => ({
     ...d,
     owner: String(d.owner || '').replace(new RegExp('Area' + ' Scouts?', 'g'), 'Neighborhood Care Lead')
@@ -486,7 +486,7 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
 
   const handoffDuties = idbGet(HANDOFF_DUTIES_KEY, [
     { id: 'hd_1', label: 'Routine Sunday lobby & newcomer follow-up scheduling', handedOff: true },
-    { id: 'hd_2', label: 'Tool Shed & seasonal snow/lawn coordination', handedOff: false },
+    { id: 'hd_2', label: 'Tool Shed & seasonal weather/yard coordination', handedOff: false },
     { id: 'hd_3', label: 'Everyday practical care requests (first 24 hrs)', handedOff: false }
   ]);
 
