@@ -293,11 +293,40 @@ function saveTables(list) { saveJsonKey(TABLES_STORAGE_KEY, list); }
 function loadMemberShed() { return loadJsonKey(MEMBER_SHED_KEY, []); }
 function saveMemberShed(list) { saveJsonKey(MEMBER_SHED_KEY, list); }
 
+function normalizeImportedChurchEvents(list = []) {
+  return (Array.isArray(list) ? list : [])
+    .filter(ev => ev && ev.title)
+    .map((ev, idx) => {
+      const dateText = String(ev.dateText || ev.whenLabel || 'Upcoming').trim();
+      const parsedMs = Date.parse(dateText);
+      return {
+        id: String(ev.id || `imp_ev_${idx}_${String(ev.title).slice(0, 16).replace(/[^a-z0-9]+/gi, '_')}`),
+        title: String(ev.title).trim().slice(0, 90),
+        startsAt: Number.isFinite(parsedMs) ? new Date(parsedMs).toISOString() : '',
+        dateText,
+        whenLabel: dateText,
+        locationLabel: String(ev.location || ev.locationLabel || '').trim().slice(0, 70),
+        url: String(ev.url || '').trim(),
+        source: String(ev.source || 'Imported Church Schedule').trim()
+      };
+    });
+}
+
 function getVisibleChurchEvents() {
   const cfg = getConfig();
-  if (Array.isArray(cfg.syncedEvents) && cfg.syncedEvents.length) {
-    saveJsonKey(OFFLINE_CAL_CACHE_KEY, cfg.syncedEvents.slice(0, 12));
-    return cfg.syncedEvents;
+  const synced = Array.isArray(cfg.syncedEvents) ? cfg.syncedEvents : [];
+  const imported = normalizeImportedChurchEvents(cfg.importedEvents);
+  if (synced.length || imported.length) {
+    const seen = new Set();
+    const merged = [];
+    for (const ev of [...synced, ...imported]) {
+      const k = String(ev?.title || '').trim().toLowerCase();
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      merged.push(ev);
+    }
+    saveJsonKey(OFFLINE_CAL_CACHE_KEY, merged.slice(0, 12));
+    return merged;
   }
   const cachedOffline = loadJsonKey(OFFLINE_CAL_CACHE_KEY, []);
   if (cachedOffline.length) return cachedOffline;

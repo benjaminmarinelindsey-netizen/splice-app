@@ -5,10 +5,7 @@
  * Zero innerHTML · Zero inline styles.
  */
 import { el, clear, showToast } from '../core/dom.js';
-import {
-  state, UNIFIED_SPACES, getTenant, saveProfileSilent,
-  setSpace, notify
-} from '../core/state.js';
+import { state, UNIFIED_SPACES, getTenant, saveProfileSilent, setSpace, notify, getConfig } from '../core/state.js';
 import { syncMemberAssets } from '../core/bus.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import { openSheet, closeShell } from '../core/shells.js';
@@ -704,6 +701,50 @@ export function renderVisualTogetherFourTabs(container, {
 
   if (norm === 'sunday') {
     const sunWrap = el('div', { id: 'l1-gather-sunday' });
+    const cfg = getConfig();
+    const tenant = getTenant();
+    const safeUrl = u => /^https:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
+
+    // Populated Service Times, Livestream, Recent Sermons, Podcast & Giving Links
+    const sermons = Array.isArray(cfg.recentSermons) ? cfg.recentSermons : [];
+    const liveHref = safeUrl(cfg.livestreamUrl);
+    const podHref = safeUrl(cfg.podcastFeedUrl);
+    const giveHref = safeUrl(cfg.externalGivingUrl);
+    const socials = (cfg.socialLinks && typeof cfg.socialLinks === 'object') ? cfg.socialLinks : {};
+    if (cfg.serviceTimesNote || liveHref || sermons.length || podHref || giveHref) {
+      const actionLinks = [
+        liveHref ? el('a', { class: 'btn btn-emerald btn-sm', href: liveHref, target: '_blank', rel: 'noopener noreferrer', text: '▶ Watch Live / Sermons' }) : null,
+        podHref ? el('a', { class: 'btn btn-neutral btn-sm', href: podHref, target: '_blank', rel: 'noopener noreferrer', text: '🎙️ Sermon Podcast' }) : null,
+        giveHref ? el('a', { class: 'btn btn-neutral btn-sm', href: giveHref, target: '_blank', rel: 'noopener noreferrer', text: '🤲 Church Giving' }) : null,
+        safeUrl(socials.youtube) ? el('a', { class: 'btn btn-neutral btn-sm', href: safeUrl(socials.youtube), target: '_blank', rel: 'noopener noreferrer', text: 'YouTube' }) : null,
+        safeUrl(socials.facebook) ? el('a', { class: 'btn btn-neutral btn-sm', href: safeUrl(socials.facebook), target: '_blank', rel: 'noopener noreferrer', text: 'Facebook' }) : null
+      ].filter(Boolean);
+
+      const importedSundayRhythmCard = el('div', { class: 'card card-harbor block-gap-end' }, [
+        el('div', { class: 'card-head' }, [
+          el('strong', { text: `⛪ This Sunday at ${tenant.name}` }),
+          cfg.serviceTimesNote ? el('span', { class: 'badge badge-emerald', text: `🕒 ${cfg.serviceTimesNote}` }) : null
+        ]),
+        actionLinks.length ? el('div', { class: 'stack-row block-gap-sm' }, actionLinks) : null,
+        sermons.length
+          ? el('div', { class: 'data-list block-gap-sm' }, sermons.slice(0, 3).map(sm =>
+              el('a', {
+                class: 'data-row',
+                href: safeUrl(sm.url) || liveHref || '#',
+                target: '_blank',
+                rel: 'noopener noreferrer'
+              }, [
+                el('div', {}, [
+                  el('strong', { text: sm.title || 'Recent Sunday Sermon' }),
+                  el('p', { class: 'muted', text: sm.publishedAt ? `Sermon · ${sm.publishedAt}` : 'Recent Sermon' })
+                ]),
+                el('span', { class: 'badge badge-harbor', text: 'Watch →' })
+              ])
+            ))
+          : null
+      ]);
+      sunWrap.appendChild(importedSundayRhythmCard);
+    }
     const sundayTiles = el('div', { class: 'gui-tile-grid block-gap-end' }, [
       { icon: '🪑', title: 'Meet at Door', hint: 'Friendly greeter waiting at the door', fn: onOpenWalkInDoor },
       { icon: '🚗', title: 'Sunday Ride', hint: 'Matched to walker or wheelchair space', fn: onOpenSundayRide },
@@ -737,8 +778,74 @@ export function renderVisualTogetherFourTabs(container, {
       ]);
       sunWrap.appendChild(calGroup);
     }
+    const staffList = Array.isArray(cfg.importedStaff) ? cfg.importedStaff : [];
+    if (staffList.length) {
+      const importedStaffCard = el('div', { class: 'card block-gap-sm' }, [
+        el('div', { class: 'card-head' }, [
+          el('strong', { text: '👋 Pastors & Church Leadership' }),
+          el('span', { class: 'badge badge-harbor', text: `${staffList.length} roles` })
+        ]),
+        el('div', { class: 'data-list block-gap-sm' }, staffList.slice(0, 8).map(st =>
+          el('div', { class: 'data-row' }, [
+            el('div', {}, [
+              el('strong', { text: st.name }),
+              el('p', { class: 'muted', text: st.roleTitle || 'Ministry Staff' })
+            ]),
+            st.publicEmail
+              ? el('a', { class: 'btn btn-neutral btn-sm', href: `mailto:${st.publicEmail}`, text: 'Email' })
+              : null
+          ])
+        ))
+      ]);
+      sunWrap.appendChild(importedStaffCard);
+    }
+
+    const resList = Array.isArray(cfg.importedResources) ? cfg.importedResources : [];
+    if (resList.length) {
+      sunWrap.appendChild(el('div', { class: 'card block-gap-sm' }, [
+        el('div', { class: 'card-head' }, [
+          el('strong', { text: '📚 Church Resources & Next Steps' }),
+          el('span', { class: 'badge badge-emerald', text: `${resList.length} links` })
+        ]),
+        el('div', { class: 'data-list block-gap-sm' }, resList.slice(0, 6).map(r => {
+          const href = safeUrl(r.url);
+          return href
+            ? el('a', { class: 'data-row', href, target: '_blank', rel: 'noopener noreferrer' }, [
+                el('strong', { text: r.title }),
+                el('span', { class: 'badge badge-harbor', text: r.category || 'Open →' })
+              ])
+            : el('div', { class: 'data-row' }, [
+                el('strong', { text: r.title }),
+                el('span', { class: 'badge', text: r.category || 'Resource' })
+              ]);
+        }))
+      ]));
+    }
+
     container.appendChild(sunWrap);
     return;
+  }
+
+  // Populated Ministries & Groups (Kids, Youth, Small Groups, Care, Serve) at top of Circles & Mentoring
+  const circlesCfg = getConfig();
+  const minList = Array.isArray(circlesCfg.importedMinistries) ? circlesCfg.importedMinistries : [];
+  if (minList.length) {
+    const laneIcons = { kids: '🧒', youth: '🎒', groups: '🤝', care: '💛', serve: '🙌' };
+    container.appendChild(el('div', { class: 'card card-harbor block-gap-end' }, [
+      el('div', { class: 'card-head' }, [
+        el('strong', { text: '🌱 Ministries, Kids, Youth & Groups' }),
+        el('span', { class: 'badge badge-emerald', text: `${minList.length} active` })
+      ]),
+      el('div', { class: 'data-list block-gap-sm' }, minList.slice(0, 10).map(m =>
+        el('div', { class: 'data-row' }, [
+          el('div', {}, [
+            el('strong', { text: `${laneIcons[m.lane] || '🌱'} ${m.name}` }),
+            el('p', { class: 'muted', text: [m.schedule, m.summary].filter(Boolean).join(' · ') || 'Active church ministry' })
+          ]),
+          el('span', { class: 'badge badge-harbor', text: (m.lane || 'groups').toUpperCase() })
+        ])
+      ))
+    ]));
   }
 
   const cirWrap = el('div', { id: 'l1-gather-bridges' });

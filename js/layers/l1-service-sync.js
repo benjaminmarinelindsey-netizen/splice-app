@@ -704,6 +704,14 @@ export function renderWeekendConnectionCard(container) {
         })
       ])
     ]),
+    cfg.serviceTimesNote
+      ? el('div', { class: 'stack-row block-gap-sm' }, [
+          el('span', { class: 'badge badge-emerald', text: `🕒 Service Times: ${cfg.serviceTimesNote}` }),
+          /^https:\/\//i.test(String(cfg.livestreamUrl || ''))
+            ? el('a', { class: 'btn btn-neutral btn-sm', href: cfg.livestreamUrl, target: '_blank', rel: 'noopener noreferrer', text: '▶ Watch Live / Sermons' })
+            : null
+        ])
+      : null,
     el('p', { class: 'muted', text: previewText }),
     el('div', { class: 'data-row block-gap-sm' }, [
       el('div', {}, [

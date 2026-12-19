@@ -658,50 +658,6 @@ export function setLaunchStage(stage) {
   if (stage === 'quiet_seed_14d' && !getConfig().quietSeedStartedAt) {
     patch.quietSeedStartedAt = new Date().toISOString().slice(0, 10);
   }
-  const deep = (ext.deepImport && typeof ext.deepImport === 'object') ? ext.deepImport : {};
-  const sel = (ext._selectedCategories && typeof ext._selectedCategories === 'object') ? ext._selectedCategories : null;
-  const allowCat = key => !sel || sel[key] !== false;
-
-  if (allowCat('livestream')) {
-    if (deep.livestreamUrl) {
-      patch.livestreamUrl = String(deep.livestreamUrl).slice(0, 220);
-      appliedChanges.push('Livestream Link Linked');
-    }
-    if (Array.isArray(deep.sermons) && deep.sermons.length) {
-      patch.recentSermons = deep.sermons.slice(0, 6);
-      appliedChanges.push(`${deep.sermons.length} YouTube Sermons Synced`);
-    }
-    if (deep.podcastFeedUrl) {
-      patch.podcastFeedUrl = String(deep.podcastFeedUrl).slice(0, 240);
-      appliedChanges.push('Sermon Podcast RSS Linked');
-    }
-  }
-  if (allowCat('ministries') && Array.isArray(deep.ministries) && deep.ministries.length) {
-    patch.importedMinistries = deep.ministries.slice(0, 12);
-    appliedChanges.push(`${deep.ministries.length} Ministries & Groups`);
-  }
-  if (allowCat('staff') && Array.isArray(deep.staff) && deep.staff.length) {
-    patch.importedStaff = deep.staff.slice(0, 12);
-    appliedChanges.push(`${deep.staff.length} Public Staff Roles`);
-  }
-  if (allowCat('events') && Array.isArray(deep.events) && deep.events.length) {
-    patch.importedEvents = deep.events.slice(0, 12);
-    appliedChanges.push(`${deep.events.length} Upcoming Events`);
-  }
-  if (allowCat('resources')) {
-    if (Array.isArray(deep.resources) && deep.resources.length) {
-      patch.importedResources = deep.resources.slice(0, 10);
-      appliedChanges.push(`${deep.resources.length} Church Resources`);
-    }
-    if (deep.externalGivingUrl && !cfg.externalGivingUrl) {
-      patch.externalGivingUrl = String(deep.externalGivingUrl).slice(0, 220);
-      appliedChanges.push('External Giving Link');
-    }
-    if (deep.socialLinks && typeof deep.socialLinks === 'object' && Object.keys(deep.socialLinks).length) {
-      patch.socialLinks = deep.socialLinks;
-    }
-  }
-
   updateTenantConfig(patch);
 }
 
@@ -2512,6 +2468,50 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
     setPilotScale(suggestedSizeTier);
     const scaleObj = PILOT_SCALE_PRESETS.find(p => p.id === suggestedSizeTier);
     if (scaleObj) appliedChanges.push(`Size Preset → ${scaleObj.shortLabel}`);
+  }
+
+  const deep = (ext.deepImport && typeof ext.deepImport === 'object') ? ext.deepImport : {};
+  const sel = (ext._selectedCategories && typeof ext._selectedCategories === 'object') ? ext._selectedCategories : null;
+  const allowCat = key => !sel || sel[key] !== false;
+
+  if (allowCat('livestream')) {
+    if (deep.livestreamUrl) {
+      patch.livestreamUrl = String(deep.livestreamUrl).slice(0, 220);
+      appliedChanges.push('Livestream Link Linked');
+    }
+    if (Array.isArray(deep.sermons) && deep.sermons.length) {
+      patch.recentSermons = deep.sermons.slice(0, 6);
+      appliedChanges.push(`${deep.sermons.length} YouTube Sermons Synced`);
+    }
+    if (deep.podcastFeedUrl) {
+      patch.podcastFeedUrl = String(deep.podcastFeedUrl).slice(0, 240);
+      appliedChanges.push('Sermon Podcast RSS Linked');
+    }
+  }
+  if (allowCat('ministries') && Array.isArray(deep.ministries) && deep.ministries.length) {
+    patch.importedMinistries = deep.ministries.slice(0, 12);
+    appliedChanges.push(`${deep.ministries.length} Ministries & Groups`);
+  }
+  if (allowCat('staff') && Array.isArray(deep.staff) && deep.staff.length) {
+    patch.importedStaff = deep.staff.slice(0, 12);
+    appliedChanges.push(`${deep.staff.length} Public Staff Roles`);
+  }
+  if (allowCat('events') && Array.isArray(deep.events) && deep.events.length) {
+    patch.importedEvents = deep.events.slice(0, 12);
+    appliedChanges.push(`${deep.events.length} Upcoming Events`);
+  }
+  if (allowCat('resources')) {
+    if (Array.isArray(deep.resources) && deep.resources.length) {
+      patch.importedResources = deep.resources.slice(0, 10);
+      appliedChanges.push(`${deep.resources.length} Church Resources`);
+    }
+    if (deep.externalGivingUrl && !cfg.externalGivingUrl) {
+      patch.externalGivingUrl = String(deep.externalGivingUrl).slice(0, 220);
+      appliedChanges.push('External Giving Link');
+    }
+    if (deep.socialLinks && typeof deep.socialLinks === 'object' && Object.keys(deep.socialLinks).length) {
+      patch.socialLinks = deep.socialLinks;
+    }
   }
 
   updateTenantConfig(patch);
