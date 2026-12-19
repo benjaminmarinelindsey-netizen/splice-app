@@ -181,7 +181,8 @@ export function renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(container) 
 
   const draw = async () => {
     clear(body);
-    const passStatus = evaluateWalletScreeningPassStatus({ expiresAtIso: '2028-06-01T00:00:00.000Z', revoked: false });
+    const passCfg = getConfig();
+    const passStatus = evaluateWalletScreeningPassStatus({ expiresAtIso: passCfg.helperScreeningExpiresAt || new Date(Date.now() + 365 * 86400000).toISOString(), revoked: Boolean(passCfg.helperScreeningRevoked) });
     const webauthn = await inspectWebAuthnLevel3Capabilities();
     const peace = evaluateUnifiedMorningPeaceCheck({
       buddies: ['Buddy 1', 'Buddy 2'],
@@ -340,6 +341,24 @@ export function renderFiduciaryQboAplosAndResourceMultiplierDrawer(container) {
                 subtitle: `Generated ${ins.generatedAtIso} · Zero Raw Criminal Background Files Stored`,
                 printable: true,
                 items: ins.controls.map(c => ({ label: c.control, detail: c.status }))
+              });
+            }
+          }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-emerald btn-sm',
+            text: '📋 Print 2026 IRS Benevolence Packet',
+            onClick: () => {
+              openQuickCard({
+                title: `${tenant.name} — Audit-Proof Deacon Benevolence Packet (2026 IRS Rules)`,
+                subtitle: 'Redacted Treasurer Audit Sheet · Zero Beneficiary Identity Exposed to Donors',
+                printable: true,
+                items: [
+                  { label: '1. Objective Hardship Criteria & Two-Signer Separation', detail: 'Document written financial hardship criteria and enforce Initiator ≠ Elder/Deacon Approver ≠ Bank Reconciler before releasing funds.' },
+                  { label: '2. IRC § 4958 Insider Recusal & Zero-Earmark Verification', detail: 'Confirm: (a) No donor earmarked this gift for a named individual, (b) Beneficiary is not an officer, pastor, board member, or disqualified family member, and (c) Zero services were exchanged for the grant.' },
+                  { label: '3. Direct-to-Vendor Payee & 2026 $2,000 Form 1099-NEC/MISC Threshold', detail: 'Pay landlords, utilities, or clinics directly rather than cash. For 2026 payments (filed early 2027), track cumulative $2,000+ totals: non-corporate landlords require Form 1099-MISC Box 1 (property managers exempt); medical/health providers require Box 6 even if incorporated; genuine unearmarked hardship grants are non-1099.' },
+                  { label: '4. Treasurer Audit Binder Retention', detail: 'File this signed sheet alongside vendor invoice hash and W-9 (if $2,000+ reportable) while keeping pastoral counseling notes completely separate.' }
+                ]
               });
             }
           })

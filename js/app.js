@@ -488,7 +488,7 @@ export function openQuickJumpPalette() {
     {
       group: 'The 4 Care Doors',
       label: 'Ask for Practical Help',
-      sub: 'Request a meal, ride, grocery drop, snow clearing, or household hand.',
+      sub: 'Request a meal, ride, grocery drop, yard or storm help, or household hand.',
       keywords: 'help meals rides snow groceries favor',
       run: () => openCoreDoor('help')
     },
@@ -2892,7 +2892,9 @@ initAdaptiveDeviceEngine();
 initFocusNotObscuredGuard();
 (() => {
   const q = new URLSearchParams(INITIAL_BOOT_SEARCH || window.location.search || '');
-  if (q.has('ops') || q.has('embed') || q.has('mode') || q.has('door') || q.has('go') || q.has('church') || q.has('tenant')) {
+  const bootCfg = typeof getConfig === 'function' ? getConfig() : null;
+  const hasImportedChurch = Boolean(bootCfg && (bootCfg.churchNameOverride || bootCfg.websiteUrl || bootCfg.websiteImportedAt));
+  if (hasImportedChurch || q.has('ops') || q.has('embed') || q.has('mode') || q.has('door') || q.has('go') || q.has('church') || q.has('tenant')) {
     const band = document.getElementById('publicLandingOverview');
     const showBtn = document.getElementById('showOverviewFooterBtn');
     if (band) band.hidden = true;

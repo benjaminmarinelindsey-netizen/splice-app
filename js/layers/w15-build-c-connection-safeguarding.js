@@ -614,6 +614,30 @@ export function renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(container)
       el('div', { class: 'notice-bar' }, [
         el('strong', { text: '365-Day First-Holiday & Grief Continuity Schedule: ' }),
         el('span', { text: milestones.map(ms => `${ms.label} (${ms.dateIso})`).join(' · ') })
+      ]),
+      el('div', { class: 'data-row wp-check-row' }, [
+        el('div', {}, [
+          el('strong', { text: '🕊️ Screened Family Caregiver Respite Circles (Non-Medical Companionship)' }),
+          el('p', { class: 'muted', text: 'Coordinates a 2-hour weekly breather for dementia or chronic-illness caregivers using a 4-helper screened rotation and shift-scoped Calm & Routine card.' })
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-harbor btn-sm',
+          text: 'Print Respite Circle Guide',
+          onClick: () => {
+            openQuickCard({
+              title: `${tenant.name} — Screened Caregiver Respite Circle & Safe-Companionship Guide`,
+              subtitle: 'Non-Medical Companionship Only · Screened Helper Rotation + Calm & Routine Card',
+              printable: true,
+              items: [
+                { label: '1. Strict Non-Medical Companionship Boundary', detail: 'Church respite volunteers provide friendly companionship, conversation, hymns, or quiet presence ONLY. Volunteers never dispense medication, perform physical lifting/transferring, or provide clinical home-health care.' },
+                { label: '2. 4-Helper Screened Rotation (2-Hr Weekly Breather)', detail: 'Assign 4 background-screened helpers so each serves once a month (preventing burnout). Expired background checks automatically lock out of respite shifts until renewed.' },
+                { label: '3. Shift-Scoped Calm & Routine Handoff Card', detail: 'Share only for the active shift: preferred name, favorite music/Scripture, calming cues, caregiver return time, emergency contact, and one "what sparked joy today" line for the next helper.' },
+                { label: '4. Mandatory Reporting & Life-Safety Guardrail', detail: 'If a volunteer ever observes unsafe conditions, suspected abuse, neglect, or a medical emergency, call 911 immediately and follow state Adult Protective Services (APS) / mandatory reporting laws.' }
+              ]
+            });
+          }
+        })
       ])
     );
   };

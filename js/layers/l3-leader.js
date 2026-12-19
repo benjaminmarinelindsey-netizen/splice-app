@@ -100,14 +100,15 @@ function openPublicCovenantSheet(tenant) {
 // ===== 2. LEADER HANDOFF & BLESSING CHECKLIST (PRINTABLE) =====
 function openLeaderHandoffChecklistSheet(tenant) {
   openQuickCard({
-    title: `${tenant.name} — Leader Handoff & Blessing Checklist`,
-    subtitle: 'Honors departing pastors, staff & deacons while keeping household care steady',
+    title: `${tenant.name} — Day-1 Shepherd Handoff & Pastoral Succession Vault`,
+    subtitle: 'Transfers institutional care memory cleanly · Verification Stamp: 0 Private Pastor Notes Included',
     printable: true,
     items: [
-      { label: '1. Warm Continuity Transfer', detail: 'Walk through active Care Stories, Shared Visit Loops, and local landmark liaisons with the incoming primary + backup lead.' },
-      { label: '2. Clean Access & Session Revocation', detail: 'Step down the departing leader’s key in Keys & Trust (revokes active sessions and queues a 30-day group care check-in).' },
-      { label: '3. Rotate On-Call & Voucher Approvers', detail: 'Confirm at least 2 active Ordained Pastors and 2 active Care Team approvers remain on file (zero single-point-of-failure).' },
-      { label: '4. Public Thank-You & Rest Season', detail: 'Thank the departing leader warmly for their service and bless an unhurried season of rest.' }
+      { label: '0. Clergy Confidentiality Stamp (0 Private Pastor Notes Included)', detail: 'End-to-end encrypted Private Pastor Notes remain permanently sealed and excluded from this succession handoff. Only institutional care continuity transfers.' },
+      { label: '1. Institutional Care Memory Transfer', detail: 'Review active Shut-In & Nursing-Home Visit Loops, upcoming 365-Day Grief & Surgery Anniversaries, Screened Caregiver Respite Circles, and open Deacon Benevolence bridges with the incoming shepherd.' },
+      { label: '2. Clean Access & Session Revocation', detail: 'Step down the departing leader’s key in Team Keys & Locks (immediately revokes active sessions and scheduled alerts).' },
+      { label: '3. Rotate On-Call & 2-Signer Voucher Approvers', detail: 'Confirm at least 2 active Ordained Pastors and 2 active Care Team approvers remain active so crisis escalation and utility bridges never stall.' },
+      { label: '4. Public Blessing & Unhurried Rest Season', detail: 'Honor the departing pastor or deacon publicly and bless a clean transition with zero lingering admin pings.' }
     ]
   });
 }

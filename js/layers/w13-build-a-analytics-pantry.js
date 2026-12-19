@@ -149,7 +149,7 @@ export function renderGovernanceArchiveAndSeedLaunchCard(container) {
   if (!container) return;
   const tenant = getTenant();
   const cfg = getConfig();
-  const region = resolvePostalToRegionAndPlaybooks(cfg.zipCode || cfg.churchZip || '55101', cfg.manualStateLock ? cfg.stateCodeOverride : '');
+  const region = resolvePostalToRegionAndPlaybooks(cfg.zipCode || cfg.churchCoordsZip || cfg.churchZip || '55101', cfg.manualStateLock ? cfg.stateCodeOverride : '');
 
   const card = el('section', { class: 'card card-emerald card-spaced', id: 'l3-governance-archive-seeds' });
   const draw = () => {
@@ -202,7 +202,9 @@ export function renderGovernanceArchiveAndSeedLaunchCard(container) {
                     { label: '1. Zero Synthetic Pastoral Care', detail: 'Splice never uses chatbots to pray with, counsel, or impersonate pastors or neighbors.' },
                     { label: '2. Hard Sanctuary & Binder Firewall', detail: 'End-to-end encrypted Private Pastor Notes and Emergency Binders are mathematically unreadable by servers or AI.' },
                     { label: '3. Zero Donor or Attendance Surveillance', detail: 'Splice never ingests giving records or flags households based on tithe changes.' },
-                    { label: '4. One-Switch No-AI Control', detail: `Current Church Setting: ${getConfig().aiFreeDeterministicMode ? '100% AI-Free Deterministic Mode' : 'Backstage Admin Helpers Only (Zero PII)'}.` }
+                    { label: '4. One-Switch No-AI Control', detail: `Current Church Setting: ${getConfig().aiFreeDeterministicMode ? '100% AI-Free Deterministic Mode' : 'Backstage Admin Helpers Only (Zero PII)'}.` },
+                    { label: '5. Zero Third-Party AI Training & Public-Only Setup', detail: 'Congregation notes, counseling details, medical records, and giving data are never sent to external AI models or used to train third-party AI. Automated setup reads public church web pages only.' },
+                    { label: '6. Bundled Senior Voice-Clone Scam-Shield Safe-Word Card', detail: 'Family Fridge Rule: Pick a 2-word family safe word today. If an urgent caller claiming to be a pastor, grandchild, or bank asks for gift cards, wire transfers, or crypto—ask for the safe word, hang up, and call their saved number directly.' }
                   ]
                 });
               }

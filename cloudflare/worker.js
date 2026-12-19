@@ -1545,6 +1545,25 @@ export default {
         }
       }
 
+      const SCREENED_CLAIM_CATEGORIES = new Set(['home_visit', 'respite', 'caregiver_respite', 'clinic_ride', 'shut_in', 'driving']);
+      const claimCategory = String(body.category || '').toLowerCase().trim();
+      const needsScreening = Boolean(body.requiresScreening) || SCREENED_CLAIM_CATEGORIES.has(claimCategory);
+      if (nextStatus === 'claimed' && needsScreening) {
+        if (body.screeningRevoked === true || (body.screeningExpiresAt && Date.parse(body.screeningExpiresAt) <= Date.now())) {
+          return jsonResp({ error: 'screening_expired', message: 'Background screening renewal is required before claiming home visits, clinic rides, or respite shifts.' }, 403, origin);
+        }
+        if (env.DB && viewerId) {
+          try {
+            const scr = await env.DB.prepare(
+              `SELECT expires_at, revoked_at FROM screening_records WHERE tenant_id = ? AND user_id = ? ORDER BY expires_at DESC LIMIT 1`
+            ).bind(tenantId, viewerId).first();
+            if (scr && (scr.revoked_at || (scr.expires_at && Date.parse(scr.expires_at) <= Date.now()))) {
+              return jsonResp({ error: 'screening_expired', message: 'Background screening renewal is required before claiming home visits, clinic rides, or respite shifts.' }, 403, origin);
+            }
+          } catch (_) { /* Schema fallback when optional user_id/revoked_at columns are absent */ }
+        }
+      }
+
       if (!env.DB) return jsonResp({ id, status: nextStatus, version: expectedVersion + 1 }, 200, origin);
 
       const addressPurgeAt = nextStatus === 'completed'

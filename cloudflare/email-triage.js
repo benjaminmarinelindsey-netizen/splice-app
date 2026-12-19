@@ -3,16 +3,24 @@
  * Bounded <32 KB plain-text extractor, MTA auto-reply loop blocker, PII masker, typed lane classifier & human-attributed receipt builder.
  */
 const AUTO_LOOP_FROM_RE = /\b(?:mailer-daemon|postmaster|no-?reply|donotreply|bounce|auto-?confirm)\b/i;
+const VOIP_VOICEMAIL_FROM_RE = /(?:@ringcentral\.com|voice-noreply@google\.com|@grasshopper\.com|@nextiva\.com|@vonage\.com|@comcast\.net|voicemail@)/i;
+const VOIP_VOICEMAIL_SUBJECT_RE = /\b(?:voicemail|voice\s*message|new\s*message\s*from|missed\s*call)\b/i;
 const SSN_OR_CARD_RE = /\b(?:\d{3}-\d{2}-\d{4}|\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4})\b/g;
 const SHORTENER_OR_CASH_RE = /\b(?:bit\.ly|tinyurl\.com|t\.co|venmo|cashapp|cash\s*app|zelle|gofundme)\b/gi;
 
-export function isAutoSubmittedOrLoopEmail(headers = {}, fromAddress = '') {
+export function isAutoSubmittedOrLoopEmail(headers = {}, fromAddress = '', { subject = '', allowedVoicemailSenders = [] } = {}) {
   const getH = k => {
     if (typeof headers?.get === 'function') return String(headers.get(k) || '');
     const hit = Object.keys(headers || {}).find(x => x.toLowerCase() === k.toLowerCase());
     return hit ? String(headers[hit] || '') : '';
   };
   const from = String(fromAddress || getH('from') || '').trim();
+  const subj = String(subject || getH('subject') || '').trim();
+  const fromLower = from.toLowerCase();
+  const isAllowedCustomVm = Array.isArray(allowedVoicemailSenders) && allowedVoicemailSenders.some(s => s && fromLower.includes(String(s).toLowerCase()));
+  if ((VOIP_VOICEMAIL_FROM_RE.test(from) || isAllowedCustomVm) && VOIP_VOICEMAIL_SUBJECT_RE.test(subj) && !/\b(?:mailer-daemon|postmaster|bounce)\b/i.test(from)) {
+    return { loopBlocked: false, reason: '', isVerifiedVoicemail: true };
+  }
   if (AUTO_LOOP_FROM_RE.test(from)) return { loopBlocked: true, reason: 'system_sender' };
 
   const autoSub = getH('auto-submitted').trim().toLowerCase();
