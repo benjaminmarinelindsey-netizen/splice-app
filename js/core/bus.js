@@ -162,7 +162,7 @@ const DEFAULT_BULLETIN = [
     lane: 'babysitting',
     title: 'Friday Evening Date-Night Babysitting',
     offeredBy: 'Hannah K. (Parent-Managed Teen)',
-    area: 'Oakridge / Meadowbrook',
+    area: 'Oakridge / Central Area',
     exchange: 'Paid Side-Job / Teen Work',
     leadTime: '1+ Week Notice',
     notes: 'Private family arrangement only. References available from church parents on request.',

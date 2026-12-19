@@ -273,7 +273,7 @@
     {
       "id": "hex_central",
       "h3Label": "Central Meadowbrook",
-      "name": "Central Meadowbrook Hub",
+      "name": "Central Community Hub",
       "cx": 275,
       "cy": 155,
       "lat": 45.2102,
@@ -408,7 +408,7 @@
       "id": "sw_2",
       "household": "Reyes Family (Kids Team Volunteer)",
       "stage": "before",
-      "corridor": "Central Meadowbrook Hub",
+      "corridor": "Central Community Hub",
       "signal": "Burnout-to-Exit Risk: Hit Auto-Breather after 3 serves in 14 days",
       "messenger": "Rung 2 · Deacon / Ministry Mentor",
       "statusLabel": "Protect & Thank (No Ask)",
