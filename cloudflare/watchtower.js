@@ -1639,17 +1639,50 @@ export async function extractChurchBulletinOrNewsletter(payload = {}, {
     .filter(s => isValidPublicStaffMember(s, churchName))
     .slice(0, 12);
 
-  const cleanMinistries = (Array.isArray(aiExtracted?.ministries) ? aiExtracted.ministries : [])
-    .map(m => ({
+  const detBulletinMinistries = [];
+  const detMinPatterns = [
+    { re: /\b(kids?\s+ministr(?:y|ies)|children(?:'|’)?s\s+ministr(?:y|ies)|nursery|preschool|awana|sunday\s+school)\b/i, lane: 'kids', fallbackName: 'Kids Ministry' },
+    { re: /\b(youth\s+group|youth\s+ministr(?:y|ies)|student\s+ministr(?:y|ies)|middle\s+school|high\s+school)\b/i, lane: 'youth', fallbackName: 'Youth Group' },
+    { re: /\b(small\s+groups?|life\s+groups?|community\s+groups?|bible\s+stud(?:y|ies)|men(?:'|’)?s\s+(?:group|ministry|bible)|women(?:'|’)?s\s+(?:group|ministry|bible))\b/i, lane: 'groups', fallbackName: 'Small Groups' },
+    { re: /\b(griefshare|celebrate\s+recovery|food\s+pantry|prayer\s+team|care\s+team|support\s+group)\b/i, lane: 'care', fallbackName: 'Care Ministry' },
+    { re: /\b(outreach\s+team|serve\s+team|welcome\s+team|hospitality\s+team)\b/i, lane: 'serve', fallbackName: 'Serve Team' }
+  ];
+  for (const line of combinedText.split(/\r?\n/)) {
+    const cleanLine = line.trim();
+    if (!cleanLine) continue;
+    for (const mp of detMinPatterns) {
+      const m = cleanLine.match(mp.re);
+      if (!m) continue;
+      const matchedName = String(m[1] || mp.fallbackName).replace(/\s+/g, ' ').trim();
+      const titleName = matchedName.replace(/\b[a-z]/g, c => c.toUpperCase()).slice(0, 70);
+      const timeHit = cleanLine.match(/\b(?:sun(?:day)?|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|\d{1,2}(?::\d{2})?\s*(?:am|pm))[^.,;]{0,36}/i);
+      detBulletinMinistries.push({
+        name: titleName,
+        lane: mp.lane,
+        schedule: timeHit ? timeHit[0].trim().slice(0, 70) : '',
+        summary: cleanLine.slice(0, 140),
+        url: ''
+      });
+    }
+  }
+
+  const seenMinKeys = new Set();
+  const cleanMinistries = [
+    ...(Array.isArray(aiExtracted?.ministries) ? aiExtracted.ministries : []).map(m => ({
       name: String(m?.name || '').trim().slice(0, 70),
       lane: ['kids', 'youth', 'groups', 'care', 'serve'].includes(String(m?.lane || '').toLowerCase())
         ? String(m.lane).toLowerCase() : 'groups',
       schedule: String(m?.schedule || '').trim().slice(0, 70),
       summary: String(m?.summary || '').trim().slice(0, 140),
       url: ''
-    }))
-    .filter(m => m.name)
-    .slice(0, 12);
+    })),
+    ...detBulletinMinistries
+  ].filter(m => {
+    const k = m.name.toLowerCase();
+    if (!k || seenMinKeys.has(k)) return false;
+    seenMinKeys.add(k);
+    return true;
+  }).slice(0, 12);
 
   const cleanEvents = (Array.isArray(aiExtracted?.events) ? aiExtracted.events : [])
     .map(ev => ({
