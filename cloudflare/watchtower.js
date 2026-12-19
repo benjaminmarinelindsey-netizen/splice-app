@@ -1436,11 +1436,21 @@ export async function crawlPublicChurchWebsite(rawUrl, {
   const target = isSafePublicHttpsChurchUrl(rawUrl);
   if (!target) return { ok: false, status: 400, error: "invalid_public_https_url" };
 
+  // 10-minute KV cache for repeat lookups (skips rate-limit & AI cost; bypassed for unit-test mock fetchImpl)
+  const useKvCache = (fetchImpl === globalThis.fetch) && env?.SPLICE_KV && typeof env.SPLICE_KV.get === "function";
+  const cacheKey = `crawl_cache:v273:${target.origin}${target.pathname}`.slice(0, 220);
+  if (useKvCache) {
+    const cached = await env.SPLICE_KV.get(cacheKey, "json").catch(() => null);
+    if (cached && typeof cached === "object" && cached.deepImport) {
+      return { ok: true, status: 200, data: { ...cached, cached: true } };
+    }
+  }
+
   // Per-IP 10-minute rate limit for unauthenticated self-serve lookups (prevents proxy abuse)
   if (!isLeader && env?.SPLICE_KV && typeof env.SPLICE_KV.get === "function") {
     const rlKey = `crawl_rl:${String(ip || "anon").slice(0, 48)}`;
     const curCount = Number(await env.SPLICE_KV.get(rlKey).catch(() => "0")) || 0;
-    if (curCount >= 12) return { ok: false, status: 429, error: "rate_limited" };
+    if (curCount >= 30) return { ok: false, status: 429, error: "rate_limited" };
     await env.SPLICE_KV.put(rlKey, String(curCount + 1), { expirationTtl: 600 }).catch(() => {});
   }
 
@@ -1668,6 +1678,10 @@ export async function crawlPublicChurchWebsite(rawUrl, {
     resources: cleanResources
   };
 
+  if (useKvCache && typeof env.SPLICE_KV.put === "function") {
+    await env.SPLICE_KV.put(cacheKey, JSON.stringify(data), { expirationTtl: 600 }).catch(() => {});
+  }
+
   return { ok: true, status: 200, data };
 }
 
@@ -1682,7 +1696,7 @@ export async function extractChurchBulletinOrNewsletter(payload = {}, {
   if (!isLeader && env?.SPLICE_KV && typeof env.SPLICE_KV.get === 'function') {
     const rlKey = `bulletin_rl:${String(ip || 'anon').slice(0, 48)}`;
     const curCount = Number(await env.SPLICE_KV.get(rlKey).catch(() => '0')) || 0;
-    if (curCount >= 12) return { ok: false, status: 429, error: 'rate_limited' };
+    if (curCount >= 30) return { ok: false, status: 429, error: 'rate_limited' };
     await env.SPLICE_KV.put(rlKey, String(curCount + 1), { expirationTtl: 600 }).catch(() => {});
   }
 
