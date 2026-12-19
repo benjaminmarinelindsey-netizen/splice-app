@@ -288,8 +288,11 @@ async function runBiomeAudit(browser, baseUrl, biome, runDeepCrawl = false) {
           focusId: (document.activeElement?.tagName || '') + '#' + (document.activeElement?.id || '')
         }));
 
+        await dismissOpenDialogs(page);
         const beforeSig = await snap();
-        await cb.click({ timeout: 1500 }).catch(() => {});
+        let clicked = true;
+        await cb.click({ timeout: 1500 }).catch(() => { clicked = false; });
+        if (!clicked) continue;
         await page.waitForTimeout(320);
         const afterSig = await snap();
 
