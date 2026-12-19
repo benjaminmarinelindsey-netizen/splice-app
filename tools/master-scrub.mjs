@@ -1,4 +1,5 @@
 import { runExtendedWave0Gates } from './wave0-gates-11-18.mjs';
+import { runV26Gates } from './v26-gates-65-124.mjs';
 /**
  * Splice™ Continuous 10-Gate Master Scrub & QC Harness (tools/master-scrub.mjs)
  * Run anytime via: node tools/master-scrub.mjs
@@ -935,5 +936,16 @@ if (!wave0GateRes.ok) {
   process.exit(1);
 }
 console.log('\n✅ ALL 64 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+  const v26Strict = process.argv.includes('--v26') || process.env.SPLICE_ENFORCE_V26 === '1';
+  const v26Phase = (process.argv.find(a => a.startsWith('--phase=')) || '--phase=0').split('=')[1];
+  const v26Res = runV26Gates({ phase: v26Phase });
+  const v26Fails = v26Res.filter(r => r.status === 'FAIL');
+  const v26Defr = v26Res.filter(r => r.status === 'DEFERRED');
+  const v26Pass = v26Res.filter(r => r.status === 'PASS');
+  console.log(`\n[v26–v28 HARNESS · --phase=${v26Phase}] PASS: ${v26Pass.length} | FAIL: ${v26Fails.length} | DEFERRED: ${v26Defr.length}`);
+  if (v26Strict && v26Fails.length) {
+    v26Fails.forEach(r => console.error(`  [FAIL] G${r.num} ${r.name} :: ${r.detail}`));
+    process.exit(1);
+  }
 }
 

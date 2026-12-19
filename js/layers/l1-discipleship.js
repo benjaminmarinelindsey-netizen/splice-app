@@ -141,7 +141,7 @@ function openPastorMarginNoteSheet(pack) {
       el('button', {
         type: 'button',
         class: 'btn btn-amber btn-sm',
-        text: 'Done',
+        text: 'Close Guide',
         onClick: () => {
           stopSpeech();
           closeShell(true);

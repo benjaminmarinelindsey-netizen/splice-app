@@ -246,7 +246,7 @@ function openAppCoexistenceGuideSheet(tenant) {
           showToast('Copied ?embed=1 Care Tab URL.');
         }
       }),
-      el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Close Sheet', onClick: () => closeShell(true) })
     ]
   });
 }
@@ -298,7 +298,7 @@ function openMicroStationGeneratorSheet(tenant) {
     ],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: 'Print Station Sheet', onClick: () => window.print() }),
-      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Close Sheet', onClick: () => closeShell(true) })
     ]
   });
 }
@@ -478,7 +478,7 @@ export function renderChmsConnectors(container) {
                   ])
                 ])
               ],
-              footerNodes: [el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })]
+              footerNodes: [el('button', { type: 'button', class: 'btn btn-amber', text: 'Close Sheet', onClick: () => closeShell(true) })]
             });
           }
         })

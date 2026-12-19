@@ -228,3 +228,20 @@ export function getStorageIdbStatus() {
     cachedKeys: memCache.size
   };
 }
+/**
+ * Splice™ v26.0 — Atomic Logout / Clean-Exit Tenant Cache Wipe (Gate 103)
+ * Clears IndexedDB tenant scope and removes dynamic Cache API entries.
+ */
+export async function wipeTenantClientCaches(scope = activeScope) {
+  try { idbClearScope(scope); } catch { /* ignore */ }
+  try {
+    if (typeof caches !== 'undefined' && typeof caches.keys === 'function') {
+      const names = await caches.keys();
+      await Promise.all(
+        names
+          .filter(n => !/^splice-v/.test(n) || /runtime|api|tenant/i.test(n))
+          .map(n => caches.delete(n))
+      );
+    }
+  } catch { /* ignore */ }
+}

@@ -443,7 +443,7 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = TWELVE_PR
                   const svg = [O + 'svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420"' + C, O + 'rect width="800" height="420" rx="24" fill="#FAF7F0" stroke="#1B5E43" stroke-width="5"/' + C, O + 'text x="48" y="88" fill="#18392B" font-family="Georgia,serif" font-size="30" font-weight="bold"' + C + "Private 4-Word Pastor Reply Pass" + O + "/text" + C, O + 'text x="48" y="210" fill="#B7791F" font-family="monospace" font-size="38" font-weight="bold"' + C + claimPass + O + "/text" + C, O + 'text x="48" y="330" fill="#1E2A23" font-family="system-ui,sans-serif" font-size="18"' + C + "Keep private — check your pastor\u2019s reply anytime with zero account." + O + "/text" + C, O + "/svg" + C].join("");
                   shareOrDownloadSvgAsPng(svg, { filename: "pastor-4-word-pass.png", title: "Private 4-Word Pass", width: 800, height: 420, previewHost: host });
                 } }),
-                el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Done", onClick: () => closeShell(true) })
+                el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Close Pass", onClick: () => closeShell(true) })
               ])
             ]));
           }

@@ -913,7 +913,7 @@ export function openQuickCard({
     printable
       ? el('button', { type: 'button', class: 'btn btn-harbor', text: 'Print Card', onClick: () => printSafeOrOpenTopWindow() })
       : null,
-    el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
+    el('button', { type: 'button', class: 'btn btn-amber', text: 'Close Card', onClick: () => closeShell(true) })
   ].filter(Boolean);
   openSheet({
     title,
@@ -955,4 +955,81 @@ export function openConflictRedirect({ claimedBy, alternates = [], onPickAlterna
       el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close', onClick: () => closeShell(true) })
     ]
   });
+}
+
+/**
+ * Splice™ v26.0 — Unified Undo Toast with WCAG 2.2.1 & Modal Reparenting (Gates 74, 117, 121)
+ */
+export function showUndoToast(message, onUndo, opts = {}) {
+  const durationMs = opts.durationMs ?? 8000;
+  const openDialog = document.querySelector('dialog[open]');
+  const toastRoot = document.getElementById('toastRegion');
+  if (openDialog && toastRoot && !openDialog.contains(toastRoot)) {
+    if (typeof openDialog.moveBefore === 'function') {
+      openDialog.moveBefore(toastRoot, null);
+    } else {
+      openDialog.appendChild(toastRoot);
+    }
+    const restore = () => {
+      if (toastRoot && document.body && !document.body.contains(toastRoot)) {
+        document.body.appendChild(toastRoot);
+      }
+    };
+    openDialog.addEventListener('close', restore, { once: true });
+  }
+  return showToast(message, {
+    durationMs,
+    onUndo,
+    undoLabel: opts.undoLabel || 'Undo',
+    tone: opts.tone || 'neutral'
+  });
+}
+
+/**
+ * Splice™ v26.0 — Untimed Two-Tap Arm -> Confirm Control (WCAG 2.5.7 / 400ms Debounce, Gate 121)
+ */
+export function buildArmConfirmButton({
+  armLabel = 'Continue',
+  confirmLabel = 'Confirm Action',
+  cancelLabel = 'Keep As Is',
+  btnClass = 'btn btn-rose btn-sm',
+  debounceMs = 400,
+  onConfirm
+} = {}) {
+  const wrap = el('div', { class: 'stack-row arm-confirm-wrap' });
+  const armBtn = el('button', { type: 'button', class: btnClass, text: armLabel });
+  const confirmStrip = el('div', { class: 'stack-row arm-confirm-strip', hidden: true });
+  const confirmBtn = el('button', { type: 'button', class: 'btn btn-rose btn-sm', text: confirmLabel, disabled: true });
+  const cancelBtn = el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: cancelLabel });
+
+  let armTimer = null;
+  armBtn.addEventListener('click', () => {
+    armBtn.hidden = true;
+    confirmStrip.hidden = false;
+    confirmBtn.disabled = true;
+    clearTimeout(armTimer);
+    armTimer = setTimeout(() => {
+      confirmBtn.disabled = false;
+    }, debounceMs);
+  });
+
+  cancelBtn.addEventListener('click', () => {
+    clearTimeout(armTimer);
+    confirmStrip.hidden = true;
+    armBtn.hidden = false;
+    confirmBtn.disabled = true;
+  });
+
+  confirmBtn.addEventListener('click', () => {
+    if (confirmBtn.disabled) return;
+    confirmStrip.hidden = true;
+    armBtn.hidden = false;
+    if (typeof onConfirm === 'function') onConfirm();
+  });
+
+  confirmStrip.appendChild(confirmBtn);
+  confirmStrip.appendChild(cancelBtn);
+  wrap.appendChild(armBtn);
+  wrap.appendChild(confirmStrip);
+  return wrap;
 }

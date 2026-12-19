@@ -607,7 +607,7 @@ function openPub1771VolunteerLetterSheet() {
     ],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-harbor', text: 'Print Pub 1771 Letter', onClick: () => window.print() }),
-      el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Close Letter', onClick: () => closeShell(true) })
     ]
   });
 }
@@ -1350,3 +1350,12 @@ export function getSundayStaffingGapSummary() {
   }
   return { openSlots, shortTeams, totalTeams: list.length };
 }
+
+/**
+ * Splice™ v27.0 — Local Shops Helping Out · IRS Pub. 526/1771 & FCRA Boundary (Gate 112)
+ */
+export const LOCAL_SHOPS_HELPING_OUT_POLICY = Object.freeze({
+  title: 'Local Shops Helping Out',
+  irsBoundary: 'Per IRS Pub. 526 and Pub. 1771, donated services and volunteer time are never tax-deductible; only itemized out-of-pocket supplies and charitable mileage (14¢/mi statutory cap) qualify.',
+  fcraBoundary: 'Zero Social Security Numbers or consumer background-check reports are ever stored inside Splice.'
+});

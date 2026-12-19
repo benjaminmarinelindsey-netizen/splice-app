@@ -331,7 +331,7 @@ export function pushCloseGuard(onCloseRequest, {
   };
 }
 
-// ===== 2026 CROSS-PLATFORM HAPTICS & NATIVE <input type="checkbox" switch> UPGRADER =====
+// ===== 2026 CROSS-PLATFORM HAPTICS & ACCESSIBLE role="switch" UPGRADER =====
 const HAPTIC_PATTERNS = Object.freeze({
   light: 8,
   medium: 14,
@@ -352,9 +352,10 @@ export function triggerTactileHaptic(kind = 'light') {
 export function upgradeSwitchesInContainer(rootEl) {
   if (!rootEl || typeof rootEl.querySelectorAll !== 'function') return 0;
   let upgraded = 0;
-  const boxes = rootEl.querySelectorAll('.check-tile input[type="checkbox"]:not([switch])');
+  const boxes = rootEl.querySelectorAll('.check-tile input[type="checkbox"]:not([role="switch"])');
   for (const cb of boxes) {
-    cb.setAttribute('switch', '');
+    cb.setAttribute('role', 'switch');
+    cb.classList.add('splice-switch');
     upgraded += 1;
   }
   return upgraded;

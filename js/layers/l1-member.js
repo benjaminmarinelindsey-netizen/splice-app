@@ -13,6 +13,7 @@ import { idbGet } from '../core/storage-idb.js';
 import { renderGoodSamaritanMealShareCard } from './w4-meal-buddy-flows.js';
 import { renderPorchSignatureZone, renderPitchInSignatureZone, renderTogetherCareTideZone } from './w1-signature-cards.js';
 import { el, clear, showToast, createTrustFooter, iconEl } from '../core/dom.js';
+import { renderPinnedSectionStrip, renderTodayPillIfNeeded, syncActiveStopBar } from '../core/phase0-chrome.js';
 import { apiUpsertCarePage, apiSubmitCarePageShadowHold } from '../core/api.js';
 import { botanicalDivider, spotArt } from '../core/art.js';
 import { state, getTenant, getConfig, getTerm, getAreaLabel, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isIosNonStandalone, isEmbeddedAppMode, setHorizonDays, saveProfile, saveProfileSilent, recordAndEvaluatePeerHelpAsk, pushMyCareTracker, pushCareQueueItem, cancelCareQueueItem, pushValleyBridgeRequest, notify, getSpeechRate, isLargeSimpleViewActive, toggleLargeSimpleView, rememberSessionEntry, recallSessionEntry } from '../core/state.js';
@@ -313,7 +314,7 @@ function toggleCalendarEventReminder(ev) {
       isRoutine: true
     });
     if (!gate.allow && gate.reason === 'tcpa_opted_out') {
-      showToast('Calendar text reminders are muted in Messages, Quiet Hours & Privacy — tap Add to Phone (.ics) instead.');
+      showToast('Calendar text reminders are muted in Quiet Hours & Texts — tap Add to Phone (.ics) instead.');
       return;
     }
   }
@@ -634,7 +635,7 @@ function openPostCrisisHoldOntoHopeSheet({ isSafeHarbor = false, prayerCount = 7
       ])
     ],
     footerNodes: [
-      el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Close Sheet', onClick: () => closeShell(true) })
     ]
   });
 }
@@ -779,7 +780,7 @@ function openDishSafetyLabel(pageTitle = 'Neighbor Meal Drop') {
     ],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-harbor', text: 'Print Dish Label', onClick: () => window.print() }),
-      el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Close Sheet', onClick: () => closeShell(true) })
     ]
   });
 }
@@ -1032,7 +1033,7 @@ function openCarePageDetail(pageId) {
           showToast('Copied privacy-safe Neighbor Link (zero address or donation wall).');
         }
       }),
-      el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Close Sheet', onClick: () => closeShell(true) })
     ]
   });
 }
@@ -1988,6 +1989,82 @@ export async function openCoreDoor(doorType) {
   });
 }
 // ===== HOME PORCH: SCRIPTURE + LIVING PULSE + CARE PROGRESS + 4 DOORS + THIS WEEK =====
+function openHeavyWeekMealSheet() {
+  const form = {
+    audience: 'Small Group or Nearby Neighbors',
+    allergies: state.profile?.allergies || '',
+    porchNote: state.profile?.porchNote || '',
+    healthShareConsent: false
+  };
+
+  const audienceSel = el('select', { class: 'select', 'aria-label': 'Who should see this meal request?' }, [
+    el('option', { value: 'Small Group or Nearby Neighbors', text: 'My Circle or Nearby Neighbors (Recommended)' }),
+    el('option', { value: 'Care Team Only', text: 'Care Team Only (Private)' }),
+    el('option', { value: 'Church Family Meal Helpers', text: 'Church Family Meal Helpers' })
+  ]);
+  audienceSel.addEventListener('change', () => { form.audience = audienceSel.value; });
+
+  const allergyIn = el('input', {
+    class: 'input',
+    maxlength: '120',
+    value: form.allergies,
+    placeholder: 'Allergies or dietary notes (e.g., nut-free, gluten-free, 2 adults + 2 kids)'
+  });
+  allergyIn.addEventListener('input', () => { form.allergies = allergyIn.value.trim(); });
+
+  const porchIn = el('input', {
+    class: 'input',
+    maxlength: '120',
+    value: form.porchNote,
+    placeholder: 'Drop-off cue (e.g., leave in cooler by side door, no need to knock)'
+  });
+  porchIn.addEventListener('input', () => { form.porchNote = porchIn.value.trim(); });
+
+  const healthConsentCb = el('input', {
+    type: 'checkbox',
+    role: 'switch',
+    class: 'splice-switch',
+    'aria-label': 'Share optional health context beyond pastors'
+  });
+  healthConsentCb.checked = false;
+  healthConsentCb.addEventListener('change', () => { form.healthShareConsent = healthConsentCb.checked; });
+
+  openSheet({
+    title: 'Just a Heavy Week — Dinner Would Help',
+    subtitle: 'No hospital wristband needed — let your church family drop off a warm supper.',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', { class: 'field' }, [el('label', { text: '1. Choose Who Sees This' }), audienceSel]),
+        el('div', { class: 'field' }, [el('label', { text: '2. Allergies & Household Size' }), allergyIn]),
+        el('div', { class: 'field' }, [el('label', { text: '3. Porch Drop-Off Preference' }), porchIn]),
+        el('label', { class: 'check-tile' }, [
+          healthConsentCb,
+          el('span', { text: 'Optional: share health context if a meal helper asks (off by default — health details stay private unless you turn this on).' })
+        ])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Cancel Request', onClick: () => closeShell(true) }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-emerald btn-sm',
+        text: 'Ask for a Dinner Drop-Off',
+        onClick: () => {
+          pushCareQueueItem({
+            label: `Heavy Week Dinner Drop-Off (${form.audience})${form.allergies ? ` · ${form.allergies}` : ''}`,
+            tier: 'Meal Care (Peer Hospitality)',
+            category: 'meals',
+            healthShareConsent: Boolean(form.healthShareConsent),
+            porchNote: form.porchNote
+          });
+          closeShell(true);
+          showToast('Meal request shared quietly — helpers follow your porch drop-off preference.');
+        }
+      })
+    ]
+  });
+}
+
 function renderHome(container, tenant) {
   const cfg = getConfig();
   const pastorSla = getResponseWindow('pastor');
@@ -1999,6 +2076,8 @@ function renderHome(container, tenant) {
     return;
   }
   renderActiveTempoBannerIfNeeded(container);
+  renderTodayPillIfNeeded(container, { spaceLabel: 'Porch' });
+  syncActiveStopBar();
 
   const quoteText = el('p', {
     text: cfg.welcomeLine || 'Carry each other’s burdens, and in this way you will fulfill the law of Christ.'
@@ -2025,7 +2104,13 @@ function renderHome(container, tenant) {
       class: 'chip-btn chip-compact porch-thanks-pill',
       title: 'Send a 1-Tap Thank-You Echo or personal note',
       onClick: openSayThanksSheet
-    }, [el('span', { text: '💛 Say Thanks' })])
+    }, [el('span', { text: '💛 Say Thanks' })]),
+    el('button', {
+      type: 'button',
+      class: 'chip-btn chip-compact',
+      title: 'Just a Heavy Week — Dinner Would Help',
+      onClick: openHeavyWeekMealSheet
+    }, [el('span', { text: 'Heavy Week Dinner' })])
   ]);
   container.appendChild(el('div', { class: 'welcome-strip porch-top-bar' }, [
     el('div', { class: 'porch-quote-col' }, [
@@ -2210,7 +2295,7 @@ function renderHome(container, tenant) {
       { id: "l1-this-week", icon: "📅", title: "This Week", hint: activeUpcoming.length ? `${activeUpcoming.length} items on your calendar` : "Your schedule for the week", badge: state.quietWeek ? "Quiet Week" : (activeUpcoming.length ? `${activeUpcoming.length} Active` : ""), badgeClass: "badge-emerald", info: "Check your claimed stops, church calendar events, or 15-minute weekly neighbor practice.", onOpen: openThisWeekMicroSheet },
       { id: "l1-quick-bedside", icon: "🏥", title: "Bedside Board", hint: "3 jumbo hospital buttons", info: "Switch to high-contrast 3-Button Hospital Bedside Mode for tired eyes.", onOpen: () => { state.bedsideMode = true; notify(); } },
       { id: "l1-quick-verify-seal", icon: "✅", title: "Verify Text", hint: "Check if a church message is real", info: "Confirm whether a text or email really came from your church (pastors never ask for gift cards).", onOpen: () => openVerifyChurchMessageSheet() },
-      !isMyCareStarterComplete() ? { id: "l1-quick-setup-home", icon: "💛", title: "60-Sec Fit", hint: "Set your neighborhood and quiet pace", info: "Choose your neighborhood, quiet hours, and 7-deck household gifts.", onOpen: () => { state.tab = "mycare"; l1Local.mycareSub = "card"; notify(); } } : { id: "l1-quick-good-news", icon: "🙌", title: "Praise Wall", hint: "Celebrate answered prayers together", info: "Read or share an answered prayer with your church family.", onOpen: () => openCoreDoor("prayer") }
+      !isMyCareStarterComplete() ? { id: "l1-quick-setup-home", icon: "💛", title: "1-Minute Setup", hint: "Set your neighborhood and quiet pace", info: "Choose your neighborhood, quiet hours, and 7-deck household gifts.", onOpen: () => { state.tab = "mycare"; l1Local.mycareSub = "card"; notify(); } } : { id: "l1-quick-good-news", icon: "🙌", title: "Praise Wall", hint: "Celebrate answered prayers together", info: "Read or share an answered prayer with your church family.", onOpen: () => openCoreDoor("prayer") }
     ]
   });
 }
@@ -2221,18 +2306,26 @@ function renderServe(container) {
   for (const nd of l1Local.openNeeds) {
     if (claimedMap[nd.id]?.status === "claimed" || claimedMap[nd.id]?.status === "completed") nd.status = "claimed";
   }
-  renderPitchInSignatureZone(container, { openNeeds: l1Local.openNeeds, onDownloadIcs: downloadIcsFile, onChanged: () => notify() });
   const cfg = getConfig();
   const areaLbl = getAreaLabel();
   const groupTerm = getTerm('smallGroup', 'Small Group');
   const disabledSet = new Set(cfg.playbookCapabilities?.disabledLadders || []);
   const activeServeSub = l1Local.serveSub === 'bulletin' ? 'services' : (l1Local.serveSub === 'shed' ? 'gear' : l1Local.serveSub);
+  const openNeedCount = (l1Local.openNeeds || []).filter(nd => nd.status !== 'claimed' && nd.status !== 'completed').length;
 
-  container.appendChild(buildSubBar([
-    { key: 'needs', label: '🤝 Open Neighbor Needs' },
-    { key: 'gear', label: '🧰 Tools & Neighbor Sharing' },
-    { key: 'services', label: '📌 Skills, Trades & Advice' }
-  ], activeServeSub, k => { l1Local.serveSub = k; notify(); }));
+  renderPinnedSectionStrip(container, {
+    ariaLabel: 'Pitch In sections',
+    activeKey: activeServeSub,
+    lanes: [
+      { key: 'needs', label: 'Open Neighbor Needs', count: openNeedCount, countSuffix: 'open' },
+      { key: 'gear', label: 'Tools & Neighbor Sharing' },
+      { key: 'services', label: 'Skills, Trades & Advice' }
+    ],
+    onSelect: k => { l1Local.serveSub = k; notify(); }
+  });
+  renderTodayPillIfNeeded(container, { spaceLabel: 'Pitch In' });
+  syncActiveStopBar();
+  renderPitchInSignatureZone(container, { openNeeds: l1Local.openNeeds, onDownloadIcs: downloadIcsFile, onChanged: () => notify() });
 
   if (activeServeSub === 'services') {
     renderGuiTileShelf(container, {
@@ -2889,7 +2982,7 @@ function renderMyCare(container) {
       el('button', {
         type: 'button',
         class: 'btn btn-neutral btn-sm',
-        text: 'Messages, Quiet Hours & Privacy →',
+        text: 'Quiet Hours & Texts →',
         onClick: () => { l1Local.mycareSub = 'boundaries'; notify(); }
       })
     ]),

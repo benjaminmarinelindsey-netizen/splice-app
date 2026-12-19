@@ -9,7 +9,7 @@ import { renderTemperamentSnowbirdAndQuietAvoidCard } from './w15-build-c-connec
  *  - Per-deck "+ Add Your Own" custom items across all 7 decks (locked pastors_only, regulated check)
  *  - Zero-form "How This Week Feels" signal bar (Steady / Thin Margin / Heavy Week / Quiet Check-In)
  *  - iOS WebKit 2.5-second microphone watchdog & explicit MNCDPA/OCPA sensitive-note opt-in toggles
- *  - Warm plain-English copy ("How Often We Message You" & "Messages, Quiet Hours & Privacy")
+ *  - Warm plain-English copy ("How Often We Message You" & "Quiet Hours & Texts")
  */
 
 import { el, clear, showToast } from '../core/dom.js';
@@ -1339,7 +1339,7 @@ export function renderMyCareCardView(container) {
   return renderLivingPorchPassView(container, { onOpenPrivacySheet: () => { const box = document.createElement('div'); renderAlertsAndBoundariesView(box); openSheet({ title: 'Texting, Quiet Hours & Privacy', subtitle: 'Control message frequency, quiet hours, and personal data.', detent: 'full', bodyNodes: [box], footerNodes: [el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Done ✓', onClick: () => closeShell(true) })] }); } });
 }
 
-// ===== SUB-VIEW 2: MESSAGES, QUIET HOURS & PRIVACY (PRESERVES renderAlertsAndBoundariesView EXPORT) =====
+// ===== SUB-VIEW 2: QUIET HOURS & TEXTS (PRESERVES renderAlertsAndBoundariesView EXPORT) =====
 export function renderAlertsAndBoundariesView(container) {
   const p = state.profile;
   const pq = p.personalQuietWindow || { enabled: true, startHour: 20, endHour: 9 };

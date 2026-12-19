@@ -672,7 +672,7 @@ export function openCarePage20HubSheet(initialPageId = '') {
     subtitle: 'Protects resting families from text overload while letting next-door neighbors pitch in safely',
     bodyNodes: [host],
     footerNodes: [
-      el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Close Sheet', onClick: () => closeShell(true) })
     ]
   });
 }
@@ -979,7 +979,7 @@ export function renderTableForSixCard(container) {
     ))
   ]));
 }
-// ===== 6. ERRAND RADAR, FREE GEAR, SMALL WISHES, CO-OP BULK BUY & 90-MIN FOOD RESCUE =====
+// ===== 6. HEADING INTO TOWN, FREE GEAR, SMALL WISHES, CO-OP BULK BUY & 90-MIN FOOD RESCUE =====
 export function renderErrandRadarAndFreeGear(container) {
   const me = state.memberHash || 'member_local';
   const areaLbl = getAreaLabel();
@@ -1024,7 +1024,7 @@ export function renderErrandRadarAndFreeGear(container) {
     const noteIn = el('input', { class: 'input', maxlength: '120', placeholder: 'e.g., Happy to pick up prepaid curbside groceries or prescriptions' });
 
     openSheet({
-      title: 'Post an Errand Radar Run',
+      title: 'Post a Heading Into Town Run',
       subtitle: 'Auto-expires in 2–4 hours — turns an ordinary store run into practical care.',
       bodyNodes: [
         el('div', { class: 'data-list' }, [
@@ -1038,7 +1038,7 @@ export function renderErrandRadarAndFreeGear(container) {
         el('button', {
           type: 'button',
           class: 'btn btn-amber',
-          text: 'Start Errand Radar ✓',
+          text: 'Start Heading Into Town ✓',
           onClick: () => {
             const hrs = Number(winSel.value) || 2;
             const storeLabel = storeIn.value.trim() || 'Local Store Run';
@@ -1054,7 +1054,7 @@ export function renderErrandRadarAndFreeGear(container) {
             });
             idbSet(ERRANDS_KEY, cur.slice(0, 15));
             closeShell(true);
-            showToast(`Errand Radar active for ${hrs} hours!`);
+            showToast(`Heading Into Town active for ${hrs} hours!`);
             notify();
             openNearbyAddOnSheet({ sourceTitle: storeLabel, areaLabel: state.profile?.workCorridor || storeLabel });
           }
@@ -1305,11 +1305,11 @@ export function renderErrandRadarAndFreeGear(container) {
     });
   };
 
-  // Row 1: Errand Radar + Free Gear
+  // Row 1: Heading Into Town + Free Gear
   container.appendChild(el('div', { class: 'card-grid cols-2 card-spaced' }, [
     el('div', { class: 'card card-amber' }, [
       el('div', { class: 'card-head' }, [
-        el('h2', { text: 'Errand Radar (Live 2–4 Hr Runs)' }),
+        el('h2', { text: 'Heading Into Town (Live 2–4 Hr Runs)' }),
         el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ I’m Running Out', onClick: postErrandSheet })
       ]),
       el('p', { class: 'muted', text: 'Already heading to the grocery store or pharmacy? Offer a quick porch pickup along your route.' }),
@@ -1552,7 +1552,7 @@ export function openHospitalCheatSheet() {
       ))
     ],
     footerNodes: [
-      el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Close Sheet', onClick: () => closeShell(true) })
     ]
   });
 }

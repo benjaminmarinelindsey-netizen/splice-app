@@ -18,12 +18,13 @@ import { renderCareDeskInboxZeroCard } from './w1-signature-cards.js';
  */
 
 import { el, clear, showToast, scheduleUndoableSend } from '../core/dom.js';
+import { renderPinnedSectionStrip, renderTodayPillIfNeeded } from '../core/phase0-chrome.js';
 import { apiLogVerbalTcpaOptOut, apiFetchGoodNews, apiModerateGoodNews } from '../core/api.js';
 import {
   state, getTenant, getConfig, getTerm, getActiveStateCode, getResponseWindow,
   isPlaceholderPhone, isDelegatedToCareTeam, getAuthorizedHats,
   updateCareQueueStatus, updateValleyBridgeStatus, pushCareQueueItem,
-  addAuditEntry, notify
+  addAuditEntry, notify, markMemberHomegoing
 , isLargeSimpleViewActive, toggleLargeSimpleView } from '../core/state.js';
 import {
   getVouchers, issueBusinessVoucher, getAidPartners, recordAidOutcome,
@@ -32,7 +33,7 @@ import {
 import { evaluateNotificationGate, applyImmediateRevocation } from '../core/notify-gate.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import {
-  openSheet, openQuickCard, openUrgentConfirmSheet, closeShell
+  openSheet, buildArmConfirmButton, openQuickCard, openUrgentConfirmSheet, closeShell
 } from '../core/shells.js';
 import {
   openHuddlePackSheet, openZeroNameSchoolBridge,
@@ -829,6 +830,50 @@ function renderGoodNewsReviewQueue(container) {
 }
 
 // ===== 7. NEEDS ATTENTION NOW WORKSPACE (TRIAGE + 10-SEC MATCH + ACTIVE QUEUE) =====
+function openHomegoingCascadeSheet() {
+  const houseIn = el('input', { class: 'input', maxlength: '80', placeholder: 'Household name (e.g., Miller Household)' });
+  const spouseIn = el('input', { class: 'input', maxlength: '80', placeholder: 'Surviving spouse or primary family contact (optional)' });
+  const checklistCb = el('input', { type: 'checkbox', role: 'switch', class: 'splice-switch', checked: true });
+
+  openSheet({
+    title: 'Mark Homegoing / Bereavement Care',
+    subtitle: 'Protects a grieving household from automated check-in pings, serving reminders, and couple invites for 60 days.',
+    bodyNodes: [
+      el('div', { class: 'data-list' }, [
+        el('div', { class: 'field' }, [el('label', { text: 'Household' }), houseIn]),
+        el('div', { class: 'field' }, [el('label', { text: 'Surviving Spouse / Primary Contact' }), spouseIn]),
+        el('label', { class: 'check-tile' }, [
+          checklistCb,
+          el('span', { text: 'Stage funeral-day house-sitter, meal care & Folks Without Nearby Family check in Open Requests' })
+        ])
+      ])
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Cancel Action', onClick: () => closeShell(true) }),
+      buildArmConfirmButton({
+        armLabel: 'Apply 60-Day Bereavement Shield',
+        confirmLabel: 'Confirm Homegoing Care',
+        cancelLabel: 'Keep As Is',
+        btnClass: 'btn btn-amber btn-sm',
+        onConfirm: () => {
+          const name = houseIn.value.trim();
+          if (!name) {
+            showToast('Enter a household name first.');
+            return;
+          }
+          const rec = markMemberHomegoing({
+            householdName: name,
+            survivingSpouseName: spouseIn.value.trim(),
+            stageFuneralChecklist: checklistCb.checked
+          });
+          closeShell(true);
+          showToast(`Homegoing shield active for ${rec.householdName} through ${rec.shieldUntil}.`);
+        }
+      })
+    ]
+  });
+}
+
 function renderActiveQueue(container, sectionMode = 'all') {
   if (!renderDelegationGate(container, 'careQueue', 'Active Care Queue')) return;
 
@@ -847,6 +892,34 @@ function renderActiveQueue(container, sectionMode = 'all') {
   const deskLabel = isPlaceholderPhone(tenant.carePhone) ? 'Set Care Phone in Church Setup' : tenant.carePhone;
   const warmCues = Object.values(getWarmTouchCues());
   const sealedFlags = idbGet(INCIDENT_TICKETS_KEY, []);
+
+  // Phase 1 (v26.5): Lasting Fix Check & Atomic Bereavement Care Shortcut
+  const recurringCategories = new Map();
+  for (const item of openItems) {
+    const cat = String(item.category || 'general');
+    recurringCategories.set(cat, (recurringCategories.get(cat) || 0) + 1);
+  }
+  const hasRecurringNeed = [...recurringCategories.values()].some(c => c >= 2);
+
+  container.appendChild(el('div', { class: 'card card-harbor card-spaced' }, [
+    el('div', { class: 'card-head' }, [
+      el('div', {}, [
+        el('h2', { text: 'Smart Help Order & Lasting Fix Check' }),
+        el('p', {
+          class: 'muted measure-prose',
+          text: hasRecurringNeed
+            ? 'Recurring short-term asks detected in the queue — consider pairing immediate relief with weatherization, auto repair, or a Hospital Bill Forgiveness Check.'
+            : 'Pair immediate care with lasting upstream fixes, hospital 501(r) bill forgiveness screening, and gentle bereavement protection.'
+        })
+      ]),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: 'Mark Homegoing Care',
+        onClick: openHomegoingCascadeSheet
+      })
+    ])
+  ]));
 
   // Weekend, Late-Night & 10-Sec Crisis Asset Matcher Card
   const weekendCard = el('div', { class: 'card card-rose card-spaced' }, [
@@ -1331,6 +1404,17 @@ function renderFieldOpsWorkspace(container, sectionMode = 'all') {
 export function renderLayer2(container, tabId) {
   const queue = Array.isArray(state.careQueue) ? state.careQueue : [];
   const openQ = queue.filter(q => q.status === "open" || q.status === "triage_hold");
+  renderPinnedSectionStrip(container, {
+    ariaLabel: 'Care Desk sections',
+    activeKey: tabId || 'active',
+    lanes: [
+      { key: 'active', label: 'Open Requests', count: openQ.length },
+      { key: 'drift', label: 'Shepherd’s Watch' },
+      { key: 'carefund', label: 'Care Fund & Safety' }
+    ],
+    onSelect: k => setTab(k)
+  });
+  renderTodayPillIfNeeded(container, { spaceLabel: 'Care Desk' });
 
   renderStatusPulseStrip(container, [
     { icon: "🔔", value: openQ.length, label: "Waiting Now", tone: openQ.length ? "amber" : "", onClick: () => setTab("active") },

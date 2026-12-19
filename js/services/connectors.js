@@ -274,3 +274,16 @@ export function formatCalendarEventWhen(isoStr, allDay = 0) {
   const timeStr = dt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   return `${dayStr} · ${timeStr}`;
 }
+/**
+ * Splice™ v27.0 — Minimized Passive Roster Tagging & Statutory 14c/mi Cap (Gate 123)
+ */
+export const CHARITABLE_MILEAGE_RATE_USD = 0.14;
+
+export function tagPassiveRosterRecord(row = {}) {
+  return {
+    firstName: String(row.firstName || '').trim().slice(0, 40),
+    lastInitial: String(row.lastInitial || '').trim().slice(0, 2),
+    neighborhoodArea: String(row.neighborhoodArea || '').trim().slice(0, 60),
+    origin: 'passive_roster'
+  };
+}

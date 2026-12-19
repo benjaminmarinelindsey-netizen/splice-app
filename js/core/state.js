@@ -1,4 +1,4 @@
-import { initStorageIdb, setStorageScope, idbGet, idbSet, idbClearScope } from './storage-idb.js';
+import { initStorageIdb, setStorageScope, idbGet, idbSet, idbClearScope, wipeTenantClientCaches } from './storage-idb.js';
 
 export const SPLICE_VERSION = 25.68;
 const STORAGE_KEY = 'splice_state_v19';
@@ -241,6 +241,8 @@ const TENANT_CATALOG = {
     stateCode: 'MN',
     zipCode: '55101',
     timezone: 'America/Chicago',
+    localeProfile: { country: 'US', unitSystem: 'imperial', currency: 'USD', emergencyNumber: '911', crisisLine: '988' },
+    serviceTimes: ['10:00 AM'],
     carePhone: '(555) 014-0190',
     inviteCode: 'MEADOWBROOK-CARE'
   },
@@ -2448,6 +2450,8 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
   }
   if (serviceTimes) {
     patch.serviceTimesNote = serviceTimes;
+    const parsedTimes = String(serviceTimes).split(/[,&|;/]+|\band\b/i).map(s => s.trim()).filter(Boolean);
+    if (parsedTimes.length) patch.serviceTimes = parsedTimes;
     patch.serviceScheduleNote = serviceTimes;
     appliedChanges.push(`Sunday Rhythm → ${serviceTimes}`);
   }
@@ -2542,6 +2546,7 @@ export function resetCurrentMemberProfile({ reopenWelcome = false, silent = fals
   // 2. Wipe BOTH active storage scope & computed tenant/member scope in memCache + IndexedDB + scoped localStorage
   try { idbClearScope(scope); } catch { /* ignore */ }
   try { idbClearScope(); } catch { /* ignore */ }
+  try { void wipeTenantClientCaches(scope); } catch { /* ignore */ }
   for (const [k, val] of preservedIdb.entries()) {
     try { idbSet(k, val, scope); } catch { /* ignore */ }
   }
@@ -2620,4 +2625,85 @@ export function resetCurrentMemberProfile({ reopenWelcome = false, silent = fals
   }
   if (!silent) notify();
   return { ok: true, memberReset: true, tenantName: getTenant().name };
+}
+
+const HOMEGOING_SHIELDS_KEY = 'splice_v265_homegoing_shields';
+
+export function getServiceTimes() {
+  const cfg = getConfig();
+  return Array.isArray(cfg.serviceTimes) && cfg.serviceTimes.length ? cfg.serviceTimes : ['10:00 AM'];
+}
+
+export function getLocaleProfile() {
+  const cfg = getConfig();
+  return cfg.localeProfile || { country: 'US', unitSystem: 'imperial', currency: 'USD', emergencyNumber: '911', crisisLine: '988' };
+}
+
+export function getHomegoingShields() {
+  const map = idbGet(HOMEGOING_SHIELDS_KEY, {});
+  return (map && typeof map === 'object') ? map : {};
+}
+
+export function isHouseholdInHomegoingShield(key) {
+  if (!key) return false;
+  const norm = String(key).trim().toLowerCase();
+  if (!norm) return false;
+  const shields = getHomegoingShields();
+  return Boolean(shields[norm]);
+}
+
+/**
+ * Splice™ v26.5 — Atomic Bereavement / Homegoing Cascade (Gate 118)
+ * Simultaneously retires deceased/grieving household from drift alerts, suppresses routine
+ * serving pings & couple-framed invites for 60 days, and stages optional bereavement care.
+ */
+export function markMemberHomegoing({
+  householdId = '',
+  householdName = '',
+  survivingSpouseName = '',
+  stageFuneralChecklist = true
+} = {}) {
+  const label = String(householdName || householdId || 'Household').trim();
+  const normId = String(householdId || label).trim().toLowerCase();
+  const normName = label.toLowerCase();
+  const shieldUntil = new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10);
+
+  const record = {
+    householdId: householdId || normId,
+    householdName: label,
+    survivingSpouseName: String(survivingSpouseName || '').trim(),
+    recordedAt: new Date().toISOString(),
+    shieldUntil,
+    retiredFromDrift: true,
+    suppressServingPings: true,
+    suppressCoupleInvites: true
+  };
+
+  const nextShields = { ...getHomegoingShields(), [normId]: record, [normName]: record };
+  try { idbSet(HOMEGOING_SHIELDS_KEY, nextShields); } catch { /* ignore */ }
+
+  syncActiveCollections();
+  if (stageFuneralChecklist) {
+    state.careQueue.unshift({
+      id: `hg_${Date.now()}`,
+      status: 'open',
+      waitingMins: 0,
+      isProxy: false,
+      proxyConsented: true,
+      careStage: 'stabilize',
+      category: 'bereavement',
+      tier: 'Pastoral & Care Team (60-Day Quiet Shield Active)',
+      label: `Homegoing Care: ${label} — Funeral-day house-sitter, meals & Folks Without Nearby Family check`
+    });
+  }
+
+  try {
+    addAuditEntry({
+      action: 'homegoing_cascade_applied',
+      detail: `${label} shielded through ${shieldUntil} (drift & serving pings paused)`
+    });
+  } catch { /* ignore if audit helper unavailable */ }
+
+  notify();
+  return record;
 }

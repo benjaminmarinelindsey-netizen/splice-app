@@ -699,3 +699,65 @@ export function initFocusNotObscuredGuard() {
     }
   }, { passive: true });
 }
+
+/**
+ * Splice™ v26.0 — Card-Level Error Boundary (Gate 79)
+ * Isolates widget/card render errors so one bad card never blanks the whole space.
+ */
+export function safeMount(container, renderFn, opts = {}) {
+  if (!container) return null;
+  const fallbackLabel = opts.fallbackLabel || "This section could not load right now.";
+  const code = opts.code || "SP-UI-01";
+  try {
+    return typeof renderFn === "function" ? renderFn(container) : null;
+  } catch (err) {
+    if (typeof opts.onError === "function") opts.onError(err);
+    const wrap = document.createElement("div");
+    wrap.className = "safe-mount-fallback";
+    wrap.setAttribute("role", "alert");
+    const msg = document.createElement("p");
+    msg.textContent = fallbackLabel;
+    const meta = document.createElement("small");
+    meta.textContent = code;
+    wrap.appendChild(msg);
+    wrap.appendChild(meta);
+    if (typeof opts.onRetry === "function") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-ghost";
+      btn.textContent = "Reload this card";
+      btn.addEventListener("click", () => {
+        wrap.remove();
+        safeMount(container, renderFn, opts);
+      });
+      wrap.appendChild(btn);
+    }
+    container.appendChild(wrap);
+    return null;
+  }
+}
+
+/**
+ * Splice™ v26.0 — Deterministic WCAG Contrast Helper (Gate 70)
+ * Computes >=4.5:1 (or >=7:1 high-contrast) warm charcoal/linen ink on any church accent.
+ */
+export function relativeLuminance(hex) {
+  const clean = String(hex || "").replace(/^#/, "");
+  const full = clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return 0;
+  const [r, g, b] = [0, 2, 4].map(i => {
+    const v = parseInt(full.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function contrastRatio(hexA, hexB) {
+  const l1 = relativeLuminance(hexA);
+  const l2 = relativeLuminance(hexB);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+export function pickAccessibleInk(bgHex, { darkInk = "#1e2320", lightInk = "#faf8f5" } = {}) {
+  return contrastRatio(bgHex, darkInk) >= contrastRatio(bgHex, lightInk) ? darkInk : lightInk;
+}

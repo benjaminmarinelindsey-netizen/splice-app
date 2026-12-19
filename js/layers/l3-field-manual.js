@@ -102,7 +102,7 @@ export function openFieldManualGuide(guide) {
       el('button', {
         type: 'button',
         class: 'btn btn-amber',
-        text: 'Done',
+        text: 'Close Manual',
         onClick: () => {
           stopManualSpeech();
           closeShell(true);

@@ -2162,3 +2162,48 @@ export class CareRoomDO extends DurableObject {
     } catch {}
   }
 }
+
+/**
+ * Splice™ v27.0 — Server-Side Safety Separation, Bilateral Civic Board, Billing Grace & Passive Roster (Gates 106, 119, 123)
+ */
+export function canCoLocateOrView(actorHash, targetHash, separationPairs = []) {
+  if (!actorHash || !targetHash) return true;
+  const a = String(actorHash);
+  const b = String(targetHash);
+  if (a === b) return true;
+  for (const pair of (Array.isArray(separationPairs) ? separationPairs : [])) {
+    const pA = String(pair.actor_hash || pair.a || '');
+    const pB = String(pair.target_hash || pair.b || '');
+    if ((pA === a && pB === b) || (pA === b && pB === a)) return false;
+  }
+  return true;
+}
+
+export function evaluateBillingGraceStatus(pastDueDays = 0) {
+  const days = Math.max(0, Number(pastDueDays) || 0);
+  return {
+    graceWindowDays: 30,
+    inGracePeriod: days > 0 && days <= 30,
+    lockoutBlocked: days <= 30
+  };
+}
+
+export async function listPublicCivicEvents(db, limit = 20) {
+  if (!db) return [];
+  const res = await db
+    .prepare('SELECT id, title, starts_at, area_label FROM public_civic_events WHERE status = ? ORDER BY starts_at ASC LIMIT ?')
+    .bind('published', Math.min(50, Math.max(1, Number(limit) || 20)))
+    .all();
+  return res?.results || [];
+}
+
+export function normalizePassiveRosterImport(rows = []) {
+  return (Array.isArray(rows) ? rows : [])
+    .filter(r => r && r.adultConfirmed !== false)
+    .map(r => ({
+      firstName: String(r.firstName || '').trim().slice(0, 40),
+      lastInitial: String(r.lastInitial || '').trim().slice(0, 2),
+      neighborhoodArea: String(r.neighborhoodArea || '').trim().slice(0, 60),
+      sourceOrigin: 'passive_roster'
+    }));
+}

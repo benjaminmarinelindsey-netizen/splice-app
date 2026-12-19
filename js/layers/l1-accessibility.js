@@ -425,7 +425,7 @@ export function openZeroAppPorchBridge() {
       ].filter(Boolean))
     ],
     footerNodes: [
-      el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Close Sheet', onClick: () => closeShell(true) })
     ]
   });
 }

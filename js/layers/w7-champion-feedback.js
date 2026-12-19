@@ -232,7 +232,7 @@ export function openStandaloneCarePageViewerSheet(pageObj) {
     ],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: 'Share Link', onClick: () => nativeShareOrCopy({ title: pageObj.recipientLabel + ' Care Tide', text: 'Grab a meal slot (zero login or ads):', url: shareUrl }) }),
-      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Close Page', onClick: () => closeShell(true) })
     ]
   });
 }

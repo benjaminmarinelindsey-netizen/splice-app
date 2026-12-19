@@ -209,7 +209,7 @@ export function openInstantDigitalWelcomeKitSheet({ pickupCode = '' } = {}) {
       el('button', {
         type: 'button',
         class: 'btn btn-amber',
-        text: 'Done',
+        text: 'Close Kit',
         onClick: () => {
           stopAudio();
           closeShell(true);

@@ -275,3 +275,34 @@ export function validateGoodMorningTapSetup(setup = {}) {
   }
   return { valid: true, message: '' };
 }
+/**
+ * Splice™ v27.0 — Universal Safety-Separation Guard (Gate 106)
+ * Bidirectional check enforced before any peer match, ride, meal, or table co-location.
+ */
+export function canCoLocateOrView(actorHash, targetHash, profile = state.profile) {
+  if (!actorHash || !targetHash) return true;
+  if (String(actorHash) === String(targetHash)) return true;
+  const kept = filterSafePairs(actorHash, [{ memberHash: targetHash }], { idField: 'memberHash', profile });
+  return kept.length > 0;
+}
+
+/**
+ * Splice™ v27.0 — Partner Onboarding, Build-Code & Short-Term Pet Care Guardrails (Gate 116)
+ */
+export const COMMUNITY_GUILD_GUARDRAILS = Object.freeze({
+  partnerOnboarding: {
+    label: 'Community Skill Gaps',
+    requiresTwoLeaderApproval: true,
+    note: 'External partners require 2-leader Desk sign-off and zero member-list sharing.'
+  },
+  saturdayBuildSprint: {
+    label: 'Saturday Build Sprint',
+    licensedBoundaryOnly: true,
+    note: 'Volunteer sprints cover non-structural, non-permitted chores only; licensed trades handle electrical, gas, roof, and structural code work.'
+  },
+  shortTermPetCare: {
+    label: 'Short-Term Pet Care',
+    requiresVetAndVaccinationDisclosure: true,
+    note: 'Hospital or emergency pet sitting requires current rabies/vaccination confirmation, temperament notes, and owner veterinarian contact.'
+  }
+});

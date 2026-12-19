@@ -20,6 +20,28 @@ import {
 
 export const ZK_BINDER_STORAGE_KEY = 'splice_v230_zk_binder_envelope';
 
+export function isBinderInEmbeddedIframe() {
+  try {
+    return window.top !== window.self;
+  } catch {
+    return true;
+  }
+}
+
+export function buildIframeBinderWarningCard() {
+  return el('div', { class: 'card card-amber block-gap-sm', role: 'status' }, [
+    el('p', { text: 'Your church app is showing Splice inside an embedded frame. Open My House in your full browser before saving private binder records so they stay safely stored on your device.' }),
+    el('a', {
+      class: 'btn btn-amber btn-sm',
+      href: typeof location !== 'undefined' ? location.href : 'https://www.splicetogether.com/',
+      target: '_blank',
+      rel: 'noopener',
+      text: 'Open My House in Full Browser'
+    })
+  ]);
+}
+
+
 let unlockedSessionCache = null;
 let activeSessionSecret = "";
 

@@ -196,7 +196,7 @@ export function openHuddlePackSheet(tenant) {
     ],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-harbor', text: 'Print Huddle & QR Pack', onClick: () => window.print() }),
-      el('button', { type: 'button', class: 'btn btn-amber', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber', text: 'Close Pack', onClick: () => closeShell(true) })
     ]
   });
 }

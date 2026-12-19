@@ -568,7 +568,7 @@ export function openQuickJumpPalette() {
     },
     {
       group: 'Comfort & Help Guides',
-      label: 'Messages, Quiet Hours & Privacy',
+      label: 'Quiet Hours & Texts',
       sub: 'Adjust how often we message you, turn on a Quiet Week, or export your data.',
       keywords: 'privacy quiet week messages safety separation delete export',
       run: () => openPrivacySheet()
@@ -1454,7 +1454,7 @@ function renderAvatarMenu() {
     class: 'menu-item',
     role: 'menuitem',
     onClick: () => { closeMenus(); openPrivacySheet(); }
-  }, [el('span', { text: 'Messages, Quiet Hours & Privacy' }), el('span', { class: 'dir-arrow', text: '→' })]));
+  }, [el('span', { text: 'Quiet Hours & Texts' }), el('span', { class: 'dir-arrow', text: '→' })]));
 
   menu.appendChild(el('button', {
     type: 'button',
@@ -1605,7 +1605,7 @@ export function openConsumerHealthDataNotice() {
         el('div', { class: 'data-row' }, [el('span', { text: '1. Only What Helps Neighbors Serve Safely: Food allergies, step-free porch notes, and recovery preferences you explicitly confirm.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: '2. Unbundled Opt-In Consent: Saving notes on your Care Pass and sharing them with an assigned Care Helper are separate switches you control.' })]),
         el('div', { class: 'data-row' }, [el('span', { text: '3. Never Sold, Never Profiled for Ads: Zero advertising pixels, zero data brokers, and zero home GPS pins.' })]),
-        el('div', { class: 'data-row' }, [el('span', { text: '4. Clear Anytime: Remove your health or allergy notes anytime in My House → Messages, Quiet Hours & Privacy.' })])
+        el('div', { class: 'data-row' }, [el('span', { text: '4. Clear Anytime: Remove your health or allergy notes anytime in My House → Quiet Hours & Texts.' })])
       ])
     ],
     footerNodes: [
@@ -1618,7 +1618,7 @@ export function openPrivacySheet() {
   const fullControlsHost = el('div', { class: 'data-list' });
   renderAlertsAndBoundariesView(fullControlsHost);
   openSheet({
-    title: 'Messages, Quiet Hours & Privacy',
+    title: 'Quiet Hours & Texts',
     subtitle: 'Adjust message categories, quiet hours, rest weeks, health-note clearing, or personal data backup right here.',
     detent: 'full',
     bodyNodes: [
@@ -2962,7 +2962,7 @@ export function openMobileMeBottomSheet() {
     drawer: false,
     bodyNodes: [menu],
     footerNodes: [
-      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Close Menu', onClick: () => closeShell(true) })
     ]
   });
 }
@@ -3187,7 +3187,7 @@ export function openRecentUndoDrawerSheet() {
     drawer: false,
     bodyNodes: [listHost],
     footerNodes: [
-      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Close List', onClick: () => closeShell(true) })
     ]
   });
 }
@@ -3335,7 +3335,11 @@ if (typeof window !== "undefined") {
       if (navEv.navigationType === "traverse" && navEv.cancelable && isShellOpen()) {
         navEv.preventDefault();
         closeShell(false);
-      }
+      } else {
+    window.addEventListener("hashchange", () => {
+      if (isShellOpen()) closeShell(false);
+    });
+  }
     });
   }
 }
@@ -3454,3 +3458,19 @@ if (typeof window !== "undefined") {
     mountFloatingQuickNavPill({ onOpenCrisisDoor: () => openCoreDoor("crisis") });
   });
 }
+
+// Splice™ v26.0 — Optional Zero-PII Long Animation Frames (LoAF) Diagnostic Observer (Gate 83)
+try {
+  if (typeof PerformanceObserver === 'function' &&
+      Array.isArray(PerformanceObserver.supportedEntryTypes) &&
+      PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')) {
+    const loafObserver = new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) {
+        if (entry.duration >= 50) {
+          globalThis.__spliceLoafSlowFrames = (globalThis.__spliceLoafSlowFrames || 0) + 1;
+        }
+      }
+    });
+    loafObserver.observe({ type: 'long-animation-frame', buffered: true });
+  }
+} catch { /* unsupported browser */ }

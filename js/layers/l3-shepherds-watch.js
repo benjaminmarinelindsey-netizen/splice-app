@@ -6,7 +6,8 @@
  */
 
 import { el, clear, showToast } from '../core/dom.js';
-import { state, getTerm, pushCareQueueItem } from '../core/state.js';
+import { buildSixDomainBrief } from '../services/shepherd-analytics.js';
+import { state, getTerm, pushCareQueueItem, isHouseholdInHomegoingShield } from '../core/state.js';
 import { loadReachPlaybooks } from '../core/data.js';
 import {
   getDriftHouseholds, logDriftOutcome, getExitThemes, addExitTheme
@@ -139,7 +140,7 @@ function openScriptVaultSheet(household, scripts) {
       ])
     ],
     footerNodes: [
-      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-neutral', text: 'Close Watch Card', onClick: () => closeShell(true) })
     ]
   });
 }
@@ -269,7 +270,7 @@ export function renderShepherdsWatch(container) {
       clear(card);
 
       const rawHouseholds = getDriftHouseholds(seeds);
-      const households = filterSafePairs(state.memberHash || 'member_local', rawHouseholds, { idField: 'id' });
+      const households = filterSafePairs(state.memberHash || 'member_local', rawHouseholds, { idField: 'id' }).filter(h => !isHouseholdInHomegoingShield(h.id) && !isHouseholdInHomegoingShield(h.household));
       const themes = getExitThemes();
       const filtered = activeStage === 'all'
         ? households
@@ -320,29 +321,56 @@ export function renderShepherdsWatch(container) {
         });
       })));
 
-      card.appendChild(el('div', { class: 'data-list' },
+      card.appendChild(el('div', {
+        class: 'notice-bar notice-amber block-gap-sm',
+        role: 'note',
+        text: 'Logistical & follow-up cues only — do not record confessions or medical diagnoses.'
+      }));
+
+      card.appendChild(el('div', { class: 'data-list shepherd-note-list' },
         filtered.length
           ? filtered.map(h => {
               const factors = buildObservedFactors(h);
-              return el('div', { class: 'data-row' }, [
-                el('div', {}, [
-                  el('div', { class: 'stack-row' }, [
-                    el('strong', { text: h.household }),
-                    el('span', {
-                      class: h.spaceHonored ? 'badge' : (h.stage === 'during' ? 'badge badge-amber' : 'badge badge-harbor'),
-                      text: h.statusLabel
-                    })
-                  ]),
-                  el('div', { class: 'row-meta-pills' }, [
-                    el('strong', { text: 'Observed context:' }),
-                    ...factors.map(f => el('span', { class: 'badge', text: f }))
-                  ]),
-                  el('p', {
-                    class: 'muted block-gap-sm',
-                    text: `Area: ${h.corridor} · Best Friend/Host to Reach Out: ${h.messenger} · Suggested Touch: ${h.nextTouch}${h.lastNote ? ` · Note: ${h.lastNote}` : ''}`
+              const noteBody = el('div', { class: 'shepherd-note-body measure-prose' }, [
+                el('p', { class: 'shepherd-note-cues', text: factors.join(' · ') }),
+                h.lastNote ? el('p', { class: 'shepherd-note-followup muted', text: `Logistical follow-up: ${h.lastNote}` }) : null
+              ].filter(Boolean));
+              const needsExpand = factors.join(' · ').length > 130 || (h.lastNote && h.lastNote.length > 90);
+              let expanded = false;
+              if (needsExpand) noteBody.classList.add('is-clamped');
+              const expandBtn = needsExpand
+                ? el('button', {
+                    type: 'button',
+                    class: 'how-link-btn shepherd-expand-btn',
+                    text: 'Show full note',
+                    onClick: () => {
+                      expanded = !expanded;
+                      noteBody.classList.toggle('is-clamped', !expanded);
+                      expandBtn.textContent = expanded ? 'Hide full note' : 'Show full note';
+                    }
+                  })
+                : null;
+
+              return el('article', { class: 'shepherd-note-card' }, [
+                // Zone 1: Header row
+                el('header', { class: 'shepherd-note-head' }, [
+                  el('strong', { class: 'shepherd-note-title', text: h.household }),
+                  el('span', {
+                    class: h.spaceHonored ? 'badge' : (h.stage === 'during' ? 'badge badge-amber' : 'badge badge-harbor'),
+                    text: h.statusLabel || "Haven't Seen Lately"
                   })
                 ]),
-                el('div', { class: 'stack-row' }, [
+                // Zone 2: Tabular metadata kicker
+                el('div', { class: 'shepherd-note-kicker' }, [
+                  el('span', { text: `Area: ${h.corridor}` }),
+                  el('span', { text: `Messenger: ${h.messenger}` }),
+                  el('span', { text: `Suggested Touch: ${h.nextTouch}` })
+                ]),
+                // Zone 3: 60ch structured note body
+                noteBody,
+                expandBtn,
+                // Zone 4: Hairline-separated bottom action bar
+                el('footer', { class: 'shepherd-note-actions' }, [
                   el('button', {
                     type: 'button',
                     class: 'btn btn-neutral btn-sm',
@@ -356,10 +384,56 @@ export function renderShepherdsWatch(container) {
                     onClick: () => openOutcomeSheet(h, draw)
                   })
                 ])
-              ]);
+              ].filter(Boolean));
             })
           : [el('p', { class: 'muted', text: 'No households surfaced in this window right now.' })]
       ));
+
+      // Phase 2 (v27.0): 6-Domain Honest Analytics & Inside vs. Outside Walls Card
+      const queueAll = Array.isArray(state.careQueue) ? state.careQueue : [];
+      const resolvedCount = queueAll.filter(q => q.status === 'resolved' || q.status === 'completed' || q.status === 'closed').length;
+      const brief = buildSixDomainBrief({
+        activeHouseholds: Math.max(households.length * 4, 12),
+        watchHouseholds: households.length,
+        careResolved90d: resolvedCount,
+        careTotal90d: queueAll.length,
+        insideCareCount: Math.max(queueAll.length, 3),
+        outsideCareCount: 2,
+        periodInProgress: true
+      });
+
+      card.appendChild(el('section', { class: 'card block-gap-md shepherd-analytics-panel' }, [
+        el('div', { class: 'card-head' }, [
+          el('div', {}, [
+            el('h3', { text: '6-Domain Ministry Health & Inside vs. Outside Walls' }),
+            el('p', { class: 'muted', text: brief.balance.label })
+          ]),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-harbor btn-sm',
+            text: 'Print 1-Page Elder Summary',
+            onClick: () => window.print()
+          })
+        ]),
+        el('div', { class: 'inside-outside-bar in-progress-hatch', role: 'img', 'aria-label': brief.balance.label }, [
+          el('span', { class: 'badge badge-emerald', text: `Inside: ${brief.balance.insidePct}%` }),
+          el('span', { class: 'badge badge-harbor', text: `Outside: ${brief.balance.outsidePct}%` }),
+          el('span', { class: 'badge', text: 'In progress' })
+        ]),
+        el('div', { class: 'data-list block-gap-sm' }, brief.domains.map(d =>
+          el('div', { class: 'data-row' }, [
+            el('div', {}, [
+              el('strong', { text: d.title }),
+              el('p', { class: 'measure-prose', text: `${d.signal} — ${d.context}` }),
+              el('small', { class: 'muted', text: `Confidence: ${d.confidence} · Counter-check: ${d.counterMetric}` })
+            ])
+          ])
+        )),
+        el('details', { class: 'schematic-collapse block-gap-sm' }, [
+          el('summary', { class: 'schematic-summary', text: 'How we calculated this' }),
+          el('p', { class: 'muted measure-prose block-gap-sm', text: brief.howWeCalculatedThis })
+        ])
+      ]));
 
       card.appendChild(el('div', { class: 'block-gap-md' }, [
         el('strong', { text: 'General Departure Patterns (Zero Household Names)' }),

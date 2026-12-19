@@ -13,6 +13,7 @@ import { renderHelperPocketAudioCoachStrip } from './w11-wave3-village-tables.js
  */
 
 import { el, clear, showToast } from '../core/dom.js';
+import { renderTodayPillIfNeeded, syncActiveStopBar } from '../core/phase0-chrome.js';
 import {
   state, getTenant, getConfig, getTerm, isPlaceholderPhone, pushCareQueueItem, notify
 } from '../core/state.js';
@@ -1439,6 +1440,8 @@ export function renderLayer15(container, tabId) {
   const tenant = getTenant();
   const cfg = getConfig();
   const blank = Boolean(cfg.blankSlateMode);
+  renderTodayPillIfNeeded(container, { spaceLabel: 'Helper Desk' });
+  syncActiveStopBar();
   renderStatusPulseStrip(container, [
     { icon: "🏠", value: blank ? 0 : 2, label: "Assigned Homes", onClick: () => openMountedComponentSheet({ title: "Assigned Households & Check-Ins", orientation: "Logistical continuity only — zero confidential pastoral secrets.", renderFn: b => renderLongTailQueue(b, tenant, cfg) }) },
     { icon: "📅", value: blank ? 0 : 2, label: "Tender Dates", tone: blank ? "" : "amber", onClick: () => openMountedComponentSheet({ title: "30/60/90-Day & Anniversary Check-Ins", renderFn: b => renderLongTailQueue(b, tenant, cfg) }) },
@@ -1460,7 +1463,7 @@ export function renderLayer15(container, tabId) {
       { id: "l15-starters", aliasIds: ["l15-anchors", "l15-discharge"], icon: "🏠", title: "My Households", hint: "Check-ins assigned to you this week", info: "View entrusted household porch preferences, loss anniversaries, and hospital recovery milestones.", renderSheet: b => renderLongTailQueue(b, tenant, cfg) },
       { id: "l15-visit-timer-tile", icon: "⏱️", title: "Safe-In Timer", hint: "30-minute safety timer during visits", info: "Arms a quiet 30-minute safety timer during indoor home visits and shows Sanctuary AED & Hospital Discharge cards.", renderSheet: b => { renderPodsLoneTimerAedAndAdvocateDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } },
       { id: "l15-audio-coach-tile", icon: "🎧", title: "Walk-Up Coach", hint: "30-second audio tip before knocking", info: "Listen to a 20-second calming walk-up prompt before knocking or dictate a 15-second parked-car note after.", renderSheet: b => renderHelperPocketAudioCoachStrip(b) },
-      { id: "l15-pocket", aliasIds: ["l15-handoff"], icon: "📋", title: "Visit Kit & Mail", hint: "1-page visit guides and card prompts", info: "Dementia-friendly visit tips, physical stamped card relay via Care Desk, and your walled-off Walking Partner prayer partner.", renderSheet: b => renderFieldKitAndReflection(b, tenant, cfg) },
+      { id: "l15-pocket", aliasIds: ["l15-handoff"], icon: "📋", title: "Visit Kit & Cards", hint: "1-page visit guides and card prompts", info: "Dementia-friendly visit tips, physical stamped card relay via Care Desk, and your walled-off Walking Partner prayer partner.", renderSheet: b => renderFieldKitAndReflection(b, tenant, cfg) },
       { id: "l15-drills", aliasIds: ["l15-courses"], icon: "🎓", title: "5-Min Scenarios", hint: "Practice real doorstep conversations", info: "Quick 5-minute interactive practice drills for grief doors, allergy safety, and healthy boundaries.", renderSheet: b => renderAcademy(b) },
       { id: "l15-residency", aliasIds: ["l15-coach"], icon: "🌱", title: "First 90 Days", hint: "Step-by-step new helper path", info: "Step-by-step startup guide and mentor ride-along notes for newer Care Helpers.", renderSheet: b => renderResidency(b) }
     ]

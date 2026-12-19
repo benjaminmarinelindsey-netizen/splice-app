@@ -557,7 +557,7 @@ export function renderMyPassCalendarBadgeAndDoctorCard(container) {
         } }),
         el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: '\u{1FAAA} Verified Helper Wallet / QR Pass', onClick: () => {
           const qr = createQrCodeCardBlock({ url: "https://www.splicetogether.com/?church=" + encodeURIComponent(tenant.id) + "#verified-pass", title: tenant.name + " Verified Helper Badge", caption: "Zero-PII Screening & Curb-to-Door Driver Attestation Pass (Offline Ready)" });
-          openSheet({ title: "Portable Verified Helper Pass", subtitle: "Works offline at church doors & hospital desks — compatible with mobile Wallet presentation", bodyNodes: [qr], footerNodes: [el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Done", onClick: () => closeShell(true) })] });
+          openSheet({ title: "Portable Verified Helper Pass", subtitle: "Works offline at church doors & hospital desks — compatible with mobile Wallet presentation", bodyNodes: [qr], footerNodes: [el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Close Pass", onClick: () => closeShell(true) })] });
         } }),
       ])
     );

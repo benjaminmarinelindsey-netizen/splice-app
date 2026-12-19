@@ -18,6 +18,7 @@ import { renderPastorMorningCoffeeBrief } from './w1-signature-cards.js';
  */
 
 import { el, clear, showToast, compressPorchPhoto, nativeShareOrCopy } from '../core/dom.js';
+import { renderPinnedSectionStrip, renderTodayPillIfNeeded } from '../core/phase0-chrome.js';
 import { AREA_LABELS, RESPONSE_OPTIONS, ACCENT_PRESETS, state, getTenant, getConfig, getTerm, getAreaLabel, getResponseWindow, getActiveCollection, isPlaceholderPhone, updateTenantConfig, resetTenantConfig, setTab, setLayer, setAccentPreset, updateTeamKey, addTeamKey, pushCareQueueItem, addAuditEntry, VOCAB_PRESETS , isLargeSimpleViewActive, toggleLargeSimpleView } from '../core/state.js';
 import { loadNeedLadders, loadReachPlaybooks } from '../core/data.js';
 import { SUPPORTED_LANGUAGES } from '../core/i18n.js';
@@ -1893,9 +1894,36 @@ export function renderLayer3(container, tabId) {
   const paintL3 = () => {
     clear(container);
     const tenant = getTenant();
+    const isFramedDesk = (() => { try { return window.top !== window.self; } catch { return true; } })();
+    const isPracticeSandbox = Boolean(tenant?.isDemo || state?.demoMode || getConfig()?.practiceMode);
+    if (isFramedDesk && !isPracticeSandbox) {
+      container.appendChild(el('section', { class: 'card card-amber block-gap-md', role: 'alert' }, [
+        el('h2', { text: 'Open Leader Desk in Secure Full Window' }),
+        el('p', { class: 'muted measure-prose', text: 'To protect pastoral and care records from embedded frame risks, live Leader Desk opens in its own full browser window.' }),
+        el('a', {
+          class: 'btn btn-amber',
+          href: typeof location !== 'undefined' ? location.href : 'https://www.splicetogether.com/',
+          target: '_blank',
+          rel: 'noopener',
+          text: 'Open Leader Desk in Secure Full Window'
+        })
+      ]));
+      return;
+    }
     const cfg = getConfig();
     const blank = Boolean(cfg.blankSlateMode);
     const openQ = (state.careQueue || []).filter(q => q.status === "open" || q.status === "triage_hold");
+    renderPinnedSectionStrip(container, {
+      ariaLabel: 'Leader Desk sections',
+      activeKey: tabId || 'overview',
+      lanes: [
+        { key: 'overview', label: 'Open Requests', count: openQ.length },
+        { key: 'mission', label: 'Map & Weather' },
+        { key: 'board', label: 'Team & Board' }
+      ],
+      onSelect: k => setTab(k)
+    });
+    renderTodayPillIfNeeded(container, { spaceLabel: 'Leader Desk' });
 
     renderStatusPulseStrip(container, [
       { icon: "🔒", value: "Locked", label: "Pastor Notes", onClick: () => openOrdainedPastorSanctuaryInboxSheet() },
