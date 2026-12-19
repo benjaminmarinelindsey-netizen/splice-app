@@ -2344,6 +2344,105 @@ const STATE_REPRESENTATIVE_COORDS = Object.freeze({
   WY: [41.1400, -104.8202]
 });
 
+const REGIONAL_LANGUAGE_PRESETS = {
+  UPPER_MIDWEST: ['en', 'es', 'so', 'hmn', 'vi', 'ar', 'ru', 'zh'],
+  WEST_COAST: ['en', 'es', 'zh', 'vi', 'ru', 'ar'],
+  SOUTH_GULF: ['en', 'es', 'vi', 'zh', 'ar', 'ru'],
+  SOUTHEAST: ['en', 'es', 'vi', 'ar', 'zh', 'ru'],
+  MIDWEST_EAST: ['en', 'es', 'ar', 'zh', 'ru', 'vi'],
+  NATIONAL: ['en', 'es', 'zh', 'vi', 'ar', 'ru']
+};
+
+export function resolveRegionalLanguagesForState(stateCode = '', detectedLangs = []) {
+  const st = String(stateCode || '').trim().toUpperCase();
+  const validCodes = new Set(['en', 'es', 'so', 'hmn', 'vi', 'ar', 'ru', 'zh']);
+  let base = REGIONAL_LANGUAGE_PRESETS.NATIONAL;
+  if (['MN', 'WI', 'ND', 'SD', 'ME', 'OH'].includes(st) && ['MN', 'WI'].includes(st)) {
+    base = REGIONAL_LANGUAGE_PRESETS.UPPER_MIDWEST;
+  } else if (['CA', 'WA', 'OR', 'NV', 'HI', 'AK'].includes(st)) {
+    base = REGIONAL_LANGUAGE_PRESETS.WEST_COAST;
+  } else if (['TX', 'OK', 'LA', 'AZ', 'NM', 'CO', 'KS', 'NE'].includes(st)) {
+    base = REGIONAL_LANGUAGE_PRESETS.SOUTH_GULF;
+  } else if (['FL', 'GA', 'SC', 'NC', 'AL', 'MS', 'TN', 'AR', 'KY'].includes(st)) {
+    base = REGIONAL_LANGUAGE_PRESETS.SOUTHEAST;
+  } else if (['MI', 'OH', 'IL', 'IN', 'PA', 'NY', 'NJ', 'MA', 'CT', 'VA', 'MD', 'DC', 'DE', 'NH', 'VT', 'RI', 'ME'].includes(st)) {
+    base = REGIONAL_LANGUAGE_PRESETS.MIDWEST_EAST;
+  }
+  const ordered = ['en'];
+  const pushUnique = code => {
+    const c = String(code || '').trim().toLowerCase();
+    if (validCodes.has(c) && !ordered.includes(c)) ordered.push(c);
+  };
+  if (Array.isArray(detectedLangs)) detectedLangs.forEach(pushUnique);
+  base.forEach(pushUnique);
+  return ordered;
+}
+
+const STATE_APS_HOTLINES = {
+  AL: '1-800-458-7214', AK: '1-800-478-9996', AZ: '1-877-767-2385', AR: '1-800-482-8049',
+  CA: '1-833-401-0832 (enter 5-digit ZIP)', CT: '1-888-385-4225', DE: '1-800-223-9074',
+  DC: '202-541-3950', FL: '1-800-962-2873', GA: '1-888-774-0152', ID: '1-877-471-2777',
+  IL: '1-866-800-1409', IN: '1-800-992-6978', IA: '1-800-362-2178', KS: '1-800-922-5330',
+  KY: '1-877-597-2331', LA: '1-800-898-4910', ME: '1-800-624-8404', MD: '1-800-332-6347',
+  MA: '1-800-922-2275', MI: '1-855-444-3911', MN: '1-844-880-1574 (MAARC)', MS: '1-844-437-6282',
+  MO: '1-800-392-0210', MT: '1-844-277-9300', NE: '1-800-652-1999', NV: '1-888-729-0571',
+  NH: '1-800-949-0470', NM: '1-866-654-3219', NY: '1-844-697-3505', PA: '1-800-490-8505',
+  TX: '1-800-252-5400', UT: '1-800-371-7897', VT: '1-800-564-1612', VA: '1-888-832-3858',
+  WA: '1-877-734-6277'
+};
+
+export function resolveStateApsSafeguard(stateCode = '') {
+  const st = String(stateCode || '').trim().toUpperCase();
+  const hotline = STATE_APS_HOTLINES[st] || '';
+  return {
+    stateCode: st || 'US',
+    hotline: hotline || '1-800-677-1116 (National Eldercare Locator for County APS)',
+    label: hotline ? `${st} Adult Protective Services (APS): ${hotline}` : 'Local County APS via National Eldercare Locator: 1-800-677-1116',
+    eldercareFallback: '1-800-677-1116'
+  };
+}
+
+export function extractInHouseTerminologyFromSiteSignals(ext = {}) {
+  const chunks = [
+    ext.churchName, ext.name, ext.title, ext.aboutSnippet, ext.description,
+    Array.isArray(ext.ministries) ? ext.ministries.map(m => typeof m === 'string' ? m : (m?.name || m?.label || '')).join(' ') : '',
+    Array.isArray(ext.staff) ? ext.staff.map(s => typeof s === 'string' ? s : (`${s?.role || ''} ${s?.title || ''}`)).join(' ') : '',
+    Array.isArray(ext.events) ? ext.events.map(e => typeof e === 'string' ? e : (e?.title || '')).join(' ') : ''
+  ].filter(Boolean).join(' ');
+
+  const overrides = {};
+  const cues = { liturgicalHomeboundCommunion: false, multiCampusDetected: false };
+  if (!chunks.trim()) return { overrides, cues };
+
+  // Community unit mirroring (works cleanly for non-denominational churches)
+  if (/\bcommunity\s+groups?\b/i.test(chunks)) overrides.smallGroup = 'Community Groups';
+  else if (/\blife\s+groups?\b/i.test(chunks)) overrides.smallGroup = 'Life Groups';
+  else if (/\bhome\s+groups?\b/i.test(chunks)) overrides.smallGroup = 'Home Groups';
+  else if (/\bmissional\s+communit(?:y|ies)\b/i.test(chunks)) overrides.smallGroup = 'Missional Communities';
+  else if (/\bconnect\s+groups?\b/i.test(chunks)) overrides.smallGroup = 'Connect Groups';
+  else if (/\bsunday\s+school\b/i.test(chunks)) overrides.smallGroup = 'Sunday School';
+
+  // Governing / care body mirroring without guessing denominational labels
+  if (/\bvestry\b/i.test(chunks)) { overrides.careLead = 'Rector'; overrides.careTeam = 'Vestry & Care Team'; }
+  else if (/\bsession\b/i.test(chunks) && /\belders?\b/i.test(chunks)) { overrides.careLead = 'Pastor'; overrides.careTeam = 'Session & Deacons'; }
+  else if (/\bparish\s+council\b/i.test(chunks)) { overrides.careLead = 'Pastor'; overrides.careTeam = 'Parish Care Team'; }
+  else if (/\bchurch\s+council\b/i.test(chunks)) { overrides.careLead = 'Pastor'; overrides.careTeam = 'Church Council & Care'; }
+  else if (/\bdeacon\s+(?:board|ministry|team)\b/i.test(chunks)) { overrides.careTeam = 'Deacon Care Team'; }
+  else if (/\belders?\b/i.test(chunks) && !overrides.careTeam) { overrides.careTeam = 'Elders & Care Team'; }
+
+  // Shepherd title cue
+  if (!overrides.careLead) {
+    if (/\blead\s+pastor\b/i.test(chunks)) overrides.careLead = 'Lead Pastor';
+    else if (/\bsenior\s+pastor\b/i.test(chunks)) overrides.careLead = 'Senior Pastor';
+  }
+
+  // Practice & structure cues
+  if (/\b(?:homebound\s+communion|eucharist|liturg(?:y|ical)|parish)\b/i.test(chunks)) cues.liturgicalHomeboundCommunion = true;
+  if (/\b(?:multi-?campus|multi-?site|campuses|our\s+locations)\b/i.test(chunks)) cues.multiCampusDetected = true;
+
+  return { overrides, cues };
+}
+
 export function inferVocabPresetFromChurchName(name = '', suggestedSizeTier = '') {
   const s = String(name || '');
   if (/\b(lutheran|lcms|elca|wels|presbyterian|pca|epc|opc|reformed|crc|rca|anglican|episcopal|orthodox)\b/i.test(s)) {
@@ -2545,6 +2644,23 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
     const scaleObj = PILOT_SCALE_PRESETS.find(p => p.id === suggestedSizeTier);
     if (scaleObj) appliedChanges.push(`Size Preset → ${scaleObj.shortLabel}`);
   }
+
+  // v28.1.0 Bespoke Customization Engine: regional language ranking, non-denom site-signal nouns, APS & quiet-rhythm tailoring
+  if (validState || (Array.isArray(ext.detectedLanguages) && ext.detectedLanguages.length)) {
+    const rankedLangs = resolveRegionalLanguagesForState(validState, ext.detectedLanguages || []);
+    patch.enabledLanguages = rankedLangs;
+    appliedChanges.push(`Regional Languages → ${rankedLangs.slice(0, 4).join(', ').toUpperCase()}`);
+  }
+  const siteMirror = extractInHouseTerminologyFromSiteSignals(ext);
+  if (Object.keys(siteMirror.overrides).length) {
+    patch.terminology = { ...(patch.terminology || cfg.terminology || {}), ...siteMirror.overrides };
+    patch.terminologyOverrides = { ...(patch.terminologyOverrides || cfg.terminologyOverrides || {}), ...siteMirror.overrides };
+    appliedChanges.push(`Site Language Matched → ${Object.values(siteMirror.overrides).slice(0, 2).join(' · ')}`);
+  }
+  if (siteMirror.cues.liturgicalHomeboundCommunion) patch.liturgicalHomeboundCommunion = true;
+  if (siteMirror.cues.multiCampusDetected) patch.multiCampusDetected = true;
+  if (serviceTimes) patch.worshipQuietWindow = serviceTimes;
+  if (['micro_25', 'small_45'].includes(suggestedSizeTier)) patch.compactBiVocationalDesk = true;
 
   const deep = (ext.deepImport && typeof ext.deepImport === 'object') ? ext.deepImport : {};
   const sel = (ext._selectedCategories && typeof ext._selectedCategories === 'object') ? ext._selectedCategories : null;

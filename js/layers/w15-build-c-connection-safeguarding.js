@@ -13,7 +13,7 @@
 import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
 import { el, clear, showToast } from '../core/dom.js';
 import { copyTextReliable, printSafeOrOpenTopWindow } from '../core/webview-safe-io.js';
-import { state, getTenant, getConfig, updateTenantConfig, pushCareQueueItem, saveProfileSilent, notify } from '../core/state.js';
+import { state, getTenant, getConfig, updateTenantConfig, pushCareQueueItem, saveProfileSilent, notify, resolveStateApsSafeguard } from '../core/state.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import { openSheet, openQuickCard, closeShell } from '../core/shells.js';
 import {
@@ -633,7 +633,7 @@ export function renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(container)
                 { label: '1. Strict Non-Medical Companionship Boundary', detail: 'Church respite volunteers provide friendly companionship, conversation, hymns, or quiet presence ONLY. Volunteers never dispense medication, perform physical lifting/transferring, or provide clinical home-health care.' },
                 { label: '2. 4-Helper Screened Rotation (2-Hr Weekly Breather)', detail: 'Assign 4 background-screened helpers so each serves once a month (preventing burnout). Expired background checks automatically lock out of respite shifts until renewed.' },
                 { label: '3. Shift-Scoped Calm & Routine Handoff Card', detail: 'Share only for the active shift: preferred name, favorite music/Scripture, calming cues, caregiver return time, emergency contact, and one "what sparked joy today" line for the next helper.' },
-                { label: '4. Mandatory Reporting & Life-Safety Guardrail', detail: 'If a volunteer ever observes unsafe conditions, suspected abuse, neglect, or a medical emergency, call 911 immediately and follow state Adult Protective Services (APS) / mandatory reporting laws.' }
+                { label: '4. Mandatory Reporting & Life-Safety Guardrail', detail: `If a volunteer ever observes unsafe conditions, suspected abuse, neglect, or a medical emergency, call 911 immediately and report to ${resolveStateApsSafeguard(getConfig().stateCodeOverride || 'US').label} (per state mandatory reporting laws).` }
               ]
             });
           }
