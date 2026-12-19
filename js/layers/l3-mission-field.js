@@ -4,11 +4,7 @@ import { renderWaveAndMentorPanel } from './l3-wave-mentor.js';
 import { el, clear, showToast } from '../core/dom.js';
 import { state, getAreaLabel, getActiveStateCode, getConfig, updateTenantConfig, deriveStateFromZip, getRepresentativeCoordsForState } from '../core/state.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
-import {
-  formatPlusCode, getScheduledHubDrops, getAidPartners,
-  getMemberAssetsSummary, getCommunityBridgesSummary,
-  getChurchProfile3Axis, getSettingReachRings
-} from '../core/bus.js';
+import { formatPlusCode, getScheduledHubDrops, getAidPartners, getMemberAssetsSummary, getCommunityBridgesSummary, getChurchProfile3Axis, getSettingReachRings, inferSettingIdForCity } from '../core/bus.js';
 import { openSheet, closeShell } from '../core/shells.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -362,7 +358,8 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
     clear(liveBarHost);
     const { w } = gisEnvCache || {};
     if (!w || !Number(w.alertCount)) return;
-    const wText = `⛈️ Active Severe Weather Alert (${stCode}): ${w.alerts?.[0]?.event || 'Weather Advisory'} — ${w.alerts?.[0]?.areaDesc || 'Local Area'}`;
+    const locTag = cityStem ? `${cityStem}, ${stCode}` : stCode;
+    const wText = `⛈️ Active Severe Weather Alert (${locTag}): ${w.alerts?.[0]?.event || 'Weather Advisory'} — ${w.alerts?.[0]?.areaDesc || 'Local Area'}`;
     liveBarHost.appendChild(el('div', { class: 'nws-live-bar' }, [
       el('strong', { text: wText }),
       el('button', {
@@ -384,7 +381,8 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
     const prof = getProfileMetrics();
     const census = getCensusMetrics();
     const church3 = getChurchProfile3Axis();
-    const ringMeta = getSettingReachRings(church3.setting);
+    const inferredSetting = (isImportedChurch && church3.setting === 'small_town') ? inferSettingIdForCity(cityStem) : '';
+    const ringMeta = getSettingReachRings(inferredSetting || church3.setting);
     const allLandmarks = getAllLandmarks();
 
     headerHost.appendChild(el('div', { class: 'card-head' }, [
@@ -886,7 +884,7 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
   // Background enrichment: updates badges, landmark list, and live MapLibre pins in-place without remounting WebGL
   if (!window.__SPLICE_LOW_SIGNAL__ && !state.lowSignal) {
     Promise.allSettled([
-      fetch(`/api/gis/weather?area=${encodeURIComponent(stCode)}`).then(r => (r.ok ? r.json() : null)),
+      fetch(`/api/gis/weather?area=${encodeURIComponent(stCode)}&lat=${encodeURIComponent(centerLat.toFixed(4))}&lng=${encodeURIComponent(centerLng.toFixed(4))}`).then(r => (r.ok ? r.json() : null)),
       fetch('/api/gis/census').then(r => (r.ok ? r.json() : null)),
       fetch(`/api/gis/profile?zip=${encodeURIComponent(churchZip)}`).then(r => (r.ok ? r.json() : null)),
       fetch(

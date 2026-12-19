@@ -114,7 +114,15 @@ export async function handleGisWeather(request, env, jsonResponse) {
   const url = new URL(request.url);
   const rawArea = String(url.searchParams.get('area') || 'MN').toUpperCase().trim();
   const area = /^[A-Z]{2}$/.test(rawArea) ? rawArea : 'MN';
-  const cacheKey = `gis:nws:v201:${area}`;
+  const rawLat = Number(url.searchParams.get('lat'));
+  const rawLng = Number(url.searchParams.get('lng'));
+  const hasPoint = Number.isFinite(rawLat) && Number.isFinite(rawLng)
+    && rawLat >= 18 && rawLat <= 72 && rawLng >= -170 && rawLng <= -65;
+  const ptLat = hasPoint ? rawLat.toFixed(4) : '';
+  const ptLng = hasPoint ? rawLng.toFixed(4) : '';
+  const cacheKey = hasPoint
+    ? `gis:nws:v2753:pt:${rawLat.toFixed(2)},${rawLng.toFixed(2)}`
+    : `gis:nws:v2753:area:${area}`;
   const kv = getKv(env);
 
   if (kv) {
@@ -125,7 +133,10 @@ export async function handleGisWeather(request, env, jsonResponse) {
   }
 
   try {
-    const resp = await fetch(`https://api.weather.gov/alerts/active?area=${area}`, {
+    const nwsUrl = hasPoint
+      ? `https://api.weather.gov/alerts/active?point=${ptLat},${ptLng}`
+      : `https://api.weather.gov/alerts/active?area=${area}`;
+    const resp = await fetch(nwsUrl, {
       headers: {
         'User-Agent': NWS_USER_AGENT,
         'Accept': 'application/geo+json'
@@ -134,19 +145,24 @@ export async function handleGisWeather(request, env, jsonResponse) {
     if (!resp.ok) throw new Error(`NWS ${resp.status}`);
     const geo = await resp.json();
     const features = Array.isArray(geo.features) ? geo.features : [];
-    const alerts = features.slice(0, 12).map(f => ({
-      id: f.id || f.properties?.id || '',
-      event: f.properties?.event || 'Weather Advisory',
-      severity: f.properties?.severity || 'Moderate',
-      headline: f.properties?.headline || '',
-      areaDesc: f.properties?.areaDesc || area,
-      expires: f.properties?.expires || null,
-      hasPolygon: Boolean(f.geometry?.coordinates)
-    }));
+    const marineNoiseRe = /\b(?:high surf|rip current|beach hazards?|small craft|gale|hazardous seas|special marine|marine weather)\b/i;
+    const alerts = features
+      .filter(f => !marineNoiseRe.test(String(f?.properties?.event || '')))
+      .slice(0, 12)
+      .map(f => ({
+        id: f.id || f.properties?.id || '',
+        event: f.properties?.event || 'Weather Advisory',
+        severity: f.properties?.severity || 'Moderate',
+        headline: f.properties?.headline || '',
+        areaDesc: f.properties?.areaDesc || area,
+        expires: f.properties?.expires || null,
+        hasPolygon: Boolean(f.geometry?.coordinates)
+      }));
 
     const payload = {
       ok: true,
       area,
+      point: hasPoint ? `${ptLat},${ptLng}` : null,
       alertCount: alerts.length,
       alerts,
       fetchedAt: new Date().toISOString()

@@ -798,6 +798,31 @@ export function getSettingReachRings(settingId) {
   };
 }
 
+const MAJOR_METRO_CITIES = new Set([
+  'new york', 'los angeles', 'chicago', 'houston', 'phoenix', 'philadelphia', 'san antonio',
+  'san diego', 'dallas', 'san jose', 'austin', 'jacksonville', 'fort worth', 'columbus',
+  'charlotte', 'san francisco', 'indianapolis', 'seattle', 'denver', 'washington', 'boston',
+  'el paso', 'nashville', 'detroit', 'oklahoma city', 'portland', 'las vegas', 'memphis',
+  'louisville', 'baltimore', 'milwaukee', 'albuquerque', 'tucson', 'fresno', 'sacramento',
+  'mesa', 'kansas city', 'atlanta', 'omaha', 'colorado springs', 'raleigh', 'long beach',
+  'virginia beach', 'miami', 'oakland', 'minneapolis', 'st. paul', 'saint paul', 'tulsa',
+  'tampa', 'arlington', 'new orleans', 'wichita', 'cleveland', 'bakersfield', 'aurora',
+  'anaheim', 'honolulu', 'santa ana', 'riverside', 'corpus christi', 'lexington', 'stockton',
+  'st. louis', 'saint louis', 'pittsburgh', 'cincinnati', 'anchorage', 'henderson', 'greensboro',
+  'plano', 'newark', 'lincoln', 'orlando', 'irvine', 'toledo', 'jersey city', 'chula vista',
+  'durham', 'fort wayne', 'st. petersburg', 'laredo', 'buffalo', 'madison', 'lubbock',
+  'chandler', 'scottsdale', 'glendale', 'reno', 'norfolk', 'irving', 'chesapeake', 'gilbert',
+  'garland', 'fremont', 'baton rouge', 'richmond', 'boise', 'spokane', 'des moines',
+  'birmingham', 'tacoma', 'rochester', 'salt lake city', 'knoxville', 'worcester', 'providence'
+]);
+
+export function inferSettingIdForCity(cityName = '') {
+  const norm = String(cityName || '').split(',')[0].trim().toLowerCase();
+  if (!norm || !MAJOR_METRO_CITIES.has(norm)) return '';
+  const urban = COMMUNITY_SETTINGS.find(s => /urban|metro|city/i.test(`${s.id} ${s.label}`));
+  return urban ? urban.id : '';
+}
+
 const DRIFT_KEY = 'splice_v193_drift_households';
 export function getDriftHouseholds(seeds = []) {
   const saved = loadJson(DRIFT_KEY, null);
