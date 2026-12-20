@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v27.0.0';
+const BUILD_VERSION = 'v28.4.3';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -296,7 +296,7 @@ export function shouldDeliverPushServerSide({
 }
 
 async function checkRateLimit(ip, route, env) {
-  const limit = route === 'write' ? 30 : 120;
+  const limit = route === 'write' ? 120 : 600;
   const minuteBucket = Math.floor(Date.now() / 60000);
   const bucketKey = `rl:${route}:${ip}:${minuteBucket}`;
   if (route === 'write' && env.SPLICE_KV) {
@@ -1236,7 +1236,7 @@ export default {
     const viewerId = session?.sub || (verifiedMemberByReq.get(request) || '') || null;
 
     // 1. Zero-PII Production Health Endpoint
-    if (url.pathname === '/api/health' && request.method === 'GET') {
+    if (url.pathname === '/api/health' && (request.method === 'GET' || request.method === 'HEAD')) {
       const t0 = Date.now();
       let dbOk = false;
       if (env.DB) {
@@ -1332,8 +1332,16 @@ export default {
     // 3. Tenant Config GET / POST
     if (url.pathname === '/api/config' && request.method === 'GET') {
       const tenantId = url.searchParams.get('tenant') || 'westbridge';
+      const isBuiltInDemo = ['westbridge', 'grace', 'meadowbrook', 'harbor'].includes(tenantId);
+      let registered = isBuiltInDemo;
+      if (env.DB && !registered) {
+        try {
+          const hit = await env.DB.prepare('SELECT 1 AS ok FROM tenant_configs WHERE tenant_id = ?').bind(tenantId).first();
+          registered = Boolean(hit);
+        } catch { /* ignore */ }
+      }
       const config = await getTenantConfigFromDb(env, tenantId);
-      return jsonResp({ tenantId, config }, 200, origin);
+      return jsonResp({ tenantId, registered, config }, 200, origin);
     }
 
     if (url.pathname === '/api/config' && request.method === 'POST') {

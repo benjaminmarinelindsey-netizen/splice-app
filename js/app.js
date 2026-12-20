@@ -319,7 +319,7 @@ function updateAmbientSyncPill() {
 
   if (!online) {
     pill.dataset.syncState = 'offline';
-    txt.textContent = queued > 0 ? `Offline · ${queued} Saved` : 'Offline Ready';
+    txt.textContent = queued > 0 ? `Saved · ${queued} Queued` : 'Ready';
   } else if (state.syncStatus === 'syncing') {
     pill.dataset.syncState = 'syncing';
     txt.textContent = 'Syncing…';
@@ -328,7 +328,7 @@ function updateAmbientSyncPill() {
     txt.textContent = `${queued} Waiting to Send`;
   } else {
     pill.dataset.syncState = 'ready';
-    txt.textContent = 'Offline Ready';
+    txt.textContent = 'Ready';
   }
 }
 
@@ -973,7 +973,7 @@ export function openJoinChurchSheet(prefillCode = '') {
           pinIn.value = '246810';
           showToast('Practice Mode: sample verification code 246810 pre-filled.');
         } else {
-          await apiRequestInviteCode({ tenantId: tenant.id, inviteCode: code, firstName, contact });
+          await apiRequestInviteCode({ tenantId: tenant.id, inviteCode: code, firstName, contact, smsOptIn: Boolean(joinSmsOptInCb.checked) });
           showToast('Verification code sent—check your messages.');
         }
         requestAnimationFrame(() => pinIn.focus({ preventScroll: true }));
@@ -2945,17 +2945,38 @@ initOfflineQueueSync();
   loadActionRecipesV21().catch(() => {});
   loadSignalTaxonomyV22().catch(() => {});
   if (navigator.onLine !== false) {
-    for (const pType of ['recipes', 'compliance', 'taxonomy']) {
-      apiFetchLatestSignedPack(pType).then(res => {
-        if (res.ok && res.data?.hasSignedOverride && res.data?.signatureValid && res.data?.envelope) {
-          idbSet('splice_wt_pack_' + pType, res.data.envelope);
-          applySignedWatchtowerEnvelope(res.data.envelope);
-        }
-      }).catch(() => {});
+    let lastWtSync = 0;
+    try { lastWtSync = Number(localStorage.getItem('splice_wt_sync_at') || '0'); } catch { /* ignore */ }
+    if (Date.now() - lastWtSync > 6 * 60 * 60 * 1000) {
+      try { localStorage.setItem('splice_wt_sync_at', String(Date.now())); } catch { /* ignore */ }
+      for (const pType of ['recipes', 'compliance', 'taxonomy']) {
+        apiFetchLatestSignedPack(pType).then(res => {
+          if (res.ok && res.data?.hasSignedOverride && res.data?.signatureValid && res.data?.envelope) {
+            idbSet('splice_wt_pack_' + pType, res.data.envelope);
+            applySignedWatchtowerEnvelope(res.data.envelope);
+          }
+        }).catch(() => {});
+      }
     }
   }
   apiGetConfig(getTenant().id).then(res => {
-    if (res.ok && res.data?.config) updateTenantConfig(res.data.config);
+    const tid = getTenant().id;
+    const isDemo = ['westbridge', 'grace', 'meadowbrook', 'harbor'].includes(tid);
+    const isUnregistered = !isDemo && ((!res.ok && res.status === 404) || (res.ok && res.data?.registered === false));
+    if (isUnregistered) {
+      updateTenantConfig({
+        practiceMode: true,
+        churchNameOverride: 'Splice Preview (Unlisted Church Link)',
+        cityOverride: ''
+      });
+      return;
+    }
+    if (res.ok && res.data?.config) {
+      const normCfg = { ...res.data.config };
+      if (normCfg.churchName && !normCfg.churchNameOverride) normCfg.churchNameOverride = String(normCfg.churchName).trim();
+      if (normCfg.city && !normCfg.cityOverride) normCfg.cityOverride = String(normCfg.city).trim();
+      updateTenantConfig(normCfg);
+    }
   });
 })();
 // ===== v22.1.0 WAVE 0: MOBILE ME BOTTOM SHEET, GUARDED SW UPGRADE, iOS HANDOFF & LAUNCH QUEUE =====

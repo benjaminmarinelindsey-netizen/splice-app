@@ -5534,3 +5534,10 @@ button[aria-label="Pastor & Elders Desk"] {
     padding-inline: 14px;
   }
 }
+
+/* v28.4.3 mobile touch-target floor */
+@media (max-width: 768px) {
+  #mainView button, #mainView .btn-sm, #mainView .chip-btn, #mainView .pill-btn, #mainView summary {
+    min-height: 40px;
+  }
+}
