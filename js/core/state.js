@@ -635,7 +635,7 @@ export const state = {
   lang: 'en',
   theme: 'daylight',
   fontScale: 100,
-  easyView: false,
+  easyView: true,
   calmDisplay: false,
   lowSignal: false,
   lowOverwhelm: false,
@@ -2351,7 +2351,7 @@ export function toggleLargeSimpleView(force) {
     state.calmDisplay = true;
     if (Number(state.fontScale) < 120) state.fontScale = 120;
   } else {
-    state.easyView = false;
+    state.easyView = true;
     state.steadyTouch = false;
     state.calmDisplay = false;
     state.fontScale = 100;
