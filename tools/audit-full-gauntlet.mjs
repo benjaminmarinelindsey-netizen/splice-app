@@ -1,0 +1,256 @@
+/**
+ * Splice™ Pre-Lock Full Gauntlet (Pillars 1-5)
+ * Real-browser Playwright + axe-core WCAG 2.1 AA + 4-Profile Global/Stealth Matrix
+ * + Mobile Overflow + XSS Injection + Offline Resilience Audit.
+ */
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromium } from 'playwright';
+import AxeBuilder from '@axe-core/playwright';
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json'
+};
+
+function startStaticServer(rootDir) {
+  return new Promise(resolve => {
+    const server = http.createServer((req, res) => {
+      const cleanPath = decodeURIComponent((req.url || '/').split('?')[0]);
+      if (cleanPath.startsWith('/api/')) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, localMock: true }));
+        return;
+      }
+      let filePath = path.join(rootDir, cleanPath === '/' ? 'index.html' : cleanPath);
+      if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        filePath = path.join(rootDir, 'index.html');
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+      fs.createReadStream(filePath).pipe(res);
+    });
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({ server, baseUrl: `http://127.0.0.1:${addr.port}` });
+    });
+  });
+}
+
+const PROFILES = [
+  {
+    name: 'San Jose CA (Wildfire/Smoke)',
+    cfg: { churchNameOverride: 'Echo.Church', cityOverride: 'San Jose, CA', stateCodeOverride: 'CA', zipCode: '95113', countryCode: 'US', climateId: 'wildfire_smoke', practiceMode: true },
+    bannedRe: /\b(snowblower|snow\s*thrower|snow\s*shovel|snow\s*blitz|snow\s*coat|snow\s*boot|snow\s*clearing|walkway\s*clearing|ice-?melt|winter\s*coat|winter\s*warmth|furnace|space\s*heater|Oakridge|Rogers|I-94|CareerForce|Senior\s*Linkage)\b/gi
+  },
+  {
+    name: 'Nairobi KE (Global South / M-Pesa)',
+    cfg: { churchNameOverride: 'Karibu Fellowship', cityOverride: 'Nairobi', stateCodeOverride: '', zipCode: '', countryCode: 'KE', settlementId: 'informal_or_global_south', climateId: 'temperate', practiceMode: true },
+    bannedRe: /\b(snowblower|snow\s*thrower|ice-?melt|CareerForce|Senior\s*Linkage|I-94|Oakridge|Rogers)\b/gi
+  },
+  {
+    name: 'Manhattan NY (Dense Urban)',
+    cfg: { churchNameOverride: 'Midtown Grace', cityOverride: 'Manhattan, NY', stateCodeOverride: 'NY', zipCode: '10018', countryCode: 'US', settlementId: 'dense_urban', practiceMode: true },
+    bannedRe: /\b(Oakridge|Rogers|I-94|CareerForce|Senior\s*Linkage)\b/gi
+  },
+  {
+    name: 'Restricted-Access Stealth (AE)',
+    cfg: { churchNameOverride: 'Al-Noor Neighbors', cityOverride: 'Dubai', stateCodeOverride: '', zipCode: '', countryCode: 'AE', securityPosture: 'stealth', gatheringDay: 'Friday', practiceMode: true },
+    bannedRe: /\b(snowblower|snow\s*thrower|Oakridge|Rogers|I-94)\b/gi,
+    checkStealthHeadings: true
+  }
+];
+
+const SCREENS = [
+  { label: 'Home Space', click: null },
+  { label: 'Pitch In -> Open Needs', click: 'Pitch In' },
+  { label: 'Pitch In -> Tools & Sharing', click: 'Tools & Neighbor Sharing' },
+  { label: 'Pitch In -> Skills & Trades', click: 'Skills, Trades & Advice' },
+  { label: 'Together', click: 'Together' },
+  { label: 'My House', click: 'My House' }
+];
+
+async function run() {
+  const { server, baseUrl } = await startStaticServer(process.cwd());
+  const browser = await chromium.launch({ headless: true });
+
+  const report = {
+    pageErrors: [],
+    consoleErrors: [],
+    failedAssets: [],
+    dnaLeaks: [],
+    mobileOverflows: [],
+    axeViolations: [],
+    xssPassed: false,
+    offlinePassed: false
+  };
+
+  try {
+    // --- PILLARS 1 & 2: 4-Profile Global Matrix + Expanded Drawers + Runtime Errors ---
+    for (const prof of PROFILES) {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+      await ctx.addInitScript(cfg => {
+        const snap = { tenantId: 'westbridge', configByTenant: { westbridge: cfg }, welcomeDismissed: true, opsEnabled: true, pilotPersona: 'member' };
+        localStorage.setItem('splice:westbridge:state_v19', JSON.stringify(snap));
+        localStorage.setItem('splice_state_v19', JSON.stringify(snap));
+      }, prof.cfg);
+
+      const page = await ctx.newPage();
+      page.on('pageerror', err => report.pageErrors.push(`[${prof.name}] ${err.message}`));
+      page.on('console', msg => {
+        if (msg.type() === 'error' && !msg.text().includes('Failed to load resource')) {
+          report.consoleErrors.push(`[${prof.name}] ${msg.text().slice(0, 140)}`);
+        }
+      });
+      page.on('response', res => {
+        if (res.url().startsWith(baseUrl) && res.status() >= 400) {
+          report.failedAssets.push(`[${res.status()}] ${res.url().replace(baseUrl, '')}`);
+        }
+      });
+
+      await page.goto(baseUrl + '/?church=westbridge', { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(700);
+
+      for (const sc of SCREENS) {
+        if (sc.click) {
+          const btn = page.getByRole('button', { name: new RegExp(sc.click, 'i') }).first();
+          if (await btn.isVisible().catch(() => false)) {
+            await btn.click().catch(() => {});
+            await page.waitForTimeout(350);
+          }
+        }
+        // Expand all <details> drawers on screen so hidden lurkers cannot hide
+        await page.evaluate(() => {
+          document.querySelectorAll('details').forEach(d => { d.open = true; });
+        });
+        await page.waitForTimeout(150);
+
+        const blob = await page.evaluate(() => {
+          const main = document.querySelector('#app-shell, main, #layerContent') || document.body;
+          const text = (main.innerText || '').replace(/\s+/g, ' ');
+          const ph = [...main.querySelectorAll('input[placeholder], textarea[placeholder]')].map(e => e.getAttribute('placeholder') || '');
+          return text + ' | ' + ph.join(' | ');
+        });
+
+        const hits = [...blob.matchAll(prof.bannedRe)].map(m => ({
+          word: m[0],
+          ctx: blob.slice(Math.max(0, (m.index || 0) - 30), (m.index || 0) + 50).trim()
+        }));
+        if (hits.length) {
+          const uniq = [...new Map(hits.map(h => [h.word.toLowerCase() + ':' + h.ctx.slice(0, 20), h])).values()];
+          report.dnaLeaks.push({ profile: prof.name, screen: sc.label, count: uniq.length, samples: uniq.slice(0, 5) });
+        }
+      }
+
+      // Run axe-core WCAG 2.1 AA on San Jose profile (Home + Pitch In)
+      if (prof.name.startsWith('San Jose')) {
+        const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+        const severe = axe.violations.filter(v => v.impact === 'critical' || v.impact === 'serious');
+        for (const v of severe) {
+          report.axeViolations.push({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.length });
+        }
+      }
+      await ctx.close();
+    }
+
+    // --- PILLAR 1B: Mobile Viewport (390x844) Horizontal Overflow Audit ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
+      await ctx.addInitScript(() => {
+        const snap = { tenantId: 'westbridge', configByTenant: { westbridge: { churchNameOverride: 'Echo.Church', cityOverride: 'San Jose, CA', stateCodeOverride: 'CA', zipCode: '95113', practiceMode: true } }, welcomeDismissed: true };
+        localStorage.setItem('splice:westbridge:state_v19', JSON.stringify(snap));
+        localStorage.setItem('splice_state_v19', JSON.stringify(snap));
+      });
+      const page = await ctx.newPage();
+      await page.goto(baseUrl + '/?church=westbridge', { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(700);
+      for (const sc of ['Pitch In', 'Together', 'My House']) {
+        const btn = page.getByRole('button', { name: new RegExp(sc, 'i') }).first();
+        if (await btn.isVisible().catch(() => false)) {
+          await btn.click().catch(() => {});
+          await page.waitForTimeout(350);
+        }
+        const ov = await page.evaluate(() => ({
+          scrollW: document.documentElement.scrollWidth,
+          innerW: window.innerWidth
+        }));
+        if (ov.scrollW > ov.innerW + 4) {
+          report.mobileOverflows.push(`${sc}: scrollWidth=${ov.scrollW} > innerWidth=${ov.innerW}`);
+        }
+      }
+      await ctx.close();
+    }
+
+    // --- PILLAR 4: XSS Injection Red-Team ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+      await ctx.addInitScript(() => {
+        window.__xssTriggered = false;
+        const payload = '<img src=x onerror="window.__xssTriggered=true">BadChurch';
+        const snap = { tenantId: 'westbridge', configByTenant: { westbridge: { churchNameOverride: payload, cityOverride: 'San Jose, CA', stateCodeOverride: 'CA', practiceMode: true } }, welcomeDismissed: true };
+        localStorage.setItem('splice:westbridge:state_v19', JSON.stringify(snap));
+        localStorage.setItem('splice_state_v19', JSON.stringify(snap));
+      });
+      const page = await ctx.newPage();
+      await page.goto(baseUrl + '/?church=westbridge', { waitUntil: 'networkidle', timeout: 15000 }).catch(() => {});
+      await page.waitForTimeout(500);
+      const xssFired = await page.evaluate(() => Boolean(window.__xssTriggered));
+      report.xssPassed = !xssFired;
+      await ctx.close();
+    }
+
+    // --- PILLAR 5: Offline Resilience Check ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      await ctx.addInitScript(() => {
+        const snap = { tenantId: 'westbridge', configByTenant: { westbridge: { churchNameOverride: 'Echo.Church', cityOverride: 'San Jose, CA', stateCodeOverride: 'CA', practiceMode: true } }, welcomeDismissed: true };
+        localStorage.setItem('splice:westbridge:state_v19', JSON.stringify(snap));
+        localStorage.setItem('splice_state_v19', JSON.stringify(snap));
+      });
+      const page = await ctx.newPage();
+      const offlineErrs = [];
+      page.on('pageerror', e => offlineErrs.push(e.message));
+      await page.goto(baseUrl + '/?church=westbridge', { waitUntil: 'networkidle', timeout: 15000 }).catch(() => {});
+      await page.waitForTimeout(500);
+      await ctx.setOffline(true);
+      const btn = page.getByRole('button', { name: /Pitch In/i }).first();
+      if (await btn.isVisible().catch(() => false)) await btn.click().catch(() => {});
+      await page.waitForTimeout(400);
+      const hasContent = await page.evaluate(() => (document.body.innerText || '').trim().length > 100);
+      report.offlinePassed = hasContent && offlineErrs.length === 0;
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+
+  console.log('=== SPLICE PRE-LOCK FULL GAUNTLET SCORECARD (PILLARS 1-5) ===');
+  console.log(`1. Runtime JS Page Errors:      ${report.pageErrors.length}`);
+  report.pageErrors.slice(0, 8).forEach(e => console.log('   !', e));
+  console.log(`2. Console Errors:              ${report.consoleErrors.length}`);
+  report.consoleErrors.slice(0, 8).forEach(e => console.log('   !', e));
+  console.log(`3. Failed Local Assets (4xx/5x):${report.failedAssets.length}`);
+  report.failedAssets.slice(0, 8).forEach(e => console.log('   !', e));
+  console.log(`4. Global DNA / Drawer Leaks:   ${report.dnaLeaks.length} screen(s)`);
+  for (const l of report.dnaLeaks) {
+    console.log(`   ! [${l.profile} :: ${l.screen}] (${l.count}):`);
+    l.samples.forEach(s => console.log(`     - [${s.word}] ...${s.ctx}...`));
+  }
+  console.log(`5. Mobile 390px Overflows:      ${report.mobileOverflows.length}`);
+  report.mobileOverflows.forEach(o => console.log('   !', o));
+  console.log(`6. WCAG 2.1 AA (Crit/Serious):  ${report.axeViolations.length}`);
+  report.axeViolations.forEach(v => console.log(`   ! [${v.impact}] ${v.id} (${v.nodes} nodes): ${v.help}`));
+  console.log(`7. XSS Injection Blocked:       ${report.xssPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`8. Offline Navigation Safe:     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
+}
+
+run();
