@@ -5,7 +5,8 @@ import { shareOrDownloadSvgAsPng } from '../core/webview-safe-io.js';
  * Screened 2-Hr Caregiver Respite, Double-Blind Seasonal Surplus Pool & Pocket Helper Audio Walk-Up / Car De-Brief.
  */
 import { el, clear, showToast } from '../core/dom.js';
-import { state, getTenant, getConfig, getAreaLabel, pushCareQueueItem, notify } from '../core/state.js';
+import { state, getTenant, getConfig, getAreaLabel, pushCareQueueItem, notify, getChurchDNA } from '../core/state.js';
+import { getBespokeDemoSeeds } from '../core/church-dna.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import { openSheet, closeShell } from '../core/shells.js';
 import { apiVoteGatheringPoll, apiPostSeasonalSurplusItem } from '../core/api.js';
@@ -198,29 +199,35 @@ function openStarterCarAndTradeSheet() {
   });
 }
 
-// C. Double-Blind Seasonal Surplus Pool
+// C. Double-Blind Seasonal Surplus Pool (ChurchDNA-Aware Demo Seeds)
 export function renderSeasonalSurplusPoolCard(container) {
   if (!container) return;
-  const localItems = idbGet(SURPLUS_LOCAL_KEY, [
-    { entryId: 'sp_1', direction: 'offer', itemSummary: 'Boys 6T & 8 winter snow coats/boots (clean, like new)', corridorLabel: 'North Area' },
-    { entryId: 'sp_2', direction: 'offer', itemSummary: '2-stage electric snow thrower & 2 bags pet-safe ice melt', corridorLabel: 'Central Area' }
-  ]);
+  const dna = getChurchDNA();
+  const seeds = getBespokeDemoSeeds(dna);
+  const careLeadTerm = dna.polity?.careLead || 'Care Lead';
+
+  const loadSurplusItems = () => {
+    const saved = idbGet(SURPLUS_LOCAL_KEY, null);
+    if (!Array.isArray(saved) || !saved.length) return seeds.surplusOffers;
+    const onlyLegacySeeds = saved.every(x => x && (x.entryId === 'sp_1' || x.entryId === 'sp_2'));
+    return onlyLegacySeeds ? seeds.surplusOffers : saved;
+  };
 
   const card = el('section', { class: 'card card-amber card-spaced', id: 'l1-seasonal-surplus-pool' });
   const draw = () => {
     clear(card);
-    const items = idbGet(SURPLUS_LOCAL_KEY, localItems);
-    const offers = items.filter(x => x.direction === "offer");
+    const items = loadSurplusItems();
+    const offers = items.filter(x => x.direction === 'offer');
     card.append(
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
           el('span', { class: 'badge badge-emerald', text: offers.length + ' Neighbor Standby Offers' }),
-          el('h2', { class: 'block-gap-sm', text: 'Dignity Seasonal Surplus Pool (Coats, School Gear & Winter Warmth)' }),
-          el('p', { class: 'muted', text: 'Givers list extra seasonal gear; households share a private need strictly with the Care Lead \u2014 zero public charity posts.' })
+          el('h2', { class: 'block-gap-sm', text: seeds.surplusPoolTitle }),
+          el('p', { class: 'muted', text: `Givers list extra seasonal gear; households share a private need strictly with the ${careLeadTerm} — zero public charity posts.` })
         ]),
         el('div', { class: 'stack-row' }, [
           el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ Offer Surplus Item', onClick: () => openSurplusSheet('offer', draw) }),
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '\u{1F512} Share Quiet Need (Care Lead Only)', onClick: () => openSurplusSheet('quiet_need', draw) })
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: `\u{1F512} Share Quiet Need (${careLeadTerm} Only)`, onClick: () => openSurplusSheet('quiet_need', draw) })
         ])
       ]),
       el('div', { class: 'data-list block-gap-sm' }, offers.slice(0, 4).map(it =>
@@ -237,7 +244,8 @@ export function renderSeasonalSurplusPoolCard(container) {
 
 function openSurplusSheet(direction, onSaved) {
   const isNeed = direction === "quiet_need";
-  const itemIn = el("input", { class: "input", maxlength: "95", placeholder: isNeed ? "e.g., Kids size-4 winter boots & twin blankets (seen by Care Lead only)" : "e.g., Extra firewood rack, toddler crib, or winter coats (no street address)" });
+  const _sSeeds = getBespokeDemoSeeds(getChurchDNA());
+  const itemIn = el("input", { class: "input", maxlength: "95", placeholder: isNeed ? _sSeeds.surplusNeedPlaceholder : _sSeeds.surplusOfferPlaceholder });
   openSheet({
     title: isNeed ? "Share a Quiet Seasonal Need (Care Lead Eyes Only)" : "Offer Seasonal Gear or Coat/School Surplus",
     subtitle: isNeed ? "Never posted on any public wall — matched quietly by your Care Lead." : "Stays in your closet/garage until your Care Lead makes a quiet match.",

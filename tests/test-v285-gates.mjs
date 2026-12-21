@@ -186,5 +186,22 @@ const l3Src3 = fs.readFileSync('js/layers/l3-leader.js', 'utf8');
 assert.ok(l3Src3.includes('renderPastorMirrorCheckCard'), 'l3-leader.js must mount 15-Second Pastor Mirror Check');
 assert.ok(l3Src3.includes('/api/church-dna/compile'), 'l3-leader.js Mirror Check must call /api/church-dna/compile');
 
+
+// 12. v28.7.1 Bespoke Demo Seeds Contradiction Firewall Gate (Zero Snow Throwers in San Jose)
+const sjSeeds = dnaMod.getBespokeDemoSeeds(sanJose);
+const sjCorpus = [sjSeeds.surplusPoolTitle, sjSeeds.surplusNeedPlaceholder, ...sjSeeds.surplusOffers.map(o => o.itemSummary), ...sjSeeds.reconReports.map(r => r.note), ...sjSeeds.tables.map(t => t.title)];
+assert.equal(dnaMod.validateChurchDNA(sanJose, sjCorpus).ok, true, 'San Jose demo seeds must pass Contradiction Firewall with zero snow leaks');
+assert.ok(!sjCorpus.join(' ').toLowerCase().includes('snow'), 'San Jose demo seeds must never mention snow');
+
+const mnSeeds = dnaMod.getBespokeDemoSeeds(stMichael);
+assert.ok(mnSeeds.surplusOffers.some(o => /snow|winter/i.test(o.itemSummary)), 'MN demo seeds must retain winter gear');
+
+const stealthSeeds = dnaMod.getBespokeDemoSeeds(stealth);
+const stealthCorpus = [stealthSeeds.surplusPoolTitle, ...stealthSeeds.tables.map(t => t.title), ...stealthSeeds.myUpcoming.map(u => u.title)];
+assert.equal(dnaMod.validateChurchDNA(stealth, stealthCorpus).ok, true, 'Stealth demo seeds must contain zero religious keywords');
+
+const w11SrcCheck = fs.readFileSync('js/layers/w11-wave3-village-tables.js', 'utf8');
+assert.ok(!w11SrcCheck.includes('2-stage electric snow thrower'), 'w11 must not hardcode snow thrower outside ChurchDNA');
+
 console.log('ALL SPLICE v28.5.0 IDENTITY, FAIRNESS, SAFETY, OVERRIDE & PLAIN-ENGLISH GATES PASSED.');
 process.exit(0);

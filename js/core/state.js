@@ -1,4 +1,4 @@
-import { resolveChurchDNA } from './church-dna.js';
+import { resolveChurchDNA, getBespokeDemoSeeds } from './church-dna.js';
 import { initStorageIdb, setStorageScope, idbGet, idbSet, idbClearScope, wipeTenantClientCaches } from './storage-idb.js';
 
 export const SPLICE_VERSION = 25.68;
@@ -2156,7 +2156,8 @@ export function applyPilotScaleDemoCollections(scaleId = state.pilotScale, tenan
     ];
   } else {
     const fresh = createDemoCollections();
-    demoCollections.myUpcoming = fresh.myUpcoming.map(u => isGrace ? { ...u, title: u.title.replace("Peterson", "Lindqvist (" + town + ")") } : u);
+    const bespokeUpcoming = getBespokeDemoSeeds(getChurchDNA()).myUpcoming;
+    demoCollections.myUpcoming = bespokeUpcoming.map(u => isGrace ? { ...u, title: u.title.replace("Peterson", "Lindqvist (" + town + ")") } : u);
     demoCollections.careQueue = fresh.careQueue;
   }
   syncActiveCollections();

@@ -1,3 +1,4 @@
+import { getBespokeDemoSeeds } from './church-dna.js';
 /**
  * Splice™ v19.6 — Cross-Layer Nervous System (bus.js)
  * Tenant/Campus/Member scoped storage, Practice Mode sessionStorage sandbox,
@@ -892,18 +893,13 @@ export function assignReconLead(corridorId, name, role = 'Neighborhood Care Lead
 }
 
 export function getReconReports() {
-  return loadJson(RECON_REPORTS_KEY, [
-    {
-      id: 'rr_seed_1',
-      corridorId: 'nw_albertville',
-      corridorName: 'NW Oakridge Corridor',
-      status: 'WATCH',
-      condition: 'Snow / Access',
-      note: 'County Rd 19 drifting near senior apartments; 0 snowblowers staged locally.',
-      leadName: 'Marcus T.',
-      loggedAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
-    }
-  ]);
+  const saved = loadJson(RECON_REPORTS_KEY, null);
+  const fallback = getBespokeDemoSeeds().reconReports;
+  if (!Array.isArray(saved) || !saved.length) return fallback;
+  if (saved.length === 1 && saved[0]?.id === 'rr_seed_1' && /snowblower|County Rd 19/i.test(String(saved[0].note || ''))) {
+    return fallback;
+  }
+  return saved;
 }
 
 export function logReconReport({ corridorId, corridorName, status, condition, note, leadName }) {

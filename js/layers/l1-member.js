@@ -1,4 +1,4 @@
-import { formatBespokeCopy } from '../core/church-dna.js';
+import { formatBespokeCopy, getBespokeDemoSeeds } from '../core/church-dna.js';
 import { openVerifyChurchMessageSheet, renderUniversalPersonaQuickBar, renderSkipTypingCallMeBar, triggerImmediateSafeQuickExit } from './w19-launchpad-personas.js';
 import { renderSevenDeckHouseholdVisualStudio, openSingleHouseholdDeckMicroSheet, renderVisualTogetherFourTabs, openSegmentedVisualMicroSheet } from './w18-visual-micro-sheets.js';
 import { renderZeroKnowledgeBinderCard } from './w3-emergency-binder.js';
@@ -329,7 +329,13 @@ function loadCarePages() { return loadJsonKey(CARE_PAGES_STORAGE_KEY, DEFAULT_CA
 function saveCarePages(pages) { saveJsonKey(CARE_PAGES_STORAGE_KEY, pages); }
 function loadThanksLog() { return loadJsonKey(THANKS_STORAGE_KEY, []); }
 function saveThanksLog(log) { saveJsonKey(THANKS_STORAGE_KEY, log); }
-function loadTables() { return loadJsonKey(TABLES_STORAGE_KEY, DEFAULT_TABLES.map(tItem => ({ ...tItem }))); }
+function loadTables() {
+  const bespoke = getBespokeDemoSeeds(getChurchDNA()).tables;
+  const saved = loadJsonKey(TABLES_STORAGE_KEY, null);
+  if (!Array.isArray(saved) || !saved.length) return bespoke;
+  const onlyLegacy = saved.every(x => x && (x.id === 't1' || x.id === 't2') && /Firepit|Soup Table/i.test(String(x.title || '')));
+  return onlyLegacy ? bespoke : saved;
+}
 function saveTables(list) { saveJsonKey(TABLES_STORAGE_KEY, list); }
 function loadMemberShed() { return loadJsonKey(MEMBER_SHED_KEY, []); }
 function saveMemberShed(list) { saveJsonKey(MEMBER_SHED_KEY, list); }

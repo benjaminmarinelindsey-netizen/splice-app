@@ -363,3 +363,128 @@ export function filterPlaybooksForDNA(playbooks = [], dna = null) {
     return pb.climates.includes(cid) || pb.climates.includes('all');
   });
 }
+
+
+/**
+ * Generates climate-, settlement-, polity-, and stealth-accurate demo seeds
+ * so switching or importing any church immediately tailors all sample cards.
+ */
+export function getBespokeDemoSeeds(dna = null) {
+  const d = dna || resolveChurchDNA();
+  const cid = d.climate?.id || 'temperate';
+  const sid = d.settlement?.id || 'suburban_town';
+  const isStealth = d.posture === 'stealth';
+  const homeLbl = d.polity?.homeSpaceLabel || 'Home';
+  const careLead = d.polity?.careLead || 'Care Lead';
+  const day = d.culture?.gatheringDay || 'Sunday';
+  const dayShort = day.slice(0, 3);
+
+  const surplusByClimate = {
+    snow_freeze: {
+      title: 'Dignity Seasonal Surplus Pool (Coats, School Gear & Winter Warmth)',
+      needPlaceholder: `e.g., Kids size-4 winter boots & twin blankets (seen by ${careLead} only)`,
+      offerPlaceholder: 'e.g., Youth winter coats, snow shovels, or extra space heater',
+      offers: [
+        { entryId: 'sp_1', direction: 'offer', itemSummary: 'Boys 6T & 8 winter coats/boots (clean, like new)', corridorLabel: 'North Area' },
+        { entryId: 'sp_2', direction: 'offer', itemSummary: '2-stage electric snow thrower & 2 bags pet-safe ice melt', corridorLabel: 'Central Area' }
+      ],
+      recon: { condition: 'Winter / Access', note: 'Main arterial drifting near senior apartments; staging local clearing crew.' }
+    },
+    wildfire_smoke: {
+      title: 'Dignity Seasonal Surplus Pool (Clean-Air Kits, School Gear & Cooling)',
+      needPlaceholder: `e.g., Box fan + MERV-13 filter kit or kids school backpack (seen by ${careLead} only)`,
+      offerPlaceholder: 'e.g., Spare HEPA air purifier, kids backpacks, or portable battery pack',
+      offers: [
+        { entryId: 'sp_1', direction: 'offer', itemSummary: 'Kids backpacks, lunchboxes & lightweight rain jackets (clean, like new)', corridorLabel: 'North Area' },
+        { entryId: 'sp_2', direction: 'offer', itemSummary: 'Spare HEPA air purifier & 2 MERV-13 box-fan filter kits', corridorLabel: 'Central Area' }
+      ],
+      recon: { condition: 'Air Quality / Heat', note: 'Warm afternoon smoke haze near senior apartments; checking HEPA loaners & hydration.' }
+    },
+    extreme_heat: {
+      title: 'Dignity Seasonal Surplus Pool (Cooling Gear, School Kits & Shade)',
+      needPlaceholder: `e.g., Portable cooling fan or kids school shoes (seen by ${careLead} only)`,
+      offerPlaceholder: 'e.g., Spare box fan, insulated water cooler, or youth school gear',
+      offers: [
+        { entryId: 'sp_1', direction: 'offer', itemSummary: 'Kids backpacks, sun hats & youth sneakers (clean, like new)', corridorLabel: 'North Area' },
+        { entryId: 'sp_2', direction: 'offer', itemSummary: '2 high-velocity cooling fans & insulated hydration cooler', corridorLabel: 'Central Area' }
+      ],
+      recon: { condition: 'Heat Advisory', note: 'Peak afternoon heat near senior complex; confirming AC wellness check-ins.' }
+    },
+    hurricane_cyclone: {
+      title: 'Dignity Seasonal Surplus Pool (Storm Kits, School Gear & Recovery)',
+      needPlaceholder: `e.g., Heavy tarp, battery lantern, or kids school supplies (seen by ${careLead} only)`,
+      offerPlaceholder: 'e.g., Weatherproof tarps, rechargeable fans, or youth school gear',
+      offers: [
+        { entryId: 'sp_1', direction: 'offer', itemSummary: 'Kids backpacks, rain boots & school supplies (clean, like new)', corridorLabel: 'North Area' },
+        { entryId: 'sp_2', direction: 'offer', itemSummary: 'Heavy-duty storm tarps, rechargeable lanterns & battery fan', corridorLabel: 'Central Area' }
+      ],
+      recon: { condition: 'Storm / Drainage', note: 'Standing water on low side streets near senior homes; staging dry-supply drop.' }
+    },
+    tornado_severe: {
+      title: 'Dignity Seasonal Surplus Pool (Storm Prep, School Gear & Home Kits)',
+      needPlaceholder: `e.g., Weather radio, kids backpack, or utility fan (seen by ${careLead} only)`,
+      offerPlaceholder: 'e.g., Heavy tarps, work gloves, or kids school supplies',
+      offers: [
+        { entryId: 'sp_1', direction: 'offer', itemSummary: 'Kids backpacks, rain jackets & school supplies (clean, like new)', corridorLabel: 'North Area' },
+        { entryId: 'sp_2', direction: 'offer', itemSummary: 'Portable battery station, weather radio & heavy work tarps', corridorLabel: 'Central Area' }
+      ],
+      recon: { condition: 'Severe Weather', note: 'High-wind watch tonight; confirming ground-level cleanup volunteers and power banks.' }
+    },
+    temperate: {
+      title: 'Dignity Seasonal Surplus Pool (School Gear, Home Kits & Essentials)',
+      needPlaceholder: `e.g., Kids school shoes, rain jacket, or baby stroller (seen by ${careLead} only)`,
+      offerPlaceholder: 'e.g., Youth rain shells, portable power bank, or school supplies',
+      offers: [
+        { entryId: 'sp_1', direction: 'offer', itemSummary: 'Kids backpacks & lightweight rain jackets (clean, like new)', corridorLabel: 'North Area' },
+        { entryId: 'sp_2', direction: 'offer', itemSummary: 'Portable battery power bank & folding shade canopy', corridorLabel: 'Central Area' }
+      ],
+      recon: { condition: 'Weather / Access', note: 'Heavy rain expected near senior residences; checking errand & ride coverage.' }
+    }
+  };
+
+  const sPack = surplusByClimate[cid] || surplusByClimate.temperate;
+
+  const dropLabel = sid === 'dense_urban'
+    ? 'Curbside Meal Drop'
+    : (sid === 'informal_or_global_south' ? 'Courtyard Meal Share' : `${homeLbl} Meal Drop`);
+
+  const table1Title = isStealth
+    ? 'Friday Neighborhood Supper Table (Phone-Free)'
+    : (sid === 'dense_urban'
+        ? 'Friday Living-Room Supper Table (Phone-Free)'
+        : (cid === 'snow_freeze'
+            ? `Friday ${homeLbl} Chili & Warm-Up Table (Phone-Free)`
+            : 'Friday Patio & Park Supper Table (Phone-Free)'));
+
+  const table2Title = isStealth
+    ? `${day} Midday Shared Meal Table`
+    : `${day} After-Gathering Shared Table`;
+
+  return {
+    surplusPoolTitle: sPack.title,
+    surplusNeedPlaceholder: sPack.needPlaceholder,
+    surplusOfferPlaceholder: sPack.offerPlaceholder,
+    surplusOffers: sPack.offers.map(o => ({ ...o })),
+    reconReports: [
+      {
+        id: 'rr_seed_1',
+        corridorId: 'nw_sector',
+        corridorName: 'Northwest Neighborhood Sector',
+        status: 'WATCH',
+        condition: sPack.recon.condition,
+        note: sPack.recon.note,
+        leadName: 'Marcus T.',
+        loggedAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
+      }
+    ],
+    tables: [
+      { id: 't1', title: table1Title, vibe: 'Phone-Free Family Night', when: 'Fri · 6:00 PM', area: 'Northside', seatsTotal: 6, seatsTaken: 3, kidsFriendly: true, host: 'Sarah & Mark' },
+      { id: 't2', title: table2Title, vibe: `${day} Lunch`, when: `${dayShort} · 12:15 PM`, area: 'West Area', seatsTotal: 8, seatsTaken: 5, kidsFriendly: true, host: 'Elena R.' }
+    ],
+    myUpcoming: [
+      { id: 'u1', type: 'serve', title: `${dropLabel} — Peterson Family`, when: 'Thu · 5:00–6:00 PM', daysOut: 2, status: 'active' },
+      { id: 'u2', type: 'table', title: table1Title, when: 'Fri · 6:00 PM', daysOut: 4, status: 'active' },
+      { id: 'u3', type: 'serve', title: 'Care Closet Check-In', when: 'Next Tue · 10:00 AM', daysOut: 10, status: 'active' }
+    ]
+  };
+}
