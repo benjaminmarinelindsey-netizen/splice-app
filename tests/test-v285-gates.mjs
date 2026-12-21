@@ -82,5 +82,95 @@ for (const lbl of btnLabels) {
 const w18Check = fs.readFileSync('js/layers/w18-visual-micro-sheets.js', 'utf8');
 assert.ok(!/Surprise Table/i.test(w18Check), 'Retired "Surprise Table" copy must never appear in UI');
 
+
+// 9. v28.6.0 Global 8-Axis ChurchDNA & Contradiction Firewall 6-Region Matrix Gate
+const dnaMod = await import('../js/core/church-dna.js');
+const rpJson = JSON.parse(fs.readFileSync('data/reach_playbooks.json', 'utf8'));
+const allPbs = rpJson.outreachTemplates || rpJson.templates || [];
+
+const sanJose = dnaMod.resolveChurchDNA({ id: 'echo', city: 'San Jose, CA', stateCode: 'CA', countryCode: 'US' });
+assert.equal(sanJose.climate.id, 'wildfire_smoke');
+assert.equal(dnaMod.validateChurchDNA(sanJose).ok, true);
+assert.ok(!dnaMod.filterPlaybooksForDNA(allPbs, sanJose).some(p => p.id === 'ot_snow_blitz'), 'San Jose must NEVER receive Snow Blitz');
+assert.ok(dnaMod.filterPlaybooksForDNA(allPbs, sanJose).some(p => p.id === 'ot_heat_smoke_relief'), 'San Jose must receive Heat/Smoke Relief');
+
+const stMichael = dnaMod.resolveChurchDNA({ id: 'westbridge', city: 'St. Michael, MN', stateCode: 'MN', countryCode: 'US' });
+assert.equal(stMichael.climate.id, 'snow_freeze');
+assert.ok(dnaMod.filterPlaybooksForDNA(allPbs, stMichael).some(p => p.id === 'ot_snow_blitz'), 'MN must keep Snow Blitz');
+
+const manhattan = dnaMod.resolveChurchDNA({ id: 'nyc', city: 'Manhattan, NY', stateCode: 'NY', countryCode: 'US' });
+assert.equal(manhattan.settlement.id, 'dense_urban');
+assert.equal(manhattan.polity.homeSpaceLabel, 'Home');
+
+const nairobi = dnaMod.resolveChurchDNA({ id: 'nbo', city: 'Nairobi', countryCode: 'KE' });
+assert.equal(nairobi.economics.rail, 'mobile_money_mpesa');
+assert.equal(nairobi.economics.showUsIrsRules, false);
+assert.equal(nairobi.civic.emergency, '999 / 112');
+assert.equal(dnaMod.validateChurchDNA(nairobi).ok, true);
+
+const saoPaulo = dnaMod.resolveChurchDNA({ id: 'gru', city: 'Sao Paulo', countryCode: 'BR' });
+assert.equal(saoPaulo.economics.rail, 'mobile_money_pix');
+assert.equal(saoPaulo.civic.emergency, '192 / 190');
+
+const stealth = dnaMod.resolveChurchDNA({ id: 'hidden1', city: 'Restricted City', countryCode: 'AE' }, { securityPosture: 'stealth' });
+assert.equal(stealth.posture, 'stealth');
+assert.equal(stealth.culture.gatheringDay, 'Friday');
+assert.equal(dnaMod.validateChurchDNA(stealth, [dnaMod.formatBespokeCopy('Welcome to {homeSpace} with your {shepherd}', stealth)]).ok, true);
+assert.equal(dnaMod.validateChurchDNA(sanJose, ['Bring 4 Snowblowers to San Jose']).ok, false, 'Firewall must reject snowblowers in San Jose');
+assert.equal(dnaMod.validateChurchDNA(stealth, ['Join our church prayer service']).ok, false, 'Firewall must reject religious words in Stealth Mode');
+
+
+// 10. v28.6.1 Watchtower v2 4-Hour Threat Pager + Dedup + l3-reach-engine ChurchDNA Binding Gate
+const wtMod = await import('../cloudflare/watchtower.js');
+const kvStore = new Map();
+const mockKv = {
+  async get(k) { return kvStore.has(k) ? JSON.parse(kvStore.get(k)) : null; },
+  async put(k, v) { kvStore.set(k, v); }
+};
+let emailedSubjects = [];
+const mockFetch = async (url, opts) => {
+  if (String(url).includes('known_exploited_vulnerabilities')) {
+    return {
+      ok: true,
+      async json() {
+        return {
+          vulnerabilities: [{
+            cveID: 'CVE-2026-143945',
+            vendorProject: 'Node.js',
+            product: 'Node.js 26',
+            vulnerabilityName: 'HTTP/2 Frame Flood',
+            shortDescription: 'Active exploit against Node.js 26 TLS stack',
+            requiredAction: 'Update Node.js runtime immediately'
+          }]
+        };
+      }
+    };
+  }
+  if (String(url).includes('changelog/rss')) {
+    return {
+      ok: true,
+      async text() {
+        return '<rss><channel><item><title>Workers AI Deprecation: llama-3.1-8b-instruct</title><link>https://developers.cloudflare.com/changelog/</link><description>Model sunset notice</description></item></channel></rss>';
+      }
+    };
+  }
+  if (opts?.method === 'POST') {
+    const b = JSON.parse(opts.body || '{}');
+    emailedSubjects.push(b.subject || b.text || 'alert');
+    return { ok: true, async json() { return { id: 'ok' }; } };
+  }
+  return { ok: false };
+};
+const mockEnv = { SPLICE_KV: mockKv, FOUNDER_ALERT_EMAIL: 'ben@splicetogether.com', FOUNDER_WEBHOOK_URL: 'https://hooks.example.test/watchtower' };
+const run1 = await wtMod.runWatchtowerImmediateThreatPager(mockEnv, { fetchImpl: mockFetch });
+assert.equal(run1.alertsFound, 2, 'Watchtower v2 must catch both CISA KEV CVE and CF Workers AI deprecation');
+assert.equal(run1.dispatched, true, 'Watchtower v2 must immediately dispatch alert');
+const run2 = await wtMod.runWatchtowerImmediateThreatPager(mockEnv, { fetchImpl: mockFetch });
+assert.equal(run2.alertsFound, 0, 'Watchtower v2 must deduplicate already-alerted threats');
+
+const reachSrcCheck = fs.readFileSync('js/layers/l3-reach-engine.js', 'utf8');
+assert.ok(reachSrcCheck.includes('filterPlaybooksForDNA'), 'l3-reach-engine.js must filter playbooks via ChurchDNA');
+assert.ok(!/Standby Bench:[^\n]*Snowblowers/i.test(reachSrcCheck), 'l3-reach-engine.js must not hardcode Snowblowers on Standby Bench');
+
 console.log('ALL SPLICE v28.5.0 IDENTITY, FAIRNESS, SAFETY, OVERRIDE & PLAIN-ENGLISH GATES PASSED.');
 process.exit(0);

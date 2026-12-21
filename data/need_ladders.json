@@ -52,7 +52,7 @@
     "id": "yard",
     "group": "1. Everyday Care & Mobility",
     "icon": "❄️",
-    "label": "Snow, Yard & Outdoor Help",
+    "label": "Yard, Storm & Outdoor Help",
     "tier": "Outdoor Helper",
     "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
     "howGuideId": "fm_basics",
@@ -172,7 +172,7 @@
     "tier": "Care Team & Career Mentors",
     "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
     "howGuideId": "fm_basics",
-    "partnerFallback": "Minnesota CareerForce (careerforcemn.com) offers free resume coaching, job fairs, and training grants.",
+    "partnerFallback": "Local workforce centers and public libraries offer free resume coaching, job boards, and career grants.",
     "logisticsFields": [
       { "key": "field", "label": "Industry or Type of Work", "type": "text", "placeholder": "e.g., Warehouse/CDL, office admin, trades, IT, healthcare" },
       { "key": "timeline", "label": "Current Situation", "type": "select", "options": ["Need income immediately", "Laid off / transitioning next 30 days", "Looking for a fresh-start / fair-chance interview"] }
@@ -260,7 +260,7 @@
     "tier": "Care Helper / Friendly Visitor",
     "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
     "howGuideId": "fm_basics",
-    "partnerFallback": "Senior Linkage Line (1-800-333-2433) provides free local senior support and home-care navigation.",
+    "partnerFallback": "Local senior support agencies (or Eldercare Locator in the US) provide free aging and home-care navigation.",
     "logisticsFields": [
       { "key": "visitStyle", "label": "Preferred Style", "type": "select", "options": ["30-min coffee & conversation", "Weekly encouraging phone call", "Light errands / carry heavy groceries inside", "Read Scripture or hymn visit"] }
     ],

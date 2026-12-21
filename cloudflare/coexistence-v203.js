@@ -1,3 +1,4 @@
+import { resolveChurchDNA, validateChurchDNA } from '../js/core/church-dna.js';
 import { isAutoSubmittedOrLoopEmail, extractBoundedPlainTextFromMime, maskSenderForStaging, classifyCareEmailDeterministic, buildHumanAttributedEmailReceipt } from './email-triage.js';
 import {
   synthesizeRecipePlan,
@@ -1609,7 +1610,9 @@ export async function handleCoexistenceV203Routes({
       ).bind(feedbackId, tenantId, lane, category, senderRole, senderLabel, messageText, safeTelemetry).run();
     }
     if (lane === 'founder_product') {
-      await dispatchFounderAlert(env, {
+      const supportInbox = env?.SUPPORT_INBOX_EMAIL || 'support@splicetogether.com';
+      await dispatchOutboundEmail(env, {
+        to: supportInbox,
         subject: `[Splice Feedback] ${senderRole.toUpperCase()} @ ${tenantId} (${category})`,
         textBody: `From: ${senderLabel} (${senderRole})\nChurch: ${tenantId}\nCategory: ${category}\n\nMessage:\n${messageText}`
       }).catch(() => {});
@@ -1644,6 +1647,104 @@ export async function handleCoexistenceV203Routes({
       await dbPrimary.prepare('UPDATE feedback_suggestions SET status = ? WHERE feedback_id = ?').bind(nextStatus, feedbackId).run();
     }
     return jsonResp({ ok: true, feedbackId, status: nextStatus }, 200, origin);
+  }
+
+
+  // 17D. v28.6.1 Global 8-Axis ChurchDNA Edge Compiler (POST /api/church-dna/compile & GET /api/church-dna)
+  if (url.pathname === '/api/church-dna' && request.method === 'GET') {
+    const tenantId = clean(url.searchParams.get('tenant') || 'westbridge', 48);
+    if (env.SPLICE_KV) {
+      const cached = await env.SPLICE_KV.get(`church_dna:${tenantId}`, 'json').catch(() => null);
+      if (cached) return jsonResp({ ok: true, source: 'kv', dna: cached }, 200, origin);
+    }
+    const fallbackDna = resolveChurchDNA({ id: tenantId });
+    return jsonResp({ ok: true, source: 'deterministic', dna: fallbackDna }, 200, origin);
+  }
+
+  if (url.pathname === '/api/church-dna/compile' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const tenantInput = {
+      id: clean(body.tenantId || 'custom_church', 48),
+      name: clean(body.churchName || '', 80),
+      city: clean(body.city || '', 60),
+      stateCode: clean(body.stateCode || '', 8).toUpperCase(),
+      countryCode: clean(body.countryCode || 'US', 4).toUpperCase(),
+      sizeTier: clean(body.sizeTier || '', 32),
+      lat: typeof body.lat === 'number' ? body.lat : null
+    };
+    const cfgInput = {
+      polityId: clean(body.polityId || 'non_denom', 32),
+      securityPosture: clean(body.securityPosture || 'open', 16),
+      settlementId: clean(body.settlementId || '', 32),
+      climateId: clean(body.climateId || '', 32),
+      culturalFraming: clean(body.culturalFraming || '', 32),
+      gatheringDay: clean(body.gatheringDay || '', 16),
+      voiceFirst: Boolean(body.voiceFirst),
+      lowData: Boolean(body.lowData),
+      languages: Array.isArray(body.languages) ? body.languages.slice(0, 6) : ['en']
+    };
+
+    let aiCompiled = null;
+    if (env.AI && typeof env.AI.run === 'function' && body.useAi !== false) {
+      try {
+        const aiOut = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
+          max_tokens: 450,
+          response_format: {
+            type: 'json_schema',
+            json_schema: {
+              name: 'church_dna_overrides',
+              schema: {
+                type: 'object',
+                properties: {
+                  polity: {
+                    type: 'object',
+                    properties: {
+                      homeSpaceLabel: { type: 'string' },
+                      shepherd: { type: 'string' },
+                      careTeam: { type: 'string' },
+                      group: { type: 'string' }
+                    }
+                  },
+                  culture: {
+                    type: 'object',
+                    properties: {
+                      framing: { type: 'string', enum: ['direct_self_serve', 'honor_shame_indirect'] },
+                      gatheringDay: { type: 'string', enum: ['Friday', 'Saturday', 'Sunday'] }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          messages: [
+            { role: 'system', content: 'Compile culturally authentic, non-US-centric church care labels in strict JSON. Never emit snow gear for warm climates or religious words in stealth mode.' },
+            { role: 'user', content: JSON.stringify({ tenantInput, cfgInput, voiceSummary: clean(body.voiceSummary || '', 280) }) }
+          ]
+        });
+        const parsed = typeof aiOut?.response === 'string' ? JSON.parse(aiOut.response) : aiOut?.response;
+        if (parsed && typeof parsed === 'object') aiCompiled = parsed;
+      } catch { /* fall back to deterministic compiler */ }
+    }
+
+    let dna = resolveChurchDNA(tenantInput, cfgInput, { aiCompiled, pastorOverrides: body.pastorOverrides || null });
+    let fw = validateChurchDNA(dna);
+    let firewallFallbackUsed = false;
+    if (!fw.ok) {
+      // Contradiction Firewall rejected AI output -> drop AI overrides cleanly & re-verify deterministic manifest
+      dna = resolveChurchDNA(tenantInput, cfgInput, { aiCompiled: null, pastorOverrides: body.pastorOverrides || null });
+      fw = validateChurchDNA(dna);
+      firewallFallbackUsed = true;
+    }
+
+    if (env.SPLICE_KV && typeof env.SPLICE_KV.put === 'function') {
+      await env.SPLICE_KV.put(`church_dna:${tenantInput.id}`, JSON.stringify(dna), { expirationTtl: 30 * 86400 }).catch(() => {});
+    }
+    if (env.DB && typeof env.DB.prepare === 'function') {
+      const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
+      await dbPrimary.prepare('CREATE TABLE IF NOT EXISTS church_dna_manifests (tenant_id TEXT PRIMARY KEY, dna_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime(\'now\')))').run().catch(() => {});
+      await dbPrimary.prepare('INSERT OR REPLACE INTO church_dna_manifests (tenant_id, dna_json, updated_at) VALUES (?, ?, datetime(\'now\'))').bind(tenantInput.id, JSON.stringify(dna)).run().catch(() => {});
+    }
+    return jsonResp({ ok: true, firewallOk: fw.ok, firewallFallbackUsed, dna }, 200, origin);
   }
 
   // 17C. v23.1 Standalone Zero-Ad 14-Day Family Care Page Create, Read & Atomic Claim (/api/standalone-care-pages)

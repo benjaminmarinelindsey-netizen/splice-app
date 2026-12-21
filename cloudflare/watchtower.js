@@ -699,7 +699,7 @@ export async function runWatchtowerHorizonRadarScan(env, {
 
   if (env?.AI && typeof env.AI.run === "function" && (brief.top5Decisions.length > 0 || openFeedback.length > 0)) {
     try {
-      const aiResp = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", {
+      const aiResp = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
         max_tokens: 220,
         messages: [
           { role: "system", content: "You are the Splice Church Care CTO Horizon Scout. Summarize in 3 crisp plain-English sentences which platform, tax/regulatory, or pastor feedback item deserves founder attention this week. Zero hype." },
@@ -725,6 +725,12 @@ export async function runWatchtowerHorizonRadarScan(env, {
     "",
     `OPEN BUILDER FEEDBACK (${openFeedback.length}):`,
     openFeedback.length ? openFeedback.map(f => `  - [${f.senderRole} @ ${f.tenantId}] ${f.messageText}`).join("\n") : "  - Zero unarchived notes.",
+    "",
+    "WEEKLY SWOT SNAPSHOT:",
+    `  - STRENGTHS: ${newChurches.length} live self-serve church(es); 8-axis ChurchDNA + Contradiction Firewall active.`,
+    `  - WEAKNESSES: ${openFeedback.length} open user/pastor note(s); ${unknownClusters.length} recurring unmet search pattern(s).`,
+    `  - OPPORTUNITIES: ${brief.top5Decisions.length} platform/civic horizon signal(s) queued for upgrade review.`,
+    `  - THREATS: Automated 4-hour CISA KEV + Cloudflare Deprecation pager active.`,
     "",
     `TOP HORIZON PROPOSALS (${brief.top5Decisions.length}):`,
     brief.top5Decisions.length ? brief.top5Decisions.map(d => `  - (${d.leverageScore}) ${d.title} -> ${d.primarySourceUrl || ""}`).join("\n") : "  - All watched federal & platform feeds steady.",
@@ -2063,4 +2069,97 @@ export async function getOrMintVapidPublicKey(env) {
     await env.SPLICE_KV.put("push:vapid_keypair_v24", JSON.stringify({ publicKeyB64Url, privJwk, createdAt: new Date().toISOString() })).catch(() => {});
   }
   return publicKeyB64Url;
+}
+
+
+// ============================================================================
+// 10. v28.6.1 Watchtower v2 — 4-Hour Immediate Threat Pager (CISA KEV + CF RSS)
+// ============================================================================
+export const SPLICE_STACK_WATCH_RE = /\b(cloudflare|workers\s*ai|d1|node\.?js|v8|openssl|tls|webauthn|twilio|10dlc|deprecat|waf\s+emergency|llama-3|cve-202[5-9])\b/i;
+
+export async function runWatchtowerImmediateThreatPager(env, {
+  fetchImpl = globalThis.fetch,
+  kevUrl = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json',
+  cfRssUrl = 'https://developers.cloudflare.com/changelog/rss/index.xml',
+  nowIso = new Date().toISOString()
+} = {}) {
+  const alerts = [];
+  const kvKey = 'watchtower:seen_threat_ids_v2';
+  const seenList = env?.SPLICE_KV ? (await env.SPLICE_KV.get(kvKey, 'json').catch(() => [])) : [];
+  const seen = new Set(Array.isArray(seenList) ? seenList : []);
+
+  // 1. CISA Known Exploited Vulnerabilities (KEV) — highest-signal active exploit feed
+  if (typeof fetchImpl === 'function') {
+    try {
+      const r = await fetchImpl(kevUrl, { headers: { 'User-Agent': 'SpliceWatchtower/28.6 (+https://www.splicetogether.com)' } });
+      if (r?.ok) {
+        const j = await r.json().catch(() => ({}));
+        const vulns = Array.isArray(j.vulnerabilities) ? j.vulnerabilities.slice(-40) : [];
+        for (const v of vulns) {
+          const text = `${v.cveID || ''} ${v.vendorProject || ''} ${v.product || ''} ${v.vulnerabilityName || ''} ${v.shortDescription || ''}`;
+          if (SPLICE_STACK_WATCH_RE.test(text) && !seen.has(v.cveID)) {
+            alerts.push({
+              id: v.cveID || `kev_${alerts.length}`,
+              severity: 'P0',
+              source: 'CISA KEV',
+              title: `${v.cveID}: ${v.vendorProject} ${v.product}`,
+              summary: String(v.shortDescription || v.vulnerabilityName || '').slice(0, 220),
+              action: String(v.requiredAction || 'Audit Splice runtime & dependencies immediately.').slice(0, 180)
+            });
+          }
+        }
+      }
+    } catch { /* non-fatal network error */ }
+
+    // 2. Cloudflare Changelog RSS (Workers AI deprecations, WAF emergency releases, D1/KV breaking changes)
+    try {
+      const r = await fetchImpl(cfRssUrl, { headers: { 'User-Agent': 'SpliceWatchtower/28.6 (+https://www.splicetogether.com)' } });
+      if (r?.ok) {
+        const xml = await r.text();
+        const items = parseRssItemsBounded(xml, 'Cloudflare Changelog', 12);
+        for (const it of items) {
+          const blob = `${it.title || ''} ${it.summary || ''}`;
+          const isUrgentCf = /deprecat|breaking|emergency|cve-|outage|removed|sunset/i.test(blob) && SPLICE_STACK_WATCH_RE.test(blob);
+          const id = `cf:${String(it.link || it.title || '').slice(0, 90)}`;
+          if (isUrgentCf && !seen.has(id)) {
+            alerts.push({
+              id,
+              severity: /emergency|cve-|breaking/i.test(blob) ? 'P0' : 'P1',
+              source: 'Cloudflare Changelog',
+              title: String(it.title || 'Cloudflare Platform Notice').slice(0, 140),
+              summary: String(it.summary || '').slice(0, 220),
+              action: `Review ${it.link || 'https://developers.cloudflare.com/changelog/'} and update Splice worker/bindings if impacted.`
+            });
+          }
+        }
+      }
+    } catch { /* non-fatal network error */ }
+  }
+
+  let dispatched = false;
+  if (alerts.length > 0) {
+    const body = [
+      `SPLICE WATCHTOWER IMMEDIATE THREAT ALERT (${nowIso.slice(0, 16)}Z)`,
+      '==================================================================',
+      `Detected ${alerts.length} new stack-relevant threat/deprecation signal(s):`,
+      '',
+      ...alerts.map(a => `[${a.severity} · ${a.source}] ${a.title}\n  Details: ${a.summary}\n  Action:  ${a.action}`),
+      '',
+      'Ops Dashboard: https://www.splicetogether.com/?ops=1'
+    ].join('\n');
+
+    const res = await dispatchFounderAlert(env, {
+      subject: `[Splice P0/P1 Threat] ${alerts[0].title}${alerts.length > 1 ? ` (+${alerts.length - 1} more)` : ''}`,
+      textBody: body,
+      fetchImpl
+    }).catch(() => ({ ok: false }));
+    dispatched = Boolean(res?.ok);
+
+    for (const a of alerts) seen.add(a.id);
+    if (env?.SPLICE_KV && typeof env.SPLICE_KV.put === 'function') {
+      await env.SPLICE_KV.put(kvKey, JSON.stringify([...seen].slice(-200)), { expirationTtl: 60 * 86400 }).catch(() => {});
+    }
+  }
+
+  return { ok: true, alertsFound: alerts.length, dispatched, alerts, checkedAt: nowIso };
 }

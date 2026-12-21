@@ -301,7 +301,7 @@ function getCatalogForRole() {
 export function openCommandPalette() {
   const allItems = getCatalogForRole();
   const placeholder = state.layer === 'l1'
-    ? t('palette_placeholder_l1', 'Type what you need—babysitting, meals, snow shovel, dark mode…')
+    ? t('palette_placeholder_l1', 'Type what you need—babysitting, meals, rides, dark mode…')
     : 'Type any care queue, member need, map landmark, or church tool…';
 
   const searchIn = el('input', {

@@ -54,10 +54,11 @@ tag = "v2440_care_room_sqlite"
 new_sqlite_classes = ["CareRoomDO"]
 
 [triggers]
-crons = ["0 */6 * * *", "0 6 * * *", "0 13 * * MON"]
+crons = ["0 */4 * * *", "0 6 * * *", "0 13 * * MON"]
 [vars]
 FOUNDER_ALERT_EMAIL = "ben@splicetogether.com"
 SUPPORT_FROM_EMAIL = "support@splicetogether.com"
+SUPPORT_INBOX_EMAIL = "support@splicetogether.com"
 
 # Optional $0 Native Cloudflare Worker Email Binding (uncomment once Email Routing is enabled on splicetogether.com):
 # [[send_email]]

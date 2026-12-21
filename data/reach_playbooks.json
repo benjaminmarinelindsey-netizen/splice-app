@@ -3,23 +3,67 @@
     "regionLabel": "Meadowbrook & Oakridge Regional Corridor (ACS 5-Yr Baseline)",
     "updatedYear": "2026",
     "indicators": [
-      { "id": "ci1", "metric": "Older Adults Living Alone (65+)", "value": "14.8%", "trend": "Rising", "openDoor": "Winter driveway blitzes, Senior Scam-Shield coffee, and weekly friendly visits." },
-      { "id": "ci2", "metric": "Cost-Burdened Renters (>30% Income)", "value": "39.2%", "trend": "High Pressure", "openDoor": "Four-Walls budget coaching, direct-to-utility Care Fund bridges, and 211 referrals." },
-      { "id": "ci3", "metric": "Households Speaking Non-English at Home", "value": "9.4%", "trend": "Growing", "openDoor": "Bilingual Shared Tables, Community Bridge co-design, and Top-8 language QR cards." },
-      { "id": "ci4", "metric": "Single-Parent & Shift-Work Households", "value": "18.1%", "trend": "Steady", "openDoor": "Free single-parent oil/tire safety checks, Parent Respite Nights, and snow-day backup." }
+      {
+        "id": "ci1",
+        "metric": "Older Adults Living Alone (65+)",
+        "value": "14.8%",
+        "trend": "Rising",
+        "openDoor": "Winter driveway blitzes, Senior Scam-Shield coffee, and weekly friendly visits."
+      },
+      {
+        "id": "ci2",
+        "metric": "Cost-Burdened Renters (>30% Income)",
+        "value": "39.2%",
+        "trend": "High Pressure",
+        "openDoor": "Four-Walls budget coaching, direct-to-utility Care Fund bridges, and 211 referrals."
+      },
+      {
+        "id": "ci3",
+        "metric": "Households Speaking Non-English at Home",
+        "value": "9.4%",
+        "trend": "Growing",
+        "openDoor": "Bilingual Shared Tables, Community Bridge co-design, and Top-8 language QR cards."
+      },
+      {
+        "id": "ci4",
+        "metric": "Single-Parent & Shift-Work Households",
+        "value": "18.1%",
+        "trend": "Steady",
+        "openDoor": "Free single-parent oil/tire safety checks, Parent Respite Nights, and snow-day backup."
+      }
     ],
     "local211Map": [
-      { "id": "r1", "agency": "Riverview Area Food Shelf", "gap": "Low on gluten-free, infant formula, and evening pickup hours", "bridge": "Monthly church pantry run + porch drops for homebound households." },
-      { "id": "r2", "agency": "County Community Action (EAP)", "gap": "Winter heating grant backlog (3–4 week wait)", "bridge": "Direct-to-utility micro-bridge prevents disconnect while county processes grant." },
-      { "id": "r3", "agency": "County Mobility & Dial-a-Ride", "gap": "48-hour booking lead time; limited early medical runs", "bridge": "Vetted church drivers cover urgent outpatient follow-ups (requires HNOA confirmation)." },
-      { "id": "r4", "agency": "Regional Crisis & Family Shelter Network", "gap": "Short-term motel gaps on freezing weekends", "bridge": "Dual-approved Care Fund commercial motel voucher + Warmth Shed loaners." }
+      {
+        "id": "r1",
+        "agency": "Riverview Area Food Shelf",
+        "gap": "Low on gluten-free, infant formula, and evening pickup hours",
+        "bridge": "Monthly church pantry run + porch drops for homebound households."
+      },
+      {
+        "id": "r2",
+        "agency": "County Community Action (EAP)",
+        "gap": "Winter heating grant backlog (3–4 week wait)",
+        "bridge": "Direct-to-utility micro-bridge prevents disconnect while county processes grant."
+      },
+      {
+        "id": "r3",
+        "agency": "County Mobility & Dial-a-Ride",
+        "gap": "48-hour booking lead time; limited early medical runs",
+        "bridge": "Vetted church drivers cover urgent outpatient follow-ups (requires HNOA confirmation)."
+      },
+      {
+        "id": "r4",
+        "agency": "Regional Crisis & Family Shelter Network",
+        "gap": "Short-term motel gaps on freezing weekends",
+        "bridge": "Dual-approved Care Fund commercial motel voucher + Warmth Shed loaners."
+      }
     ]
   },
   "outreachTemplates": [
     {
       "id": "ot_snow_blitz",
       "scale": "Small (5–15 Volunteers)",
-      "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
+      "wheelhouseTier": "Tier 1 · Cold-Climate Wheelhouse",
       "prerequisite": "Zero special licenses — any 40-person church can run this safely (no roofs or ladders).",
       "scaleDownTip": "Have only 4 helpers? Clear 3 solo-senior driveways in 60 minutes and call it a win.",
       "howGuideId": "fm_basics",
@@ -28,12 +72,33 @@
       "leadTime": "1–2 Weeks",
       "impact": "Clears 8–12 driveways and walkways in one Saturday morning with zero strings attached.",
       "inventory": [
-        { "item": "Ergonomic snow shovels & ice-melt bags", "target": "8 shovels + 6 bags" },
-        { "item": "2-stage snowblowers (cleared adult operators only)", "target": "2 units" },
-        { "item": "2-person crew assignments (capped at 3 driveways per team)", "target": "4 teams" },
-        { "item": "Hot cocoa / coffee thermoses & warming mittens at staging", "target": "2 gallons" },
-        { "item": "First-aid kit & high-visibility safety vests for road aprons", "target": "2 kits + 12 vests" },
-        { "item": "Gospel Bridge door-hanger cards (zero strings attached)", "target": "15 cards" }
+        {
+          "item": "Ergonomic snow shovels & ice-melt bags",
+          "target": "8 shovels + 6 bags"
+        },
+        {
+          "item": "2-stage snowblowers (cleared adult operators only)",
+          "target": "2 units"
+        },
+        {
+          "item": "2-person crew assignments (capped at 3 driveways per team)",
+          "target": "4 teams"
+        },
+        {
+          "item": "Hot cocoa / coffee thermoses & warming mittens at staging",
+          "target": "2 gallons"
+        },
+        {
+          "item": "First-aid kit & high-visibility safety vests for road aprons",
+          "target": "2 kits + 12 vests"
+        },
+        {
+          "item": "Gospel Bridge door-hanger cards (zero strings attached)",
+          "target": "15 cards"
+        }
+      ],
+      "climates": [
+        "snow_freeze"
       ]
     },
     {
@@ -48,12 +113,30 @@
       "leadTime": "3–6 Weeks",
       "impact": "Fluid top-off, wiper swap, tire-tread/pressure check, interior vacuum, and warm breakfast waiting room.",
       "inventory": [
-        { "item": "Vetted auto mechanics / diagnostic leads (non-invasive checks)", "target": "4 mechanics" },
-        { "item": "Washer fluid jugs, wiper blades & basic 5W-30/0W-20 oil", "target": "20 cars stocked" },
-        { "item": "Portable air compressor, tread gauges & shop vacs", "target": "3 bays" },
-        { "item": "Safety wheel chocks, drip pans & oil-spill absorbent", "target": "4 sets" },
-        { "item": "Warm waiting-room breakfast & kids coloring table (Two-Adult rule)", "target": "4 hosts" },
-        { "item": "Gospel Bridge QR welcome cards & trusted local shop referral list", "target": "40 cards" }
+        {
+          "item": "Vetted auto mechanics / diagnostic leads (non-invasive checks)",
+          "target": "4 mechanics"
+        },
+        {
+          "item": "Washer fluid jugs, wiper blades & basic 5W-30/0W-20 oil",
+          "target": "20 cars stocked"
+        },
+        {
+          "item": "Portable air compressor, tread gauges & shop vacs",
+          "target": "3 bays"
+        },
+        {
+          "item": "Safety wheel chocks, drip pans & oil-spill absorbent",
+          "target": "4 sets"
+        },
+        {
+          "item": "Warm waiting-room breakfast & kids coloring table (Two-Adult rule)",
+          "target": "4 hosts"
+        },
+        {
+          "item": "Gospel Bridge QR welcome cards & trusted local shop referral list",
+          "target": "40 cards"
+        }
       ]
     },
     {
@@ -68,12 +151,30 @@
       "leadTime": "6–12 Weeks",
       "impact": "5 simultaneous neighborhood hubs: school spruce-up, park cleanup, senior yard crew, pantry drive, and community meal.",
       "inventory": [
-        { "item": "Site Captain leaders (1 trained lead per hub)", "target": "5 captains" },
-        { "item": "Pickup trucks, utility trailers & Shed tool staging", "target": "6 vehicles" },
-        { "item": "First-aid kits, high-vis vests & offline Plus Code staging sheets", "target": "10 kits + 40 vests" },
-        { "item": "Written site permissions & Two-Adult youth roster check", "target": "5 hubs cleared" },
-        { "item": "Hydration coolers & post-serve community lunch crew", "target": "120 meals" },
-        { "item": "Tear-down & 48-hour Gospel Bridge guest welcome team", "target": "4 welcome leads" }
+        {
+          "item": "Site Captain leaders (1 trained lead per hub)",
+          "target": "5 captains"
+        },
+        {
+          "item": "Pickup trucks, utility trailers & Shed tool staging",
+          "target": "6 vehicles"
+        },
+        {
+          "item": "First-aid kits, high-vis vests & offline Plus Code staging sheets",
+          "target": "10 kits + 40 vests"
+        },
+        {
+          "item": "Written site permissions & Two-Adult youth roster check",
+          "target": "5 hubs cleared"
+        },
+        {
+          "item": "Hydration coolers & post-serve community lunch crew",
+          "target": "120 meals"
+        },
+        {
+          "item": "Tear-down & 48-hour Gospel Bridge guest welcome team",
+          "target": "4 welcome leads"
+        }
       ]
     },
     {
@@ -88,12 +189,30 @@
       "leadTime": "4–6 Weeks",
       "impact": "Certified local Fire/EMS CPST techs inspect car seats while church hosts shaded hospitality, kids play, and new replacement seats.",
       "inventory": [
-        { "item": "Certified CPST inspector partner (Fire/EMS/County Health)", "target": "2 certified techs" },
-        { "item": "Brand-new, unexpired backup convertible/booster seats", "target": "4 new seats" },
-        { "item": "Drive-through traffic cones & shaded inspection bays", "target": "2 canopies + 12 cones" },
-        { "item": "Coffee, cold water & snack hospitality table", "target": "3 hosts" },
-        { "item": "Kids sidewalk-chalk & waiting zone (parents stay in sight)", "target": "2 hosts" },
-        { "item": "Monday thank-you meal drop for Fire/EMS shift partners", "target": "1 shift meal" }
+        {
+          "item": "Certified CPST inspector partner (Fire/EMS/County Health)",
+          "target": "2 certified techs"
+        },
+        {
+          "item": "Brand-new, unexpired backup convertible/booster seats",
+          "target": "4 new seats"
+        },
+        {
+          "item": "Drive-through traffic cones & shaded inspection bays",
+          "target": "2 canopies + 12 cones"
+        },
+        {
+          "item": "Coffee, cold water & snack hospitality table",
+          "target": "3 hosts"
+        },
+        {
+          "item": "Kids sidewalk-chalk & waiting zone (parents stay in sight)",
+          "target": "2 hosts"
+        },
+        {
+          "item": "Monday thank-you meal drop for Fire/EMS shift partners",
+          "target": "1 shift meal"
+        }
       ]
     },
     {
@@ -108,12 +227,30 @@
       "leadTime": "2–3 Weeks",
       "impact": "Stocks age-banded duffels so kids entering emergency placement never carry belongings in a trash bag.",
       "inventory": [
-        { "item": "New canvas or wheeled duffel bags (never trash bags)", "target": "12 duffels" },
-        { "item": "New pajamas, socks & underwear sorted by age band (0–17)", "target": "12 complete sets" },
-        { "item": "Full-size hygiene kits (toothbrush, wash, detangler, hair care)", "target": "12 kits" },
-        { "item": "Comfort item (plush blanket, journal, or flashlight)", "target": "12 comfort items" },
-        { "item": "Diapers, wipes & formula vouchers for infant/toddler bags", "target": "4 packs" },
-        { "item": "Handwritten encouragement card for the foster/kinship parent", "target": "12 cards" }
+        {
+          "item": "New canvas or wheeled duffel bags (never trash bags)",
+          "target": "12 duffels"
+        },
+        {
+          "item": "New pajamas, socks & underwear sorted by age band (0–17)",
+          "target": "12 complete sets"
+        },
+        {
+          "item": "Full-size hygiene kits (toothbrush, wash, detangler, hair care)",
+          "target": "12 kits"
+        },
+        {
+          "item": "Comfort item (plush blanket, journal, or flashlight)",
+          "target": "12 comfort items"
+        },
+        {
+          "item": "Diapers, wipes & formula vouchers for infant/toddler bags",
+          "target": "4 packs"
+        },
+        {
+          "item": "Handwritten encouragement card for the foster/kinship parent",
+          "target": "12 cards"
+        }
       ]
     },
     {
@@ -128,18 +265,36 @@
       "leadTime": "3 Weeks",
       "impact": "Dignified 4-week family dinner + practical budget triage (Food, Utilities, Shelter, Transport) with zero shame.",
       "inventory": [
-        { "item": "Non-soliciting budget mentors (Zero financial-product pitching)", "target": "4 mentors" },
-        { "item": "Printed Four-Walls budget binders, pens & cash-plan sheets", "target": "20 binders" },
-        { "item": "501(r) hospital charity-care & local 211 resource handout", "target": "20 packets" },
-        { "item": "Warm family dinner crew (allergy-labeled)", "target": "4 weekly meals" },
-        { "item": "Screened Two-Adult childcare & homework table", "target": "4 cleared helpers" },
-        { "item": "Quiet 30-day follow-up coffee check-in option", "target": "4 mentors" }
+        {
+          "item": "Non-soliciting budget mentors (Zero financial-product pitching)",
+          "target": "4 mentors"
+        },
+        {
+          "item": "Printed Four-Walls budget binders, pens & cash-plan sheets",
+          "target": "20 binders"
+        },
+        {
+          "item": "501(r) hospital charity-care & local 211 resource handout",
+          "target": "20 packets"
+        },
+        {
+          "item": "Warm family dinner crew (allergy-labeled)",
+          "target": "4 weekly meals"
+        },
+        {
+          "item": "Screened Two-Adult childcare & homework table",
+          "target": "4 cleared helpers"
+        },
+        {
+          "item": "Quiet 30-day follow-up coffee check-in option",
+          "target": "4 mentors"
+        }
       ]
     },
     {
       "id": "ot_coat_closet",
       "scale": "Specialty Playbook",
-      "wheelhouseTier": "Tier 1 · Universal Wheelhouse",
+      "wheelhouseTier": "Tier 1 · Cold-Climate Wheelhouse",
       "prerequisite": "Zero special licenses — launder and zipper-check every coat before setting up.",
       "scaleDownTip": "Portable or small church? Run a Private School Supply Bridge drop directly to school social workers instead of storing racks.",
       "howGuideId": "fm_school_bridge",
@@ -148,12 +303,33 @@
       "leadTime": "4 Weeks",
       "impact": "Clean, boutique-style display of winter coats, waterproof boots, and mittens for school families before first freeze.",
       "inventory": [
-        { "item": "Freshly laundered winter coats sorted by size (kids 4T–adult 3XL)", "target": "120 clean coats" },
-        { "item": "Waterproof snow boots, snow pants & thermal mittens", "target": "60 pairs" },
-        { "item": "Garment racks, sturdy hangers & clear size-divider signs", "target": "8 racks" },
-        { "item": "FERPA-safe Private School invites sent via school social workers", "target": "3 schools" },
-        { "item": "Hot cider welcome table & multilingual / ASL greeters", "target": "6 hosts" },
-        { "item": "Clean tote bags so families carry gear home with dignity", "target": "80 bags" }
+        {
+          "item": "Freshly laundered winter coats sorted by size (kids 4T–adult 3XL)",
+          "target": "120 clean coats"
+        },
+        {
+          "item": "Waterproof snow boots, snow pants & thermal mittens",
+          "target": "60 pairs"
+        },
+        {
+          "item": "Garment racks, sturdy hangers & clear size-divider signs",
+          "target": "8 racks"
+        },
+        {
+          "item": "FERPA-safe Private School invites sent via school social workers",
+          "target": "3 schools"
+        },
+        {
+          "item": "Hot cider welcome table & multilingual / ASL greeters",
+          "target": "6 hosts"
+        },
+        {
+          "item": "Clean tote bags so families carry gear home with dignity",
+          "target": "80 bags"
+        }
+      ],
+      "climates": [
+        "snow_freeze"
       ]
     },
     {
@@ -168,28 +344,208 @@
       "leadTime": "4 Weeks",
       "impact": "Practical Saturday morning equipping families and leaders for humble conflict resolution (never used for abuse cases).",
       "inventory": [
-        { "item": "Trained Pastor / Peacemaking facilitator", "target": "2 facilitators" },
-        { "item": "Printed conflict-de-escalation & listening pocket guides", "target": "40 guides" },
-        { "item": "Clear Domestic Safety screening & 1-800-799-7233 private card", "target": "40 cards" },
-        { "item": "Screened Two-Adult childcare for attending parents", "target": "3 cleared helpers" },
-        { "item": "Coffee, pastry & unhurried fellowship hospitality table", "target": "2 hosts" },
-        { "item": "Private Pastor Talk follow-up sign-up cards (optional)", "target": "20 cards" }
+        {
+          "item": "Trained Pastor / Peacemaking facilitator",
+          "target": "2 facilitators"
+        },
+        {
+          "item": "Printed conflict-de-escalation & listening pocket guides",
+          "target": "40 guides"
+        },
+        {
+          "item": "Clear Domestic Safety screening & 1-800-799-7233 private card",
+          "target": "40 cards"
+        },
+        {
+          "item": "Screened Two-Adult childcare for attending parents",
+          "target": "3 cleared helpers"
+        },
+        {
+          "item": "Coffee, pastry & unhurried fellowship hospitality table",
+          "target": "2 hosts"
+        },
+        {
+          "item": "Private Pastor Talk follow-up sign-up cards (optional)",
+          "target": "20 cards"
+        }
+      ]
+    },
+    {
+      "id": "ot_heat_smoke_relief",
+      "scale": "Small (5–15 Volunteers)",
+      "climates": [
+        "wildfire_smoke",
+        "extreme_heat",
+        "temperate"
+      ],
+      "wheelhouseTier": "Tier 1 · Heat & Air-Quality Wheelhouse",
+      "prerequisite": "Zero special licenses — focus on hydration, HEPA air filters, cooling checks, and power-shutoff readiness.",
+      "scaleDownTip": "Have only 4 helpers? Check on 5 solo seniors during a heat advisory or smoke day and deliver cold water or box-fan filters.",
+      "howGuideId": "fm_basics",
+      "icon": "☀️",
+      "title": "Heatwave, Wildfire Smoke & Power-Shutoff Check-In Blitz",
+      "leadTime": "1 Week",
+      "impact": "Protects seniors and vulnerable households during extreme heat, wildfire smoke, or utility power shutoffs.",
+      "inventory": [
+        {
+          "item": "Box fans + MERV-13 DIY clean-air filter kits or HEPA loaners",
+          "target": "6 kits"
+        },
+        {
+          "item": "Cases of bottled water & electrolyte packets",
+          "target": "10 cases"
+        },
+        {
+          "item": "Charged portable battery banks for medical devices & phones",
+          "target": "4 units"
+        },
+        {
+          "item": "2-person wellness check-in teams (phone + doorway check)",
+          "target": "4 teams"
+        },
+        {
+          "item": "Cooling towels, N95 masks & printed local cooling-center cards",
+          "target": "25 kits"
+        },
+        {
+          "item": "First-aid kit & warm neighbor check-in door hangers (zero strings attached)",
+          "target": "2 kits + 15 cards"
+        }
+      ]
+    },
+    {
+      "id": "ot_storm_flood_relief",
+      "scale": "Small (5–15 Volunteers)",
+      "climates": [
+        "hurricane_cyclone",
+        "tornado_severe",
+        "temperate"
+      ],
+      "wheelhouseTier": "Tier 1 · Storm & Recovery Wheelhouse",
+      "prerequisite": "Ground-level debris and supply delivery only — never roofs, downed power lines, or unlicensed chainsaws.",
+      "scaleDownTip": "Small team? Stage 4 portable charging stations and deliver ice, water, and tarps to 5 households.",
+      "howGuideId": "fm_basics",
+      "icon": "⛈️",
+      "title": "Severe Storm, Outage & Ground-Level Debris Relief",
+      "leadTime": "1 Week",
+      "impact": "Clears ground-level branches, stages tarps and water, and checks on seniors right after a major storm.",
+      "inventory": [
+        {
+          "item": "Work gloves, rakes & ground-level branch shears",
+          "target": "10 sets"
+        },
+        {
+          "item": "Heavy-duty tarps, bungee cords & weatherproof flashlights",
+          "target": "8 kits"
+        },
+        {
+          "item": "Portable charging stations & cases of drinking water",
+          "target": "4 stations + 10 cases"
+        },
+        {
+          "item": "Battery-powered fans, shop towels & heavy contractor cleanup bags",
+          "target": "6 kits"
+        },
+        {
+          "item": "2-person ground-level crew assignments (capped at 3 homes per team)",
+          "target": "4 teams"
+        },
+        {
+          "item": "First-aid kits, high-visibility vests & neighbor care cards",
+          "target": "2 kits + 12 vests"
+        }
       ]
     }
   ],
   "gapBridgingPaths": [
-    { "id": "gb1", "title": "1. Ping Church Shed & Skills", "desc": "Ask members who already listed needed gear (trailers, canopies, blowers) or skills in their Living Profile." },
-    { "id": "gb2", "title": "2. Co-Host With a Local Partner", "desc": "Invite a neighboring church, Lions Club, or Fire/EMS station to share the missing piece rather than canceling." },
-    { "id": "gb3", "title": "3. Ask Opted-In Business Owners", "desc": "Quietly invite opted-in business owners (Tile 5) to donate or offer at-cost supplies (oil jugs, print stock, boots)." },
-    { "id": "gb4", "title": "4. Right-Size Scope Honestly", "desc": "Step down cleanly from Large to Mid or Small — never burn out your core volunteers to hit an arbitrary headcount." }
+    {
+      "id": "gb1",
+      "title": "1. Ping Church Shed & Skills",
+      "desc": "Ask members who already listed needed gear (trailers, canopies, blowers) or skills in their Living Profile."
+    },
+    {
+      "id": "gb2",
+      "title": "2. Co-Host With a Local Partner",
+      "desc": "Invite a neighboring church, Lions Club, or Fire/EMS station to share the missing piece rather than canceling."
+    },
+    {
+      "id": "gb3",
+      "title": "3. Ask Opted-In Business Owners",
+      "desc": "Quietly invite opted-in business owners (Tile 5) to donate or offer at-cost supplies (oil jugs, print stock, boots)."
+    },
+    {
+      "id": "gb4",
+      "title": "4. Right-Size Scope Honestly",
+      "desc": "Step down cleanly from Large to Mid or Small — never burn out your core volunteers to hit an arbitrary headcount."
+    }
   ],
   "institutionalHubs": [
-    { "id": "hub_schools", "icon": "🏫", "name": "Public Schools & Bus Garages", "contactRole": "School Social Worker / Principal", "rhythm": "Monthly + Back-to-School / Winter", "zeroNameBridge": true, "svgX": 255, "svgY": 165, "actions": "Private School Supply Bridge (social worker requests coat/shoe size or grocery card by code—zero student PII ever enters Splice) + Teacher Lounge blessing." },
-    { "id": "hub_senior", "icon": "🏡", "name": "Assisted Living & Memory Care", "contactRole": "Activity Director", "rhythm": "Monthly", "zeroNameBridge": false, "svgX": 140, "svgY": 118, "actions": "Hymn sings, puzzle & coffee hours, holiday flower drops, and adopting residents with no local family." },
-    { "id": "hub_first_resp", "icon": "🚒", "name": "Fire, Police, EMS & 911 Dispatch", "contactRole": "Shift Commander / Chaplain Liaison", "rhythm": "Quarterly + Holidays", "zeroNameBridge": false, "svgX": 300, "svgY": 230, "actions": "Night-shift hot meal drops, quiet spouse/family support during critical incidents, and CPST car-seat clinic partnership." },
-    { "id": "hub_hospitals", "icon": "🏥", "name": "Regional Hospitals & Clinics", "contactRole": "Hospital Chaplaincy / Charge Nurse", "rhythm": "Quarterly + Holiday Shifts", "zeroNameBridge": false, "svgX": 438, "svgY": 135, "actions": "ER/ICU night-shift snack baskets, waiting-room charger & comfort bags, and quiet pastoral presence." },
-    { "id": "hub_colleges", "icon": "🎓", "name": "Colleges, Trade Schools & International Students", "contactRole": "Student Life / Campus Ministry Lead", "rhythm": "Semester Start & Finals", "zeroNameBridge": false, "svgX": 470, "svgY": 248, "actions": "Move-in muscle crews, airport pickups, Sunday Shared Table seats, and finals-week soup/snack drops." },
-    { "id": "hub_motels", "icon": "🏨", "name": "Extended-Stay Motels & Mobile Home Parks", "contactRole": "Property Manager / County Liaison", "rhythm": "Bi-Monthly", "zeroNameBridge": false, "svgX": 158, "svgY": 252, "actions": "Dignified laundry-quarter & detergent packs, microwave-friendly pantry bags, and kids winter gear with zero stigma." }
+    {
+      "id": "hub_schools",
+      "icon": "🏫",
+      "name": "Public Schools & Bus Garages",
+      "contactRole": "School Social Worker / Principal",
+      "rhythm": "Monthly + Back-to-School / Winter",
+      "zeroNameBridge": true,
+      "svgX": 255,
+      "svgY": 165,
+      "actions": "Private School Supply Bridge (social worker requests coat/shoe size or grocery card by code—zero student PII ever enters Splice) + Teacher Lounge blessing."
+    },
+    {
+      "id": "hub_senior",
+      "icon": "🏡",
+      "name": "Assisted Living & Memory Care",
+      "contactRole": "Activity Director",
+      "rhythm": "Monthly",
+      "zeroNameBridge": false,
+      "svgX": 140,
+      "svgY": 118,
+      "actions": "Hymn sings, puzzle & coffee hours, holiday flower drops, and adopting residents with no local family."
+    },
+    {
+      "id": "hub_first_resp",
+      "icon": "🚒",
+      "name": "Fire, Police, EMS & 911 Dispatch",
+      "contactRole": "Shift Commander / Chaplain Liaison",
+      "rhythm": "Quarterly + Holidays",
+      "zeroNameBridge": false,
+      "svgX": 300,
+      "svgY": 230,
+      "actions": "Night-shift hot meal drops, quiet spouse/family support during critical incidents, and CPST car-seat clinic partnership."
+    },
+    {
+      "id": "hub_hospitals",
+      "icon": "🏥",
+      "name": "Regional Hospitals & Clinics",
+      "contactRole": "Hospital Chaplaincy / Charge Nurse",
+      "rhythm": "Quarterly + Holiday Shifts",
+      "zeroNameBridge": false,
+      "svgX": 438,
+      "svgY": 135,
+      "actions": "ER/ICU night-shift snack baskets, waiting-room charger & comfort bags, and quiet pastoral presence."
+    },
+    {
+      "id": "hub_colleges",
+      "icon": "🎓",
+      "name": "Colleges, Trade Schools & International Students",
+      "contactRole": "Student Life / Campus Ministry Lead",
+      "rhythm": "Semester Start & Finals",
+      "zeroNameBridge": false,
+      "svgX": 470,
+      "svgY": 248,
+      "actions": "Move-in muscle crews, airport pickups, Sunday Shared Table seats, and finals-week soup/snack drops."
+    },
+    {
+      "id": "hub_motels",
+      "icon": "🏨",
+      "name": "Extended-Stay Motels & Mobile Home Parks",
+      "contactRole": "Property Manager / County Liaison",
+      "rhythm": "Bi-Monthly",
+      "zeroNameBridge": false,
+      "svgX": 158,
+      "svgY": 252,
+      "actions": "Dignified laundry-quarter & detergent packs, microwave-friendly pantry bags, and kids winter gear with zero stigma."
+    }
   ],
   "commonsPlaybooks": [
     {
@@ -218,32 +574,138 @@
     }
   ],
   "missionCalendar": [
-    { "month": "January", "focus": "Winter Warmth & Furnace Watch", "scale": "Small", "hub": "Seniors & Extended-Stay Motels" },
-    { "month": "February", "focus": "Four-Walls Budget Cohort & Caregiver Respite", "scale": "Specialty", "hub": "Caregivers & Working Families" },
-    { "month": "March", "focus": "Spring Storm & Sump-Pump Shed Readiness", "scale": "Small", "hub": "Neighborhood Readiness" },
-    { "month": "April", "focus": "Easter Neighbor Welcome & Walk-In-With-Me", "scale": "Mid", "hub": "All Neighborhoods" },
-    { "month": "May", "focus": "Teacher Appreciation & Bus Garage Blessing", "scale": "Small", "hub": "Public Schools" },
-    { "month": "June", "focus": "Free Single-Parent & Senior Car Care Clinic", "scale": "Mid", "hub": "All Neighborhoods" },
-    { "month": "July", "focus": "Porch Firepits & Shared Tables Summer Push", "scale": "Small", "hub": "5-House Porch Circles" },
-    { "month": "August", "focus": "Private School Supply Bridge & College Move-In", "scale": "Mid", "hub": "Schools & Colleges" },
-    { "month": "September", "focus": "First Responder 9/11 Night-Shift Meal Drops", "scale": "Small", "hub": "Fire, Police & EMS" },
-    { "month": "October", "focus": "Winter Coat & Boots Pop-Up Fair + CPST Clinic", "scale": "Large", "hub": "Schools & Families" },
-    { "month": "November", "focus": "Holiday Grief Check-Ins & Food Shelf Surge", "scale": "Mid", "hub": "Assisted Living & Food Shelf" },
-    { "month": "December", "focus": "Hospital Night-Shift Baskets & Foster Duffels", "scale": "Mid", "hub": "Hospitals & Foster Care" }
+    {
+      "month": "January",
+      "focus": "Winter Warmth & Furnace Watch",
+      "scale": "Small",
+      "hub": "Seniors & Extended-Stay Motels"
+    },
+    {
+      "month": "February",
+      "focus": "Four-Walls Budget Cohort & Caregiver Respite",
+      "scale": "Specialty",
+      "hub": "Caregivers & Working Families"
+    },
+    {
+      "month": "March",
+      "focus": "Spring Storm & Sump-Pump Shed Readiness",
+      "scale": "Small",
+      "hub": "Neighborhood Readiness"
+    },
+    {
+      "month": "April",
+      "focus": "Easter Neighbor Welcome & Walk-In-With-Me",
+      "scale": "Mid",
+      "hub": "All Neighborhoods"
+    },
+    {
+      "month": "May",
+      "focus": "Teacher Appreciation & Bus Garage Blessing",
+      "scale": "Small",
+      "hub": "Public Schools"
+    },
+    {
+      "month": "June",
+      "focus": "Free Single-Parent & Senior Car Care Clinic",
+      "scale": "Mid",
+      "hub": "All Neighborhoods"
+    },
+    {
+      "month": "July",
+      "focus": "Porch Firepits & Shared Tables Summer Push",
+      "scale": "Small",
+      "hub": "5-House Porch Circles"
+    },
+    {
+      "month": "August",
+      "focus": "Private School Supply Bridge & College Move-In",
+      "scale": "Mid",
+      "hub": "Schools & Colleges"
+    },
+    {
+      "month": "September",
+      "focus": "First Responder 9/11 Night-Shift Meal Drops",
+      "scale": "Small",
+      "hub": "Fire, Police & EMS"
+    },
+    {
+      "month": "October",
+      "focus": "Winter Coat & Boots Pop-Up Fair + CPST Clinic",
+      "scale": "Large",
+      "hub": "Schools & Families"
+    },
+    {
+      "month": "November",
+      "focus": "Holiday Grief Check-Ins & Food Shelf Surge",
+      "scale": "Mid",
+      "hub": "Assisted Living & Food Shelf"
+    },
+    {
+      "month": "December",
+      "focus": "Hospital Night-Shift Baskets & Foster Duffels",
+      "scale": "Mid",
+      "hub": "Hospitals & Foster Care"
+    }
   ],
   "fieldBoards": [
-    { "id": "fb1", "name": "1. Staging & Check-In Board", "owner": "Site Captain", "checklist": "Confirm weather safety, hand out high-vis vests, pair +1 Shadow learners with vetted mentors, and run 3-minute prayer huddle." },
-    { "id": "fb2", "name": "2. Supply & Shed Runner Board", "owner": "Logistics Lead", "checklist": "Track loaned generators, canopies, coolers, and tool returns before anyone leaves the lot." },
-    { "id": "fb3", "name": "3. Hospitality & Gospel Bridge Board", "owner": "Welcome Lead", "checklist": "Keep water/coffee stocked, display QR/NFC Welcome Cards naturally (zero high-pressure pitches), and log consented guest hellos." },
-    { "id": "fb4", "name": "4. Safety, Two-Adult & First-Aid Board", "owner": "Safety Lead", "checklist": "Verify Two-Adult compliance around youth, no ladders/roofs/chainsaws for uncertified helpers, and nearest ER/911 pin ready." },
-    { "id": "fb5", "name": "5. Dispatch & Neighbor Routing Board", "owner": "Care Coordinator", "checklist": "Mark completed homes, reassign open slots cleanly, and honor Low-Energy / No-Knock instructions." },
-    { "id": "fb6", "name": "6. Tear-Down & 48-Hr Follow-Up Board", "owner": "Outreach Lead", "checklist": "Leave site cleaner than we found it, log 15-sec impact wins, and trigger the 48-hour warm guest welcome clock." }
+    {
+      "id": "fb1",
+      "name": "1. Staging & Check-In Board",
+      "owner": "Site Captain",
+      "checklist": "Confirm weather safety, hand out high-vis vests, pair +1 Shadow learners with vetted mentors, and run 3-minute prayer huddle."
+    },
+    {
+      "id": "fb2",
+      "name": "2. Supply & Shed Runner Board",
+      "owner": "Logistics Lead",
+      "checklist": "Track loaned generators, canopies, coolers, and tool returns before anyone leaves the lot."
+    },
+    {
+      "id": "fb3",
+      "name": "3. Hospitality & Gospel Bridge Board",
+      "owner": "Welcome Lead",
+      "checklist": "Keep water/coffee stocked, display QR/NFC Welcome Cards naturally (zero high-pressure pitches), and log consented guest hellos."
+    },
+    {
+      "id": "fb4",
+      "name": "4. Safety, Two-Adult & First-Aid Board",
+      "owner": "Safety Lead",
+      "checklist": "Verify Two-Adult compliance around youth, no ladders/roofs/chainsaws for uncertified helpers, and nearest ER/911 pin ready."
+    },
+    {
+      "id": "fb5",
+      "name": "5. Dispatch & Neighbor Routing Board",
+      "owner": "Care Coordinator",
+      "checklist": "Mark completed homes, reassign open slots cleanly, and honor Low-Energy / No-Knock instructions."
+    },
+    {
+      "id": "fb6",
+      "name": "6. Tear-Down & 48-Hr Follow-Up Board",
+      "owner": "Outreach Lead",
+      "checklist": "Leave site cleaner than we found it, log 15-sec impact wins, and trigger the 48-hour warm guest welcome clock."
+    }
   ],
   "restorationRoadmap": [
-    { "stage": "Stage 1 · Stabilize (Days 1–14)", "goal": "Protect Four Walls & Safety", "steps": "Emergency groceries, utility disconnect hold, safe shelter, Quiet Week on, and zero shaming." },
-    { "stage": "Stage 2 · Surround (Days 15–45)", "goal": "Replace Isolation With Steady Community", "steps": "Assign 1 Care Helper, invite to 1 low-pressure Shared Table, and connect Peer Care Bridge if desired." },
-    { "stage": "Stage 3 · Rebuild (Days 46–120)", "goal": "Restore Practical Independence", "steps": "Four-Walls budget coaching, Ask-a-Pro resume/car check, Fair-Chance employer intros, and 211 long-term benefits." },
-    { "stage": "Stage 4 · Overflow (Month 4+)", "goal": "Walk With Someone Else When Ready", "steps": "Optional transition from receiving care to serving 1x/month or adding a 'Ready' Valley on their own timeline." }
+    {
+      "stage": "Stage 1 · Stabilize (Days 1–14)",
+      "goal": "Protect Four Walls & Safety",
+      "steps": "Emergency groceries, utility disconnect hold, safe shelter, Quiet Week on, and zero shaming."
+    },
+    {
+      "stage": "Stage 2 · Surround (Days 15–45)",
+      "goal": "Replace Isolation With Steady Community",
+      "steps": "Assign 1 Care Helper, invite to 1 low-pressure Shared Table, and connect Peer Care Bridge if desired."
+    },
+    {
+      "stage": "Stage 3 · Rebuild (Days 46–120)",
+      "goal": "Restore Practical Independence",
+      "steps": "Four-Walls budget coaching, Ask-a-Pro resume/car check, Fair-Chance employer intros, and 211 long-term benefits."
+    },
+    {
+      "stage": "Stage 4 · Overflow (Month 4+)",
+      "goal": "Walk With Someone Else When Ready",
+      "steps": "Optional transition from receiving care to serving 1x/month or adding a 'Ready' Valley on their own timeline."
+    }
   ],
   "missionFieldCorridors": [
     {
@@ -277,7 +739,7 @@
       "cx": 275,
       "cy": 155,
       "lat": 45.2102,
-      "lng": -93.6650,
+      "lng": -93.665,
       "city": "Meadowbrook, MN",
       "vulnerabilityScore": 36,
       "femaCrci": "Moderate / High Readiness",
@@ -301,7 +763,7 @@
       "cx": 425,
       "cy": 122,
       "lat": 45.1889,
-      "lng": -93.5530,
+      "lng": -93.553,
       "city": "Harborview, MN",
       "vulnerabilityScore": 64,
       "femaCrci": "Rising Grief / Shift-Work",
@@ -316,7 +778,7 @@
       "isCareDesert": true,
       "stormExposure": false,
       "recommendedTemplateId": "ot_budget_cohort",
-      "summary": "Relational Cold Spot: 2nd-wave bereavement meal lull approaching and 0 Shared Tables active east of I-94."
+      "summary": "Relational Cold Spot: 2nd-wave bereavement meal lull approaching and 0 Shared Tables active in the East Sector."
     },
     {
       "id": "hex_sw",
@@ -340,7 +802,7 @@
       "isCareDesert": true,
       "stormExposure": true,
       "recommendedTemplateId": "ot_coat_closet",
-      "summary": "Food Shelf & extended-stay motel area. Winter EAP heating backlog makes direct grocery & utility bill help high impact."
+      "summary": "Food Shelf & extended-stay motel area. Seasonal utility assistance backlog makes direct grocery & utility bill help high impact."
     },
     {
       "id": "hex_south",
@@ -349,7 +811,7 @@
       "cx": 308,
       "cy": 258,
       "lat": 45.1745,
-      "lng": -93.6210,
+      "lng": -93.621,
       "city": "Meadowbrook, MN",
       "vulnerabilityScore": 48,
       "femaCrci": "Shift-Work / First Responders",
@@ -372,8 +834,8 @@
       "name": "SE Young Adults & Trade School Belt",
       "cx": 452,
       "cy": 244,
-      "lat": 45.1610,
-      "lng": -93.5380,
+      "lat": 45.161,
+      "lng": -93.538,
       "city": "Northside, MN",
       "vulnerabilityScore": 55,
       "femaCrci": "High Mobility / Isolation",
@@ -478,34 +940,64 @@
       "id": "lp_p1",
       "phase": "Phase 1 · Safety Foundations",
       "steps": [
-        { "id": "lp_1_practice", "label": "Confirm Practice Mode ON while rehearsing with Pastors & Care Team" },
-        { "id": "lp_1_phone", "label": "Replace placeholder 555 Care Desk phone with your real church number" },
-        { "id": "lp_1_seal", "label": "Assign Dual-Approved Ordained Pastor Clergy Lock in Keys & Trust" }
+        {
+          "id": "lp_1_practice",
+          "label": "Confirm Practice Mode ON while rehearsing with Pastors & Care Team"
+        },
+        {
+          "id": "lp_1_phone",
+          "label": "Replace placeholder 555 Care Desk phone with your real church number"
+        },
+        {
+          "id": "lp_1_seal",
+          "label": "Assign Dual-Approved Ordained Pastor Clergy Lock in Keys & Trust"
+        }
       ]
     },
     {
       "id": "lp_p2",
       "phase": "Phase 2 · Core Bench & Field Manual",
       "steps": [
-        { "id": "lp_2_hnoa", "label": "Confirm Church Volunteer-Driver Insurance OR keep Rides paused with 211 redirect" },
-        { "id": "lp_2_team", "label": "Launch 1 Core Care Team, appoint 1 Map Steward, and share the 45-Min Care Crash Course" },
-        { "id": "lp_2_print", "label": "Print your 3-Option Pack (Pew QR, Bulletin Insert, Senior Fridge Card)" }
+        {
+          "id": "lp_2_hnoa",
+          "label": "Confirm Church Volunteer-Driver Insurance OR keep Rides paused with 211 redirect"
+        },
+        {
+          "id": "lp_2_team",
+          "label": "Launch 1 Core Care Team, appoint 1 Map Steward, and share the 45-Min Care Crash Course"
+        },
+        {
+          "id": "lp_2_print",
+          "label": "Print your 3-Option Pack (Pew QR, Bulletin Insert, Senior Fridge Card)"
+        }
       ]
     },
     {
       "id": "lp_p3",
       "phase": "Phase 3 · Quiet Rehearsal",
       "steps": [
-        { "id": "lp_3_core", "label": "Onboard core helpers into Living Profile Tiles 1–5 (Languages/Bridges, Shed, Skills)" },
-        { "id": "lp_3_drill", "label": "Run 1 Practice Mode Care & Crisis drill with Care Team, then switch to Live" }
+        {
+          "id": "lp_3_core",
+          "label": "Onboard core helpers into Living Profile Tiles 1–5 (Languages/Bridges, Shed, Skills)"
+        },
+        {
+          "id": "lp_3_drill",
+          "label": "Run 1 Practice Mode Care & Crisis drill with Care Team, then switch to Live"
+        }
       ]
     },
     {
       "id": "lp_p4",
       "phase": "Phase 4 · Congregation & Mission Field",
       "steps": [
-        { "id": "lp_4_pew", "label": "Introduce the 4 Doors on Sunday (Pew QR/NFC + Lobby Kiosk + Neighbor Bulletin)" },
-        { "id": "lp_4_mission", "label": "Launch your first Small-Scale Outreach from Mission Field Map + 10-Min Huddle" }
+        {
+          "id": "lp_4_pew",
+          "label": "Introduce the 4 Doors on Sunday (Pew QR/NFC + Lobby Kiosk + Neighbor Bulletin)"
+        },
+        {
+          "id": "lp_4_mission",
+          "label": "Launch your first Small-Scale Outreach from Mission Field Map + 10-Min Huddle"
+        }
       ]
     }
   ]

@@ -20,7 +20,8 @@
     "audit:gauntlet:max": "node tools/splice-gauntlet.mjs --max",
     "audit:corpus": "node tools/audit-crawl-corpus.mjs",
     "audit:all": "npm run audit:gauntlet:max && npm run audit:corpus",
-    "test:v285": "node tests/test-v285-gates.mjs"
+    "test:v285": "node tests/test-v285-gates.mjs",
+    "audit:lurkers": "node tools/audit-lurkers.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

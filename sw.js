@@ -1,7 +1,7 @@
 /**
  * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
  */
-const CACHE_NAME = 'splice-v28.5.5';
+const CACHE_NAME = 'splice-v28.6.1';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -127,7 +127,8 @@ const PRECACHE_URLS = [
   '/data/locales/zh.json',
   '/js/layers/w28-v285-porch-pack.js',
   '/js/core/audio-tones.js',
-  '/js/layers/w28-v285-leader-pack.js'
+  '/js/layers/w28-v285-leader-pack.js',
+  '/js/core/church-dna.js'
 ];
 
 self.addEventListener('install', event => {

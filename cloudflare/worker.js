@@ -31,7 +31,7 @@ import {
   handleGisHexes,
   runPersonalBaselineDriftCheck
 } from './spatial-drift.js';
-import { runWatchtowerHorizonRadarScan, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
+import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
 const BUILD_VERSION = 'v28.5.0';
 
@@ -700,7 +700,7 @@ function buildDeterministicSpatialBrief(corridors = [], stateCode = 'MN') {
       priority: 1,
       corridorId: String(top.id || 'hex_nw').slice(0, 32),
       corridorName: sanitizeCalendarText(top.name || 'Primary High-Need Area', 60),
-      templateId: 'ot_snow_blitz',
+      templateId: 'ot_heat_smoke_relief',
       title: `Stage Neighbor Help Crew in ${sanitizeCalendarText(top.name || 'High-Need Area', 40)}`,
       rationale: `Need score ${Number(top.vulnScore) || 70}/100 with banded helper readiness (${sanitizeCalendarText(top.helperBand || 'Under 5', 24)}). Pair 2 vetted drivers + Shed snowblowers.`
     },
@@ -2067,6 +2067,9 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
+    if (controller.cron === '0 */4 * * *') {
+      ctx.waitUntil(runWatchtowerImmediateThreatPager(env).catch(() => {}));
+    }
     const runTask = async () => {
       const cron = controller?.cron || '';
       const bucketStamp = cron.includes('*/6')
@@ -2089,7 +2092,7 @@ export default {
         } catch { /* fallback to westbridge */ }
       }
 
-      if (cron === '0 */6 * * *') {
+      if (cron === '0 */4 * * *') {
         const spatial = await runPersonalBaselineDriftCheck(env);
         await checkSixHourSilentDeaconBackstop(env, queueAutomationTask).catch(() => {});
         await checkUnclaimedSafetyNetEvents(env, queueAutomationTask).catch(() => {});

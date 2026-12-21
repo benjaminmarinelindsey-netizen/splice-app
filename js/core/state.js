@@ -451,7 +451,7 @@ function defaultConfig() {
       partnerRedirects: {
         rides: 'Dial 211 or contact County Mobility Transit for accessible local rides.',
         finance: 'Dial 211 or reach County Community Action for local energy and housing bridges.',
-        fixes: 'For licensed electrical, plumbing, or furnace emergencies, contact a licensed local tradesperson or call 211.'
+        fixes: 'For licensed electrical, plumbing, heating, or cooling emergencies, contact a licensed local tradesperson or local relief line.'
       }
     }
   };

@@ -12,6 +12,7 @@ import {
   getActiveCollection, pushCareQueueItem, setTab, notify
 } from '../core/state.js';
 import { loadReachPlaybooks } from '../core/data.js';
+import { resolveChurchDNA, filterPlaybooksForDNA } from '../core/church-dna.js';
 import {
   CHURCH_SIZE_BANDS, CAMPUS_MODELS, COMMUNITY_SETTINGS,
   getChurchProfile3Axis, formatPlusCode, getScheduledHubDrops, scheduleHubDrop,
@@ -405,7 +406,7 @@ export function openOutreachMissionControl(template, reachData, corridor = null)
       }));
     });
 
-    scaleSummary.textContent = `Scaled for ${sizeObj.label} (${preset.label}): ${preset.captains} Site Captain(s) · ${preset.firstAid} First-Aid Kits · ${preset.vests} High-Vis Vests · Standby Bench: ${assets.snowblowers} Snowblowers, ${assets.aslSigners} ASL, ${bridges.length} Cultural Bridges.`;
+    scaleSummary.textContent = `Scaled for ${sizeObj.label} (${preset.label}): ${preset.captains} Site Captain(s) · ${preset.firstAid} First-Aid Kits · ${preset.vests} High-Vis Vests · Standby Bench: ${resolveChurchDNA(getTenant(), getConfig()).climate.standbyGear}, ${assets.aslSigners} ASL, ${bridges.length} Cultural Bridges.`;
 
     clear(invHost);
     let missingCount = 0;
@@ -677,8 +678,9 @@ function openSharePlaybookSheet(onSaved) {
     el('option', { value: 'Mid (20–60 Volunteers) · 3–6 Weeks', text: 'Mid (20–60 Volunteers) · 3–6 Weeks Lead Time' }),
     el('option', { value: 'Large (75+ Volunteers) · 6–12 Weeks', text: 'Large (75+ Volunteers) · 6–12 Weeks Lead Time' })
   ]);
-  const suppliesIn = el('input', { class: 'input', placeholder: 'e.g., 2 snowblowers, 8 shovels, $50 thermos coffee & handwritten cards' });
-  const safetyIn = el('input', { class: 'input', placeholder: 'e.g., Ground-level walks only (no roofs), 2-person teams, 3 driveways max per crew' });
+  const _dnaHint = resolveChurchDNA(getTenant(), getConfig());
+  const suppliesIn = el('input', { class: 'input', placeholder: `e.g., ${_dnaHint.climate.standbyGear} & handwritten neighbor cards` });
+  const safetyIn = el('input', { class: 'input', placeholder: 'e.g., Ground-level walks only (no roofs), 2-person teams, 3 households max per crew' });
   const workedIn = el('textarea', {
     class: 'textarea',
     placeholder: 'What worked best so another church can run it smoothly? (Emails, phone numbers, street addresses & family names scrub automatically)…'
@@ -767,8 +769,21 @@ export function renderMissionFieldWorkspace(container) {
     if (!host.isConnected) return;
     clear(host);
 
-    renderMissionFieldGis(host, reachData, {
-      onLaunchMission: (tpl, corridor) => openOutreachMissionControl(tpl, reachData, corridor),
+    const _dnaGis = resolveChurchDNA(getTenant(), getConfig());
+    const _filteredTemplates = filterPlaybooksForDNA(reachData.outreachTemplates || [], _dnaGis);
+    const _filteredCorridors = (reachData.corridors || []).map(c => {
+      if (_dnaGis.climate.id === 'snow_freeze') return c;
+      const nextTpl = (c.recommendedTemplateId === 'ot_snow_blitz' || c.recommendedTemplateId === 'ot_coat_closet')
+        ? _dnaGis.climate.defaultOutreachId
+        : c.recommendedTemplateId;
+      const nextSummary = String(c.summary || '')
+        .replace(/winter storm exposure with \d+ local snowblowers?/gi, `${_dnaGis.climate.label.toLowerCase()} readiness needed`)
+        .replace(/\d+ Shed snowblowers?,?\s*/gi, `${_dnaGis.climate.standbyGear}, `);
+      return { ...c, recommendedTemplateId: nextTpl, summary: nextSummary };
+    });
+    const _bespokeReachData = { ...reachData, outreachTemplates: _filteredTemplates, corridors: _filteredCorridors };
+    renderMissionFieldGis(host, _bespokeReachData, {
+      onLaunchMission: (tpl, corridor) => openOutreachMissionControl(tpl, _bespokeReachData, corridor),
       onScheduleDrop: hub => openScheduleDropSheet(hub),
       onSchoolBridge: hub => openZeroNameSchoolBridge(hub)
     });
@@ -837,7 +852,8 @@ export function renderOutreachEquipWorkspace(container, tenant) {
     if (!host.isConnected) return;
     clear(host);
 
-    const templates = reachData.outreachTemplates || [];
+    const _dnaPlan = resolveChurchDNA(getTenant(), getConfig());
+    const templates = filterPlaybooksForDNA(reachData.outreachTemplates || [], _dnaPlan);
     const launched = loadJson(LAUNCHED_MISSIONS_KEY, []);
     host.appendChild(el('div', { id: 'l3-calendar', class: 'card card-amber card-spaced' }, [
       el('div', { class: 'card-head' }, [
