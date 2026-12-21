@@ -6,7 +6,7 @@
  * Zero innerHTML · Zero inline styles · Zero recipient photo inputs.
  */
 import { el, showToast } from './dom.js';
-import { state, notify } from './state.js';
+import { state, notify, setLayer, setTab, getAuthorizedHats } from './state.js';
 import { idbGet, idbSet } from './storage-idb.js';
 import { openSheet, closeShell, showUndoToast } from './shells.js';
 
@@ -25,13 +25,81 @@ export function deriveTier1UrgentItems() {
         label: q.label || 'Time-sensitive care request',
         meta: q.tier || 'Needs attention soon',
         actionLabel: 'Review Now',
-        onAction: () => {
-          showToast(`Opened: ${q.label || 'Urgent item'}`);
-        }
+        onAction: () => openTodayItemReviewSheet(q)
       });
     }
   }
   return items;
+}
+
+
+function openTodayItemReviewSheet(q) {
+  if (!q) return;
+  const hats = typeof getAuthorizedHats === 'function' ? getAuthorizedHats() : [];
+  const canOpenDesk = hats.includes('l2') || hats.includes('l3');
+  const waitMins = Number(q.waitingMins || 0);
+  const privacyLine = (q.isProxy && q.proxyConsented === false)
+    ? 'Quiet Check-In Only: A friend reached out privately. Have a pastor or Care Lead check in gently without mentioning who tipped you off.'
+    : 'Private to the Care Team. Keep household details confidential.';
+
+  const bodyNodes = [
+    el('div', { class: 'data-list' }, [
+      el('div', { class: 'stack-row' }, [
+        el('span', { class: 'badge badge-amber', text: q.tier || 'Care Team Check-In' }),
+        el('span', { class: 'badge badge-harbor', text: waitMins > 0 ? `Waiting ${waitMins} min` : 'Just arrived' }),
+        el('span', { class: 'badge', text: `Status: ${q.status || 'open'}` })
+      ]),
+      el('div', { class: 'notice-bar notice-amber', text: privacyLine }),
+      el('p', {
+        class: 'muted',
+        text: 'Choose the right next step below. Updating status here immediately updates the Care Queue.'
+      }),
+      el('div', { class: 'data-list block-gap-sm' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn btn-amber',
+          text: 'Take This Check-In (Mark Reviewing)',
+          onClick: () => {
+            q.status = 'claimed';
+            q.assignedTo = 'Care Lead';
+            closeShell(true);
+            showToast(`Assigned to you: ${q.label || 'Care check-in'} ✓`);
+            if (typeof notify === 'function') notify();
+          }
+        }),
+        canOpenDesk ? el('button', {
+          type: 'button',
+          class: 'btn btn-neutral',
+          text: 'Open Full Care Desk Queue →',
+          onClick: () => {
+            closeShell(true);
+            if (typeof setLayer === 'function') setLayer('l2', 'queue');
+            if (typeof setTab === 'function') setTab('queue');
+          }
+        }) : null,
+        el('button', {
+          type: 'button',
+          class: 'btn btn-emerald',
+          text: 'Mark Checked In & Clear ✓',
+          onClick: () => {
+            q.status = 'closed';
+            closeShell(true);
+            showToast(`Marked checked in & cleared: ${q.label || 'Care check-in'} ✓`);
+            if (typeof notify === 'function') notify();
+          }
+        })
+      ].filter(Boolean))
+    ])
+  ];
+
+  openSheet({
+    title: q.label || 'Care Check-In Review',
+    subtitle: 'Private Care Team triage & next-step actions.',
+    bodyNodes,
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Close', onClick: () => closeShell(true) })
+    ]
+  });
 }
 
 export function deriveActiveHelperStop() {
