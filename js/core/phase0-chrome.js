@@ -13,6 +13,11 @@ import { openSheet, closeShell, showUndoToast } from './shells.js';
 const CLAIMED_STOPS_KEY = 'splice_v223_claimed_stops';
 
 export function deriveTier1UrgentItems() {
+  // Leader-only guard: never leak Care Desk triage alerts onto Member Porch / Pitch In
+  if (state.layer !== 'l2' && state.layer !== 'l3') return [];
+  const hats = typeof getAuthorizedHats === 'function' ? getAuthorizedHats() : [];
+  if (!hats.includes('l2') && !hats.includes('l3')) return [];
+
   const items = [];
   const queue = Array.isArray(state.careQueue) ? state.careQueue : [];
   for (const q of queue) {
@@ -23,8 +28,8 @@ export function deriveTier1UrgentItems() {
       items.push({
         id: q.id || `tier1-${items.length}`,
         label: q.label || 'Time-sensitive care request',
-        meta: q.tier || 'Needs attention soon',
-        actionLabel: 'Review Now',
+        meta: q.tier || 'Private Care Desk follow-up',
+        actionLabel: 'Review & Claim',
         onAction: () => openTodayItemReviewSheet(q)
       });
     }
@@ -32,69 +37,73 @@ export function deriveTier1UrgentItems() {
   return items;
 }
 
-
 function openTodayItemReviewSheet(q) {
   if (!q) return;
-  const hats = typeof getAuthorizedHats === 'function' ? getAuthorizedHats() : [];
-  const canOpenDesk = hats.includes('l2') || hats.includes('l3');
   const waitMins = Number(q.waitingMins || 0);
-  const privacyLine = (q.isProxy && q.proxyConsented === false)
-    ? 'Quiet Check-In Only: A friend reached out privately. Have a pastor or Care Lead check in gently without mentioning who tipped you off.'
-    : 'Private to the Care Team. Keep household details confidential.';
+  const isQuietCheckIn = /quiet\s*check/i.test(q.label || '') || q.category === 'quiet_signal' || (q.isProxy && q.proxyConsented === false);
+  const isUnconsentedProxy = Boolean(q.isProxy && q.proxyConsented === false);
+
+  const whatHappened = isUnconsentedProxy
+    ? 'A friend privately let the church know this household is having a hard week. No public post or meal train was created — reach out gently without mentioning who tipped you off.'
+    : isQuietCheckIn
+      ? 'A household quietly asked for a gentle 1-on-1 check-in from a pastor or Care Lead. Nothing was posted publicly and no meal train was requested yet.'
+      : 'A household sent a time-sensitive care request to the Care Desk. Keep all family details private to the Care Team.';
 
   const bodyNodes = [
     el('div', { class: 'data-list' }, [
       el('div', { class: 'stack-row' }, [
-        el('span', { class: 'badge badge-amber', text: q.tier || 'Care Team Check-In' }),
+        el('span', { class: 'badge badge-amber', text: q.tier || 'Private Care Desk' }),
         el('span', { class: 'badge badge-harbor', text: waitMins > 0 ? `Waiting ${waitMins} min` : 'Just arrived' }),
-        el('span', { class: 'badge', text: `Status: ${q.status || 'open'}` })
+        el('span', { class: 'badge', text: q.status === 'claimed' ? 'Claimed' : 'Unclaimed' })
       ]),
-      el('div', { class: 'notice-bar notice-amber', text: privacyLine }),
-      el('p', {
-        class: 'muted',
-        text: 'Choose the right next step below. Updating status here immediately updates the Care Queue.'
-      }),
+      el('div', { class: 'notice-bar notice-amber', text: whatHappened }),
+      el('div', { class: 'card' }, [
+        el('strong', { text: 'What to do (3 quick steps):' }),
+        el('p', { class: 'muted block-gap-sm', text: '1. Claim this below so two leaders do not call the same family twice.' }),
+        el('p', { class: 'muted', text: '2. Reach out privately by phone, text, or a quick coffee invite.' }),
+        el('p', { class: 'muted', text: '3. Tap Mark Done once you have connected (or open Care Desk to set up meals/rides).' })
+      ]),
       el('div', { class: 'data-list block-gap-sm' }, [
         el('button', {
           type: 'button',
           class: 'btn btn-amber',
-          text: 'Take This Check-In (Mark Reviewing)',
+          text: '1. Claim This Check-In (I’ll Reach Out)',
           onClick: () => {
             q.status = 'claimed';
             q.assignedTo = 'Care Lead';
             closeShell(true);
-            showToast(`Assigned to you: ${q.label || 'Care check-in'} ✓`);
+            showToast(`Claimed: ${q.label || 'Care check-in'} — reach out privately when ready ✓`);
             if (typeof notify === 'function') notify();
           }
         }),
-        canOpenDesk ? el('button', {
+        el('button', {
           type: 'button',
           class: 'btn btn-neutral',
-          text: 'Open Full Care Desk Queue →',
+          text: '2. Open Care Desk (Set Up Meals / Rides) →',
           onClick: () => {
             closeShell(true);
             if (typeof setLayer === 'function') setLayer('l2', 'queue');
             if (typeof setTab === 'function') setTab('queue');
           }
-        }) : null,
+        }),
         el('button', {
           type: 'button',
           class: 'btn btn-emerald',
-          text: 'Mark Checked In & Clear ✓',
+          text: '3. Mark Done (Connected & Cleared) ✓',
           onClick: () => {
             q.status = 'closed';
             closeShell(true);
-            showToast(`Marked checked in & cleared: ${q.label || 'Care check-in'} ✓`);
+            showToast(`Marked done and cleared: ${q.label || 'Care check-in'} ✓`);
             if (typeof notify === 'function') notify();
           }
         })
-      ].filter(Boolean))
+      ])
     ])
   ];
 
   openSheet({
-    title: q.label || 'Care Check-In Review',
-    subtitle: 'Private Care Team triage & next-step actions.',
+    title: q.label || 'Private Care Check-In',
+    subtitle: 'Leader-only 1-on-1 follow-up (never shown to general members).',
     bodyNodes,
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Close', onClick: () => closeShell(true) })
