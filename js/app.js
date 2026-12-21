@@ -24,7 +24,7 @@ import {
   canAccessHelperTools, canAccessDesk, getVisibleUnifiedSpaces,
   setSpace, setPilotScale, setPilotPersona, togglePilotLensCollapsed,
   isPlaceholderPhone, pushCareQueueItem,
-  isVigilPacingActive, setVigilOverride, toggleLowOverwhelm, toggleSteadyTouch, setBedsideMode, resetCurrentMemberProfile } from './core/state.js';
+  isVigilPacingActive, setVigilOverride, toggleLowOverwhelm, toggleSteadyTouch, setBedsideMode, resetCurrentMemberProfile, getChurchDNA } from './core/state.js';
 import { openPrivatePastorSanctuarySheet } from './layers/w10-wave2-caregiving.js';
 import { renderAlertsAndBoundariesView } from './layers/l1-my-care.js';
 import {
@@ -1931,6 +1931,10 @@ function renderForChurchesLanding(container) {
 }
 
 function getSpaceLabel(space) {
+  if (space?.id === 'porch') {
+    const dna = getChurchDNA();
+    if (dna?.polity?.homeSpaceLabel && dna.polity.homeSpaceLabel !== 'Porch') return dna.polity.homeSpaceLabel;
+  }
   return t(space.i18nKey, space.label);
 }
 
@@ -2292,7 +2296,7 @@ function buildDesktopRail(layerDef, activeTabId) {
   const visibleSpaces = getVisibleUnifiedSpaces();
   const rail = el('nav', { class: 'desktop-rail', 'aria-label': 'Workspace Menu' }, [
     el('div', { class: 'stack-row' }, [
-      el('strong', { text: 'One Porch' }),
+      el('strong', { text: (() => { const d = getChurchDNA(); return d.posture === 'stealth' ? 'Community Hub' : `One ${d.polity.homeSpaceLabel}`; })() }),
       el('span', { class: 'badge badge-harbor', text: visibleSpaces.length + ' Spaces' })
     ])
   ]);
@@ -3138,7 +3142,7 @@ function buildCircadianVigilStrip() {
       ]),
       el('div', { class: 'stack-row' }, [
         el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: 'Private Pastor Note', onClick: () => openCoreDoor('pastor') }),
-        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '988 & Urgent Guides', onClick: () => openCoreDoor('crisis') }),
+        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: (() => { const c = getChurchDNA().civic; return `${c.crisisLine.split(' ')[0]} & Urgent Guides`; })(), onClick: () => openCoreDoor('crisis') }),
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',

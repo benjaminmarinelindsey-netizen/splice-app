@@ -172,5 +172,19 @@ const reachSrcCheck = fs.readFileSync('js/layers/l3-reach-engine.js', 'utf8');
 assert.ok(reachSrcCheck.includes('filterPlaybooksForDNA'), 'l3-reach-engine.js must filter playbooks via ChurchDNA');
 assert.ok(!/Standby Bench:[^\n]*Snowblowers/i.test(reachSrcCheck), 'l3-reach-engine.js must not hardcode Snowblowers on Standby Bench');
 
+
+// 11. v28.7.0 Phase 3 Universal UI Binding, MemberDNA & Pastor Mirror Check Gate
+const stMod3 = await import('../js/core/state.js');
+assert.equal(typeof stMod3.getChurchDNA, 'function', 'state.js must export getChurchDNA');
+assert.equal(typeof stMod3.getMemberDNA, 'function', 'state.js must export getMemberDNA');
+assert.equal(typeof stMod3.updateMemberDNA, 'function', 'state.js must export updateMemberDNA');
+const l1Src3 = fs.readFileSync('js/layers/l1-member.js', 'utf8');
+assert.ok(l1Src3.includes('getBespokeShedCall'), 'l1-member.js must use climate-aware getBespokeShedCall');
+assert.ok(l1Src3.includes('member-dna-drawer'), 'l1-member.js must mount private MemberDNA override drawer');
+assert.ok(!l1Src3.includes("sub: 'Utilities, job loss, furnace, storm'"), 'l1-member.js crisis card must not hardcode furnace');
+const l3Src3 = fs.readFileSync('js/layers/l3-leader.js', 'utf8');
+assert.ok(l3Src3.includes('renderPastorMirrorCheckCard'), 'l3-leader.js must mount 15-Second Pastor Mirror Check');
+assert.ok(l3Src3.includes('/api/church-dna/compile'), 'l3-leader.js Mirror Check must call /api/church-dna/compile');
+
 console.log('ALL SPLICE v28.5.0 IDENTITY, FAIRNESS, SAFETY, OVERRIDE & PLAIN-ENGLISH GATES PASSED.');
 process.exit(0);

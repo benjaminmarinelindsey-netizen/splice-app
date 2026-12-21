@@ -1,3 +1,4 @@
+import { COUNTRY_SAFETY_REGISTRY, CLIMATE_PROFILES, SETTLEMENT_PROFILES, POLITY_PROFILES } from '../core/church-dna.js';
 import { openSpliceLaunchpadSheet, renderLaunchpadPinnedStrip, getLaunchpadState } from './w19-launchpad-personas.js';
 import { renderWaveAndMentorPanel } from './l3-wave-mentor.js';
 import { renderReconPanel } from './l3-recon-leads.js';
@@ -20,7 +21,7 @@ import { renderPastorMorningCoffeeBrief } from './w1-signature-cards.js';
 import { el, clear, showToast, compressPorchPhoto, nativeShareOrCopy, iconEl } from '../core/dom.js';
 import { renderSabbaticalBatonCard } from './w28-v285-leader-pack.js';
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded } from '../core/phase0-chrome.js';
-import { AREA_LABELS, RESPONSE_OPTIONS, ACCENT_PRESETS, state, getTenant, getConfig, getTerm, getAreaLabel, getResponseWindow, getActiveCollection, isPlaceholderPhone, updateTenantConfig, resetTenantConfig, setTab, setLayer, setAccentPreset, updateTeamKey, addTeamKey, pushCareQueueItem, addAuditEntry, VOCAB_PRESETS , isLargeSimpleViewActive, toggleLargeSimpleView } from '../core/state.js';
+import { AREA_LABELS, RESPONSE_OPTIONS, ACCENT_PRESETS, state, getTenant, getConfig, getTerm, getAreaLabel, getResponseWindow, getActiveCollection, isPlaceholderPhone, updateTenantConfig, resetTenantConfig, setTab, setLayer, setAccentPreset, updateTeamKey, addTeamKey, pushCareQueueItem, addAuditEntry, VOCAB_PRESETS , isLargeSimpleViewActive, toggleLargeSimpleView, getChurchDNA } from '../core/state.js';
 import { loadNeedLadders, loadReachPlaybooks } from '../core/data.js';
 import { SUPPORTED_LANGUAGES } from '../core/i18n.js';
 import { apiSaveConfig, apiPublishSanctuaryCaptions } from '../core/api.js';
@@ -1480,8 +1481,123 @@ function renderCoexistenceAndTerminologyCard(tenant, cfg) {
   ]);
 }
 
+
+// ===== v28.7.0 15-SECOND PASTOR MIRROR CHECK (8-AXIS BESPOKE CHURCHDNA) =====
+function renderPastorMirrorCheckCard(container, tenant, cfg) {
+  const dna = getChurchDNA();
+  const countrySel = el('select', { class: 'select', 'aria-label': 'Country & Lifelines' },
+    Object.keys(COUNTRY_SAFETY_REGISTRY).filter(k => k !== 'DEFAULT').map(cc =>
+      el('option', { value: cc, text: `${cc} · Emergency ${COUNTRY_SAFETY_REGISTRY[cc].emergency} · ${COUNTRY_SAFETY_REGISTRY[cc].rail.replace(/_/g, ' ')}` })
+    )
+  );
+  countrySel.value = COUNTRY_SAFETY_REGISTRY[dna.countryCode] ? dna.countryCode : 'US';
+
+  const climateSel = el('select', { class: 'select', 'aria-label': 'Climate & Local Hazards' },
+    Object.values(CLIMATE_PROFILES).map(c => el('option', { value: c.id, text: `${c.label} (${c.standbyGear})` }))
+  );
+  climateSel.value = dna.climate.id;
+
+  const settlementSel = el('select', { class: 'select', 'aria-label': 'Settlement & Delivery Style' },
+    Object.values(SETTLEMENT_PROFILES).map(s => el('option', { value: s.id, text: `${s.id.replace(/_/g, ' ')} · Home: ${s.homeSpaceLabel} (${s.deliveryPrimitives[0]})` }))
+  );
+  settlementSel.value = dna.settlement.id;
+
+  const politySel = el('select', { class: 'select', 'aria-label': 'Church Polity & Titles' },
+    Object.entries(POLITY_PROFILES).map(([k, p]) => el('option', { value: k, text: `${k.replace(/_/g, ' ')} · ${p.shepherd} / ${p.careTeam}` }))
+  );
+  politySel.value = dna.polity.id || 'non_denom';
+
+  const postureSel = el('select', { class: 'select', 'aria-label': 'Security & Religious Visibility Posture' }, [
+    el('option', { value: 'open', text: 'Open Public Church (Standard)' }),
+    el('option', { value: 'sensitive', text: 'Socially Sensitive (Low-Profile Sharing)' }),
+    el('option', { value: 'stealth', text: 'Restricted-Access Stealth Mode (Zero Religious Keywords)' })
+  ]);
+  postureSel.value = dna.posture || 'open';
+
+  const framingSel = el('select', { class: 'select', 'aria-label': 'Cultural Help-Asking Style' }, [
+    el('option', { value: 'direct_self_serve', text: 'Direct Self-Serve ("Ask for Practical Help")' }),
+    el('option', { value: 'honor_shame_indirect', text: 'Honor-Shame / Indirect Family Framing' })
+  ]);
+  framingSel.value = dna.culture.framing || 'direct_self_serve';
+
+  const daySel = el('select', { class: 'select', 'aria-label': 'Primary Weekly Gathering Day' }, [
+    el('option', { value: 'Sunday', text: 'Sunday' }),
+    el('option', { value: 'Saturday', text: 'Saturday' }),
+    el('option', { value: 'Friday', text: 'Friday' })
+  ]);
+  daySel.value = dna.culture.gatheringDay || 'Sunday';
+
+  const statusLine = el('p', { class: 'muted block-gap-sm', text: `Active Profile: ${dna.climate.label} · ${dna.polity.homeSpaceLabel} · ${dna.polity.shepherd} · Emergency ${dna.civic.emergency} · Posture: ${dna.posture}` });
+
+  const compileBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-amber',
+    text: 'Confirm & Recompile ChurchDNA ✓',
+    onClick: async () => {
+      compileBtn.disabled = true;
+      compileBtn.textContent = 'Compiling & Checking Firewall…';
+      const patch = {
+        countryCode: countrySel.value,
+        climateId: climateSel.value,
+        settlementId: settlementSel.value,
+        polityId: politySel.value,
+        securityPosture: postureSel.value,
+        culturalFraming: framingSel.value,
+        gatheringDay: daySel.value
+      };
+      try {
+        const resp = await fetch('/api/church-dna/compile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tenantId: tenant.id,
+            churchName: tenant.name,
+            city: tenant.city,
+            stateCode: tenant.stateCode,
+            ...patch
+          })
+        });
+        if (resp.ok) {
+          const j = await resp.json().catch(() => null);
+          if (j?.dna) patch.churchDnaCompiled = { polity: j.dna.polity, culture: j.dna.culture, settlement: j.dna.settlement };
+        }
+      } catch { /* deterministic offline compiler already handles every axis */ }
+      updateTenantConfig(patch);
+      compileBtn.disabled = false;
+      compileBtn.textContent = 'Confirm & Recompile ChurchDNA ✓';
+      showToast(`ChurchDNA tailored for ${tenant.name} (${patch.climateId.replace(/_/g, ' ')} · ${patch.posture}) ✓`);
+      notify();
+    }
+  });
+
+  container.appendChild(el('section', { class: 'card card-harbor card-spaced', id: 'l3-pastor-mirror-check' }, [
+    el('div', { class: 'card-head' }, [
+      el('div', {}, [
+        el('h2', { text: '15-Second Mirror Check — Bespoke ChurchDNA (8 Global Axes)' }),
+        el('p', { class: 'muted', text: `Splice automatically tailors vocabulary, delivery options, standby gear, outreach playbooks, and emergency lifelines for ${tenant.name} (${tenant.city || 'Global'}).`} )
+      ]),
+      el('span', { class: 'badge badge-emerald', text: 'Contradiction Firewall ON' })
+    ]),
+    statusLine,
+    el('details', { class: 'v285-drawer block-gap-sm' }, [
+      el('summary', { class: 'v285-drawer-summary', text: 'Adjust Any of the 8 Global Axes & Recompile ▾' }),
+      el('div', { class: 'grid-2 block-gap-sm' }, [
+        el('div', { class: 'field' }, [el('label', { text: 'Country & Verified Lifelines' }), countrySel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Climate & Standby Gear' }), climateSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Settlement & Delivery Physics' }), settlementSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Church Polity & Titles' }), politySel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Security / Stealth Posture' }), postureSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Cultural Help Framing' }), framingSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Weekly Gathering Day' }), daySel])
+      ]),
+      el('div', { class: 'stack-row block-gap-sm' }, [compileBtn])
+    ])
+  ]));
+}
+
 // ===== 16. WORKSPACE 4: CHURCH SETUP & GOVERNANCE =====
 function renderSetup(container, tenant, cfg, sectionMode = 'all') {
+  if (sectionMode === 'all' || sectionMode === 'profile') renderPastorMirrorCheckCard(container, tenant, cfg);
   if (sectionMode === 'all') {
     renderCongregationTempoAndGlobalPackCard(container);
     renderEnterpriseTrustBillingFederationAndLiveSealDrawer(container);

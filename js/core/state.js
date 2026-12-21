@@ -1,3 +1,4 @@
+import { resolveChurchDNA } from './church-dna.js';
 import { initStorageIdb, setStorageScope, idbGet, idbSet, idbClearScope, wipeTenantClientCaches } from './storage-idb.js';
 
 export const SPLICE_VERSION = 25.68;
@@ -3104,4 +3105,31 @@ export function markMemberHomegoing({
 
   notify();
   return record;
+}
+
+
+// ===== v28.7.0 GLOBAL 8-AXIS CHURCHDNA & MEMBERDNA ACCESSORS =====
+export function getChurchDNA() {
+  const tenant = getTenant();
+  const cfg = getConfig();
+  return resolveChurchDNA(tenant, cfg, {
+    aiCompiled: cfg.churchDnaCompiled || null,
+    pastorOverrides: cfg.churchDnaOverrides || null
+  });
+}
+
+export function getMemberDNA() {
+  const base = getChurchDNA();
+  const ov = (state.profile && typeof state.profile.memberDna === 'object' && state.profile.memberDna) ? state.profile.memberDna : {};
+  return {
+    deliveryPreference: ov.deliveryPreference || 'church_default',
+    voiceFirst: typeof ov.voiceFirst === 'boolean' ? ov.voiceFirst : Boolean(base.connectivity?.voiceFirst),
+    lowData: typeof ov.lowData === 'boolean' ? ov.lowData : Boolean(base.connectivity?.lowData)
+  };
+}
+
+export function updateMemberDNA(patch = {}) {
+  if (!state.profile) return;
+  state.profile.memberDna = { ...(state.profile.memberDna || {}), ...patch };
+  saveProfile();
 }

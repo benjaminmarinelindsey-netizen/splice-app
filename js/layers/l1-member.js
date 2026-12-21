@@ -1,3 +1,4 @@
+import { formatBespokeCopy } from '../core/church-dna.js';
 import { openVerifyChurchMessageSheet, renderUniversalPersonaQuickBar, renderSkipTypingCallMeBar, triggerImmediateSafeQuickExit } from './w19-launchpad-personas.js';
 import { renderSevenDeckHouseholdVisualStudio, openSingleHouseholdDeckMicroSheet, renderVisualTogetherFourTabs, openSegmentedVisualMicroSheet } from './w18-visual-micro-sheets.js';
 import { renderZeroKnowledgeBinderCard } from './w3-emergency-binder.js';
@@ -20,7 +21,7 @@ import {
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded, syncActiveStopBar } from '../core/phase0-chrome.js';
 import { apiUpsertCarePage, apiSubmitCarePageShadowHold } from '../core/api.js';
 import { botanicalDivider, spotArt } from '../core/art.js';
-import { state, getTenant, getConfig, getTerm, getAreaLabel, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isIosNonStandalone, isEmbeddedAppMode, setHorizonDays, saveProfile, saveProfileSilent, recordAndEvaluatePeerHelpAsk, pushMyCareTracker, pushCareQueueItem, cancelCareQueueItem, pushValleyBridgeRequest, notify, getSpeechRate, isLargeSimpleViewActive, toggleLargeSimpleView, rememberSessionEntry, recallSessionEntry } from '../core/state.js';
+import { state, getTenant, getConfig, getTerm, getAreaLabel, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isIosNonStandalone, isEmbeddedAppMode, setHorizonDays, saveProfile, saveProfileSilent, recordAndEvaluatePeerHelpAsk, pushMyCareTracker, pushCareQueueItem, cancelCareQueueItem, pushValleyBridgeRequest, notify, getSpeechRate, isLargeSimpleViewActive, toggleLargeSimpleView, rememberSessionEntry, recallSessionEntry, getChurchDNA, getMemberDNA, updateMemberDNA } from '../core/state.js';
 import {
   loadQuotes, loadNeedLadders, loadSafeHarbor,
   loadCrisisChecklists, loadCircles, getValleysCatalog,
@@ -105,11 +106,45 @@ const MED_INTERPRETER_CERT = 'Medical Interpreter (CCHI / NBCMI / MDH Roster)';
 const LEGAL_INTERPRETER_CERT = 'Court / Legal Interpreter (State Roster / NCSC)';
 const MAP_STEWARD_SKILL = 'Map & Community Steward (15-Min Monthly Hub Checkup)';
 
-const SEASONAL_SHED_CALL = [
-  { id: 'sc1', season: 'Winter High Demand', item: 'Safe Space Heaters (Tip-Over Auto-Shutoff)', need: '3 loaners ready for furnace outages' },
-  { id: 'sc2', season: 'Winter High Demand', item: 'Ice-Melt Spreaders & Roof Rakes', need: '2 neighbor loaners on standby' },
-  { id: 'sc3', season: 'Year-Round Recovery', item: 'Portable Wheelchair Ramp (6–8 ft) & Shower Bench', need: '1 extra for hospital discharge week' }
-];
+function getBespokeShedCall() {
+  const dna = getChurchDNA();
+  const cid = dna.climate?.id || 'temperate';
+  const universal = { id: 'sc3', season: 'Year-Round Recovery', item: 'Portable Wheelchair Ramp (6–8 ft) & Shower Bench', need: '1 extra for hospital discharge weeks' };
+  if (cid === 'snow_freeze') {
+    return [
+      { id: 'sc1', season: 'Winter High Demand', item: 'Safe Space Heaters (Tip-Over Auto-Shutoff)', need: '3 loaners ready for heating outages' },
+      { id: 'sc2', season: 'Winter High Demand', item: 'Ice-Melt Spreaders & Snow Shovels', need: '2 neighbor loaners on standby' },
+      universal
+    ];
+  }
+  if (cid === 'wildfire_smoke') {
+    return [
+      { id: 'sc1', season: 'Smoke & Heat Readiness', item: 'HEPA Air Purifiers & Box-Fan Filter Kits', need: '4 loaners ready for wildfire smoke days' },
+      { id: 'sc2', season: 'Power-Shutoff Readiness', item: 'Portable Battery Power Stations', need: '2 charged loaners for medical devices' },
+      universal
+    ];
+  }
+  if (cid === 'extreme_heat') {
+    return [
+      { id: 'sc1', season: 'Extreme Heat Readiness', item: 'Portable Cooling Fans & Shade Canopies', need: '4 loaners ready for AC outages' },
+      { id: 'sc2', season: 'Hydration & Outage Care', item: 'Insulated Coolers & Battery Packs', need: '3 neighbor loaners on standby' },
+      universal
+    ];
+  }
+  if (cid === 'hurricane_cyclone' || cid === 'tornado_severe') {
+    return [
+      { id: 'sc1', season: 'Storm Readiness', item: 'Portable Generators & Heavy Tarps', need: '3 loaners ready for post-storm outages' },
+      { id: 'sc2', season: 'Recovery Readiness', item: 'Dehumidifiers & Battery Fans', need: '2 neighbor loaners on standby' },
+      universal
+    ];
+  }
+  return [
+    { id: 'sc1', season: 'Seasonal Readiness', item: 'Portable Power Banks & Weather Tarps', need: '3 loaners ready for outages' },
+    { id: 'sc2', season: 'Home & Yard Support', item: 'Basic Hand-Tool & Cooling Fan Kits', need: '2 neighbor loaners on standby' },
+    universal
+  ];
+}
+const SEASONAL_SHED_CALL = (() => { try { return getBespokeShedCall(); } catch { return []; } })();
 
 const CUSTOM_CHURCH_GROUPS = [
   { id: 'cg1', name: 'Wednesday Men’s Early Coffee & Scripture', schedule: 'Wed · 6:00 AM · Church Commons', area: 'All Areas', joined: false },
@@ -1384,9 +1419,9 @@ export async function openCoreDoor(doorType) {
 
             const CAT_META = {
               'Medical, Hospital & Loss': { icon: '\u{1F3E5}', tone: 'cat-harbor', sub: 'ER, surgery, death, hospice' },
-              'Home, Bills, Job & Storm': { icon: '\u26C8\uFE0F', tone: 'cat-amber', sub: 'Utilities, job loss, furnace, storm' },
+              'Home, Bills, Job & Storm': { icon: '\u26C8\uFE0F', tone: 'cat-amber', sub: 'Utilities, job loss, outage, weather' },
               'Family, Kids & Caregiving': { icon: '\u{1F91D}', tone: 'cat-emerald', sub: 'Caregiver fatigue, kids, family' },
-              'Immediate Life & Home Safety': { icon: '\u{1F6A8}', tone: 'cat-rose', sub: '988, home safety, fire, urgent' }
+              'Immediate Life & Home Safety': { icon: '\u{1F6A8}', tone: 'cat-rose', sub: `${getChurchDNA().civic.emergency} / ${getChurchDNA().civic.crisisLine.split(' ')[0]}, safety, urgent` }
             };
             const groupChips = el('div', { class: 'crisis-cat-grid' }, groups.filter(g => g !== 'All').map(g => {
               const meta = CAT_META[g] || { icon: '\u{1F6E1}\uFE0F', tone: 'cat-harbor', sub: 'Step-by-step care guides' };
@@ -2180,25 +2215,25 @@ function renderHome(container, tenant) {
       id: 'help',
       cls: 'door-card door-amber',
       svg: 'door-help',
-      title: t('door_help_title', 'Ask for Practical Help'),
-      sub: t('door_help_sub', 'A neighborly hand with meals or errands'),
-      trust: `Our church shows up · ${getResponseWindow('help')}`
+      title: (() => { const d = getChurchDNA(); return d.culture.framing === 'honor_shame_indirect' ? formatBespokeCopy('Share a Need With Your {careTeam}', d) : t('door_help_title', 'Ask for Practical Help'); })(),
+      sub: (() => { const d = getChurchDNA(); return formatBespokeCopy(`A neighborly hand with meals, rides, or ${d.climate.outdoorExample}`, d); })(),
+      trust: (() => { const d = getChurchDNA(); return formatBespokeCopy(`Our ${d.posture === 'stealth' ? 'community' : 'church'} shows up · ${getResponseWindow('help')}`, d); })()
     },
     {
       id: 'prayer',
       cls: 'door-card door-emerald',
       svg: 'door-prayer',
-      title: t('door_prayer_title', 'Prayer & Good News'),
-      sub: t('door_prayer_sub', 'Let your church family pray with you'),
+      title: (() => { const d = getChurchDNA(); return d.posture === 'stealth' ? 'Support & Good News' : t('door_prayer_title', 'Prayer & Good News'); })(),
+      sub: (() => { const d = getChurchDNA(); return d.posture === 'stealth' ? 'Share an encouragement or request quiet support' : t('door_prayer_sub', 'Let your church family pray with you'); })(),
       trust: cfg.prayerModerationMode === 'queue' ? 'Lifted up privately or on our church wall' : 'Lifted up in prayer & praise'
     },
     {
       id: 'pastor',
       cls: 'door-card door-harbor',
       svg: 'door-pastor',
-      title: t('door_pastor_title', 'Private Pastor Talk'),
-      sub: t('door_pastor_sub', 'Personal conversation with a pastor'),
-      trust: `Strictly between you and a pastor · ${pastorSla}`
+      title: (() => { const d = getChurchDNA(); return d.polity.shepherd === 'Pastor' ? t('door_pastor_title', 'Private Pastor Talk') : `Private ${d.polity.shepherd} Talk`; })(),
+      sub: (() => { const d = getChurchDNA(); return `Personal conversation with a ${d.polity.shepherd.toLowerCase()}`; })(),
+      trust: (() => { const d = getChurchDNA(); return `Strictly between you and your ${d.polity.shepherd.toLowerCase()} · ${pastorSla}`; })()
     },
     {
       id: 'crisis',
@@ -2343,7 +2378,7 @@ function renderHome(container, tenant) {
   });
 
   container.appendChild(el('details', { class: 'card v285-drawer block-gap-md', dataset: { entryId: 'porch-more-drawer' } }, [
-    el('summary', { class: 'v285-drawer-summary', text: 'More on the Porch (Prayer Wall, Playbooks, This Week & Tools) ▾' }),
+    el('summary', { class: 'v285-drawer-summary', text: (() => { const d = getChurchDNA(); return d.posture === 'stealth' ? `More in ${d.polity.homeSpaceLabel} (Guides, This Week & Tools) ▾` : `More in ${d.polity.homeSpaceLabel} (Prayer Wall, Playbooks, This Week & Tools) ▾`; })() }),
     porchExtrasBody
   ]));
 }
@@ -2531,7 +2566,7 @@ function renderServe(container) {
     ));
 
     const activeRegionalShed = resolvePostalToRegionAndPlaybooks(cfg.zipCode || cfg.churchZip || "55101", cfg.stateCodeOverride || "").seasonalShedItems;
-    const seasonalList = el('div', { class: 'data-list block-gap-sm' }, (activeRegionalShed.length ? activeRegionalShed : SEASONAL_SHED_CALL).map(sc =>
+    const seasonalList = el('div', { class: 'data-list block-gap-sm' }, (activeRegionalShed.length ? activeRegionalShed : getBespokeShedCall()).map(sc =>
       el('div', { class: 'data-row' }, [
         el('div', {}, [
           el('strong', { text: sc.item }),
@@ -3066,6 +3101,41 @@ function renderMyCare(container) {
           showToast(p.outOfTownFamilyEnabled ? `Family status code ${p.familyStatusCode} enabled.` : 'Out-of-town family code paused.');
         }
       })
+    ])
+  ]));
+
+  // v28.7.0 Private MemberDNA Household Overrides (delivery physics & oral/low-data mode)
+  const _curChurchDna = getChurchDNA();
+  const _curMemberDna = getMemberDNA();
+  const _delivSel = el('select', { class: 'select', 'aria-label': 'My household drop-off preference' }, [
+    el('option', { value: 'church_default', text: `Match Church Default (${_curChurchDna.settlement.deliveryPrimitives[0] || 'Standard'})` }),
+    el('option', { value: 'lobby_concierge', text: 'Building Lobby / Concierge Desk' }),
+    el('option', { value: 'apt_buzzer', text: 'Apartment Callbox / Buzzer' }),
+    el('option', { value: 'curbside', text: '5-Minute Curbside Handoff' }),
+    el('option', { value: 'porch_cooler', text: 'Front Door / Porch Cooler (No Knock)' }),
+    el('option', { value: 'landmark_pluscode', text: 'Gate Code / Local Landmark / Plus Code' }),
+    el('option', { value: 'digital_voucher', text: 'Digital Grocery / Meal Voucher Preferred' })
+  ]);
+  _delivSel.value = _curMemberDna.deliveryPreference;
+  _delivSel.addEventListener('change', () => {
+    updateMemberDNA({ deliveryPreference: _delivSel.value });
+    showToast('Saved your private household delivery style ✓');
+  });
+  const _voiceToggle = el('button', {
+    type: 'button',
+    class: _curMemberDna.voiceFirst ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
+    text: _curMemberDna.voiceFirst ? 'Voice-First / Read-Aloud Hints: ON ✓' : 'Voice-First / Read-Aloud Hints: OFF',
+    onClick: () => {
+      updateMemberDNA({ voiceFirst: !_curMemberDna.voiceFirst });
+      showToast(!_curMemberDna.voiceFirst ? 'Voice-first & read-aloud hints enabled ✓' : 'Standard text mode restored.');
+    }
+  });
+  container.appendChild(el('details', { class: 'card v285-drawer block-gap-sm', dataset: { entryId: 'member-dna-drawer' } }, [
+    el('summary', { class: 'v285-drawer-summary', text: 'My Household Delivery & Accessibility Overrides (Private) ▾' }),
+    el('div', { class: 'data-list block-gap-sm' }, [
+      el('p', { class: 'muted', text: 'Your church defaults to its local area style, but you can privately tailor how neighbors drop off help for your home.' }),
+      el('div', { class: 'field' }, [el('label', { text: 'Preferred Arrival / Drop-Off Style' }), _delivSel]),
+      el('div', { class: 'stack-row' }, [_voiceToggle])
     ])
   ]));
 
