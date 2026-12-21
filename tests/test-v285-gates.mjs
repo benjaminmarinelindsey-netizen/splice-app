@@ -79,5 +79,8 @@ for (const lbl of btnLabels) {
   assert.ok(!/\b(tenant|payload|kiosk|module|override)\b/i.test(lbl), `Internal jargon leaked to member UI: ${lbl}`);
 }
 
+const w18Check = fs.readFileSync('js/layers/w18-visual-micro-sheets.js', 'utf8');
+assert.ok(!/Surprise Table/i.test(w18Check), 'Retired "Surprise Table" copy must never appear in UI');
+
 console.log('ALL SPLICE v28.5.0 IDENTITY, FAIRNESS, SAFETY, OVERRIDE & PLAIN-ENGLISH GATES PASSED.');
 process.exit(0);

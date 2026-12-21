@@ -800,7 +800,7 @@ export function renderVisualTogetherFourTabs(container, {
 
       const quickLaunch = el('div', { class: 'gui-tile-grid' }, [
         { icon: '➕', title: 'Host a Table', hint: 'Open 4 to 6 casual chairs', fn: onOpenHostTable },
-        { icon: '🎲', title: 'Surprise Table 4–6', hint: 'Meet new church neighbors', fn: onOpenBlindTable }
+        { icon: '🍽️', title: 'Shared Supper Table (4–6)', hint: 'Meet new church neighbors over dinner', fn: onOpenBlindTable }
       ].map(q => el('div', { class: 'gui-tile-cell' }, [
         el('button', { type: 'button', class: 'gui-tile-btn', onClick: q.fn }, [
           el('span', { class: 'gui-tile-icon', 'aria-hidden': 'true', text: q.icon }),

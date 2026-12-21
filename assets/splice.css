@@ -318,7 +318,8 @@
   /* Scalable Type Bar (Aa) & Easy View */
   :root[data-font-scale="120"] { --font-scale: 1.15; --touch-min: 48px; }
   :root[data-font-scale="140"] { --font-scale: 1.3; --touch-min: 52px; }
-  :root[data-easy-view="true"] { --font-scale: 1.2; --touch-min: 54px; }
+  :root[data-easy-view="true"] { --touch-min: 48px; }
+  :root[data-large-simple="true"] { --font-scale: 1.2; --touch-min: 54px; }
 
   @supports (color: color-mix(in oklch, #235347, white)) {
     :root[data-theme="daylight"] {
@@ -894,7 +895,7 @@
   }
 
   :root[data-font-scale="140"] .hero-doors,
-  :root[data-easy-view="true"] .hero-doors {
+  :root[data-large-simple="true"] .hero-doors {
     grid-template-columns: 1fr;
   }
 

@@ -2148,20 +2148,8 @@ function renderHome(container, tenant) {
       }
     }, [
       iconEl('glasses', { size: 17, className: 'porch-comfort-ico' }),
-      el('span', { text: largeSimpleOn ? 'Simple View: ON' : 'Simple View' })
-    ]),
-    el('button', {
-      type: 'button',
-      class: 'chip-btn chip-compact porch-thanks-pill',
-      title: 'Send a 1-Tap Thank-You Echo or personal note',
-      onClick: openSayThanksSheet
-    }, [el('span', { text: '💛 Say Thanks' })]),
-    el('button', {
-      type: 'button',
-      class: 'chip-btn chip-compact',
-      title: 'Just a Heavy Week — Dinner Would Help',
-      onClick: openHeavyWeekMealSheet
-    }, [el('span', { text: 'Heavy Week Dinner' })])
+      el('span', { text: largeSimpleOn ? 'Larger Text: ON' : 'Larger Text' })
+    ])
   ]);
   container.appendChild(el('div', { class: 'welcome-strip porch-top-bar' }, [
     el('div', { class: 'porch-quote-col' }, [
@@ -2240,20 +2228,20 @@ function renderHome(container, tenant) {
   // 2. v28.5.0 Live 4-Stage Care Tracker + Pinpoint Search Sync
   syncL1SearchRegistry({ openNeeds: l1Local.openNeeds, services: getNeighborBulletin(), tables: loadTables() });
   renderV285LiveCareTracker(container);
-  // Calm 3-Step Care Progress Tracker + Natural Intent Bar
+  // Calm 3-Step Care Progress Tracker (kept lean)
   renderMyCareProgressStrip(container);
-  renderJustSayItIntentBar(container, { openCoreDoor });
-  container.appendChild(botanicalDivider());
 
-  // 3. Living Porch Pulse & Prayer Signature Wall
-  renderLivingPorchPulse(container, {
+  // v28.5.2 True 1-Screen Porch: tuck secondary widgets behind ONE clean closed drawer
+  const porchExtrasBody = el('div', { class: 'data-list block-gap-sm' });
+  renderJustSayItIntentBar(porchExtrasBody, { openCoreDoor });
+  renderLivingPorchPulse(porchExtrasBody, {
     onOpenGoodNews: () => {
       state.tab = 'gather';
       l1Local.gatherSub = 'bridges';
       notify();
     }
   });
-  renderPorchSignatureZone(container, { prayers: l1Local.prayers, openCoreDoor });
+  renderPorchSignatureZone(porchExtrasBody, { prayers: l1Local.prayers, openCoreDoor });
 
   const activeUpcoming = state.myUpcoming.filter(u => u.status === "active" && u.daysOut <= state.horizonDays);
   const churchEvents = getVisibleChurchEvents().slice(0, 4);
@@ -2341,10 +2329,9 @@ function renderHome(container, tenant) {
     ]));
   }
 
-  renderPorchMoreDrawer(container, { openSayThanksSheet, openHeavyWeekMealSheet });
-
-  // 1-Screen Porch 4-Tile Quick Row (#l1-this-week preserved synchronously!)
-  renderGuiTileShelf(container, {
+  // Mount Quick Porch Tools & action buttons inside the single collapsed "More on the Porch" drawer
+  renderPorchMoreDrawer(porchExtrasBody, { openSayThanksSheet, openHeavyWeekMealSheet });
+  renderGuiTileShelf(porchExtrasBody, {
     shelfTitle: "Quick Porch Tools",
     compact: true,
     tiles: [
@@ -2354,6 +2341,11 @@ function renderHome(container, tenant) {
       !isMyCareStarterComplete() ? { id: "l1-quick-setup-home", icon: "💛", title: "1-Minute Setup", hint: "Set your neighborhood and quiet pace", info: "Choose your neighborhood, quiet hours, and 7-deck household gifts.", onOpen: () => { state.tab = "mycare"; l1Local.mycareSub = "card"; notify(); } } : { id: "l1-quick-good-news", icon: "🙌", title: "Praise Wall", hint: "Celebrate answered prayers together", info: "Read or share an answered prayer with your church family.", onOpen: () => openCoreDoor("prayer") }
     ]
   });
+
+  container.appendChild(el('details', { class: 'card v285-drawer block-gap-md', dataset: { entryId: 'porch-more-drawer' } }, [
+    el('summary', { class: 'v285-drawer-summary', text: 'More on the Porch (Prayer Wall, Playbooks, This Week & Tools) ▾' }),
+    porchExtrasBody
+  ]));
 }
 
 // ===== SERVE & SHARE TAB =====
@@ -3012,18 +3004,20 @@ function renderMyCare(container) {
     return;
   }
 
-  renderUniversalPersonaQuickBar(container);
-  renderSevenDeckHouseholdVisualStudio(container);
+  // v28.5.2 True 1-Screen My House: tuck 7-Deck Studio & legacy tools into ONE closed drawer
+  const myHouseExtrasBody = el('div', { class: 'data-list block-gap-sm' });
+  renderUniversalPersonaQuickBar(myHouseExtrasBody);
+  renderSevenDeckHouseholdVisualStudio(myHouseExtrasBody);
   const myCareCardMount = el('div', { id: 'l1-mycare-card-mount' });
   const summaryDock = el('details', { class: 'vms-shield-pill block-gap-md' }, [
     el('summary', { text: '📋 Whole-Life Story, Two-Church Snowbird Pass & Pace Summary ▾' }),
     myCareCardMount
   ]);
-  container.appendChild(summaryDock);
+  myHouseExtrasBody.appendChild(summaryDock);
   renderMyCareCardView(myCareCardMount);
 
   const recentServes = (p.servedTimestamps || []).filter(ts => ts >= Date.now() - 14 * 86400000).length;
-  container.appendChild(el('div', { class: 'card block-gap-md' }, [
+  myHouseExtrasBody.appendChild(el('div', { class: 'card block-gap-md' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: 'Additional Care & Privacy Tools' }),
@@ -3073,6 +3067,11 @@ function renderMyCare(container) {
         }
       })
     ])
+  ]));
+
+  container.appendChild(el('details', { class: 'card v285-drawer block-gap-sm', dataset: { entryId: 'myhouse-advanced-drawer' } }, [
+    el('summary', { class: 'v285-drawer-summary', text: 'Full 7-Deck Household Studio, Peace Code & Extra Tools ▾' }),
+    myHouseExtrasBody
   ]));
 }
 
