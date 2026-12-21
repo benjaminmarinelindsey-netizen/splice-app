@@ -19,6 +19,7 @@ import { renderCareDeskInboxZeroCard } from './w1-signature-cards.js';
  */
 
 import { el, clear, showToast, scheduleUndoableSend, iconEl } from '../core/dom.js';
+import { renderLeaderExceptionAndHorizonCard, renderVendorDirectBenevolenceCard } from './w28-v285-leader-pack.js';
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded } from '../core/phase0-chrome.js';
 import { apiLogVerbalTcpaOptOut, apiFetchGoodNews, apiModerateGoodNews } from '../core/api.js';
 import { state, getTenant, getConfig, getTerm, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isDelegatedToCareTeam, getAuthorizedHats, updateCareQueueStatus, updateValleyBridgeStatus, pushCareQueueItem, addAuditEntry, notify, markMemberHomegoing, isLargeSimpleViewActive, toggleLargeSimpleView } from '../core/state.js';
@@ -891,6 +892,8 @@ function renderActiveQueue(container, sectionMode = 'all') {
   const warmCues = Object.values(getWarmTouchCues());
   const sealedFlags = idbGet(INCIDENT_TICKETS_KEY, []);
 
+  renderLeaderExceptionAndHorizonCard(container, openItems, { onRefresh: () => renderLayer2(container.parentElement || container, "queue") });
+
   // Phase 1 (v26.5): Lasting Fix Check & Atomic Bereavement Care Shortcut
   const recurringCategories = new Map();
   for (const item of openItems) {
@@ -1273,6 +1276,7 @@ function renderCareFundAndAid(container, sectionMode = 'all') {
   ]));
 
   if (sectionMode === 'all') renderWave4CareFundStewardshipCard(container);
+  renderVendorDirectBenevolenceCard(container);
   renderBenevolenceVault(container);
 
   container.appendChild(el('div', { class: 'card card-harbor card-spaced' }, [

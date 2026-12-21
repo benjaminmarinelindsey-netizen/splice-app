@@ -2150,6 +2150,12 @@ export class CareRoomDO extends DurableObject {
     this.env = env;
     try {
       this.ctx.storage?.sql?.exec?.(
+        "CREATE TABLE IF NOT EXISTS room_nextup (member_hash TEXT PRIMARY KEY, credit REAL NOT NULL DEFAULT 0, last_award_ms INTEGER NOT NULL DEFAULT 0, updated_ms INTEGER NOT NULL)"
+      );
+      this.ctx.storage?.sql?.exec?.(
+        "CREATE TABLE IF NOT EXISTS room_holds (seat_id TEXT PRIMARY KEY, member_hash TEXT NOT NULL, claimed_by TEXT NOT NULL, expires_ms INTEGER NOT NULL)"
+      );
+      this.ctx.storage?.sql?.exec?.(
         "CREATE TABLE IF NOT EXISTS room_claims (seat_id TEXT PRIMARY KEY, status TEXT NOT NULL, claimed_by TEXT NOT NULL, updated_ms INTEGER NOT NULL)"
       );
     } catch {}
@@ -2164,7 +2170,45 @@ export class CareRoomDO extends DurableObject {
     }
     if (request.method === "POST") {
       const b = await request.json().catch(() => ({}));
+      const action = String(b.action || "commit").slice(0, 24);
       const seatId = String(b.seatId || "seat_1").slice(0, 48);
+      const memberHash = String(b.memberHash || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40);
+      const nowLeaseMs = Date.now();
+      if (action === "soft_hold") {
+        try {
+          this.ctx.storage?.sql?.exec?.("DELETE FROM room_holds WHERE expires_ms < ?", nowLeaseMs);
+          const existing = this.ctx.storage?.sql?.exec?.("SELECT member_hash FROM room_holds WHERE seat_id = ?", seatId)?.toArray?.() || [];
+          if (existing.length && existing[0].member_hash !== memberHash) {
+            if (memberHash) {
+              this.ctx.storage?.sql?.exec?.(
+                "INSERT INTO room_nextup (member_hash, credit, updated_ms) VALUES (?, 1.0, ?) ON CONFLICT(member_hash) DO UPDATE SET credit = credit + 1.0, updated_ms = excluded.updated_ms",
+                memberHash, nowLeaseMs
+              );
+            }
+            return new Response(JSON.stringify({ ok: false, reason: "seat_held", nextUpCredited: Boolean(memberHash) }), { status: 409, headers: { "Content-Type": "application/json; charset=utf-8" } });
+          }
+          this.ctx.storage?.sql?.exec?.(
+            "INSERT OR REPLACE INTO room_holds (seat_id, member_hash, claimed_by, expires_ms) VALUES (?, ?, ?, ?)",
+            seatId, memberHash || "anon", String(b.claimedBy || "Church Neighbor").slice(0, 40), nowLeaseMs + 10000
+          );
+        } catch {}
+        return new Response(JSON.stringify({ ok: true, action: "soft_hold", seatId, leaseMs: 10000 }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } });
+      }
+      if (action === "undo_hold") {
+        try {
+          this.ctx.storage?.sql?.exec?.("DELETE FROM room_holds WHERE seat_id = ? AND member_hash = ?", seatId, memberHash || "anon");
+        } catch {}
+        return new Response(JSON.stringify({ ok: true, action: "undo_hold", seatId }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } });
+      }
+      if (action === "bank_nextup" && memberHash) {
+        try {
+          this.ctx.storage?.sql?.exec?.(
+            "INSERT INTO room_nextup (member_hash, credit, updated_ms) VALUES (?, 1.0, ?) ON CONFLICT(member_hash) DO UPDATE SET credit = credit + 1.0, updated_ms = excluded.updated_ms",
+            memberHash, nowLeaseMs
+          );
+        } catch {}
+        return new Response(JSON.stringify({ ok: true, action: "bank_nextup", memberHash }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } });
+      }
       const status = String(b.status || "claimed").slice(0, 24);
       const claimedBy = String(b.claimedBy || "Church Neighbor").slice(0, 40);
       const nowMs = Date.now();

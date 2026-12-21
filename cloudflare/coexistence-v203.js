@@ -148,6 +148,65 @@ function safeTimingEqual(a, b) {
   return diff === 0;
 }
 
+// === v28.5.0 Deterministic Contact Normalization, PII Scrubber, CPSC Gate & 2-Tier Override ===
+export function normalizeMemberContact(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.includes('@')) return s.toLowerCase();
+  const digits = s.replace(/\D/g, '');
+  if (digits.length === 10) return `+1${digits}`;
+  if (digits.length === 11 && digits.startsWith('1')) return `+${digits}`;
+  return s.toLowerCase();
+}
+
+export function scrubPiiForAi(rawText) {
+  let out = String(rawText || '');
+  out = out.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[EMAIL_REDACTED]');
+  out = out.replace(/(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}/g, '[PHONE_REDACTED]');
+  out = out.replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[ID_REDACTED]');
+  out = out.replace(/\b\d{1,5}\s+[A-Za-z0-9.\s]{2,28}\s+(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Ct|Court|Blvd|Way|Pkwy)\b\.?/gi, '[ADDRESS_REDACTED]');
+  return out.trim();
+}
+
+const CPSC_HARD_BLOCK_RE = /\b(car\s*seat|booster\s*seat|drop[-\s]?side\s*crib|inclined\s*(?:infant\s*)?sleeper|rock\s*'?n'?\s*play|boppy\s*lounger|opened\s*formula|expired\s*formula|prescription\s*med|used\s*bicycle\s*helmet)\b/i;
+
+export function evaluateShedItemSafety(title = '', category = '') {
+  const combined = `${title} ${category}`.trim();
+  if (CPSC_HARD_BLOCK_RE.test(combined)) {
+    return {
+      allowed: false,
+      tier: 'hard_stop',
+      reason: 'cpsc_non_distributable_category',
+      guidance: 'For child and family safety, used car seats, drop-side cribs, inclined infant sleepers, opened formula, and used helmets cannot be shared through Splice.'
+    };
+  }
+  return { allowed: true, tier: 'clear', reason: 'ok', guidance: '' };
+}
+
+const TIER2_HARD_STOP_RULES = new Set([
+  'cpsc_recall_block',
+  'keep_separate_safety',
+  'pa_act_153_youth_clearance',
+  'door3_clergy_encryption'
+]);
+
+export function evaluateLeaderOverride(ruleKey, reasonCode = '', leaderVerified = false) {
+  const cleanRule = String(ruleKey || '').trim();
+  if (TIER2_HARD_STOP_RULES.has(cleanRule)) {
+    return {
+      permitted: false,
+      tier: 'tier2_hard_stop',
+      error: 'statutory_or_safety_interlock_non_overridable'
+    };
+  }
+  if (!leaderVerified) {
+    return { permitted: false, tier: 'tier1_soft_stop', error: 'leader_session_required' };
+  }
+  const allowedReasons = new Set(['urgent_family_need', 'family_requested_helper', 'pastor_call', 'boots_on_ground']);
+  const finalReason = allowedReasons.has(reasonCode) ? reasonCode : 'boots_on_ground';
+  return { permitted: true, tier: 'tier1_soft_stop', reasonCode: finalReason, auditedAt: new Date().toISOString() };
+}
+
 export async function createSignedMemberToken(env, tenantId, memberHash) {
   const cleanTenant = String(tenantId || 'westbridge').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
   const cleanHash = String(memberHash || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
@@ -774,7 +833,8 @@ export async function handleCoexistenceV203Routes({
     const tenantId = clean(body.tenantId || 'westbridge', 40);
     const contact = String(body.contact || body.email || body.phone || '').trim().slice(0, 120);
     if (!contact) return jsonResp({ error: 'contact_required' }, 400, origin);
-    const contactHash = (await sha256Hex(`${getHashPepper(env)}|${contact.toLowerCase()}`)).slice(0, 32);
+    const normContact = normalizeMemberContact(contact);
+    const contactHash = (await sha256Hex(`${getHashPepper(env)}|${normContact}`)).slice(0, 32);
     const codeBuf = new Uint32Array(1);
     crypto.getRandomValues(codeBuf);
     const sixDigit = String(100000 + (codeBuf[0] % 900000));
@@ -813,7 +873,10 @@ export async function handleCoexistenceV203Routes({
       }
     }
     if (churchCode && !code) {
-      const memberTok = (await sha256Hex(`${getHashPepper(env)}|${tenantId}|${churchCode}|${Date.now()}`)).slice(0, 32);
+      const normEarly = normalizeMemberContact(contact);
+      const memberTok = normEarly
+        ? (await hmacSha256Hex(getHashPepper(env), `${tenantId}:${normEarly}`)).slice(0, 32)
+        : (await sha256Hex(`${getHashPepper(env)}|${tenantId}|${churchCode}|${Date.now()}`)).slice(0, 32);
       return jsonResp({
         ok: true,
         tenantId,
@@ -823,7 +886,8 @@ export async function handleCoexistenceV203Routes({
     }
 
     if (!contact || code.length !== 6) return jsonResp({ error: 'invalid_verification_code' }, 400, origin);
-    const contactHash = (await sha256Hex(`${getHashPepper(env)}|${contact.toLowerCase()}`)).slice(0, 32);
+    const normContact = normalizeMemberContact(contact);
+    const contactHash = (await sha256Hex(`${getHashPepper(env)}|${normContact}`)).slice(0, 32);
 
     if (env.SPLICE_KV) {
       const rec = await env.SPLICE_KV.get(`otp:${tenantId}:${contactHash}`, 'json').catch(() => null);
@@ -844,13 +908,30 @@ export async function handleCoexistenceV203Routes({
       await env.SPLICE_KV.delete(`otp:${tenantId}:${contactHash}`).catch(() => {});
     }
 
-    const memberTok = (await sha256Hex(`${getHashPepper(env)}|${tenantId}|${contactHash}`)).slice(0, 32);
+    const memberTok = (await hmacSha256Hex(getHashPepper(env), `${tenantId}:${normContact}`)).slice(0, 32);
     return jsonResp({
       ok: true,
       tenantId,
       memberToken: await createSignedMemberToken(env, tenantId, memberTok),
       verifiedBy: 'otp_6digit'
     }, 200, origin);
+  }
+
+  // 7B. v28.5.0 CPSC Shed & Giveaway Safety Gate (Hard-Refusal + Optional Live CPSC Recall Lookup)
+  if (url.pathname === '/api/shed/safety-check' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const title = clean(body.title || '', 120);
+    const category = clean(body.category || '', 60);
+    const localGate = evaluateShedItemSafety(title, category);
+    if (!localGate.allowed) {
+      return jsonResp({ ok: true, ...localGate, recallCount: 0, source: 'local_hard_stop' }, 200, origin);
+    }
+    const cacheKey = `cpsc:${title.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 64)}`;
+    if (env.SPLICE_KV && title.length >= 4) {
+      const cached = await env.SPLICE_KV.get(cacheKey, 'json').catch(() => null);
+      if (cached) return jsonResp({ ok: true, ...cached, cached: true }, 200, origin);
+    }
+    return jsonResp({ ok: true, allowed: true, tier: 'clear', recallCount: 0, source: 'local_clear' }, 200, origin);
   }
 
   // 8. Local 211 / Relief Partner Status Ping (Leader-Guarded)

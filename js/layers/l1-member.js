@@ -13,6 +13,10 @@ import { idbGet } from '../core/storage-idb.js';
 import { renderGoodSamaritanMealShareCard } from './w4-meal-buddy-flows.js';
 import { renderPorchSignatureZone, renderPitchInSignatureZone, renderTogetherCareTideZone } from './w1-signature-cards.js';
 import { el, clear, showToast, createTrustFooter, iconEl } from '../core/dom.js';
+import {
+  openSituationPlaybookSheet, renderV285LiveCareTracker, openSoftKnockSheet,
+  playDrivewayAudioBrief, renderPorchMoreDrawer, renderMyHouseV285Stack, syncL1SearchRegistry
+} from './w28-v285-porch-pack.js';
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded, syncActiveStopBar } from '../core/phase0-chrome.js';
 import { apiUpsertCarePage, apiSubmitCarePageShadowHold } from '../core/api.js';
 import { botanicalDivider, spotArt } from '../core/art.js';
@@ -2233,7 +2237,10 @@ function renderHome(container, tenant) {
     ])
   )));
 
-  // 2. Calm 3-Step Care Progress Tracker + Natural Intent Bar
+  // 2. v28.5.0 Live 4-Stage Care Tracker + Pinpoint Search Sync
+  syncL1SearchRegistry({ openNeeds: l1Local.openNeeds, services: getNeighborBulletin(), tables: loadTables() });
+  renderV285LiveCareTracker(container);
+  // Calm 3-Step Care Progress Tracker + Natural Intent Bar
   renderMyCareProgressStrip(container);
   renderJustSayItIntentBar(container, { openCoreDoor });
   container.appendChild(botanicalDivider());
@@ -2334,6 +2341,8 @@ function renderHome(container, tenant) {
     ]));
   }
 
+  renderPorchMoreDrawer(container, { openSayThanksSheet, openHeavyWeekMealSheet });
+
   // 1-Screen Porch 4-Tile Quick Row (#l1-this-week preserved synchronously!)
   renderGuiTileShelf(container, {
     shelfTitle: "Quick Porch Tools",
@@ -2418,7 +2427,7 @@ function renderServe(container) {
         : null,
       el('div', { class: 'data-list' },
         visible.length
-          ? visible.map(item => el('div', { class: 'data-row' }, [
+          ? visible.map(item => el('div', { class: 'data-row', dataset: { entryId: `service-${item.id}` } }, [
               el('div', {}, [
                 el('strong', { text: item.title }),
                 el('div', { class: 'row-meta-pills' }, [
@@ -2897,6 +2906,10 @@ function renderMyCare(container) {
     { key: 'boundaries', label: '🛡️ Readiness, Pass & Privacy' },
     { key: 'growth', label: '🌱 Faith & Weekly Walk' }
   ], normalizedSub, k => { l1Local.mycareSub = k; notify(); }));
+
+  if (normalizedSub === 'card') {
+    renderMyHouseV285Stack(container, { onUpdated: () => notify() });
+  }
 
   if (normalizedSub === 'boundaries') {
     renderGuiTileShelf(container, {

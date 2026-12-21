@@ -5541,3 +5541,125 @@ button[aria-label="Pastor & Elders Desk"] {
     min-height: 40px;
   }
 }
+
+/* === v28.5.0 Visual Glow-Up, Pinpoint Spotlight & 18pt Print Sheet === */
+h1, h2, h3, .door-title {
+  text-wrap: balance;
+}
+p, .muted {
+  text-wrap: pretty;
+}
+.badge, time, .gui-row-meta {
+  font-variant-numeric: tabular-nums;
+}
+.v285-autogrow {
+  field-sizing: content;
+  min-height: 64px;
+}
+.v285-playbook-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.v285-playbook-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 4px;
+  cursor: pointer;
+}
+.v285-reorient-bar,
+.v285-fit-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.v285-check-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  gap: 8px;
+}
+.v285-tracker-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-block: 8px;
+}
+.v285-drawer-summary {
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  padding-block: 4px;
+}
+.v285-energy-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.v285-energy-label {
+  font-weight: 600;
+}
+.v285-proof-strip {
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.v285-ipass-card {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.palette-row-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.palette-row-wrap .palette-row {
+  flex: 1 1 auto;
+}
+
+/* Tactile button press physics (respects reduced motion) */
+@media (prefers-reduced-motion: no-preference) {
+  .btn:active, .door-card:active {
+    transform: translateY(1px);
+  }
+}
+
+/* Pinpoint Search Arrival Halo + CSS Custom Highlight API */
+@keyframes v285SpotlightPulse {
+  0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.55); }
+  45% { box-shadow: 0 0 0 6px rgba(217, 119, 6, 0.35); }
+  100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+}
+.find-arrival-spotlight {
+  outline: 2px solid #d97706;
+  outline-offset: 2px;
+  animation: v285SpotlightPulse 1.5s ease-out 2;
+}
+::highlight(splice-find-match) {
+  background-color: #fde68a;
+  color: #1e2320;
+}
+
+/* 18pt Printable Monday Runner Fridge Sheet */
+@media print {
+  .v285-fridge-print-sheet {
+    font-size: 18pt;
+    line-height: 1.45;
+    color: #000;
+  }
+  .v285-fridge-print-sheet h2 {
+    font-size: 22pt;
+    margin-bottom: 8pt;
+  }
+}

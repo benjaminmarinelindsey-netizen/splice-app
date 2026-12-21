@@ -1093,7 +1093,7 @@ export function initState() {
   loadCachedDynamicTenants();
   const rawChurchParam = String(params.get('church') || '').trim().toLowerCase();
   if (rawChurchParam && /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(rawChurchParam)) {
-    const isDemoSlug = rawChurchParam === "westbridge" || rawChurchParam === "grace";
+    const isDemoSlug = rawChurchParam === "meadowbrook" || rawChurchParam === "harbor";
     if (!TENANT_CATALOG[rawChurchParam]) {
       const pretty = rawChurchParam.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
       TENANT_CATALOG[rawChurchParam] = {

@@ -1,6 +1,6 @@
 {
   "name": "splice-church-care-pwa",
-  "version": "28.4.3",
+  "version": "28.5.0",
   "private": true,
   "type": "module",
   "description": "Splice™ v23.1 — Warm Front Porch Church Care & Neighbor Hospitality PWA",
@@ -12,14 +12,15 @@
     "test:spatial": "node tests/test-spatial-v20.mjs",
     "test:ledger": "node tests/verify-ledger.mjs",
     "test:diff": "node tests/ledger-diff.mjs",
-    "test": "node tools/build-locales.mjs && node tests/test-connectors.mjs && node tests/test-e2e-safeguards.mjs && node tests/test-spatial-v20.mjs && node tests/verify-ledger.mjs && node tests/ledger-diff.mjs",
+    "test": "node tools/build-locales.mjs && node tests/test-connectors.mjs && node tests/test-e2e-safeguards.mjs && node tests/test-spatial-v20.mjs && node tests/verify-ledger.mjs && node tests/ledger-diff.mjs && node tests/test-v285-gates.mjs",
     "db:migrate:remote": "npx wrangler d1 migrations apply splice-prod-db --remote",
     "deploy:worker": "npx wrangler deploy",
     "deploy:pages": "node tools/stage-pages.mjs && npx wrangler pages deploy .pages-dist --project-name splice --commit-dirty=true",
     "audit:gauntlet": "node tools/splice-gauntlet.mjs",
     "audit:gauntlet:max": "node tools/splice-gauntlet.mjs --max",
     "audit:corpus": "node tools/audit-crawl-corpus.mjs",
-    "audit:all": "npm run audit:gauntlet:max && npm run audit:corpus"
+    "audit:all": "npm run audit:gauntlet:max && npm run audit:corpus",
+    "test:v285": "node tests/test-v285-gates.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

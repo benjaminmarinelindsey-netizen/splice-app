@@ -18,6 +18,7 @@ import { renderPastorMorningCoffeeBrief } from './w1-signature-cards.js';
  */
 
 import { el, clear, showToast, compressPorchPhoto, nativeShareOrCopy, iconEl } from '../core/dom.js';
+import { renderSabbaticalBatonCard } from './w28-v285-leader-pack.js';
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded } from '../core/phase0-chrome.js';
 import { AREA_LABELS, RESPONSE_OPTIONS, ACCENT_PRESETS, state, getTenant, getConfig, getTerm, getAreaLabel, getResponseWindow, getActiveCollection, isPlaceholderPhone, updateTenantConfig, resetTenantConfig, setTab, setLayer, setAccentPreset, updateTeamKey, addTeamKey, pushCareQueueItem, addAuditEntry, VOCAB_PRESETS , isLargeSimpleViewActive, toggleLargeSimpleView } from '../core/state.js';
 import { loadNeedLadders, loadReachPlaybooks } from '../core/data.js';
@@ -836,6 +837,8 @@ function renderOverview(container, tenant, cfg) {
       })
     ]));
   }
+
+  renderSabbaticalBatonCard(container);
 
   // Strip 1: Monday 3-2-1 Care Brief + Today's Shepherd Pulse + Delegation
   renderTodaysPulseAndDelegation(container, tenant, cfg);
