@@ -273,7 +273,7 @@ export function openZeroNameSchoolBridge(hub) {
   const itemIn = el('input', {
     class: 'input',
     maxlength: '120',
-    placeholder: 'e.g., Youth size 4 waterproof snow boots + size M winter coat'
+    placeholder: 'e.g., Youth school backpack + seasonal rain jacket or shoes'
   });
   const dropSel = el('select', { class: 'select', 'aria-label': 'School front-office drop-off' }, [
     el('option', { value: 'Elementary Front Office (Social Worker Box)', text: 'Elementary Front Office (Social Worker Box)' }),

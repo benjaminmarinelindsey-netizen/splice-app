@@ -54,18 +54,18 @@ const DEFAULT_SQUADS = [
   },
   {
     id: 'sq_nw',
-    name: 'Oakridge Corridor Squad',
+    name: 'Northwest Area Squad',
     captain: 'Thomas W.',
     coCaptain: 'Open (Co-Captain Needed)',
     householdCount: 8,
     targetCap: 12,
     readyHelpers: 3,
     restingHelpers: 1,
-    focusNote: 'Room for 4 newcomer households · Needs +1 Co-Captain & 1 snow helper'
+    focusNote: 'Room for 4 newcomer households · Needs +1 Co-Captain & 1 standby gear helper'
   },
   {
     id: 'sq_east',
-    name: 'Rogers & East I-94 Squad',
+    name: 'Eastside Area Squad',
     captain: 'Hannah K.',
     coCaptain: 'Grace T.',
     householdCount: 10,
@@ -222,7 +222,7 @@ function openSquadBalanceSheet(squad, allSquads, onUpdated) {
     class: 'input',
     maxlength: '120',
     value: squad.focusNote || '',
-    placeholder: 'Logistical squad note (e.g., "Room for 2 newcomer families · 1 standby snowblower")'
+    placeholder: 'Logistical squad note (e.g., "Room for 2 newcomer families · 1 standby storm kit")'
   });
 
   openSheet({

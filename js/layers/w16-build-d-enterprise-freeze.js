@@ -467,7 +467,7 @@ export function renderEnterpriseTrustBillingFederationAndLiveSealDrawer(containe
             class: 'btn btn-amber btn-sm',
             text: 'Import CarePortal 72-Hr Gear',
             onClick: () => {
-              const cp = sanitizeCarePortalFosterImport({ requestCode: 'CP-7204', itemsNeeded: 'Twin bed frame, winter coat size 7 & 3 freezer dinners' });
+              const cp = sanitizeCarePortalFosterImport({ requestCode: 'CP-7204', itemsNeeded: 'Twin bed frame, kids backpack & jacket size 7 & 3 freezer dinners' });
               pushCareQueueItem({ label: cp.publicCardTitle, tier: '72-Hr Foster Welcome (Zero Child Names)', category: 'meals' });
               showToast('Imported CarePortal request into 72-Hr Foster Tide (child names stripped) ✓');
             }
@@ -579,7 +579,7 @@ export function renderFosterAndClinicBridgeOnly(container) {
     el("h2", { text: "🏫 School, Clinic & 72-Hour Foster Welcome Bridge" }),
     el("p", { class: "muted", text: "Stage CarePortal foster-family gear needs with zero child names or photos, or copy a no-cost community table invitation sheet for local school counselors and clinic social workers." }),
     el("div", { class: "stack-row block-gap-md" }, [
-      el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Stage 72-Hr Foster Gear (No Child Names)", onClick: () => { const cp = sanitizeCarePortalFosterImport({ requestCode: "CP-7204", itemsNeeded: "Twin bed frame, winter coat size 7 & 3 freezer dinners" }); pushCareQueueItem({ label: cp.publicCardTitle, tier: "72-Hr Foster Welcome", category: "meals" }); showToast("Staged 72-Hr Foster Welcome (child names stripped) ✓"); } }),
+      el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Stage 72-Hr Foster Gear (No Child Names)", onClick: () => { const cp = sanitizeCarePortalFosterImport({ requestCode: "CP-7204", itemsNeeded: "Twin bed frame, kids backpack & jacket size 7 & 3 freezer dinners" }); pushCareQueueItem({ label: cp.publicCardTitle, tier: "72-Hr Foster Welcome", category: "meals" }); showToast("Staged 72-Hr Foster Welcome (child names stripped) ✓"); } }),
       el("button", { type: "button", class: "btn btn-emerald btn-sm", text: "Copy School & Clinic Welcome Link", onClick: () => copyTextReliable(`https://www.splicetogether.com/?church=${encodeURIComponent(tenant.id)}&welcome_rx=community`, { toastMsg: "Copied School & Clinic Welcome Sheet link ✓" }) })
     ])
   ]));

@@ -73,8 +73,8 @@ const DEFAULT_MESH = {
   surgeMode: false,
   surgeReason: 'Regional Severe Weather / Outage Standby',
   sisterChurches: [
-    { id: 'sc_a', name: 'Oakridge Partner Church', sector: 'NW Oakridge Corridor', status: 'Ready', sharedAsset: 'Standby Storm Gear + Relief Gym' },
-    { id: 'sc_b', name: 'Rogers / Dayton Partner Church', sector: 'East I-94 Corridor', status: 'Ready', sharedAsset: 'Commercial Kitchen + 12 Cots' },
+    { id: 'sc_a', name: 'Northside Partner Church', sector: 'Northwest Sector', status: 'Ready', sharedAsset: 'Standby Storm Gear + Relief Gym' },
+    { id: 'sc_b', name: 'Eastside Partner Church', sector: 'East Sector', status: 'Ready', sharedAsset: 'Commercial Kitchen + 12 Cots' },
     { id: 'sc_c', name: 'Riverview Partner Church', sector: 'SW Crow River Corridor', status: 'Standby', sharedAsset: 'Food Shelf Van + Ground Crew' }
   ],
   openSpaces: [
@@ -123,13 +123,13 @@ export function renderCrossCulturalBlindSpotCard(container) {
 
   const rows = [
     {
-      corridor: 'NW Oakridge & Central Corridors',
+      corridor: 'Northwest & Central Sectors',
       localLanguages: 'Spanish, Hmong & Deaf / Hard of Hearing neighbors',
       advisorBand: formatKBandCount(bridges.length),
       nextStep: 'Invite Cultural Advisors to review QR welcome cards & Shared Table menus.'
     },
     {
-      corridor: 'East I-94 & Transit Corridor',
+      corridor: 'East & Transit Sector',
       localLanguages: 'Somali, Vietnamese & Multilingual households',
       advisorBand: formatKBandCount(bridges.filter(b => /somali|vietnamese/i.test(b)).length),
       nextStep: 'Enable Somali & Vietnamese language packs and build 211 / study-table partnerships.'
@@ -172,7 +172,7 @@ export function renderExtendedDisruptionCard(container) {
     const careTeamTerm = getTerm('careTeam', 'Care Team');
     const ext = idbGet(EXT_DISRUPTION_KEY, {
       active: false,
-      label: 'Multi-Week Winter Ice / Extended Power Outage',
+      label: 'Multi-Day Severe Weather / Extended Power Outage',
       welfareCadenceHours: 48
     });
 

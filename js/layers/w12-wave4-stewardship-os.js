@@ -298,7 +298,7 @@ export function renderBuildingVaultKioskAndSundayCommsCard(container) {
   const caps = detectPlatformCapabilities();
   const seedEquip = idbGet(LOCAL_BUILDING_VAULT_KEY, [
     { equipId: 'eq_main_water', zoneLabel: 'North Mechanical Room', title: 'Main Building Water Shutoff & Winter Spigot Drain', specNote: 'Red quarter-turn ball valve behind boiler #1; drain west sacristy frost-free line before Nov 1.', serviceContact: 'Trustee Lead / Mechanical Binder' },
-    { equipId: 'eq_hvac_filters', zoneLabel: 'Sanctuary Mezzanine', title: 'Sanctuary Furnace & Air Handler Filter Sizes', specNote: 'Takes (4) 20x25x4 MERV-11 pleated filters — replace quarterly (Jan/Apr/Jul/Oct).', serviceContact: 'Facilities Pair' }
+    { equipId: 'eq_hvac_filters', zoneLabel: 'Sanctuary Mezzanine', title: 'Building HVAC & Air Handler Filter Sizes', specNote: 'Takes (4) 20x25x4 MERV-11 pleated filters — replace quarterly (Jan/Apr/Jul/Oct).', serviceContact: 'Facilities Pair' }
   ]);
 
   const card = el('section', { class: 'card card-harbor card-spaced', id: 'l3-building-kiosk-sunday' });

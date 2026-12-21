@@ -85,7 +85,7 @@ export function renderWaveAndMentorPanel({ hostEl, corridors = [] }) {
     const labelInput = el('input', {
       type: 'text',
       class: 'input',
-      placeholder: 'Mission / Care Event title (e.g., NW Corridor Winter Storm Relief)'
+      placeholder: 'Mission / Care Event title (e.g., Northwest Sector Severe Weather Relief)'
     });
 
     const corridorSel = el('select', { class: 'input', 'aria-label': 'Select corridor' }, [

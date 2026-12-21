@@ -87,7 +87,7 @@ export function openPastorChampionKitSheet({ onOpenForPastors = null } = {}) {
     splitBox.append(
       el('div', { class: 'card' }, [
         el('span', { class: 'badge badge-emerald', text: '1. What a Member Sets on My House' }),
-        el('p', { class: 'block-gap-sm', text: '\u{1F6E0}\uFE0F Electrical, Plumbing & Furnace Troubleshooting' }),
+        el('p', { class: 'block-gap-sm', text: '\u{1F6E0}\uFE0F Electrical, Plumbing & HVAC Troubleshooting' }),
         el('button', {
           type: 'button',
           class: 'chip-btn chip-compact' + (demoPinchOnly ? ' is-active' : ''),
@@ -97,7 +97,7 @@ export function openPastorChampionKitSheet({ onOpenForPastors = null } = {}) {
       ]),
       el('div', { class: 'card' }, [
         el('span', { class: 'badge badge-harbor', text: '2. What Your Pastor Sees on Desk' }),
-        el('p', { class: 'muted block-gap-sm', text: demoPinchOnly ? 'Protected from routine chores \u2014 only surfaces for an urgent widow furnace outage. Phone stays hidden!' : 'Available up to 2x/month \u2014 phone still stays hidden until member accepts.' }),
+        el('p', { class: 'muted block-gap-sm', text: demoPinchOnly ? 'Protected from routine chores \u2014 only surfaces for an urgent widow HVAC/utility outage. Phone stays hidden!' : 'Available up to 2x/month \u2014 phone still stays hidden until member accepts.' }),
         el('button', {
           type: 'button',
           class: 'btn ' + (demoAskSent ? 'btn-emerald' : 'btn-amber') + ' btn-sm',

@@ -481,7 +481,7 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
 
   const delegations = idbGet(DELEGATION_KEY, [
     { id: 'del_1', task: 'Confirm Week 2 meal & grocery spots for Peterson recovery', owner: 'Sarah M.', dueLabel: 'Due Tomorrow 5 PM', status: 'Pending Ack' },
-    { id: 'del_2', task: `Stage 2 ${resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy.crisisGearLabel.toLowerCase()} for NW Area weather forecast`, owner: 'Marcus T. (Neighborhood Care Lead)', dueLabel: 'Due Thu 6 PM', status: 'Accepted ✓' }
+    { id: 'del_2', task: `Stage 2 ${resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '', getConfig().stateCodeOverride || '').localCopy.crisisGearLabel.toLowerCase()} for NW Area weather forecast`, owner: 'Marcus T. (Neighborhood Care Lead)', dueLabel: 'Due Thu 6 PM', status: 'Accepted ✓' }
   ]).map(d => ({
     ...d,
     owner: String(d.owner || '').replace(new RegExp('Area' + ' Scouts?', 'g'), 'Neighborhood Care Lead')
@@ -894,7 +894,7 @@ function renderOverview(container, tenant, cfg) {
         el('h2', { text: 'Quiet Heroes Weekly Thank-You (Personal Encouragement)' }),
         el('p', {
           class: 'muted',
-          text: 'Surfaces steady behind-the-scenes helpers (snow clearing, porch meals, nursery, hospital rides) so you can send a 1-on-1 thank-you.'
+          text: 'Surfaces steady behind-the-scenes helpers (outdoor help, meal drops, nursery, hospital rides) so you can send a 1-on-1 thank-you.'
         })
       ]),
       el('button', {
@@ -1634,7 +1634,7 @@ function renderSetup(container, tenant, cfg, sectionMode = 'all') {
     class: 'input',
     maxlength: '10',
     placeholder: 'ZIP or Postcode (e.g., 55101, 33602, K1A 0B1)',
-    value: cfg.zipCode || cfg.churchZip || '55101'
+    value: cfg.zipCode || cfg.churchZip || ''
   });
   const zipPlaybookPreview = el("div", { class: "notice-bar notice-emerald block-gap-sm" });
   const refreshZipPlaybookPreview = (emitToast = false) => {
@@ -1924,7 +1924,7 @@ function renderSetup(container, tenant, cfg, sectionMode = 'all') {
           })
         ]),
         el('div', { class: 'data-row' }, [
-          el('span', { text: 'Allow Motorized Shed Equipment (Snowblowers/Generators)' }),
+          el('span', { text: 'Allow Motorized Shed Equipment (Generators / Power Tools)' }),
           el('button', {
             type: 'button',
             class: cfg.motorizedGearAllowed ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',

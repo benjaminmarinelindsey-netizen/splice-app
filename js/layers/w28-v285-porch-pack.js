@@ -68,7 +68,7 @@ export const SITUATION_PLAYBOOKS = [
     steps: [
       { id: 'pastor_call', label: 'Quiet check-in from a pastor', supply: 'On-call today' },
       { id: 'loss_meals', label: 'Meals for family & visiting relatives', supply: '9 helpers ready' },
-      { id: 'home_watch', label: 'House watch or yard/snow care during service', supply: '5 helpers ready' }
+      { id: 'home_watch', label: 'House watch or outdoor care during service', supply: '5 helpers ready' }
     ]
   },
   {
@@ -79,7 +79,7 @@ export const SITUATION_PLAYBOOKS = [
     steps: [
       { id: 'pro_second_look', label: '20-min neighbor trade second opinion', supply: '4 pros ready' },
       { id: 'temp_rides', label: 'Work or school rides while car is down', supply: '6 drivers ready' },
-      { id: 'shed_loan', label: 'Borrow space heater, tool or generator', supply: 'Shed ready' }
+      { id: 'shed_loan', label: 'Borrow seasonal gear, tool or power bank', supply: 'Shed ready' }
     ]
   },
   {
@@ -449,7 +449,7 @@ export function renderPorchMoreDrawer(container, { openSayThanksSheet, openHeavy
 const ENERGY_LANES = [
   { id: 'meals', label: 'Cooking & Porch Meals' },
   { id: 'rides', label: 'Rides & Errands' },
-  { id: 'repairs', label: 'Home, Yard & Snow' },
+  { id: 'repairs', label: 'Home, Yard & Outdoor' },
   { id: 'babysitting', label: 'Childcare & Babysitting' },
   { id: 'pets', label: 'Emergency Pet Care' },
   { id: 'visits', label: 'Hospital & Senior Visits' },

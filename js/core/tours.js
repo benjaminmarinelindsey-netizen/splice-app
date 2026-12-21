@@ -62,7 +62,7 @@ export const CARD_GUIDE_REGISTRY = [
   {
     match: 'Open Neighbor Needs|Ride-Along|Small Wishes',
     title: 'Open Neighbor Needs & +1 Buddy Spots',
-    what: 'Lists practical, verified ways to encourage a neighbor this week—from 15-minute porch drops to snow clearing—plus "+1 Ride-Along" buddy spots.',
+    what: 'Lists practical, verified ways to encourage a neighbor this week—from 15-minute door drops to seasonal outdoor help—plus "+1 Ride-Along" buddy spots.',
     when: 'Open on your free day when you have 15–60 minutes to step into a concrete need near your neighborhood or weekday drive.',
     how: 'Filter by open day or quick favors, review the scope, and tap "Cover This" or "+1 Ride-Along."',
     followup: 'Drop-off details unlock only after confirmation, followed by a 20-second check-out to note if Week-2 support would help.'
@@ -135,7 +135,7 @@ export const CARD_GUIDE_REGISTRY = [
     match: 'Community Map|Mission Field Map|Neighborhood Care Leads|3-Wave Relief|Weather Roll Call',
     title: 'Community Map — Spotting Overlooked Local Outreach',
     what: 'Combines live NWS weather alerts, public Census/211 pressure, adopted civic landmarks, and Neighborhood Care Lead corridor status.',
-    when: 'Use when planning seasonal neighborhood care, staging winter storm or heat-wave check-ins, or supporting local schools and senior homes.',
+    when: 'Use when planning seasonal neighborhood care, staging local weather or outage check-ins, or supporting local schools and senior homes.',
     how: 'Toggle map layers, assign Neighborhood Care Leads to corridors, launch 3-Wave storm response, or queue a Zero-Name School Supply Bridge drop.',
     followup: 'Zero private home pins ever appear—helper readiness bands hide below 5 households and care demand hides below 11 households.'
   },
@@ -388,7 +388,7 @@ export const WAVETOP_ALL_APP_STEPS = [
     selector: '#layerContent .card',
     title: '3. My House & Belonging Around Real Tables',
     summary: 'Each household sets its own quiet hours, allergies, and weekly margin once, and checks off everyday skills, tools, or hospitality they enjoy sharing.',
-    why: 'Prevents routing the same 10 volunteers to every need by quietly discovering who has a truck, snowblower, second language, or lived wisdom.',
+    why: 'Prevents routing the same 10 volunteers to every need by quietly discovering who has a truck, standby storm gear, second language, or lived wisdom.',
     how: 'Look over how members control their own message pace, rest weeks, and allergy notes with zero public social feed.',
     reassurance: 'Zero donor or giving tracking exists anywhere in Splice.'
   },

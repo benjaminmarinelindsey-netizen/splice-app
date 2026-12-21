@@ -149,7 +149,7 @@ export function renderGovernanceArchiveAndSeedLaunchCard(container) {
   if (!container) return;
   const tenant = getTenant();
   const cfg = getConfig();
-  const region = resolvePostalToRegionAndPlaybooks(cfg.zipCode || cfg.churchCoordsZip || cfg.churchZip || '55101', cfg.manualStateLock ? cfg.stateCodeOverride : '');
+  const region = resolvePostalToRegionAndPlaybooks(cfg.zipCode || cfg.churchCoordsZip || cfg.churchZip || '', cfg.manualStateLock ? cfg.stateCodeOverride : '');
 
   const card = el('section', { class: 'card card-emerald card-spaced', id: 'l3-governance-archive-seeds' });
   const draw = () => {

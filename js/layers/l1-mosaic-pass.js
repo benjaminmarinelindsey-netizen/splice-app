@@ -471,7 +471,7 @@ export function mountLivingMosaicHeader(container, {
   const sentenceIn = el('input', {
     class: 'input',
     maxlength: '260',
-    placeholder: 'Tell us in 1 sentence (e.g., "RN driving I-94 East past Costco, own a snowblower, speak Spanish")…'
+    placeholder: 'Tell us in 1 sentence (e.g., "RN commuting Eastside, own a pickup truck or spare power bank, speak Spanish")…'
   });
   const candidateHost = el('div', {});
 

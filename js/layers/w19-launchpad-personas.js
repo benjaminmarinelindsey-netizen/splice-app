@@ -171,7 +171,7 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
 
           const applied = applyImportedChurchProfile(crawled || { websiteUrl: normUrl }, normUrl);
 
-          const regionFit = resolvePostalToRegionAndPlaybooks(applied.zipCode || '55101', applied.stateCode || '');
+          const regionFit = resolvePostalToRegionAndPlaybooks(applied.zipCode || '', applied.stateCode || '');
           updateTenantConfig({ climateProfileId: regionFit.climateProfileId });
           const inferredSetting = inferSettingIdForCity(applied.city || '') || (
             ['large_420', 'larger_850', 'regional_1800', 'multicampus_900'].includes(applied.suggestedSizeTier)

@@ -101,11 +101,11 @@ const DEFAULT_CONTINUITY = {
 const DEFAULT_REBUILD_PLANS = [
   {
     id: 'rbp_1',
-    householdLabel: 'SW Area Household — Winter Utility & Shift-Change Bridge',
+    householdLabel: 'SW Area Household — Seasonal Utility & Shift-Change Bridge',
     stage: 2, // 1 = Days 1-30 Stabilize, 2 = Days 31-60 Margin & Ally, 3 = Days 61-90 Steady Ground
     step30: 'Direct utility payment + County Energy Assistance (211) application submitted',
     step60: 'Paired with Budget & Utility Equal-Pay Mentor (1 coffee check-in)',
-    step90: 'Confirm winter utility stability & extend low-pressure Shared Table welcome',
+    step90: 'Confirm seasonal utility stability & extend low-pressure Shared Table welcome',
     updatedAt: '2026-12-01'
   }
 ];

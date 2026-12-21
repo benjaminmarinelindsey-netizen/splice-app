@@ -331,7 +331,7 @@
     "id": "heat_power_outage",
     "group": "Home, Bills, Job & Storm",
     "icon": "❄️",
-    "label": "Winter Furnace Failure or Extended Power Outage",
+    "label": "Heating/Cooling Failure or Extended Power Outage",
     "wheelhouseTier": "Tier 2 · Care Team + Shed Gear",
     "howGuideId": "fm_vouchers",
     "logisticsFields": [
@@ -653,13 +653,13 @@
         "key": "duration",
         "label": "Rough Deployment Length & Key Needs",
         "type": "text",
-        "placeholder": "e.g., 6 months — snow clearing & occasional kids respite"
+        "placeholder": "e.g., 6 months — outdoor upkeep & occasional kids respite"
       }
     ],
     "steps": [
-      "Pair household with a steady neighborhood crew for snow clearing, lawn mowing, and minor car checks",
+      "Pair household with a steady neighborhood crew for seasonal outdoor upkeep, yard care, and minor car checks",
       "Offer monthly Parent Respite break and warm Shared Table dinner invitations",
-      "Provide emergency backup rides or home-fix support if a furnace/car breaks mid-deployment",
+      "Provide emergency backup rides or home-fix support if home HVAC or a car breaks mid-deployment",
       "Connect with Military OneSource (1-800-342-9647) and Veterans Crisis Line (988 Press 1) if needed",
       "Check in intentionally around holidays, birthdays, and mid-deployment fatigue marks",
       "Celebrate homecoming and offer quiet reintegration support via Peer Care Bridge"

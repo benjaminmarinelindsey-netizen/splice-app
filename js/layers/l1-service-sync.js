@@ -1,3 +1,4 @@
+import { getBespokeDemoSeeds } from '../core/church-dna.js';
 /**
  * Splice™ v20.2 — Care Tide Family Updates, Everyday Neighbor Sharing (Small Wishes, Bulk Co-Op &
  * 90-Min Food Rescue), Second-Order Ripple Care, "While You're Nearby" Add-Ons & Shed Guidelines
@@ -5,9 +6,7 @@
  */
 
 import { el, clear, showToast, safeHttpsUrl, nativeShareOrCopy } from '../core/dom.js';
-import {
-  state, getTenant, getConfig, getTerm, getAreaLabel, pushCareQueueItem, notify
-} from '../core/state.js';
+import { state, getTenant, getConfig, getTerm, getAreaLabel, pushCareQueueItem, notify, getChurchDNA } from '../core/state.js';
 import { emitBus } from '../core/bus.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import {
@@ -756,7 +755,7 @@ export function renderWeekendConnectionCard(container) {
   ]), { idField: 'hostName' });
 
   const carpools = filterSafePairs(me, getActiveItems(CARPOOLS_KEY, [
-    { id: 'cp_r1', driverName: 'Thomas W.', corridor: 'NW Oakridge Area', service: 'Sunday 9:30 AM', seatsOpen: 2, claimed: false, expiresAt: twoHoursFromNow }
+    { id: 'cp_r1', driverName: 'Thomas W.', corridor: 'Northwest Area', service: 'Sunday 9:30 AM', seatsOpen: 2, claimed: false, expiresAt: twoHoursFromNow }
   ]), { idField: 'driverName' });
 
   const postSeatSheet = () => {
@@ -816,7 +815,7 @@ export function renderWeekendConnectionCard(container) {
       const routeIn = el('input', {
         class: 'input',
         value: state.profile?.workCorridor ? state.profile.workCorridor.split(' (')[0] : '',
-        placeholder: 'General pickup area (e.g., Meadowbrook / Oakridge — no street address)'
+        placeholder: 'General pickup area (e.g., Northside / West Area — no street address)'
       });
       const seatsSel = el('select', { class: 'select', 'aria-label': 'Seats available' }, [
         el('option', { value: '1', text: '1 passenger seat' }),
@@ -998,7 +997,7 @@ export function renderErrandRadarAndFreeGear(container) {
 
   const freeGear = filterSafePairs(me, idbGet(FREE_GEAR_KEY, [
     { id: 'fg1', item: 'Solid Oak Dining Table + 4 Chairs', area: areaLbl, note: 'Clean condition — happy to help load into a pickup.', claimed: false },
-    { id: 'fg2', item: 'Kids Winter Coat & Snow Boots (Size 8)', area: 'Oakridge', note: 'Clean, smoke-free home.', claimed: false }
+    { id: 'fg2', item: getBespokeDemoSeeds(getChurchDNA()).freeGearItem, area: 'Central Area', note: 'Clean, smoke-free home.', claimed: false }
   ]), { idField: 'item' });
 
   const smallWishes = filterSafePairs(me, idbGet(SMALL_WISHES_KEY, [
@@ -1122,7 +1121,7 @@ export function renderErrandRadarAndFreeGear(container) {
   const openSmallWishSheet = () => {
     const kindSel = el('select', { class: 'select', 'aria-label': 'Wish or borrow type' }, [
       el('option', { value: 'Quick Borrow (48h)', text: 'Quick 48-Hour Borrow (e.g., Folding tables, carpet fan, punch bowl)' }),
-      el('option', { value: 'Small Wish', text: 'Everyday Small Wish (e.g., Moving boxes, canning jars, toddler snow pants)' })
+      el('option', { value: 'Small Wish', text: 'Everyday Small Wish (e.g., Moving boxes, kitchen gear, kids school backpack)' })
     ]);
     const itemIn = el('input', { class: 'input', maxlength: '110', placeholder: 'What simple item would save you a store purchase this week?' });
     const whoIn = el('input', { class: 'input', maxlength: '40', placeholder: 'Your first name (or leave blank for Anonymous Until Claimed)' });
@@ -1194,7 +1193,7 @@ export function renderErrandRadarAndFreeGear(container) {
 
     openSheet({
       title: 'Start a Co-Op Bulk Staple Split',
-      subtitle: 'Split warehouse, farm-stand, or winter bulk staples strictly at receipt cost.',
+      subtitle: 'Split warehouse, farm-stand, or seasonal bulk staples strictly at receipt cost.',
       bodyNodes: [
         el('div', { class: 'data-list' }, [
           el('div', { class: 'notice-bar', text: 'Non-Commercial Rule: Bulk splits are strictly at-cost receipt sharing among neighbors (zero markup, zero MLM/resale, and zero in-app payment processing).' }),
@@ -1346,7 +1345,7 @@ export function renderErrandRadarAndFreeGear(container) {
         el('h2', { text: 'Free Gear & Hand-Me-Downs' }),
         el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: '+ Offer Free Item', onClick: postFreeGearSheet })
       ]),
-      el('p', { class: 'muted', text: 'Pass along clean furniture, kids winter gear, and household items freely.' }),
+      el('p', { class: 'muted', text: 'Pass along clean furniture, kids seasonal gear, and household items freely.' }),
       el('div', { class: 'data-list block-gap-sm' }, freeGear.map(fg =>
         el('div', { class: 'data-row' }, [
           el('div', {}, [
@@ -1615,7 +1614,7 @@ export function renderLifeStageBridgesCard(container) {
     {
       id: 'youth_1',
       badge: 'Youth Crews (Parent-Managed · Zero Minor Contact Info)',
-      title: 'Saturday Leaf & Snow Crew (Grades 7–12)',
+      title: getBespokeDemoSeeds(getChurchDNA()).youthCrewTitle,
       detail: 'Coordinated 100% through parent accounts under Two-Adult supervision — zero minor phone numbers stored.'
     }
   ], { idField: 'title' });

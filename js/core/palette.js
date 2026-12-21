@@ -182,7 +182,7 @@ function getCatalogForRole() {
   const items = [
     {
       label: t('door_help_title', 'Ask for Practical Help'),
-      hint: 'Request a meal, ride, childcare, pet care, snow clearing, or household hand.',
+      hint: 'Request a meal, ride, childcare, pet care, outdoor help, or household hand.',
       keywords: 'meals groceries rides babysitting childcare pets snow yard move help hand',
       actionLabel: 'Open Door',
       run: () => dispatchManifestRoute({ type: 'door', door: 'help' })

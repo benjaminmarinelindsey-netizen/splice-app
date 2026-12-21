@@ -16,7 +16,7 @@ export function buildOfflineCountyStormPack() {
     tenantId: tenant.id,
     churchName: tenant.name,
     stateCode: stCode,
-    zipCode: cfg.zipCode || tenant.zipCode || "55101",
+    zipCode: cfg.zipCode || tenant.zipCode || "",
     carePhone: isPlaceholderPhone(tenant.carePhone) ? "Call 211 / Local Care Lead" : tenant.carePhone,
     warmingHubStatus: cfg.resilienceHubOpen ? "OPEN (Warming & Device Charging)" : "Standby (Check With Care Lead)",
     savedAt: new Date().toISOString(),
@@ -103,7 +103,7 @@ export function openPrintableLaunchKitSheet(format = "pew") {
       title: tenant.name + " \u2014 Sunday Bulletin & Church App Insert",
       subtitle: "Ready-to-paste announcement for Sunday bulletins, slides, or Church Center / Subsplash",
       items: [
-        { label: "Need a Practical Hand or Prayer This Week?", detail: "Meals after a hospital stay, snow clearing, clinic rides, or a private conversation with a pastor: visit " + careUrl },
+        { label: "Need a Practical Hand or Prayer This Week?", detail: "Meals after a hospital stay, outdoor & storm help, clinic rides, or a private conversation with a pastor: visit " + careUrl },
         { label: "Have 20 Minutes Along Your Way?", detail: "Set your pace and share past work or everyday skills on My House \u2014 pause anytime during busy weeks." },
         { label: "Church Invite Code", detail: (tenant.inviteCode || "WESTBRIDGE-CARE") + " \u00B7 Care Desk: " + phoneLine }
       ]
@@ -112,7 +112,7 @@ export function openPrintableLaunchKitSheet(format = "pew") {
       title: tenant.name + " \u2014 Large-Print Senior & Home Fridge Card",
       subtitle: "18pt high-contrast print layout for refrigerators and homebound visit folders",
       items: [
-        { label: "1. Church Care & Meal Desk", detail: phoneLine + " (Meals, rides, snow clearing, porch check-ins & prayer)" },
+        { label: "1. Church Care & Meal Desk", detail: phoneLine + " (Meals, rides, outdoor & storm help, porch check-ins & prayer)" },
         { label: "2. Urgent & Community Lifelines", detail: "Medical / Fire Emergency: 911 \u00B7 Crisis & Suicide Lifeline: 988 (Veterans Press 1) \u00B7 Local Transit & Utilities: 211" },
         { label: "3. Online Care Porch (For Family & Helpers)", detail: careUrl + " \u00B7 Anonymous until a neighbor claims your request." }
       ]

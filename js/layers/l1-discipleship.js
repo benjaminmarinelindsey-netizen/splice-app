@@ -199,7 +199,7 @@ function openStrengthsInterestsSheet(data, onSaved) {
 
 function openShareStorySheet(onSaved) {
   const careLeadTerm = getTerm('careLead', 'Care Lead');
-  const titleIn = el('input', { class: 'input', maxlength: '80', placeholder: 'Short headline (e.g., Neighbor snowblower saved our morning)' });
+  const titleIn = el('input', { class: 'input', maxlength: '80', placeholder: 'Short headline (e.g., Neighbors showed up right when we needed a hand)' });
   const bodyIn = el('textarea', { class: 'textarea', maxlength: '240', placeholder: 'Share an encouraging story of God’s faithfulness (your own story or shared with permission — 240 chars max)…' });
   const permissionCb = el('input', { type: 'checkbox', checked: true });
   const syncWallCb = el('input', { type: 'checkbox', checked: true });

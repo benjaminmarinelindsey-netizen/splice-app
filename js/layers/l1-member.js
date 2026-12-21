@@ -742,7 +742,7 @@ export function openNeighborBulletinPostSheet() {
     el('option', { value: 'tutoring', text: 'Tutoring, Resume & Mentoring' }),
     el('option', { value: 'babysitting', text: 'In-Home Babysitting (Private Family Arrangement)' })
   ]);
-  const titleIn = el('input', { class: 'input', placeholder: 'e.g., Leaf Raking & Snow Shoveling, Dog Walking, or Friday Babysitting' });
+  const titleIn = el('input', { class: 'input', placeholder: `e.g., ${getChurchDNA().climate.outdoorExample}, Dog Walking, or Friday Babysitting` });
   const whoIn = el('input', { class: 'input', placeholder: 'Your first name (or Parent/Household Name if posting for a teen)' });
   const areaIn = el('input', { class: 'input', placeholder: `${areaLbl} (e.g., Northside / West Area)` });
   const exchangeSel = el('select', { class: 'select', 'aria-label': 'Exchange type' }, [
@@ -1185,7 +1185,7 @@ function openCreateCarePageSheet() {
               : st === '6-Month Wrap-Around Team'
                 ? [
                     { id: `s_${Date.now()}_1`, category: 'Meal Lead', title: 'Every-Other-Week Freezer Meals & Groceries', windowLabel: 'Every Other Week', status: 'open', claimedBy: null },
-                    { id: `s_${Date.now()}_2`, category: 'Home & Yard', title: 'Monthly Yard, Snow & Basic Home Check', windowLabel: 'Monthly', status: 'open', claimedBy: null },
+                    { id: `s_${Date.now()}_2`, category: 'Home & Yard', title: 'Monthly Yard, Outdoor & Basic Home Check', windowLabel: 'Monthly', status: 'open', claimedBy: null },
                     { id: `s_${Date.now()}_3`, category: 'Caregiver Breather', title: 'Scheduled 2-Hour Parent / Caregiver Respite', windowLabel: 'Twice Monthly', status: 'open', claimedBy: null },
                     { id: `s_${Date.now()}_4`, category: 'Prayer Lead', title: 'Weekly Prayer & Encouragement Check-In', windowLabel: 'Weekly', status: 'open', claimedBy: null }
                   ]
@@ -1198,7 +1198,7 @@ function openCreateCarePageSheet() {
                     ]
                   : [
                       { id: `s_${Date.now()}_1`, category: 'Week 1', title: 'Warm Dinner or Practical Porch Drop', windowLabel: 'This Week', status: 'open', claimedBy: null },
-                      { id: `s_${Date.now()}_2`, category: 'Week 2', title: 'Follow-Up Meal or Yard/Snow Check', windowLabel: 'Next Week', status: 'open', claimedBy: null },
+                      { id: `s_${Date.now()}_2`, category: 'Week 2', title: 'Follow-Up Meal or Outdoor Help Check', windowLabel: 'Next Week', status: 'open', claimedBy: null },
                       { id: `s_${Date.now()}_3`, category: 'Weeks 3–4', title: 'Week-3 Check-In or Local Grocery Card', windowLabel: 'Weeks 3–4', status: 'open', claimedBy: null }
                     ];
 
@@ -2157,7 +2157,17 @@ function openHeavyWeekMealSheet() {
   });
 }
 
+
+function syncBespokeOpenNeeds() {
+  const patches = getBespokeDemoSeeds(getChurchDNA()).openNeedPatches || {};
+  for (const nd of l1Local.openNeeds) {
+    const p = patches[nd.id];
+    if (p) { nd.title = p.title; nd.revealTitle = p.revealTitle; }
+  }
+}
+
 function renderHome(container, tenant) {
+  syncBespokeOpenNeeds();
   const cfg = getConfig();
   const pastorSla = getResponseWindow('pastor');
   const crisisSla = getResponseWindow('crisis');
@@ -2391,6 +2401,7 @@ function renderHome(container, tenant) {
 
 // ===== SERVE & SHARE TAB =====
 function renderServe(container) {
+  syncBespokeOpenNeeds();
   const claimedMap = idbGet("splice_v223_claimed_stops", {}) || {};
   for (const nd of l1Local.openNeeds) {
     if (claimedMap[nd.id]?.status === "claimed" || claimedMap[nd.id]?.status === "completed") nd.status = "claimed";
@@ -2571,8 +2582,7 @@ function renderServe(container) {
       ])
     ));
 
-    const activeRegionalShed = resolvePostalToRegionAndPlaybooks(cfg.zipCode || cfg.churchZip || "55101", cfg.stateCodeOverride || "").seasonalShedItems;
-    const seasonalList = el('div', { class: 'data-list block-gap-sm' }, (activeRegionalShed.length ? activeRegionalShed : getBespokeShedCall()).map(sc =>
+    const seasonalList = el('div', { class: 'data-list block-gap-sm' }, getBespokeShedCall().map(sc =>
       el('div', { class: 'data-row' }, [
         el('div', {}, [
           el('strong', { text: sc.item }),

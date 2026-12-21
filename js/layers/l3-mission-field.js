@@ -189,10 +189,10 @@ function buildDecisionCards(corridors, hubs, templates, assets, handlers) {
       tone: 'dc-urgent',
       badge: 'Weather & Coverage Gap',
       badgeCls: 'badge badge-rose',
-      title: `${resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy.mapBriefTitle} · ${nwHex?.name || 'Northwest Area'}`,
-      body: (() => { const lc = resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy; return `${nwHex?.acsSeniors || 'Higher share of solo seniors 65+'} with ${lc.mapBriefMissing} (${assets.snowblowers} ${lc.mapBriefReady}).`; })(),
+      title: `${resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '', getConfig().stateCodeOverride || '').localCopy.mapBriefTitle} · ${nwHex?.name || 'Northwest Area'}`,
+      body: (() => { const lc = resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '', getConfig().stateCodeOverride || '').localCopy; return `${nwHex?.acsSeniors || 'Higher share of solo seniors 65+'} with ${lc.mapBriefMissing} (${assets.snowblowers} ${lc.mapBriefReady}).`; })(),
       corridorId: nwHex?.id,
-      actLabel: resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy.mapBriefAct,
+      actLabel: resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '', getConfig().stateCodeOverride || '').localCopy.mapBriefAct,
       onAct: () => snowTpl && handlers.onLaunchMission?.(snowTpl, nwHex)
     },
     {

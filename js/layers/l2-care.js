@@ -214,7 +214,7 @@ export function openTenSecCrisisAssetMatchSheet(prefillNeed = '') {
   const careLeadTerm = getTerm('careLead', 'Care Lead');
 
   const activeCfg = getConfig();
-  const lc = resolvePostalToRegionAndPlaybooks(activeCfg.zipCode || activeCfg.churchZip || '55101', activeCfg.stateCodeOverride || '').localCopy;
+  const lc = resolvePostalToRegionAndPlaybooks(activeCfg.zipCode || activeCfg.churchZip || '', activeCfg.stateCodeOverride || '').localCopy;
   const scenarios = [
     {
       id: 'winter_power',
@@ -327,7 +327,7 @@ function openIssueVoucherSheet() {
   const vendorIn = el('input', { class: 'input', placeholder: 'e.g., Coborn’s Grocery, Local Motel Partner, Youth League, or Auto Shop' });
   const typeSel = el('select', { class: 'select', 'aria-label': 'Voucher business category' }, [
     el('option', { value: 'grocery_goods', text: 'Grocery / Pharmacy Goods (Direct-to-Store)' }),
-    el('option', { value: 'fuel_goods', text: 'Fuel / Winter Warmth Goods (Direct-to-Store)' }),
+    el('option', { value: 'fuel_goods', text: 'Fuel / Seasonal Essential Goods (Direct-to-Store)' }),
     el('option', { value: 'motel_lodging', text: `Commercial Motel / Lodging Voucher (${assets.motelOwners} Partner Ready)` }),
     el('option', { value: 'youth_activity', text: 'Youth Camp / Sports & Activity Fee (Direct to League/Camp)' }),
     el('option', { value: 'auto_service', text: 'Local Auto Repair Shop Voucher (Service — 2026 $2,000 W-9 Tracked)' }),
@@ -942,7 +942,7 @@ function renderActiveQueue(container, sectionMode = 'all') {
         })
       ])
     ]),
-    el('p', { class: 'muted', text: 'Built for 11 PM crisis calls, winter outages, and immediate standby resource matching.' }),
+    el('p', { class: 'muted', text: 'Built for 11 PM crisis calls, severe weather outages, and immediate standby resource matching.' }),
     el('div', { class: 'weekend-grid block-gap-sm' }, [
       el('button', {
         type: 'button',
@@ -950,7 +950,7 @@ function renderActiveQueue(container, sectionMode = 'all') {
         onClick: () => openTenSecCrisisAssetMatchSheet()
       }, [
         el('strong', { text: '⚡ 10-Sec Crisis Asset Match' }),
-        el('span', { class: 'muted', text: resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy.crisisCardHint })
+        el('span', { class: 'muted', text: resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '', getConfig().stateCodeOverride || '').localCopy.crisisCardHint })
       ]),
       el('button', {
         type: 'button',

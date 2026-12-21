@@ -234,11 +234,11 @@ export function renderDayOfRelayReverseOfferAndWorkbenchDrawer(container) {
       el('div', { class: 'data-row wp-check-row' }, [
         el('div', {}, [
           el('strong', { text: '🛒 Post an "Already Heading Out" Open-Hand Window (Zero Awkwardness to Accept)' }),
-          el('p', { class: 'muted', text: resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy.reverseOfferHint })
+          el('p', { class: 'muted', text: resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '', getConfig().stateCodeOverride || '').localCopy.reverseOfferHint })
         ]),
         el('div', { class: 'stack-row' }, [
           ['🛒 Grocery / Pharmacy Run (2 Porch Drops)', 'Reverse-Offer: Heading to Grocery/Pharmacy — 2 Extra Porch Drops Open'],
-          (() => { const lc = resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy; return [lc.reverseOfferBtn, lc.reverseOfferQueue]; })()
+          (() => { const lc = resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '', getConfig().stateCodeOverride || '').localCopy; return [lc.reverseOfferBtn, lc.reverseOfferQueue]; })()
         ].map(([lbl, qText]) => el('button', {
           type: 'button',
           class: 'btn btn-amber btn-sm',
@@ -483,7 +483,7 @@ export function renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(container)
 
   const stories = idbGet(LEADER_TIMELINE_KEY, [
     { householdKey: 'arthur_m', householdLabel: 'Arthur M. (Oak Area)', createdAt: '8 mos ago', summaryLine: 'Homegoing Care Tide for late wife Evelyn (365-Day Grief Arc active)' },
-    { householdKey: 'arthur_m', householdLabel: 'Arthur M. (Oak Area)', createdAt: 'Nov 18', summaryLine: 'Winter furnace filter & porch handrail tightened by Saturday crew' },
+    { householdKey: 'arthur_m', householdLabel: 'Arthur M. (Oak Area)', createdAt: 'Nov 18', summaryLine: 'HVAC air filter & doorway handrail tightened by Saturday crew' },
     { householdKey: 'arthur_m', householdLabel: 'Arthur M. (Oak Area)', createdAt: 'Last Thu', summaryLine: '2 soup drops completed; appreciates 15-min morning visits' }
   ]);
   const briefing = compileWalkInBriefingAndBlindSpots({

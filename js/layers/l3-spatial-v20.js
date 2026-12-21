@@ -273,7 +273,7 @@ export async function queryOvertureCivicSummary(regionCode = getActiveStateCode(
 export async function openSpatialCopilotSheet({ corridors = [], hubs = [] } = {}) {
   const stCode = getActiveStateCode();
   const cfg = getConfig();
-  const zip = cfg.zipCode || cfg.churchZip || '55101';
+  const zip = cfg.zipCode || cfg.churchZip || '';
 
   const bandedCorridors = (corridors || []).map(c => ({
     id: c.id,
@@ -305,7 +305,7 @@ export async function openSpatialCopilotSheet({ corridors = [], hubs = [] } = {}
       priority: 1,
       corridorName: topArea?.name || 'Highest-Need Neighborhood Area',
       title: 'Invite 2–3 Nearby Households Into a Neighborhood Care Squad',
-      rationale: `Places ${resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '55101', getConfig().stateCodeOverride || '').localCopy.spatialGearPhrase}, and a Neighborhood Care Lead closer to areas where helper coverage is thin.`
+      rationale: `Places ${resolvePostalToRegionAndPlaybooks(getConfig().zipCode || getConfig().churchZip || '', getConfig().stateCodeOverride || '').localCopy.spatialGearPhrase}, and a Neighborhood Care Lead closer to areas where helper coverage is thin.`
     },
     secondArea
       ? {

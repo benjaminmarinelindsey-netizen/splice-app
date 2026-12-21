@@ -460,8 +460,65 @@ export function getBespokeDemoSeeds(dna = null) {
     ? `${day} Midday Shared Meal Table`
     : `${day} After-Gathering Shared Table`;
 
+  const climateExtras = {
+    snow_freeze: {
+      need2Title: 'A senior household in West Area needs porch & walkway clearing',
+      need2Reveal: 'Porch & Walkway Clearing — Mrs. Lindqvist',
+      freeGearItem: 'Kids Winter Coat & Snow Boots (Size 8)',
+      youthCrewTitle: 'Saturday Leaf & Snow Crew (Grades 7–12)'
+    },
+    wildfire_smoke: {
+      need2Title: 'A senior household in West Area needs a HEPA air-filter setup & shade check',
+      need2Reveal: 'Clean-Air Filter & Fan Setup — Mrs. Morales',
+      freeGearItem: 'Tabletop HEPA Air Purifier & Kids Rain Shell (Size 8)',
+      youthCrewTitle: 'Saturday Brush-Clearing & Clean-Air Kit Crew (Grades 7–12)'
+    },
+    extreme_heat: {
+      need2Title: 'A senior household in West Area needs cooling fan setup & hydration drop',
+      need2Reveal: 'Cooling Fan & Water Drop — Mrs. Morales',
+      freeGearItem: 'Kids Sun Hat, Sneakers (Size 8) & Desk Cooling Fan',
+      youthCrewTitle: 'Early-Morning Shade & Hydration Crew (Grades 7–12)'
+    },
+    hurricane_cyclone: {
+      need2Title: 'A senior household in West Area needs storm-prep & ground-level yard check',
+      need2Reveal: 'Storm Prep & Supply Check — Mrs. Alvarez',
+      freeGearItem: 'Kids Rain Boots (Size 8) & Weatherproof Backpack',
+      youthCrewTitle: 'Saturday Storm-Prep & Yard Crew (Grades 7–12)'
+    },
+    tornado_severe: {
+      need2Title: 'A senior household in West Area needs ground-level branch pickup',
+      need2Reveal: 'Ground-Level Yard Cleanup — Mrs. Carter',
+      freeGearItem: 'Kids Rain Jacket (Size 8) & Rechargeable Lantern',
+      youthCrewTitle: 'Saturday Storm-Cleanup & Yard Crew (Grades 7–12)'
+    },
+    temperate: {
+      need2Title: 'A senior household in West Area needs quick yard & outdoor help',
+      need2Reveal: 'Outdoor & Errand Help — Mrs. Lin',
+      freeGearItem: 'Kids Rain Jacket & Waterproof Sneakers (Size 8)',
+      youthCrewTitle: 'Saturday Neighborhood Yard & Errand Crew (Grades 7–12)'
+    }
+  };
+  const cx = climateExtras[cid] || climateExtras.temperate;
+
   return {
     surplusPoolTitle: sPack.title,
+    freeGearItem: cx.freeGearItem,
+    youthCrewTitle: cx.youthCrewTitle,
+    openNeedPatches: {
+      n1: {
+        title: 'A household in Northside needs a warm dinner drop',
+        revealTitle: `${dropLabel} — Peterson Family (${d.settlement.deliveryPrimitives[0] || 'Door drop'})`
+      },
+      n2: { title: cx.need2Title, revealTitle: cx.need2Reveal },
+      n3: {
+        title: 'A household in Central Area needs prepaid grocery pickup',
+        revealTitle: `Prepaid Grocery Pickup & ${dropLabel} — Davis Household`
+      },
+      n4: {
+        title: 'A neighbor in East Area needs a clinic ride',
+        revealTitle: 'Outpatient Follow-Up Ride — Mr. Alvarez'
+      }
+    },
     surplusNeedPlaceholder: sPack.needPlaceholder,
     surplusOfferPlaceholder: sPack.offerPlaceholder,
     surplusOffers: sPack.offers.map(o => ({ ...o })),

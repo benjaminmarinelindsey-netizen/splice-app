@@ -657,7 +657,7 @@ export function openDeckDeepDetailsSheet(deckId, onSaved = null) {
   if (deckId === 'garage_gear') {
     p.shedItems = Array.isArray(p.shedItems) ? p.shedItems : [];
     const activeCfg = getConfig();
-    const activeRegion = resolvePostalToRegionAndPlaybooks(activeCfg.zipCode || activeCfg.churchZip || '55101', activeCfg.stateCodeOverride || '');
+    const activeRegion = resolvePostalToRegionAndPlaybooks(activeCfg.zipCode || activeCfg.churchZip || '', activeCfg.stateCodeOverride || '');
     const seasonalGear = activeRegion.climateProfileId === 'northern_winter_frost' ? 'Snowblower' : activeRegion.localCopy.crisisGearLabel;
     const shedCatalog = [
       'Pickup Truck', 'Utility / Enclosed Trailer', 'Portable Generator',

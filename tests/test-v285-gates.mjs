@@ -203,5 +203,14 @@ assert.equal(dnaMod.validateChurchDNA(stealth, stealthCorpus).ok, true, 'Stealth
 const w11SrcCheck = fs.readFileSync('js/layers/w11-wave3-village-tables.js', 'utf8');
 assert.ok(!w11SrcCheck.includes('2-stage electric snow thrower'), 'w11 must not hardcode snow thrower outside ChurchDNA');
 
+
+// 13. v28.7.2 Tools & Neighbor Sharing + Open Neighbor Needs Zero-Snow-Leak Gate
+const sjFull = dnaMod.getBespokeDemoSeeds(sanJose);
+const sjCheckStr = [sjFull.freeGearItem, sjFull.youthCrewTitle, sjFull.openNeedPatches.n1.revealTitle, sjFull.openNeedPatches.n2.title, sjFull.openNeedPatches.n4.title].join(' ');
+assert.ok(!/snow|winter|walkway clearing|Rogers/i.test(sjCheckStr), 'San Jose Tools & Needs seeds must have zero snow/winter/Rogers leaks');
+const l1Check2872 = fs.readFileSync('js/layers/l1-member.js', 'utf8');
+assert.ok(!l1Check2872.includes('resolvePostalToRegionAndPlaybooks(cfg.zipCode || cfg.churchZip || "55101"'), 'l1-member.js Shed must not fall back to 55101');
+assert.ok(l1Check2872.includes('syncBespokeOpenNeeds()'), 'l1-member.js must sync Open Neighbor Needs from ChurchDNA');
+
 console.log('ALL SPLICE v28.5.0 IDENTITY, FAIRNESS, SAFETY, OVERRIDE & PLAIN-ENGLISH GATES PASSED.');
 process.exit(0);

@@ -91,8 +91,8 @@ const HOME_VIDEO_WALK_STEPS = [
   { id: 'vw_exterior', label: '1. Exterior, Roofline, Windows & Outbuildings (Slow 360° Walk Outside)' },
   { id: 'vw_kitchen', label: '2. Kitchen, Major Appliances & Pantry Cabinets (Open Doors Briefly)' },
   { id: 'vw_living', label: '3. Living Spaces, Bedrooms, Closets & Everyday Furniture' },
-  { id: 'vw_mech', label: '4. Basement, Furnace, Water Heater, Sump Pump & Electrical Panel Serial Plates' },
-  { id: 'vw_garage', label: '5. Garage, Tools, Snowblower/Mower & Bicycles (Read Brand/Model Out Loud)' },
+  { id: 'vw_mech', label: '4. Heating/Cooling Unit, Water Heater, Shutoffs & Electrical Panel Serial Plates' },
+  { id: 'vw_garage', label: '5. Garage / Storage, Tools, Lawn/Storm Gear & Bicycles (Read Brand/Model Out Loud)' },
   { id: 'vw_cloud', label: '6. Saved Video to Personal Cloud / Off-Site USB Drive (Never Uploaded to Splice)' }
 ];
 
@@ -582,7 +582,7 @@ export function renderResiliencyAndGrowthSuite(container) {
         el('p', {
           class: 'muted',
           text: rollCall.status === 'unset'
-            ? `Let our ${careTeamTerm} know if your household is safe or needs generator, snow, or medical backup.`
+            ? `Let our ${careTeamTerm} know if your household is safe or needs power, weather, or medical backup.`
             : `Current Status: ${rollCall.status} (${rollCall.updatedAt})`
         })
       ]),
@@ -604,7 +604,7 @@ export function renderResiliencyAndGrowthSuite(container) {
           onClick: () => {
             openUrgentConfirmSheet({
               title: 'Send Urgent Weather Help Request?',
-              summary: 'Flags your household on the Severe Weather Roll Call for generator, warmth, snow, or medical backup.',
+              summary: 'Flags your household on the Severe Weather Roll Call for power, climate, or medical backup.',
               warning: `For life-threatening emergencies, always call 911 first. Confirming notifies our On-Call ${careTeamTerm} immediately.`,
               confirmLabel: 'Send Urgent Weather Alert',
               onConfirm: () => {
@@ -681,7 +681,7 @@ export function renderResiliencyAndGrowthSuite(container) {
     el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: '5-Check Storm Readiness & Quiet Household Bridges' }),
-        el('p', { class: 'muted', text: 'Prepare ahead of winter outages, protect tired caregivers, and request confidential practical bridges.' })
+        el('p', { class: 'muted', text: 'Prepare ahead of local weather outages, protect tired caregivers, and request confidential practical bridges.' })
       ]),
       el('span', { class: stormDone === 5 ? 'badge badge-emerald' : 'badge badge-amber', text: `Storm Ready: ${stormDone}/5` })
     ]),

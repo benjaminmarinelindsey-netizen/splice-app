@@ -41,7 +41,7 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
     shieldNote: 'Separates friendly DIY upkeep from licensed trades so permitted electrical, gas, or structural hazards only route to licensed pros.',
     chips: [
       { id: 'carpentry_grab', icon: '🔨', label: 'Carpentry, Steps, Ramps & Grab-Bars', subPrompt: 'Credential Level', subOptions: ['🔧 Handy DIY Neighbor', '🪪 Licensed / Insured Pro'] },
-      { id: 'plumb_elec_hvac', icon: '⚡', label: 'Plumbing, Electrical or Furnace Diagnostic', subPrompt: 'Credential Level', subOptions: ['🔧 Basic DIY Filter/Faucet', '🪪 Licensed HVAC / Plumber / Electrician'] },
+      { id: 'plumb_elec_hvac', icon: '⚡', label: 'Plumbing, Electrical or HVAC Diagnostic', subPrompt: 'Credential Level', subOptions: ['🔧 Basic DIY Filter/Faucet', '🪪 Licensed HVAC / Plumber / Electrician'] },
       { id: 'auto_diag', icon: '🚗', label: 'Auto Check, Battery, Brakes & Diagnostics', subPrompt: 'Credential Level', subOptions: ['🔧 Everyday DIY Jump/Scan', '🪪 Certified Mechanic / Shop'] },
       { id: 'rn_clinic_prep', icon: '🩺', label: 'RN / EMT / Hospital Discharge & Bill Prep', subPrompt: 'Focus (Non-Clinical Orientation)', subOptions: ['72-Hr Home Discharge Setup', '501(r) Hospital Bill-Relief Forms', 'Dementia / Home-Care Navigation'] },
       { id: 'budget_tax', icon: '📊', label: 'Budget, Mortgage, Veteran Benefits & Tax Prep' },
@@ -64,7 +64,7 @@ export const SEVEN_HOUSEHOLD_VISUAL_DECKS = Object.freeze([
       { id: 'veh_ramp_lift', icon: '♿', label: 'Wheelchair Ramp or Lift Van (Rigid / Power Chair)' },
       { id: 'veh_pickup', icon: '🚚', label: 'Pickup Truck or Utility Trailer Hauling', subPrompt: 'Lifting Comfort', subOptions: ['💪 Heavy Crew (40+ lbs)', '🪶 Truck Driver Only — Crew Loads'] },
       { id: 'gear_ramp', icon: '🪜', label: 'Portable Wheelchair Ramp or Recovery Gear' },
-      { id: 'gear_snow', icon: '🧰', label: 'Seasonal Storm Gear (Snowblower / HEPA / Fans)' },
+      { id: 'gear_snow', icon: '🧰', label: 'Seasonal Storm & Recovery Gear (HEPA / Fans / Power / Tools)' },
       { id: 'gear_gen', icon: '⚡', label: 'Portable Generator (Outage Standby)' },
       { id: 'gear_sump', icon: '💧', label: 'Sump Pump / Wet-Dry Shop Vac' }
     ]
