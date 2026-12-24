@@ -1,3 +1,4 @@
+import { openInteropHubSheet } from '../core/interop-hub-v293.js';
 import { renderPasskeyAndPushCard } from '../core/edge-local-v291.js';
 import { renderNfcTagStudioCard } from '../core/zero-wall-v290.js';
 import { renderLeaderSpotlightPublisher } from '../core/porch-spotlight-v289.js';
@@ -2148,6 +2149,7 @@ export function renderLayer3(container, tabId) {
         tiles: filterTilesByRole([
           { id: "l3-launch-studio", roles: ["pastor", "elder", "office"], icon: "🚀", title: "Splice Launchpad", hint: "Roll out at your church’s pace", badge: getLaunchpadState().activePhase.toUpperCase(), badgeClass: "badge-emerald", info: "Tailor Splice to your people, pace, and custom endstate — plus printable QR cards and Sunday invitations.", onOpen: () => openSpliceLaunchpadSheet({ renderLegacyPrintKit: b => renderLaunchStudio(b) }) },
           { id: "l3-setup-identity", aliasIds: ["l3-coexist", "l3-terminology"], roles: ["pastor", "office"], icon: "📍", title: "Church Name & ZIP", hint: "Set church identity and local wording", wideView: true, skipAutoTabs: true, info: "Set church name, Care Desk phone, 5-digit ZIP regional playbooks, custom wording, and enabled languages.", renderSheet: b => renderSetup(b, tenant, cfg, "identity") },
+          { id: "l3-tile-interop-hub", roles: ["pastor", "elder", "office"], icon: "🔌", title: "App Connections", hint: "Connect church tools or email intake", onOpen: () => openInteropHubSheet() },
           { id: "l3-multisite", aliasIds: ["l3-connectors"], roles: ["office", "pastor", "elder"], icon: "📱", title: "Add Church App Tab", hint: "Works inside your current church app", wideView: true, skipAutoTabs: true, info: "Embed Splice inside Planning Center, Subsplash, Tithe.ly, or Rock in 2 minutes and sync your church calendar one-way.", renderSheet: b => renderChmsConnectors(b) }
         ])
       });

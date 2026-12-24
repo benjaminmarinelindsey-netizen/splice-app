@@ -2292,10 +2292,10 @@ function renderHome(container, tenant) {
 
   // Layer 2 of 3-Layer Intake Funnel: optional plain-language box visible directly below the 4 Doors
   renderJustSayItIntentBar(container, { openCoreDoor });
-  renderZeroFormUnfoldCard(container);
 
   // v28.5.2 True 1-Screen Porch: tuck secondary widgets behind ONE clean closed drawer
   const porchExtrasBody = el('div', { class: 'data-list block-gap-sm' });
+  renderZeroFormUnfoldCard(porchExtrasBody);
   renderLivingPorchPulse(porchExtrasBody, {
     onOpenGoodNews: () => {
       state.tab = 'gather';

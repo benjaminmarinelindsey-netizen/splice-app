@@ -39,6 +39,19 @@ function getStagedV29CareRows() {
       }));
     }
   } catch {}
+  try {
+    const interop = JSON.parse(localStorage.getItem('splice_v293_interop_drafts') || '[]');
+    if (Array.isArray(interop)) {
+      interop.slice(0, 2).forEach(d => rows.push({
+        icon: '🔌',
+        title: String(d.title || 'Connected App Draft'),
+        meta: `${d.sourceLabel || 'App Connection'} · Review before posting`,
+        pill: 'Intake',
+        pillClass: 'badge-harbor',
+        onClick: () => showToast('Connected app draft ready for Care Lead review.')
+      }));
+    }
+  } catch {}
   return rows;
 }
 

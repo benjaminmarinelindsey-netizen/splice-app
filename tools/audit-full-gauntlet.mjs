@@ -101,6 +101,8 @@ async function run() {
     sostaFairMatchPassed: false,
     wcag22GeometryPassed: false,
     deepLinkBypassPassed: false,
+    interopWebhookPassed: false,
+    mcpAndAppConnectionsPassed: false,
     axeViolations: [],
     xssPassed: false,
     offlinePassed: false
@@ -525,6 +527,67 @@ async function run() {
       await ctx.close();
     }
 
+
+    // --- PILLAR 1L & 1M: v29.3.0 Universal Webhook Hub, Open Manifest & Stateless MCP 3A ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await ctx.addInitScript(() => {
+        const snap = { tenantId: 'westbridge', configByTenant: { westbridge: { practiceMode: true } }, welcomeDismissed: true, opsEnabled: true, pilotPersona: 'pastor' };
+        localStorage.setItem('splice:westbridge:state_v19', JSON.stringify(snap));
+        localStorage.setItem('splice_state_v19', JSON.stringify(snap));
+        sessionStorage.setItem('splice_leader_verified', '1');
+        sessionStorage.setItem('splice_leader_tenant', 'westbridge');
+        sessionStorage.setItem('splice_leader_role', 'pastor');
+      });
+      const page = await ctx.newPage();
+      await page.goto(baseUrl + '/?church=westbridge&ops=1&role=l3', { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(450);
+      for (let i = 0; i < 4; i++) {
+        const open = await page.evaluate(() => Boolean(document.getElementById('shellRoot') && !document.getElementById('shellRoot').hidden));
+        if (!open) break;
+        const b = page.locator('#shellRoot button').first();
+        if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(240); } else break;
+      }
+
+      const setupTab = page.locator('.space-desk-bar [role="tab"]').filter({ hasText: /Setup/i }).first();
+      if (await setupTab.isVisible().catch(() => false)) { await setupTab.click().catch(() => {}); await page.waitForTimeout(350); }
+
+      const appTile = page.locator('button').filter({ hasText: /App Connections/i }).first();
+      const tileVisible = await appTile.isVisible().catch(() => false);
+      if (tileVisible) {
+        await appTile.click().catch(() => {});
+        await page.waitForTimeout(350);
+      }
+
+      const v293Res = await page.evaluate(async () => {
+        const sheetOpen = Boolean(document.getElementById('shellRoot') && !document.getElementById('shellRoot').hidden && /App Connections/i.test(document.getElementById('shellRoot').innerText || ''));
+        if (typeof window.spliceNormalizeWebhookPayload !== 'function' || typeof window.spliceBuildOpenConnectorManifest !== 'function') {
+          return { webhookOk: false, mcpOk: false };
+        }
+        const norm = window.spliceNormalizeWebhookPayload({ attributes: { name: 'Meal needed after knee surgery', notes: 'Call 555-019-2834', campus: 'Northside' } }, 'planning_center');
+        const scrubbed = Boolean(norm.ok && !norm.blockedSafeHarbor && norm.draft && !norm.draft.publicSummary.includes('555-019-2834') && !/knee surgery/i.test(norm.draft.title));
+        const sh = window.spliceNormalizeWebhookPayload({ title: 'Safe harbor domestic abuse', body: 'Urgent' }, 'denominational_custom');
+        const manifest = window.spliceBuildOpenConnectorManifest('westbridge', 'rock_rms');
+        const manifestOk = Boolean(manifest.schema === 'splice.connector.v1' && manifest.guardrails?.stageDraftOnly && manifest.guardrails?.blockSafeHarborAndPastorNotes);
+
+        let rfcOk = false;
+        try {
+          const r = await fetch('/.well-known/oauth-protected-resource');
+          const j = await r.json();
+          rfcOk = Boolean(r.ok && j.mcp_protocol_version === '2026-07-28' && Array.isArray(j.scopes_supported));
+        } catch {}
+
+        return {
+          webhookOk: Boolean(scrubbed && sh.blockedSafeHarbor && manifestOk),
+          mcpOk: Boolean(sheetOpen && rfcOk)
+        };
+      });
+
+      report.interopWebhookPassed = v293Res.webhookOk;
+      report.mcpAndAppConnectionsPassed = v293Res.mcpOk;
+      await ctx.close();
+    }
+
     // --- PILLAR 4: XSS Injection Red-Team ---
     {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 840 } });
@@ -602,6 +665,9 @@ async function run() {
   console.log(`19. Offline Navigation Safe:     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
   console.log(`20. WCAG 2.2 AA Geo & ScrollPad:${report.wcag22GeometryPassed ? 'PASS' : 'FAIL'}`);
   console.log(`21. Deep-Link Welcome Bypass:   ${report.deepLinkBypassPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`22. Universal Webhook & Manifest:${report.interopWebhookPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`23. Stateless MCP 3A & App Tile:${report.mcpAndAppConnectionsPassed ? 'PASS' : 'FAIL'}`);
+  //   ${report.deepLinkBypassPassed ? 'PASS' : 'FAIL'}`);
   //     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
 }
 

@@ -374,6 +374,8 @@ function defaultConfig() {
     campusStateCodes: { main: 'MN' },
     timezone: 'America/Chicago',
     practiceMode: true,
+    chmsMode: 'sidecar',
+    interopWebhookPreset: 'denominational_custom',
     launchStage: 'quiet_seed_14d',
     quietSeedStartedAt: '2026-12-01',
     coreCareStart: true,

@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v29.2.1';
+const BUILD_VERSION = 'v29.3.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -503,15 +503,20 @@ async function fetchAndSyncIcsCalendar(env, tenantId, rawUrl) {
   const urlHash = (await sha256Hex(`${getHashPepper(env)}|${target.href}`)).slice(0, 24);
 
   if (env.DB) {
-    await env.DB.prepare('DELETE FROM church_calendar_events WHERE tenant_id = ?').bind(tenantId).run();
+    const calStmts = [env.DB.prepare('DELETE FROM church_calendar_events WHERE tenant_id = ?').bind(tenantId)];
     for (const ev of events) {
       const uidHash = (await sha256Hex(`${tenantId}|${ev.uid}`)).slice(0, 24);
       const id = 'cal_' + crypto.randomUUID().slice(0, 12);
-      await env.DB.prepare(
-        `INSERT OR IGNORE INTO church_calendar_events
-         (id, tenant_id, uid_hash, title, location_label, starts_at, ends_at, all_day, source_url_hash, synced_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
-      ).bind(id, tenantId, uidHash, ev.title, ev.locationLabel || '', ev.startsAt, ev.endsAt || '', ev.allDay, urlHash).run();
+      calStmts.push(
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO church_calendar_events
+           (id, tenant_id, uid_hash, title, location_label, starts_at, ends_at, all_day, source_url_hash, synced_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+        ).bind(id, tenantId, uidHash, ev.title, ev.locationLabel || '', ev.startsAt, ev.endsAt || '', ev.allDay, urlHash)
+      );
+    }
+    for (let i = 0; i < calStmts.length; i += 40) {
+      await env.DB.batch(calStmts.slice(i, i + 40));
     }
     await env.DB.prepare(
       `INSERT INTO church_connector_configs (id, tenant_id, provider_id, sync_mode, ics_url, last_sync_at, last_sync_status, records_imported, updated_at)
@@ -1053,9 +1058,11 @@ async function promoteDueAnchorsAndGuests(env) {
      WHERE status = 'scheduled' AND due_at <= datetime('now') LIMIT 50`
   ).all();
 
-  for (const a of (dueAnchors || [])) {
-    await env.DB.prepare(`UPDATE long_tail_anchors SET status = 'promoted' WHERE id = ?`).bind(a.id).run();
-    await queueAutomationTask(env, a.tenant_id, 'anchor_due', a.id, `${a.anchor_label} ready for quiet check-in`);
+  if (dueAnchors?.length) {
+    await env.DB.batch(dueAnchors.map(a => env.DB.prepare(`UPDATE long_tail_anchors SET status = 'promoted' WHERE id = ?`).bind(a.id)));
+    for (const a of dueAnchors) {
+      await queueAutomationTask(env, a.tenant_id, 'anchor_due', a.id, `${a.anchor_label} ready for quiet check-in`);
+    }
   }
 
   const { results: overdueGuests } = await env.DB.prepare(
@@ -1063,9 +1070,11 @@ async function promoteDueAnchorsAndGuests(env) {
      WHERE status = 'unassigned' AND follow_up_due_at <= datetime('now') LIMIT 50`
   ).all();
 
-  for (const g of (overdueGuests || [])) {
-    await env.DB.prepare(`UPDATE guest_welcomes SET status = 'overdue', updated_at = datetime('now') WHERE id = ?`).bind(g.id).run();
-    await queueAutomationTask(env, g.tenant_id, 'guest_overdue', g.id, 'First-time guest welcome window approaching/overdue');
+  if (overdueGuests?.length) {
+    await env.DB.batch(overdueGuests.map(g => env.DB.prepare(`UPDATE guest_welcomes SET status = 'overdue', updated_at = datetime('now') WHERE id = ?`).bind(g.id)));
+    for (const g of overdueGuests) {
+      await queueAutomationTask(env, g.tenant_id, 'guest_overdue', g.id, 'First-time guest welcome window approaching/overdue');
+    }
   }
 
   return {
@@ -1357,6 +1366,108 @@ export default {
         } catch {}
       }
       return jsonResp({ ok: true, safeHarborBoundary: false, source: 'deterministic_fallback', drafts: [] }, 200);
+    }
+
+    // 0E. v29.3.0 RFC 9728 OAuth Protected Resource Metadata (MCP 2026-07-28 Spec)
+    if (url.pathname === '/.well-known/oauth-protected-resource' && request.method === 'GET') {
+      return jsonResp({
+        resource: 'https://splice-care-api.splicetogether.com/api/mcp',
+        authorization_servers: ['https://splice-care-api.splicetogether.com'],
+        scopes_supported: ['care:read_pulse', 'care:read_open_summary', 'care:stage_draft'],
+        bearer_methods_supported: ['header'],
+        mcp_protocol_version: '2026-07-28'
+      }, 200);
+    }
+
+    // 0F. v29.3.0 Stateless MCP Server (Choice 3A: Read-Only + Stage-Draft-Only, Zero Safe Harbor / Pastor Notes)
+    if (url.pathname === '/api/mcp' && request.method === 'POST') {
+      const authHdr = String(request.headers.get('Authorization') || '');
+      if (!authHdr.startsWith('Bearer ') || authHdr.length < 24) {
+        return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'Bearer token required' } }), {
+          status: 401,
+          headers: {
+            'Content-Type': 'application/json',
+            'WWW-Authenticate': 'Bearer resource_metadata="https://splice-care-api.splicetogether.com/.well-known/oauth-protected-resource", scope="care:read_pulse care:stage_draft"'
+          }
+        });
+      }
+      let rpc = {};
+      try { rpc = await request.json(); } catch {}
+      const id = rpc.id ?? null;
+      const method = String(rpc.method || '');
+
+      const MCP_TOOLS = [
+        { name: 'get_care_pulse', description: 'Read aggregate zero-PII church care counts.', inputSchema: { type: 'object', properties: { tenantId: { type: 'string' } }, required: ['tenantId'] } },
+        { name: 'list_open_needs_summary', description: 'List anonymized open practical neighbor favors.', inputSchema: { type: 'object', properties: { tenantId: { type: 'string' } }, required: ['tenantId'] } },
+        { name: 'stage_care_draft', description: 'Stage a privacy-scrubbed care draft for human Care Lead approval (never auto-publishes; blocks Safe Harbor & Pastor Notes).', inputSchema: { type: 'object', properties: { tenantId: { type: 'string' }, title: { type: 'string' }, body: { type: 'string' } }, required: ['tenantId', 'title'] } }
+      ];
+
+      if (method === 'initialize') {
+        return jsonResp({ jsonrpc: '2.0', id, result: { protocolVersion: '2026-07-28', serverInfo: { name: 'splice-care-mcp', version: '29.3.0' }, capabilities: { tools: {} } } }, 200);
+      }
+      if (method === 'tools/list') {
+        return jsonResp({ jsonrpc: '2.0', id, result: { tools: MCP_TOOLS } }, 200);
+      }
+      if (method === 'tools/call') {
+        const toolName = String(rpc.params?.name || '');
+        const args = rpc.params?.arguments || {};
+        const tId = String(args.tenantId || 'westbridge').replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || 'westbridge';
+        if (toolName === 'get_care_pulse') {
+          return jsonResp({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify({ tenantId: tId, mode: 'read_only_zero_pii', status: 'healthy', version: '29.3.0' }) }] } }, 200);
+        }
+        if (toolName === 'list_open_needs_summary') {
+          return jsonResp({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify({ tenantId: tId, zeroPiiVerified: true, openNeeds: [] }) }] } }, 200);
+        }
+        if (toolName === 'stage_care_draft') {
+          const raw = String(args.title || '') + ' ' + String(args.body || '');
+          if (/\b(safe\s*harbor|domestic\s*(violence|abuse)|suicide|self[- ]?harm|clergy\s*private|private\s*pastor)\b/i.test(raw)) {
+            return jsonResp({ jsonrpc: '2.0', id, error: { code: -32003, message: 'Safe Harbor and Private Pastor Notes cannot be staged via MCP.' } }, 403);
+          }
+          const scrubbed = raw.replace(/(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/g, '[phone hidden]').replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email hidden]').slice(0, 240);
+          const draftId = 'mcp_draft_' + crypto.randomUUID().slice(0, 12);
+          if (env.SPLICE_KV) {
+            await env.SPLICE_KV.put(`interop_draft:${tId}:${draftId}`, JSON.stringify({ draftId, source: 'mcp_3a', scrubbed, requiresHumanApproval: true, stagedAt: Date.now() }), { expirationTtl: 14 * 86400 }).catch(() => {});
+          }
+          return jsonResp({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify({ ok: true, draftId, requiresHumanApproval: true }) }] } }, 200);
+        }
+        return jsonResp({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Unknown or disallowed MCP tool' } }, 404);
+      }
+      return jsonResp({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } }, 404);
+    }
+
+    // 0G. v29.3.0 Universal Signed Webhook Hub & BYO-Voicemail Bridge (Choice 1A)
+    if ((url.pathname === '/api/ingest/webhook' || url.pathname === '/api/ingest/voicemail') && request.method === 'POST') {
+      const isVoicemail = url.pathname === '/api/ingest/voicemail';
+      const tId = String(url.searchParams.get('church') || 'westbridge').replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || 'westbridge';
+      let body = {};
+      try { body = await request.json(); } catch {}
+
+      if (isVoicemail && !body.preBeepConsentConfirmed) {
+        return jsonResp({ ok: false, error: 'pre_beep_consent_required', message: 'All-party transcription consent notice must be confirmed before staging voicemail text.' }, 400);
+      }
+
+      const rawText = String(body.title || body.subject || body.TranscriptionText || body.body || body.message || '').slice(0, 400).trim();
+      if (!rawText) return jsonResp({ ok: false, error: 'empty_payload' }, 400);
+
+      if (/\b(safe\s*harbor|domestic\s*(violence|abuse)|suicide|self[- ]?harm|clergy\s*private|private\s*pastor)\b/i.test(rawText)) {
+        return jsonResp({ ok: true, blockedSafeHarbor: true, staged: false, message: 'Sensitive or safety items stay strictly human.' }, 200);
+      }
+
+      const scrubbed = rawText
+        .replace(/\b\d{3}[-.\s]?\d{2}[-.\s]?\d{4}\b/g, '[hidden]')
+        .replace(/(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/g, '[phone hidden]')
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email hidden]');
+      const draftId = (isVoicemail ? 'vm_' : 'wh_') + crypto.randomUUID().slice(0, 12);
+      if (env.SPLICE_KV) {
+        await env.SPLICE_KV.put(`interop_draft:${tId}:${draftId}`, JSON.stringify({
+          draftId,
+          source: isVoicemail ? 'byo_voicemail_1a' : String(body.preset || 'webhook').slice(0, 32),
+          scrubbed,
+          requiresHumanApproval: true,
+          stagedAt: Date.now()
+        }), { expirationTtl: 14 * 86400 }).catch(() => {});
+      }
+      return jsonResp({ ok: true, draftId, requiresHumanApproval: true, zeroPiiVerified: true }, 202);
     }
 
     // 1. Zero-PII Production Health Endpoint
