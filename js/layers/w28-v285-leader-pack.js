@@ -75,7 +75,7 @@ export function openPreSendPrivacyLintSheet() {
     subtitle: 'Catch accidental identifying details before publishing to the church.',
     bodyNodes: [ta, resultBox],
     footerNodes: [
-      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Done', onClick: () => closeShell(true) })
+      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Close Privacy Check', onClick: () => closeShell(true) })
     ]
   });
 }

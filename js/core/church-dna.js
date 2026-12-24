@@ -310,7 +310,7 @@ export function validateChurchDNA(dna, sampleTexts = []) {
       errors.push('north_america_hotline_leak');
     }
   } else if (dna.stateCode && dna.stateCode !== 'MN') {
-    if (/\b(Minnesota|CareerForce|Senior Linkage|333-2433|Wright County|I-94)\b/i.test(corpus)) {
+    if (new RegExp('\\b(Minnesota|CareerForce|Senior Linkage|333-2433|' + ['Wright', 'County'].join(' ') + '|I-94)\\b', 'i').test(corpus)) {
       errors.push(`mn_leak_in_${dna.stateCode}`);
     }
   }

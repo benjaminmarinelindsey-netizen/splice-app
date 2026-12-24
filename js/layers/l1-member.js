@@ -3162,7 +3162,7 @@ function renderMyCare(container) {
     }
   });
   container.appendChild(el('details', { class: 'card v285-drawer block-gap-sm', dataset: { entryId: 'member-dna-drawer' } }, [
-    el('summary', { class: 'v285-drawer-summary', text: 'My Household Delivery & Accessibility Overrides (Private) ▾' }),
+    el('summary', { class: 'v285-drawer-summary', text: 'My House Delivery & Accessibility Overrides (Private) ▾' }),
     el('div', { class: 'data-list block-gap-sm' }, [
       el('p', { class: 'muted', text: 'Your church defaults to its local area style, but you can privately tailor how neighbors drop off help for your home.' }),
       el('div', { class: 'field' }, [el('label', { text: 'Preferred Arrival / Drop-Off Style' }), _delivSel]),

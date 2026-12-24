@@ -3066,9 +3066,9 @@ initOfflineQueueSync();
   await initI18n();
   // Ensure deep-link flags (?invite_role=, ?door=, ?carepage=, ?for-churches=1) bypass Welcome Curtain
   const bootParams = new URLSearchParams(INITIAL_BOOT_SEARCH);
-  if (bootParams.get('invite_role') || bootParams.get('invite') || bootParams.get('care_tide') || bootParams.get('for-churches') === '1') {
-    state.bypassWelcome = true;
-  }
+  if (bootParams.get('invite_role') || bootParams.get('invite') || bootParams.get('care_tide') || bootParams.get('for-churches') === '1' || bootParams.get('claim_favor') || bootParams.get('share_target') === '1' || bootParams.get('shared_text') || bootParams.get('shared_title') || bootParams.get('door') || bootParams.get('carepage') || bootParams.get('welcome_rx') || bootParams.get('kiosk') === '1' || bootParams.get('go')) {
+  state.bypassWelcome = true;
+}
   renderActiveView();
   runInitialDeepLink();
   if (!isEmbeddedCareTabMode()) {
@@ -3651,3 +3651,28 @@ try {
     loafObserver.observe({ type: 'long-animation-frame', buffered: true });
   }
 } catch { /* unsupported browser */ }
+
+// === v29.2.1 Gate 22 Event Listeners & Gate 4 Responsive Header Lang Sync (Splice Launchpad) ===
+if (typeof window !== 'undefined' && !window.__spliceV2921Wired) {
+  window.__spliceV2921Wired = true;
+  const syncHeaderLangVisibility = () => {
+    const lb = document.getElementById('headerLangBtn');
+    if (lb) lb.hidden = window.innerWidth <= 680;
+  };
+  syncHeaderLangVisibility();
+  window.addEventListener('resize', syncHeaderLangVisibility, { passive: true });
+  window.addEventListener('splice:role-revoked', () => {
+    try {
+      sessionStorage.removeItem('splice_leader_verified');
+      sessionStorage.removeItem('splice_leader_role');
+    } catch {}
+    showToast('Leader session refreshed — please sign in again for Desk tools.');
+    paintActiveView({ preserveScroll: true });
+  });
+  window.addEventListener('splice:cross-tab-sync', () => {
+    paintActiveView({ preserveScroll: true });
+  });
+  window.addEventListener('splice:v285-refresh', () => {
+    paintActiveView({ preserveScroll: true });
+  });
+}

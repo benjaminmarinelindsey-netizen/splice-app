@@ -172,6 +172,38 @@ export function openTwoTapClaimSheet(encodedToken) {
   nameIn.placeholder = 'Your first name (so the Care Lead knows who stepped up)';
   body.appendChild(nameIn);
 
+  const requiresDriving = Boolean(payload.drv || /\b(ride|drive|driver|airport|clinic|doctor|pt|carpool)\b/i.test(payload.title || ''));
+  const outdoor = Boolean(payload.out || /\b(snow|shovel|ladder|roof|gutter|yard|lawn|mow|tree)\b/i.test(payload.title || ''));
+  const allergyNote = String(payload.alg || '').trim() || (/\b(meal|dinner|food|soup|lasagna|lunch)\b/i.test(payload.title || '') ? 'Label ingredients & common allergens on porch drop-off.' : '');
+
+  let drvCheck = null;
+  let outCheck = null;
+  let algCheck = null;
+  if (requiresDriving) {
+    const lbl = mk('label', 'v290-nfc-lock-row');
+    drvCheck = mk('input', '');
+    drvCheck.type = 'checkbox';
+    lbl.appendChild(drvCheck);
+    lbl.appendChild(mk('span', '', 'I have a valid driver’s license and current auto insurance (driving favors are personal neighbor-to-neighbor help).'));
+    body.appendChild(lbl);
+  }
+  if (outdoor) {
+    const lbl = mk('label', 'v290-nfc-lock-row');
+    outCheck = mk('input', '');
+    outCheck.type = 'checkbox';
+    lbl.appendChild(outCheck);
+    lbl.appendChild(mk('span', '', 'I will stay within safe ground-level limits (no ladders/roofs without proper gear).'));
+    body.appendChild(lbl);
+  }
+  if (allergyNote) {
+    const lbl = mk('label', 'v290-nfc-lock-row');
+    algCheck = mk('input', '');
+    algCheck.type = 'checkbox';
+    lbl.appendChild(algCheck);
+    lbl.appendChild(mk('span', '', 'Allergy check: ' + allergyNote));
+    body.appendChild(lbl);
+  }
+
   const cancelBtn = mk('button', 'btn btn-neutral', 'Not This Time');
   cancelBtn.type = 'button';
   cancelBtn.addEventListener('click', () => closeShell(true));
@@ -179,6 +211,9 @@ export function openTwoTapClaimSheet(encodedToken) {
   const confirmBtn = mk('button', 'btn btn-amber', 'Yes, I Can Cover This ✓');
   confirmBtn.type = 'button';
   confirmBtn.addEventListener('click', () => {
+    if (drvCheck && !drvCheck.checked) { showToast('Please confirm license & auto insurance for a driving favor.'); return; }
+    if (outCheck && !outCheck.checked) { showToast('Please confirm ground-level outdoor safety first.'); return; }
+    if (algCheck && !algCheck.checked) { showToast('Please confirm the meal allergy label check first.'); return; }
     const helperName = nameIn.value.trim() || 'A Neighbor';
     const key = 'splice_v290_quick_claims';
     let prev = [];

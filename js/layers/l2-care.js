@@ -1,3 +1,47 @@
+function getStagedV29CareRows() {
+  const rows = [];
+  try {
+    const unfolded = JSON.parse(localStorage.getItem('splice_v292_unfolded_drafts') || '[]');
+    if (Array.isArray(unfolded)) {
+      unfolded.slice(0, 2).forEach(d => rows.push({
+        icon: '✨',
+        title: String(d.title || 'Unfolded Care Draft'),
+        meta: `${d.when || 'This Week'} · Staged from One-Sentence Care`,
+        pill: 'Review',
+        pillClass: 'badge-amber',
+        onClick: () => showToast('Review staged draft: ' + (d.publicSummary || d.title || ''))
+      }));
+    }
+  } catch {}
+  try {
+    const shared = JSON.parse(localStorage.getItem('splice_v290_shared_drafts') || '[]');
+    if (Array.isArray(shared)) {
+      shared.slice(0, 1).forEach(s => rows.push({
+        icon: '📲',
+        title: String(s.title || 'Shared Phone Note'),
+        meta: 'Staged via Share-Sheet · Privacy scrubbed',
+        pill: 'Draft',
+        pillClass: 'badge-harbor',
+        onClick: () => showToast('Shared note ready for Care Lead review.')
+      }));
+    }
+  } catch {}
+  try {
+    const claims = JSON.parse(localStorage.getItem('splice_v290_quick_claims') || '[]');
+    if (Array.isArray(claims)) {
+      claims.slice(0, 1).forEach(c => rows.push({
+        icon: '🤝',
+        title: String(c.title || '2-Tap Claim Covered'),
+        meta: `Covered by ${c.helperName || 'Neighbor'} via group-chat link`,
+        pill: 'Covered',
+        pillClass: 'badge-emerald',
+        onClick: () => showToast('2-Tap claim confirmed on Care Desk.')
+      }));
+    }
+  } catch {}
+  return rows;
+}
+
 import { shareGroupChatClaimLink } from '../core/zero-wall-v290.js';
 import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
 import { renderFiduciaryQboAplosAndResourceMultiplierDrawer } from './w16-build-d-enterprise-freeze.js';
@@ -1489,7 +1533,7 @@ export function renderLayer2(container, tabId) {
     heading: "Needs Attention Today",
     emptyTitle: "Care Desk Is Clear Today",
     emptyHint: "New practical requests, front-desk phone calls, and backup alerts appear right here.",
-    rows: openQ.length
+    rows: [...getStagedV29CareRows(), ...(openQ.length
       ? openQ.slice(0, 3).map(item => ({
           icon: item.category === "crisis" ? "🚨" : "🤝",
           title: item.label || "Open Care Request",
@@ -1500,7 +1544,7 @@ export function renderLayer2(container, tabId) {
         }))
       : [
           { isDemoSeed: true, icon: "🍲", title: "Week-2 Recovery Meal Check", meta: "East Area · 2 open dinner spots this week", pill: "Week 2", pillClass: "badge-amber", onClick: () => openMountedComponentSheet({ title: "Morning Care Shortlist", sundayFirstNote: (() => { const g = getSundayStaffingGapSummary(); return g.openSlots > 0 ? `Sunday First: ${g.openSlots} open core team slot${g.openSlots === 1 ? '' : 's'} (${g.shortTeams[0].ministry})` : 'Sunday First: All core Sunday teams covered'; })(), skipAutoTabs: true, renderFn: b => renderCareDeskInboxZeroCard(b) }) }
-        ]
+        ])]
   });
 
   renderGuiTileShelf(container, {

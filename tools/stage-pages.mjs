@@ -27,7 +27,8 @@ const ALLOWLIST_DIRS = [
   'assets',
   'js',
   'data',
-  'guides'
+  'guides',
+  '.well-known'
 ];
 
 function copyRecursiveFiltered(src, dest) {

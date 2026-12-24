@@ -5668,9 +5668,9 @@ p, .muted {
 /* === v28.5.1 Fix: Un-Trap Popover Drop Menus & Bottom Drawer Clearance === */
 /* Move backdrop-filter to ::before so .app-header never creates a containing block that traps fixed popovers */
 .app-header {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  background: transparent !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: transparent;
 }
 .app-header::before {
   content: "";
@@ -5693,23 +5693,23 @@ p, .muted {
 #appearanceMenu:not([hidden]),
 #roleHatMenu:not([hidden]),
 #avatarMenu:not([hidden]):not(.me-sheet-hosted) {
-  position: fixed !important;
-  top: calc(var(--header-height, 60px) + 8px) !important;
-  bottom: auto !important;
-  inset-inline-end: 12px !important;
-  inset-inline-start: auto !important;
-  width: min(360px, calc(100dvw - 24px)) !important;
-  max-width: calc(100dvw - 24px) !important;
+  position: fixed;
+  top: calc(var(--header-height, 60px) + 8px);
+  bottom: auto;
+  inset-inline-end: 12px;
+  inset-inline-start: auto;
+  width: min(360px, calc(100dvw - 24px));
+  max-width: calc(100dvw - 24px);
   min-height: 160px;
-  max-height: calc(100dvh - var(--header-height, 60px) - 96px) !important;
+  max-height: calc(100dvh - var(--header-height, 60px) - 96px);
   display: flex;
   flex-direction: column;
   gap: 4px;
-  overflow-y: auto !important;
-  border-radius: 16px !important;
-  padding: 10px !important;
-  z-index: 160 !important;
-  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.22) !important;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 10px;
+  z-index: 160;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.22);
 }
 
 @media (max-width: 640px) {
@@ -5717,16 +5717,16 @@ p, .muted {
   #appearanceMenu:not([hidden]),
   #roleHatMenu:not([hidden]),
   #avatarMenu:not([hidden]):not(.me-sheet-hosted) {
-    inset-inline: 10px !important;
-    width: auto !important;
-    max-width: none !important;
-    max-height: calc(100dvh - var(--header-height, 60px) - 104px) !important;
+    inset-inline: 10px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - var(--header-height, 60px) - 104px);
   }
 }
 
 .mobile-jump-popover:not([hidden]) {
-  max-height: min(64dvh, 420px) !important;
-  z-index: 150 !important;
+  max-height: min(64dvh, 420px);
+  z-index: 150;
 }
 
 /* Generous bottom clearance so <details> drawers never tuck behind #mobileDock */
@@ -5749,7 +5749,7 @@ select.select {
 }
 @supports (appearance: base-select) {
   select.select {
-    white-space: normal !important;
+    white-space: normal;
     line-height: 1.35;
     height: auto;
     min-height: var(--touch-min, 44px);
@@ -5766,7 +5766,7 @@ select.select {
   }
   select.select option,
   select.select optgroup {
-    white-space: normal !important;
+    white-space: normal;
     overflow-wrap: break-word;
     line-height: 1.35;
     height: auto;
@@ -5780,12 +5780,12 @@ select.select {
 #appearanceMenu:not([hidden]),
 #roleHatMenu:not([hidden]),
 #avatarMenu:not([hidden]):not(.me-sheet-hosted) {
-  width: min(380px, calc(100dvw - 20px)) !important;
+  width: min(380px, calc(100dvw - 20px));
 }
 .mobile-jump-popover {
   width: max-content;
   min-width: 240px;
-  max-width: min(340px, calc(100dvw - 20px)) !important;
+  max-width: min(340px, calc(100dvw - 20px));
 }
 .popover-menu .menu-item,
 .popover-menu button,
@@ -5794,13 +5794,13 @@ select.select {
 .mobile-jump-popover .mobile-jump-chip,
 .mobile-jump-popover button,
 .mobile-jump-popover a {
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
   overflow-wrap: break-word;
   word-break: normal;
   text-align: left;
-  height: auto !important;
+  height: auto;
   line-height: 1.34;
 }
 .popover-menu .menu-item > *,
@@ -5814,7 +5814,7 @@ select.select {
 .mobile-jump-popover .badge,
 .mobile-jump-popover .dir-arrow {
   flex: 0 0 auto;
-  white-space: nowrap !important;
+  white-space: nowrap;
 }
 
 /* 3. Collapsible <details><summary> drawer headers: never clip on the right */
@@ -5822,7 +5822,7 @@ details > summary,
 .v285-drawer-summary,
 .deck-summary,
 .low-overwhelm-summary {
-  white-space: normal !important;
+  white-space: normal;
   overflow-wrap: break-word;
   line-height: 1.35;
   height: auto;
@@ -5830,7 +5830,7 @@ details > summary,
 
 /* === v28.8.0 Mobile Single-Sticky Rule, Zero-Scrollbar Grids, Sandbox Command Strip, 1A/2A Header & WCAG 2.4.11 === */
 html {
-  scroll-padding-top: 76px;
+  scroll-padding-top: 112px;
   scroll-padding-bottom: 96px;
 }
 
@@ -5841,21 +5841,21 @@ html {
   .space-subbar,
   .space-desk-bar,
   .pinned-section-strip {
-    position: static !important;
-    top: auto !important;
-    inset-block-start: auto !important;
-    z-index: auto !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
+    position: static;
+    top: auto;
+    inset-block-start: auto;
+    z-index: auto;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   /* Zero-Scrollbar Responsive Pill Grids for Desk sub-tabs, jump strips & role filters */
   .space-desk-bar .wp-chip-grid[role="tablist"],
   .vms-subfacet-pills,
   .pinned-section-strip {
-    display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)) !important;
-    gap: 8px !important;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+    gap: 8px;
     padding-block: 4px;
   }
   .space-desk-bar .wp-chip-grid[role="tablist"] > *,
@@ -5887,22 +5887,20 @@ html {
   /* Prevent scrolled cards from peeking under the bottom dock */
   #mainView,
   .app-main {
-    padding-block-end: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-block-end: calc(96px + env(safe-area-inset-bottom, 0px));
   }
   .mobile-dock {
-    bottom: 0 !important;
-    border-radius: 0 !important;
+    bottom: 0;
+    border-radius: 0;
     box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.16);
   }
 }
 
 /* 2. Option 1A + 2A: Mobile Header Breathing Room (Explicit Find + ? Help, hide cramped globe) */
 @media (max-width: 680px) {
-  #headerLangBtn {
-    display: none !important;
-  }
+  /* #headerLangBtn toggled via [hidden] in js/app.js */
   #searchJumpBtn .search-label {
-    display: inline !important;
+    display: inline;
   }
   .header-inner {
     gap: 8px;
@@ -5920,13 +5918,13 @@ html {
 
 /* 3. High-Contrast Sandbox Command Strip (Prominent Role & Size Lens) */
 .pilot-lens-ribbon.lens-command-strip {
-  background: linear-gradient(90deg, rgba(186, 128, 42, 0.16), rgba(35, 83, 71, 0.12)) !important;
-  border-block-end: 2px solid rgba(186, 128, 42, 0.55) !important;
-  padding: 6px 12px !important;
+  background: linear-gradient(90deg, rgba(186, 128, 42, 0.16), rgba(35, 83, 71, 0.12));
+  border-block-end: 2px solid rgba(186, 128, 42, 0.55);
+  padding: 6px 12px;
 }
 :root[data-theme="dark"] .pilot-lens-ribbon.lens-command-strip {
-  background: linear-gradient(90deg, rgba(217, 155, 56, 0.2), rgba(28, 48, 40, 0.92)) !important;
-  border-block-end: 2px solid rgba(240, 180, 76, 0.65) !important;
+  background: linear-gradient(90deg, rgba(217, 155, 56, 0.2), rgba(28, 48, 40, 0.92));
+  border-block-end: 2px solid rgba(240, 180, 76, 0.65);
 }
 .lens-cmd-bar {
   display: flex;
@@ -6035,7 +6033,7 @@ html {
 
 /* Single Bottom-Slot Arbiter + Universal 8-Second Undo Pill */
 [data-bus-preempted="1"] {
-  display: none !important;
+  display: none;
 }
 .v289-undo-pill {
   position: fixed;
@@ -6070,21 +6068,21 @@ html {
 :root[data-outdoor-crisp="true"] body,
 :root[data-outdoor-crisp="true"] .card,
 :root[data-outdoor-crisp="true"] .door-card {
-  background: #ffffff !important;
-  color: #0b0d0c !important;
-  border: 2px solid #0b0d0c !important;
-  box-shadow: none !important;
+  background: #ffffff;
+  color: #0b0d0c;
+  border: 2px solid #0b0d0c;
+  box-shadow: none;
 }
 @media (prefers-contrast: more) {
   .card, .door-card, .btn, .chip-btn {
-    border-width: 2px !important;
+    border-width: 2px;
   }
 }
 
 /* Steady-Screen Lock: suppress non-essential promotional banners for spatial muscle memory */
 :root[data-steady-screen="true"] .tempo-banner,
 :root[data-steady-screen="true"] .lens-nudge-line {
-  display: none !important;
+  display: none;
 }
 
 
@@ -6163,3 +6161,15 @@ html {
   gap: 8px;
 }
 .v292-fit-title { font-weight: 600; font-size: 0.9rem; }
+
+/* === v29.2.1 WCAG 2.2 AA Checkbox Targets & Focus Clearance === */
+html { scroll-padding-top: 112px; }
+.v290-nfc-lock-row input[type="checkbox"],
+.v292-draft-check input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  flex-shrink: 0;
+  accent-color: var(--accent, #235347);
+}

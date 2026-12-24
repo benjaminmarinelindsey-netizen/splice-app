@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v28.5.0';
+const BUILD_VERSION = 'v29.2.1';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -2395,6 +2395,9 @@ export function evaluateBillingGraceStatus(pastDueDays = 0) {
 
 export async function listPublicCivicEvents(db, limit = 20) {
   if (!db) return [];
+  try {
+    await db.prepare('CREATE TABLE IF NOT EXISTS public_civic_events (id TEXT PRIMARY KEY, title TEXT NOT NULL, starts_at TEXT NOT NULL, area_label TEXT, status TEXT DEFAULT \'published\')').run();
+  } catch {}
   const res = await db
     .prepare('SELECT id, title, starts_at, area_label FROM public_civic_events WHERE status = ? ORDER BY starts_at ASC LIMIT ?')
     .bind('published', Math.min(50, Math.max(1, Number(limit) || 20)))

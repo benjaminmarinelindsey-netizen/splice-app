@@ -99,6 +99,8 @@ async function run() {
     headerMenuOpensPassed: false,
     zeroFormAiGatePassed: false,
     sostaFairMatchPassed: false,
+    wcag22GeometryPassed: false,
+    deepLinkBypassPassed: false,
     axeViolations: [],
     xssPassed: false,
     offlinePassed: false
@@ -473,6 +475,56 @@ async function run() {
       await ctx.close();
     }
 
+
+    // --- PILLAR 1J & 1K: v29.2.1 WCAG 2.2 AA Geometry & Deep-Link Welcome Bypass ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await ctx.addInitScript(() => {
+        const snap = { tenantId: 'westbridge', configByTenant: { westbridge: { practiceMode: true } }, welcomeDismissed: true, opsEnabled: true, pilotPersona: 'pastor' };
+        localStorage.setItem('splice:westbridge:state_v19', JSON.stringify(snap));
+        localStorage.setItem('splice_state_v19', JSON.stringify(snap));
+        sessionStorage.setItem('splice_leader_verified', '1');
+        sessionStorage.setItem('splice_leader_tenant', 'westbridge');
+        sessionStorage.setItem('splice_leader_role', 'pastor');
+      });
+      const page = await ctx.newPage();
+      await page.goto(baseUrl + '/?church=westbridge&ops=1&role=l3', { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(450);
+      for (let i = 0; i < 4; i++) {
+        const open = await page.evaluate(() => Boolean(document.getElementById('shellRoot') && !document.getElementById('shellRoot').hidden));
+        if (!open) break;
+        const b = page.locator('#shellRoot button').first();
+        if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(240); } else break;
+      }
+      const setupTab = page.locator('.space-desk-bar [role="tab"]').filter({ hasText: /Setup/i }).first();
+      if (await setupTab.isVisible().catch(() => false)) { await setupTab.click().catch(() => {}); await page.waitForTimeout(350); }
+      const geomOk = await page.evaluate(() => {
+        const spTop = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop || '0');
+        const hdrH = document.getElementById('appHeader')?.getBoundingClientRect()?.height || 0;
+        let tiny = 0;
+        for (const el of document.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea, summary, [role="tab"]')) {
+          if (!el.offsetParent) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && (r.width < 24 || r.height < 24)) tiny++;
+        }
+        return spTop >= hdrH && tiny === 0;
+      });
+      report.wcag22GeometryPassed = geomOk;
+      await ctx.close();
+    }
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      const page = await ctx.newPage();
+      await page.goto(baseUrl + '/?church=westbridge&welcome_rx=school_counselor', { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(500);
+      const rxOk = await page.evaluate(() => {
+        const title = document.querySelector('#shellRoot h2, #shellRoot .shell-title')?.textContent || '';
+        return !/Welcome to Meadowbrook/i.test(title);
+      });
+      report.deepLinkBypassPassed = rxOk;
+      await ctx.close();
+    }
+
     // --- PILLAR 4: XSS Injection Red-Team ---
     {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 840 } });
@@ -548,6 +600,9 @@ async function run() {
   console.log(`17. Zero-Form AI Offline/Wall:  ${report.zeroFormAiGatePassed ? 'PASS' : 'FAIL'}`);
   console.log(`18. SoSTA Fair-Match & Pace:    ${report.sostaFairMatchPassed ? 'PASS' : 'FAIL'}`);
   console.log(`19. Offline Navigation Safe:     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
+  console.log(`20. WCAG 2.2 AA Geo & ScrollPad:${report.wcag22GeometryPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`21. Deep-Link Welcome Bypass:   ${report.deepLinkBypassPassed ? 'PASS' : 'FAIL'}`);
+  //     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
 }
 
 run();

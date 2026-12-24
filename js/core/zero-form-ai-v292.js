@@ -13,7 +13,7 @@ import { showUndoPill } from './resilience-v289.js';
 const UNFOLD_DRAFTS_KEY = 'splice_v292_unfolded_drafts';
 
 const SAFE_HARBOR_RE = /\b(safe\s*harbor|domestic\s*(violence|abuse)|abusive|hit\s*me|hurt\s*myself|suicide|self[- ]?harm|clergy\s*private|private\s*pastor|restraining\s*order)\b/i;
-const MEDICAL_DETAIL_RE = /\b(cancer|chemo(?:therapy)?|biopsy|miscarriage|depression|bipolar|addiction|rehab|psychiatric|knee\s+surgery|heart\s+surgery|hip\s+replacement|surgery)\b/gi;
+const MEDICAL_DETAIL_RE = /\b(cancer|chemo(?:therapy)?|radiation|biopsy|tumor|miscarriage|pregnan(?:t|cy)|postpartum|depression|anxiety|bipolar|ptsd|autism|adhd|dementia|alzheimer(?:s)?|addiction|rehab|psychiatric|mental\s+health|therapy|counseling|diabetes|dialysis|stroke|seizure|asthma|hospice|hospitalized|icu|er\s+visit|diagnosis|diagnosed|prescription|medication|fracture|knee\s+surgery|heart\s+surgery|hip\s+replacement|surgery)\b/gi;
 const DAY_HINT_RE = /\b(today|tonight|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|this\s+week|next\s+week)\b/i;
 
 function mk(tag, cls, text) {
@@ -109,7 +109,7 @@ export async function unfoldSentenceHybrid(rawSentence) {
   try {
     const resp = await fetch('/api/ai/unfold-intent', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.2.0' },
+      headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.2.1' },
       signal: controller ? controller.signal : undefined,
       body: JSON.stringify({ scrubbedText: publicSummary })
     });
@@ -141,8 +141,13 @@ export async function unfoldSentenceHybrid(rawSentence) {
 // QUIET FAIR-MATCH (SoSTA) — Honors Skills, Margin & Rest Weeks
 // =========================================================================
 export function computeSostaFairMatch(openNeeds = [], profile = {}, quietWeek = false) {
+  let energyDepleted = false;
+  try {
+    const led = JSON.parse(localStorage.getItem('splice_v285_energy_ledger') || 'null');
+    if (led && (led.mode === 'rest' || led.level === 'low' || Number(led.remaining) <= 0)) energyDepleted = true;
+  } catch {}
   const feeling = String(profile?.howThisWeekFeels || 'steady');
-  if (quietWeek || feeling === 'heavy_week' || feeling === 'quiet_checkin') {
+  if (quietWeek || energyDepleted || feeling === 'heavy_week' || feeling === 'quiet_checkin') {
     return {
       paused: true,
       reason: 'Your week is set to rest — no extra favors nudged right now.',
@@ -191,7 +196,7 @@ export function computeSostaFairMatch(openNeeds = [], profile = {}, quietWeek = 
 export function openZeroFormUnfoldSheet(initialText = '') {
   const body = mk('div', 'data-list v292-unfold-body');
   const intro = mk('div', 'notice-bar');
-  intro.textContent = 'Type one plain sentence. Splice splits it into editable drafts and hides phones, addresses, and medical details from the neighbor board.';
+  intro.textContent = 'Type one plain sentence. By unfolding, you consent to local drafting—Splice hides phones, addresses, and health details from the neighbor board.';
   body.appendChild(intro);
 
   const input = mk('textarea', 'textarea');
