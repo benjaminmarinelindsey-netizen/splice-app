@@ -88,6 +88,8 @@ async function run() {
     failedAssets: [],
     dnaLeaks: [],
     mobileOverflows: [],
+    buttonCollisions: [],
+    warmthViolations: [],
     axeViolations: [],
     xssPassed: false,
     offlinePassed: false
@@ -189,6 +191,71 @@ async function run() {
       await ctx.close();
     }
 
+    
+    // --- PILLAR 1C: Mobile Pastor Care Desk (360x800 & 390x844) Pre/Post-Scroll Button-Collision & Warmth Sentinel ---
+    for (const vp of [{ name: '360x800', width: 360, height: 800 }, { name: '390x844', width: 390, height: 844 }]) {
+      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: true });
+      await ctx.addInitScript(() => {
+        const snap = {
+          tenantId: 'westbridge',
+          configByTenant: { westbridge: { churchNameOverride: 'Echo.Church', cityOverride: 'San Jose, CA', stateCodeOverride: 'CA', zipCode: '95113', practiceMode: true } },
+          welcomeDismissed: true,
+          opsEnabled: true,
+          pilotPersona: 'pastor'
+        };
+        localStorage.setItem('splice:westbridge:state_v19', JSON.stringify(snap));
+        localStorage.setItem('splice_state_v19', JSON.stringify(snap));
+      });
+      const page = await ctx.newPage();
+      await page.goto(baseUrl + '/?church=westbridge', { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(700);
+      const deskBtn = page.getByRole('button', { name: /Care Desk|Desk/i }).last();
+      if (await deskBtn.isVisible().catch(() => false)) {
+        await deskBtn.click().catch(() => {});
+        await page.waitForTimeout(450);
+      }
+
+      for (const scrollY of [0, 180]) {
+        await page.evaluate(y => window.scrollTo(0, y), scrollY);
+        await page.waitForTimeout(200);
+        const res = await page.evaluate(() => {
+          const dock = document.querySelector('#mobileDock, .mobile-dock');
+          const dockTop = dock ? dock.getBoundingClientRect().top : window.innerHeight;
+          const header = document.querySelector('#appHeader, .app-header');
+          const headerBot = header ? header.getBoundingClientRect().bottom : 0;
+          const main = document.querySelector('#mainView, main') || document.body;
+          const btns = [...main.querySelectorAll('button, a')].filter(el => {
+            const st = getComputedStyle(el);
+            if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false;
+            const r = el.getBoundingClientRect();
+            return r.width > 12 && r.height > 12 && r.bottom > headerBot + 2 && r.top < dockTop - 2;
+          });
+          const overlaps = [];
+          for (let i = 0; i < btns.length; i++) {
+            for (let j = i + 1; j < btns.length; j++) {
+              const a = btns[i], b = btns[j];
+              if (a.contains(b) || b.contains(a)) continue;
+              const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+              const ox = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+              const oy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+              if (ox > 4 && oy > 4) {
+                overlaps.push(`"${(a.innerText || a.ariaLabel || '').trim().slice(0, 22)}" x "${(b.innerText || b.ariaLabel || '').trim().slice(0, 22)}" (${Math.round(ox)}x${Math.round(oy)}px)`);
+              }
+            }
+          }
+          const hasCrawl = /\bCRAWL\b/.test(main.innerText || '');
+          return { overlaps, hasCrawl };
+        });
+        for (const ov of res.overlaps.slice(0, 5)) {
+          report.buttonCollisions.push(`[${vp.name} @scrollY=${scrollY}] ${ov}`);
+        }
+        if (res.hasCrawl && scrollY === 0) {
+          report.warmthViolations.push(`[${vp.name}] Care Desk rendered internal jargon "CRAWL"`);
+        }
+      }
+      await ctx.close();
+    }
+
     // --- PILLAR 4: XSS Injection Red-Team ---
     {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 840 } });
@@ -250,7 +317,11 @@ async function run() {
   console.log(`6. WCAG 2.1 AA (Crit/Serious):  ${report.axeViolations.length}`);
   report.axeViolations.forEach(v => console.log(`   ! [${v.impact}] ${v.id} (${v.nodes} nodes): ${v.help}`));
   console.log(`7. XSS Injection Blocked:       ${report.xssPassed ? 'PASS' : 'FAIL'}`);
-  console.log(`8. Offline Navigation Safe:     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
+  console.log(`8. Mobile Button Collisions:    ${report.buttonCollisions.length}`);
+  report.buttonCollisions.forEach(c => console.log('   !', c));
+  console.log(`9. Warmth Lexicon Jargon:       ${report.warmthViolations.length}`);
+  report.warmthViolations.forEach(w => console.log('   !', w));
+  console.log(`10. Offline Navigation Safe:     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
 }
 
 run();

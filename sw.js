@@ -1,7 +1,7 @@
 /**
  * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
  */
-const CACHE_NAME = 'splice-v28.7.2';
+const CACHE_NAME = 'splice-v28.8.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -16,6 +16,7 @@ const PRECACHE_URLS = [
   '/js/core/trusted-types.js',
   '/js/core/webview-safe-io.js',
   '/js/app.js',
+  '/data/care_catalog.json',
   '/js/core/theme-boot.js',
   '/js/core/art.js',
   '/js/core/dom.js',

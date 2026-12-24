@@ -5827,3 +5827,183 @@ details > summary,
   line-height: 1.35;
   height: auto;
 }
+
+/* === v28.8.0 Mobile Single-Sticky Rule, Zero-Scrollbar Grids, Sandbox Command Strip, 1A/2A Header & WCAG 2.4.11 === */
+html {
+  scroll-padding-top: 76px;
+  scroll-padding-bottom: 96px;
+}
+
+/* 1. Single-Sticky Rule on Mobile/Tablet (<960px): prevent stacked sticky bars from colliding */
+@media (max-width: 959px) {
+  .sub-bar,
+  .sticky-sub-bar,
+  .space-subbar,
+  .space-desk-bar,
+  .pinned-section-strip {
+    position: static !important;
+    top: auto !important;
+    inset-block-start: auto !important;
+    z-index: auto !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Zero-Scrollbar Responsive Pill Grids for Desk sub-tabs, jump strips & role filters */
+  .space-desk-bar .wp-chip-grid[role="tablist"],
+  .vms-subfacet-pills,
+  .pinned-section-strip {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)) !important;
+    gap: 8px !important;
+    padding-block: 4px;
+  }
+  .space-desk-bar .wp-chip-grid[role="tablist"] > *,
+  .vms-subfacet-pills > *,
+  .pinned-section-strip > * {
+    min-height: 44px;
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* Clean 2-column segmented Desk toggle on mobile */
+  .space-subbar-top {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .space-subbar-top .wp-chip-grid[role="group"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .space-subbar-top .wp-chip-grid[role="group"] .chip-btn {
+    justify-content: center;
+    text-align: center;
+    min-height: 44px;
+  }
+
+  /* Prevent scrolled cards from peeking under the bottom dock */
+  #mainView,
+  .app-main {
+    padding-block-end: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .mobile-dock {
+    bottom: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.16);
+  }
+}
+
+/* 2. Option 1A + 2A: Mobile Header Breathing Room (Explicit Find + ? Help, hide cramped globe) */
+@media (max-width: 680px) {
+  #headerLangBtn {
+    display: none !important;
+  }
+  #searchJumpBtn .search-label {
+    display: inline !important;
+  }
+  .header-inner {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .header-actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .brand-text strong {
+    font-size: 0.96rem;
+    line-height: 1.2;
+  }
+}
+
+/* 3. High-Contrast Sandbox Command Strip (Prominent Role & Size Lens) */
+.pilot-lens-ribbon.lens-command-strip {
+  background: linear-gradient(90deg, rgba(186, 128, 42, 0.16), rgba(35, 83, 71, 0.12)) !important;
+  border-block-end: 2px solid rgba(186, 128, 42, 0.55) !important;
+  padding: 6px 12px !important;
+}
+:root[data-theme="dark"] .pilot-lens-ribbon.lens-command-strip {
+  background: linear-gradient(90deg, rgba(217, 155, 56, 0.2), rgba(28, 48, 40, 0.92)) !important;
+  border-block-end: 2px solid rgba(240, 180, 76, 0.65) !important;
+}
+.lens-cmd-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+  max-width: 1180px;
+  margin-inline: auto;
+}
+.lens-cmd-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  min-width: 0;
+}
+.lens-cmd-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid #b87614;
+  background: #d99124;
+  color: #161410;
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(184, 118, 20, 0.28);
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+.lens-cmd-cta:hover,
+.lens-cmd-cta:focus-visible {
+  background: #e5a135;
+  transform: translateY(-1px);
+}
+.lens-beacon-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #161410;
+  box-shadow: 0 0 0 0 rgba(22, 20, 16, 0.55);
+  animation: lensBeaconPulse 1.8s infinite;
+  flex-shrink: 0;
+}
+@keyframes lensBeaconPulse {
+  0% { box-shadow: 0 0 0 0 rgba(22, 20, 16, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(22, 20, 16, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(22, 20, 16, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lens-beacon-dot { animation: none; }
+}
+.lens-nudge-line {
+  max-width: 1180px;
+  margin: 4px auto 0;
+  font-size: 0.77rem;
+  color: var(--muted);
+}
+.lens-story-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-strong);
+}
+.lens-drawer-utilities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}

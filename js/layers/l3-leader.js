@@ -2065,8 +2065,8 @@ export function renderLayer3(container, tabId) {
       { icon: "🔒", value: "Locked", label: "Pastor Notes", onClick: () => openOrdainedPastorSanctuaryInboxSheet() },
       { icon: "🏮", value: blank ? 0 : 3, label: "Shepherd’s Watch", tone: blank ? "" : "amber", onClick: () => openMountedComponentSheet({ title: "🧭 Shepherd’s Watch — Gentle Check-Ins", wideView: true, skipAutoTabs: true, renderFn: b => renderShepherdsWatch(b) }) },
       { icon: "📈", value: "93%", label: "Ministry Health", onClick: () => setTab("board") },
-      { icon: "🚀", value: getLaunchpadState().activePhase.toUpperCase(), label: "Launchpad", onClick: () => openSpliceLaunchpadSheet({ renderLegacyPrintKit: b => renderLaunchStudio(b) }) },
-      { icon: iconEl("glasses", { size: 17 }), value: isLargeSimpleViewActive() ? "ON" : "View", label: "Simple View", tone: isLargeSimpleViewActive() ? "emerald" : "", onClick: () => { const on = toggleLargeSimpleView(); showToast(on ? "Simple View active ✓" : "Standard view restored."); } }
+      { icon: "🚀", value: ({ crawl: "Step 1", walk: "Step 2", run: "Step 3" }[getLaunchpadState().activePhase] || "Step 1"), label: "Launchpad", onClick: () => openSpliceLaunchpadSheet({ renderLegacyPrintKit: b => renderLaunchStudio(b) }) },
+      { icon: iconEl("glasses", { size: 17 }), value: isLargeSimpleViewActive() ? "Large ON" : "Standard", label: "Text & View", tone: isLargeSimpleViewActive() ? "emerald" : "", onClick: () => { const on = toggleLargeSimpleView(); showToast(on ? "Simple View active ✓" : "Standard view restored."); } }
     ]);
 
     renderL3RoleFilterBar(container, paintL3);

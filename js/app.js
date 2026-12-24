@@ -1989,44 +1989,109 @@ function renderPilotLensRibbon() {
   const activeRoleObj = PILOT_PERSONAS.find(r => r.id === activePersonaId) || PILOT_PERSONAS[0];
   const activeScaleObj = PILOT_SCALE_PRESETS.find(p => p.id === state.pilotScale) || PILOT_SCALE_PRESETS[2];
 
-  const lensActions = el('div', { class: 'pilot-lens-actions' }, [
-    el('button', {
-      type: 'button',
-      class: 'pilot-pill',
-      text: '\u{1F680} Splice Launchpad',
-      onClick: () => openSpliceLaunchpadSheet()
+  ribbon.classList.add('lens-command-strip');
+  const lensScaleObj = PILOT_SCALE_PRESETS.find(p => p.id === state.pilotScale) || PILOT_SCALE_PRESETS[1];
+  const lensSeen = (() => { try { return localStorage.getItem('splice_v288_lens_seen') === '1'; } catch { return true; } })();
+
+  const switchBtn = el('button', {
+    type: 'button',
+    class: 'lens-cmd-cta',
+    id: 'pilotLensSwitchBtn',
+    'aria-expanded': String(!state.pilotLensCollapsed),
+    onClick: () => {
+      try { localStorage.setItem('splice_v288_lens_seen', '1'); } catch {}
+      togglePilotLensCollapsed();
+    }
+  }, [
+    !lensSeen && state.pilotLensCollapsed ? el('span', { class: 'lens-beacon-dot', 'aria-hidden': 'true' }) : null,
+    el('span', { text: state.pilotLensCollapsed ? '👁 Switch Role & Size ▾' : 'Done Switching ▴' })
+  ].filter(Boolean));
+
+  const summaryRow = el('div', { class: 'lens-cmd-bar' }, [
+    el('span', {
+      class: 'lens-cmd-summary',
+      text: (cfg.practiceMode ? 'Demo Lens · ' : 'Preview · ') + activeRoleObj.label + ' · ' + lensScaleObj.shortLabel
     }),
-    el('button', {
-      type: 'button',
-      class: 'pilot-pill',
-      title: 'Clear your test member profile, My House answers & drafts while keeping church setup',
-      text: '\u21BA Reset Member',
-      onClick: () => {
-        resetCurrentMemberProfile({ reopenWelcome: false });
-        showToast('Member profile, My House answers & drafts reset (church setup kept) ✓');
-      }
-    }),
-    ...(state.opsEnabled ? [el('button', {
-      type: 'button',
-      class: 'pilot-pill',
-      text: '\u2699\uFE0F Ops',
-      onClick: () => openFounderOps()
-    })] : []),
-    el('button', {
-      type: 'button',
-      class: 'pilot-pill is-active',
-      'aria-expanded': String(!state.pilotLensCollapsed),
-      text: state.pilotLensCollapsed ? '\u{1F52C} Role & Size \u25BE' : 'Close Lens \u25B4',
-      onClick: () => togglePilotLensCollapsed()
-    })
-  ]);
-  const summaryRow = el('div', { class: 'pilot-lens-capsule-row' }, [
-    el('span', { class: 'pilot-lens-status', text: (cfg.practiceMode ? 'Safe Demo \u00B7 ' : 'Preview \u00B7 ') + activeRoleObj.label + ' \u00B7 ' + activeScaleObj.badgeLabel }),
-    lensActions
+    switchBtn
   ]);
   ribbon.appendChild(summaryRow);
 
+  if (!lensSeen && state.pilotLensCollapsed) {
+    ribbon.appendChild(el('div', {
+      class: 'lens-nudge-line',
+      text: 'Tap "Switch Role & Size" anytime to preview Member, Care Team, or Pastor across 7 church sizes.'
+    }));
+  }
+
   if (state.pilotLensCollapsed) return;
+
+  const drawerUtilities = el('div', { class: 'lens-drawer-utilities' }, [
+    el('div', { class: 'pilot-lens-actions' }, [
+      el('button', {
+        type: 'button',
+        class: 'pilot-pill',
+        text: '🚀 Setup & Import Your Church',
+        onClick: () => openSpliceLaunchpadSheet()
+      }),
+      el('button', {
+        type: 'button',
+        class: 'pilot-pill',
+        title: 'Clear your test member profile, My House answers & drafts while keeping church setup',
+        text: '↺ Reset Member',
+        onClick: () => {
+          resetCurrentMemberProfile({ reopenWelcome: false });
+          showToast('Member profile, My House answers & drafts reset (church setup kept) ✓');
+        }
+      }),
+      ...(state.opsEnabled ? [el('button', {
+        type: 'button',
+        class: 'pilot-pill',
+        text: '⚙️ Ops',
+        onClick: () => openFounderOps()
+      })] : [])
+    ])
+  ]);
+
+  const storyRow = el('div', { class: 'lens-story-row', role: 'group', 'aria-label': 'One-tap guided previews' }, [
+    el('button', {
+      type: 'button',
+      class: 'pilot-pill',
+      text: '1. Member Asks for Help',
+      onClick: () => {
+        activeForChurchesLanding = false;
+        setPilotPersona('member');
+        setSpace('porch');
+        if (!state.pilotLensCollapsed) togglePilotLensCollapsed();
+        showToast('Previewing Member Porch — tap any of the 4 Doors to try a request.');
+      }
+    }),
+    el('button', {
+      type: 'button',
+      class: 'pilot-pill',
+      text: '2. Care Team Triage',
+      onClick: () => {
+        activeForChurchesLanding = false;
+        setPilotPersona('care_lead');
+        setSpace('desk', { deskLayer: 'l2' });
+        if (!state.pilotLensCollapsed) togglePilotLensCollapsed();
+        showToast('Previewing Care Team Desk — see open neighbor needs & triage.');
+      }
+    }),
+    el('button', {
+      type: 'button',
+      class: 'pilot-pill',
+      text: '3. Pastor Monday Brief',
+      onClick: () => {
+        activeForChurchesLanding = false;
+        setPilotPersona('pastor');
+        setSpace('desk', { deskLayer: 'l3' });
+        if (!state.pilotLensCollapsed) togglePilotLensCollapsed();
+        showToast('Previewing Pastor & Elders Desk — 3-minute pastoral overview.');
+      }
+    })
+  ]);
+  ribbon.appendChild(storyRow);
+  ribbon.appendChild(drawerUtilities);
 
   const personaRow = el('div', { class: 'lens-seg-grid lens-seg-5', role: 'group', 'aria-label': 'Preview role or Sunday pew scan' },
     PILOT_PERSONAS.map(role => el("button", {
