@@ -1432,6 +1432,48 @@ function renderAvatarMenu() {
     type: 'button',
     class: 'menu-item',
     role: 'menuitem',
+    onClick: () => {
+      closeMenus();
+      const lb = document.getElementById('headerLangBtn');
+      if (lb) lb.click();
+    }
+  }, [el('span', { text: '🌐 Language / Idioma' }), el('span', { class: 'badge', text: String(state.lang || 'en').toUpperCase() })]));
+
+  menu.appendChild(el('button', {
+    type: 'button',
+    class: 'menu-item',
+    role: 'menuitem',
+    onClick: () => {
+      const next = !isOutdoorCrispMode();
+      setOutdoorCrispMode(next);
+      renderAvatarMenu();
+      showToast(next ? 'Outdoor Crisp Mode ON (high-sunlight contrast).' : 'Outdoor Crisp Mode OFF.');
+    }
+  }, [
+    el('span', { text: '☀️ Outdoor Crisp (Direct Sunlight)' }),
+    el('span', { class: isOutdoorCrispMode() ? 'badge badge-emerald' : 'badge', text: isOutdoorCrispMode() ? 'ON' : 'OFF' })
+  ]));
+
+  menu.appendChild(el('button', {
+    type: 'button',
+    class: 'menu-item',
+    role: 'menuitem',
+    onClick: () => {
+      const next = !isSteadyScreenMode();
+      setSteadyScreenMode(next);
+      renderAvatarMenu();
+      renderActiveView();
+      showToast(next ? 'Steady-Screen Lock ON (familiar layout pinned).' : 'Steady-Screen Lock OFF.');
+    }
+  }, [
+    el('span', { text: '🔒 Keep My Screen Steady' }),
+    el('span', { class: isSteadyScreenMode() ? 'badge badge-emerald' : 'badge', text: isSteadyScreenMode() ? 'ON' : 'OFF' })
+  ]));
+
+  menu.appendChild(el('button', {
+    type: 'button',
+    class: 'menu-item',
+    role: 'menuitem',
     onClick: () => { closeMenus(); openJoinChurchSheet(); }
   }, [el('span', { text: 'Enter Church Invite Code' }), el('span', { class: 'dir-arrow', text: '→' })]));
 
@@ -3068,7 +3110,7 @@ export function openMobileMeBottomSheet() {
   menu.classList.add("me-sheet-hosted");
   if (btn) btn.setAttribute("aria-expanded", "true");
   openSheet({
-    title: 'Me, Comfort & Privacy',
+    title: 'Menu, Display & Privacy',
     subtitle: 'Adjust text size, daylight/evening theme, quiet week, or account settings.',
     detent: 'full',
     drawer: false,

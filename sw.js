@@ -25,6 +25,7 @@ const PRECACHE_URLS = [
   '/js/core/tz-clock.js',
   '/js/core/phase0-chrome.js',
   '/js/core/resilience-v289.js',
+  '/js/core/porch-spotlight-v289.js',
   '/js/services/shepherd-analytics.js',
   '/js/core/device.js',
   '/js/core/storage-idb.js',

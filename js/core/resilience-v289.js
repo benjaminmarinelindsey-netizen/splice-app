@@ -1,7 +1,5 @@
 /**
- * Splice Together™ v28.9.0 — Resilience, Bottom-Slot Arbiter & Adaptive Physics
- * Zero-dependency browser/edge safeguards (captive-portal probe, clock skew,
- * single bottom-slot Undo pill, cross-tab storage awareness, View Transitions).
+ * Splice Together™ v28.9.0 — Resilience, Bottom-Slot Arbiter & Adaptive Controls
  */
 const STEADY_KEY = 'splice_v289_steady_screen';
 const OUTDOOR_KEY = 'splice_v289_outdoor_crisp';
@@ -16,18 +14,6 @@ export function getCorrectedNow() {
 
 export function getClockSkewMs() {
   return _clockSkewMs;
-}
-
-export function runViewTransition(fn) {
-  if (typeof fn !== 'function') return;
-  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reduced && typeof document.startViewTransition === 'function') {
-    try {
-      document.startViewTransition(() => fn());
-      return;
-    } catch { /* fallback to sync call */ }
-  }
-  fn();
 }
 
 export function isSteadyScreenMode() {
@@ -155,22 +141,18 @@ export function initResilienceV289() {
   if (isSteadyScreenMode()) document.documentElement.dataset.steadyScreen = 'true';
   if (isOutdoorCrispMode()) document.documentElement.dataset.outdoorCrisp = 'true';
 
-  // Request persistent storage silently when installed as standalone PWA
   if (navigator.storage && typeof navigator.storage.persist === 'function') {
     navigator.storage.persist().catch(() => {});
   }
 
-  // Multi-tab localStorage sync awareness (prevents silent last-write-wins surprises)
   window.addEventListener('storage', ev => {
     if (!ev.key || !ev.key.includes('state_v19')) return;
     window.dispatchEvent(new CustomEvent('splice:cross-tab-sync', { detail: { key: ev.key } }));
   });
 
-  // Captive-portal & clock-skew check on boot and reconnect
   window.addEventListener('online', () => { probeEdgeReachability(); });
   if (document.readyState === 'complete') probeEdgeReachability();
   else window.addEventListener('load', () => { probeEdgeReachability(); }, { once: true });
 
   window.spliceShowUndoPill = showUndoPill;
-  window.spliceRunViewTransition = runViewTransition;
 }

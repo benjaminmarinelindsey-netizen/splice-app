@@ -1,3 +1,4 @@
+import { renderPorchSlotA, renderPorchSlotB } from '../core/porch-spotlight-v289.js';
 import { formatBespokeCopy, getBespokeDemoSeeds } from '../core/church-dna.js';
 import { openVerifyChurchMessageSheet, renderUniversalPersonaQuickBar, renderSkipTypingCallMeBar, triggerImmediateSafeQuickExit } from './w19-launchpad-personas.js';
 import { renderSevenDeckHouseholdVisualStudio, openSingleHouseholdDeckMicroSheet, renderVisualTogetherFourTabs, openSegmentedVisualMicroSheet } from './w18-visual-micro-sheets.js';
@@ -2180,6 +2181,7 @@ function renderHome(container, tenant) {
   renderActiveTempoBannerIfNeeded(container);
   renderTodayPillIfNeeded(container, { spaceLabel: 'Porch' });
   syncActiveStopBar();
+  renderPorchSlotA(container, { onOpenMyHouse: () => { state.tab = 'mycare'; notify(); } });
 
   const quoteText = el('p', {
     text: cfg.welcomeLine || 'Carry each other’s burdens, and in this way you will fulfill the law of Christ.'
@@ -2424,7 +2426,7 @@ function renderServe(container) {
     lanes: [
       { key: 'needs', label: 'Open Neighbor Needs', count: openNeedCount, countSuffix: 'open' },
       { key: 'gear', label: 'Tools & Neighbor Sharing' },
-      { key: 'services', label: 'Skills, Trades & Advice' }
+      { key: 'services', label: 'Skills, Trades & Advice', count: getNeighborBulletin().length }
     ],
     onSelect: k => { l1Local.serveSub = k; notify(); }
   });

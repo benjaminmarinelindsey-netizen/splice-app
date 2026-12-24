@@ -1073,7 +1073,7 @@ assert.equal(fitnessEntry30?.mastery, "certified", "Certified keyword must tag f
 const css30 = fs.readFileSync(path.join(root, "assets/splice.css"), "utf8");
 assert.ok(css30.includes("min-height: 0 !important;") && css30.includes("overflow-y: auto !important;"), "Bottom-sheet .shell-body must enforce min-height:0 flex scroll lock");
 const app30 = fs.readFileSync(path.join(root, "js/app.js"), "utf8");
-assert.ok(app30.includes("title: 'Me, Comfort & Privacy'") && app30.includes("detent: 'full'"), "Mobile Me bottom sheet must open at full scrollable detent");
+assert.ok(app30.includes("title: 'Menu, Display & Privacy'") && app30.includes("detent: 'full'"), "Mobile Me bottom sheet must open at full scrollable detent");
 
 
 // 31. v22.1.2 Live DOM Execution Smoke Test for renderMyCareCardView & renderLivingPorchPassView (v2212MyCareLiveDomRenderVerified)

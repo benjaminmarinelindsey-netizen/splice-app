@@ -1,3 +1,4 @@
+import { renderLeaderSpotlightPublisher } from '../core/porch-spotlight-v289.js';
 import { COUNTRY_SAFETY_REGISTRY, CLIMATE_PROFILES, SETTLEMENT_PROFILES, POLITY_PROFILES } from '../core/church-dna.js';
 import { openSpliceLaunchpadSheet, renderLaunchpadPinnedStrip, getLaunchpadState } from './w19-launchpad-personas.js';
 import { renderWaveAndMentorPanel } from './l3-wave-mentor.js';
@@ -2180,6 +2181,8 @@ export function renderLayer3(container, tabId) {
         { isDemoSeed: true, icon: "🕯️", title: "Evelyn R. (Room 204) · Shut-In Flock", meta: "Nursing care · Appreciates hymns & 15m morning visit", pill: "Deacon Loop", pillClass: "badge-emerald", onClick: () => openMountedComponentSheet({ title: "Shut-In & Nursing Card Sheet", skipAutoTabs: true, renderFn: b => renderShutInFlockOnly(b) }) }
       ]
     });
+
+    renderLeaderSpotlightPublisher(container, { onChanged: () => paintL3() });
 
     renderGuiTileShelf(container, {
       shelfTitle: "Personal Pastoral Care & Bedside Visits",
