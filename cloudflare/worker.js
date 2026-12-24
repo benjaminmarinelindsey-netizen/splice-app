@@ -1249,7 +1249,7 @@ export default {
 
     // 0B. Zero-Mutation GET OpenGraph Preview for 2-Tap Group-Chat Claim Links (v29.0.0)
     if (url.pathname === '/api/claim-preview' && request.method === 'GET') {
-      const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[c]));
+      const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '\x26amp;', '<': '\x26lt;', '>': '\x26gt;', '"': '\x26quot;', "'": '\x26#39;' }[c]));
       const title = escHtml((url.searchParams.get('title') || 'Practical Neighbor Favor').slice(0, 80));
       const when = escHtml((url.searchParams.get('when') || 'This Week').slice(0, 48));
       const church = escHtml((url.searchParams.get('church') || 'Splice Together').slice(0, 50));
