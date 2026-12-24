@@ -1235,6 +1235,18 @@ export default {
     const viewerRole = session?.role || 'member';
     const viewerId = session?.sub || (verifiedMemberByReq.get(request) || '') || null;
 
+    // 0. Zero-PII 204 Captive-Portal & Clock-Skew Probe (v28.9.0)
+    if (url.pathname === '/api/__health' && (request.method === 'HEAD' || request.method === 'GET')) {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate',
+          'X-Splice-Health': '1',
+          'X-Splice-Build': BUILD_VERSION
+        }
+      });
+    }
+
     // 1. Zero-PII Production Health Endpoint
     if (url.pathname === '/api/health' && (request.method === 'GET' || request.method === 'HEAD')) {
       const t0 = Date.now();

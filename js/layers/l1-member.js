@@ -2278,13 +2278,18 @@ function renderHome(container, tenant) {
 
   // 2. v28.5.0 Live 4-Stage Care Tracker + Pinpoint Search Sync
   syncL1SearchRegistry({ openNeeds: l1Local.openNeeds, services: getNeighborBulletin(), tables: loadTables() });
+  const beforeTrackerCount = container.children.length;
   renderV285LiveCareTracker(container);
-  // Calm 3-Step Care Progress Tracker (kept lean)
-  renderMyCareProgressStrip(container);
+  // Calm 3-Step Care Progress Tracker (only if live tracker did not already mount)
+  if (container.children.length === beforeTrackerCount) {
+    renderMyCareProgressStrip(container);
+  }
+
+  // Layer 2 of 3-Layer Intake Funnel: optional plain-language box visible directly below the 4 Doors
+  renderJustSayItIntentBar(container, { openCoreDoor });
 
   // v28.5.2 True 1-Screen Porch: tuck secondary widgets behind ONE clean closed drawer
   const porchExtrasBody = el('div', { class: 'data-list block-gap-sm' });
-  renderJustSayItIntentBar(porchExtrasBody, { openCoreDoor });
   renderLivingPorchPulse(porchExtrasBody, {
     onOpenGoodNews: () => {
       state.tab = 'gather';
@@ -2635,6 +2640,9 @@ function renderServe(container) {
     ]));
     return;
   }
+
+  // v28.9.0: Mutually exclusive Pitch In sub-tabs (do not bleed Open Needs under Tools or Skills)
+  if (activeServeSub && activeServeSub !== 'needs') return;
 
   // Open Neighbor Needs + Auto-Synced Family Care Page Open Spots (Zero Double-Posting)
   renderMilkRunBatchChainerCard(container, { openNeeds: l1Local.openNeeds, onChanged: () => notify() });

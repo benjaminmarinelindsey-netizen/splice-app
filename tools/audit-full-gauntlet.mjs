@@ -90,6 +90,8 @@ async function run() {
     mobileOverflows: [],
     buttonCollisions: [],
     warmthViolations: [],
+    zoomReflowPassed: false,
+    subTabIsolationPassed: false,
     axeViolations: [],
     xssPassed: false,
     offlinePassed: false
@@ -256,6 +258,45 @@ async function run() {
       await ctx.close();
     }
 
+
+    // --- PILLAR 1D: 320px / 150%-Zoom Reflow & Pitch In Sub-Tab Isolation Gate (v28.9.0) ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, isMobile: true });
+      await ctx.addInitScript(() => {
+        const snap = {
+          tenantId: 'westbridge',
+          configByTenant: { westbridge: { churchNameOverride: 'Echo.Church', cityOverride: 'San Jose, CA', stateCodeOverride: 'CA', zipCode: '95113', practiceMode: true } },
+          welcomeDismissed: true
+        };
+        localStorage.setItem('splice:westbridge:state_v19', JSON.stringify(snap));
+        localStorage.setItem('splice_state_v19', JSON.stringify(snap));
+      });
+      const page = await ctx.newPage();
+      await page.goto(baseUrl + '/?church=westbridge', { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(500);
+      await page.addStyleTag({ content: 'html { font-size: 150% !important; }' });
+      await page.waitForTimeout(200);
+      const reflowOk = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 6);
+      report.zoomReflowPassed = reflowOk;
+
+      const pitchBtn = page.getByRole('button', { name: /Pitch In/i }).first();
+      if (await pitchBtn.isVisible().catch(() => false)) {
+        await pitchBtn.click().catch(() => {});
+        await page.waitForTimeout(350);
+      }
+      const gearBtn = page.getByRole('button', { name: /Tools & Neighbor Sharing/i }).first();
+      if (await gearBtn.isVisible().catch(() => false)) {
+        await gearBtn.click().catch(() => {});
+        await page.waitForTimeout(350);
+      }
+      const noBleed = await page.evaluate(() => {
+        const main = document.querySelector('#mainView, main') || document.body;
+        return !/15-Min Quick/.test(main.innerText || '');
+      });
+      report.subTabIsolationPassed = noBleed;
+      await ctx.close();
+    }
+
     // --- PILLAR 4: XSS Injection Red-Team ---
     {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 840 } });
@@ -321,7 +362,9 @@ async function run() {
   report.buttonCollisions.forEach(c => console.log('   !', c));
   console.log(`9. Warmth Lexicon Jargon:       ${report.warmthViolations.length}`);
   report.warmthViolations.forEach(w => console.log('   !', w));
-  console.log(`10. Offline Navigation Safe:     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
+  console.log(`10. 320px/150%-Zoom Reflow:     ${report.zoomReflowPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`11. Pitch In Sub-Tab Isolation: ${report.subTabIsolationPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`12. Offline Navigation Safe:     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
 }
 
 run();

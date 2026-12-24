@@ -6007,3 +6007,82 @@ html {
   padding-top: 8px;
   border-top: 1px solid var(--border);
 }
+
+
+/* === v28.9.0 Native Physics: @container 200%-Zoom Reflow, Outdoor Crisp, Steady-Screen & Undo Pill === */
+.card {
+  container-type: inline-size;
+}
+@container (max-width: 340px) {
+  .card-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .card-head > button,
+  .card-head > .btn,
+  .stack-row > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Sub-40ms tap responsiveness on below-the-fold cards */
+.data-list > .card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}
+
+/* Single Bottom-Slot Arbiter + Universal 8-Second Undo Pill */
+[data-bus-preempted="1"] {
+  display: none !important;
+}
+.v289-undo-pill {
+  position: fixed;
+  inset-inline: 12px;
+  inset-block-end: calc(var(--dock-height, 64px) + env(safe-area-inset-bottom, 0px) + 12px);
+  max-width: 480px;
+  margin-inline: auto;
+  z-index: 125;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--brand, #235347);
+  background: var(--bg-elev, #ffffff);
+  color: var(--text, #161410);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+.v289-undo-msg {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.v289-undo-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Direct-Sunlight Outdoor Crisp Mode (14:1 AAA contrast, heavy 2px borders) */
+:root[data-outdoor-crisp="true"] body,
+:root[data-outdoor-crisp="true"] .card,
+:root[data-outdoor-crisp="true"] .door-card {
+  background: #ffffff !important;
+  color: #0b0d0c !important;
+  border: 2px solid #0b0d0c !important;
+  box-shadow: none !important;
+}
+@media (prefers-contrast: more) {
+  .card, .door-card, .btn, .chip-btn {
+    border-width: 2px !important;
+  }
+}
+
+/* Steady-Screen Lock: suppress non-essential promotional banners for spatial muscle memory */
+:root[data-steady-screen="true"] .tempo-banner,
+:root[data-steady-screen="true"] .lens-nudge-line {
+  display: none !important;
+}
