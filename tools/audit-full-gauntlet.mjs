@@ -92,6 +92,8 @@ async function run() {
     warmthViolations: [],
     zoomReflowPassed: false,
     subTabIsolationPassed: false,
+    zeroMutationGetPassed: false,
+    shareScrubPassed: false,
     axeViolations: [],
     xssPassed: false,
     offlinePassed: false
@@ -297,6 +299,40 @@ async function run() {
       await ctx.close();
     }
 
+
+    // --- PILLAR 1E: v29.0.0 Zero-Mutation GET Claim Link & OS Share-Sheet Privacy Scrub Gate ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
+      await ctx.addInitScript(() => {
+        const snap = {
+          tenantId: 'westbridge',
+          configByTenant: { westbridge: { churchNameOverride: 'Echo.Church', cityOverride: 'San Jose, CA', stateCodeOverride: 'CA', zipCode: '95113', practiceMode: true } },
+          welcomeDismissed: true
+        };
+        localStorage.setItem('splice:westbridge:state_v19', JSON.stringify(snap));
+        localStorage.setItem('splice_state_v19', JSON.stringify(snap));
+      });
+      const page = await ctx.newPage();
+      const sampleToken = Buffer.from(JSON.stringify({ id: 'test_favor_1', title: 'Warm Dinner Drop', when: 'Thu 5-6 PM', area: 'Northside', church: 'Echo.Church' })).toString('base64url');
+      await page.goto(baseUrl + '/?church=westbridge&claim_favor=' + encodeURIComponent(sampleToken), { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(500);
+      const claimCheck = await page.evaluate(() => {
+        const hasSheet = /2-Tap Neighbor Favor/.test(document.body.innerText || '');
+        const mutated = Boolean(localStorage.getItem('splice_v290_quick_claims'));
+        return hasSheet && !mutated;
+      });
+      report.zeroMutationGetPassed = claimCheck;
+
+      await page.goto(baseUrl + '/?church=westbridge&share_target=1&shared_text=' + encodeURIComponent('Call 555-019-2834 for Thu meals'), { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(500);
+      const scrubCheck = await page.evaluate(() => {
+        const pub = document.getElementById('v290SharePublicDraft');
+        return Boolean(pub && pub.value.includes('[phone hidden]') && !pub.value.includes('555-019-2834'));
+      });
+      report.shareScrubPassed = scrubCheck;
+      await ctx.close();
+    }
+
     // --- PILLAR 4: XSS Injection Red-Team ---
     {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 840 } });
@@ -364,7 +400,9 @@ async function run() {
   report.warmthViolations.forEach(w => console.log('   !', w));
   console.log(`10. 320px/150%-Zoom Reflow:     ${report.zoomReflowPassed ? 'PASS' : 'FAIL'}`);
   console.log(`11. Pitch In Sub-Tab Isolation: ${report.subTabIsolationPassed ? 'PASS' : 'FAIL'}`);
-  console.log(`12. Offline Navigation Safe:     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
+  console.log(`12. Zero-Mutation GET Claim:    ${report.zeroMutationGetPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`13. Share-Sheet Privacy Scrub:  ${report.shareScrubPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`14. Offline Navigation Safe:     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
 }
 
 run();

@@ -1,3 +1,4 @@
+import { bindMediaSessionAudioBrief } from '../core/zero-wall-v290.js';
 /**
  * Splice™ v28.5.0 — Member Surface Pack
  * Situation-First Playbooks, 4-Stage Care Tracker, Pet Care + HIPAA Beacon,
@@ -394,6 +395,7 @@ export function playDrivewayAudioBrief({ title = 'Neighbor Porch Drop', porchRul
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.rate = 0.96;
+      bindMediaSessionAudioBrief({ title: title || "Driveway Audio Brief" });
       window.speechSynthesis.speak(u);
       showToast('Playing 25-second Driveway Audio Brief…');
       return true;

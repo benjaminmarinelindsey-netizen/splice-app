@@ -1,3 +1,4 @@
+import { openShareTargetIntakeSheet, openTwoTapClaimSheet } from './core/zero-wall-v290.js';
 import { initResilienceV289 } from './core/resilience-v289.js';
 import { openSpliceLaunchpadSheet, openHeaderLanguagePickerSheet, triggerImmediateSafeQuickExit } from './layers/w19-launchpad-personas.js';
 import { mountFloatingQuickNavPill } from './layers/w18-visual-micro-sheets.js';
@@ -2721,6 +2722,28 @@ function runInitialDeepLink() {
 
   if (inviteCode) {
     openJoinChurchSheet(inviteCode);
+    return;
+  }
+
+  const claimFavorToken = params.get('claim_favor');
+  if (claimFavorToken) {
+    openTwoTapClaimSheet(claimFavorToken);
+    return;
+  }
+
+  if (params.get('share_target') === '1' || params.get('shared_text') || params.get('shared_title')) {
+    const stTitle = params.get('shared_title') || '';
+    const stText = params.get('shared_text') || '';
+    const stUrl = params.get('shared_url') || '';
+    try {
+      if (window.history?.replaceState) {
+        const clean = new URLSearchParams(window.location.search);
+        ['share_target', 'shared_title', 'shared_text', 'shared_url'].forEach(k => clean.delete(k));
+        const qs = clean.toString();
+        window.history.replaceState({}, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+      }
+    } catch {}
+    openShareTargetIntakeSheet({ title: stTitle, text: stText, url: stUrl });
     return;
   }
 

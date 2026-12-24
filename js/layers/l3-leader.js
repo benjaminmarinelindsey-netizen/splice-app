@@ -1,3 +1,4 @@
+import { renderNfcTagStudioCard } from '../core/zero-wall-v290.js';
 import { renderLeaderSpotlightPublisher } from '../core/porch-spotlight-v289.js';
 import { COUNTRY_SAFETY_REGISTRY, CLIMATE_PROFILES, SETTLEMENT_PROFILES, POLITY_PROFILES } from '../core/church-dna.js';
 import { openSpliceLaunchpadSheet, renderLaunchpadPinnedStrip, getLaunchpadState } from './w19-launchpad-personas.js';
@@ -2149,6 +2150,7 @@ export function renderLayer3(container, tabId) {
           { id: "l3-multisite", aliasIds: ["l3-connectors"], roles: ["office", "pastor", "elder"], icon: "📱", title: "Add Church App Tab", hint: "Works inside your current church app", wideView: true, skipAutoTabs: true, info: "Embed Splice inside Planning Center, Subsplash, Tithe.ly, or Rock in 2 minutes and sync your church calendar one-way.", renderSheet: b => renderChmsConnectors(b) }
         ])
       });
+      renderNfcTagStudioCard(container);
       renderGuiTileShelf(container, {
         shelfTitle: "2. Tune Your Church’s Care",
         tiles: filterTilesByRole([

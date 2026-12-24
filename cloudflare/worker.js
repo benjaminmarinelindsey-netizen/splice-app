@@ -1247,6 +1247,22 @@ export default {
       });
     }
 
+    // 0B. Zero-Mutation GET OpenGraph Preview for 2-Tap Group-Chat Claim Links (v29.0.0)
+    if (url.pathname === '/api/claim-preview' && request.method === 'GET') {
+      const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[c]));
+      const title = escHtml((url.searchParams.get('title') || 'Practical Neighbor Favor').slice(0, 80));
+      const when = escHtml((url.searchParams.get('when') || 'This Week').slice(0, 48));
+      const church = escHtml((url.searchParams.get('church') || 'Splice Together').slice(0, 50));
+      const token = encodeURIComponent(url.searchParams.get('token') || '');
+      const churchId = encodeURIComponent(url.searchParams.get('churchId') || 'westbridge');
+      const target = `https://www.splicetogether.com/?church=${churchId}&claim_favor=${token}`;
+      const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title} — ${church}</title><meta property="og:title" content="${title} (${when})"><meta property="og:description" content="Tap to cover this practical neighbor favor in 2 taps — no login required."><meta property="og:type" content="website"><meta name="robots" content="noindex,nofollow"></head><body style="font-family:system-ui,sans-serif;padding:24px;max-width:480px;margin:auto"><h1>${title}</h1><p>${church} · ${when}</p><p><a href="${escHtml(target)}" style="display:inline-block;padding:12px 18px;background:#d99124;color:#161410;font-weight:700;border-radius:10px;text-decoration:none">Open 2-Tap Claim Card →</a></p></body></html>`;
+      return new Response(html, {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
+      });
+    }
+
     // 1. Zero-PII Production Health Endpoint
     if (url.pathname === '/api/health' && (request.method === 'GET' || request.method === 'HEAD')) {
       const t0 = Date.now();

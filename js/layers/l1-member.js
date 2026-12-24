@@ -1,3 +1,4 @@
+import { shareGroupChatClaimLink } from '../core/zero-wall-v290.js';
 import { renderPorchSlotA, renderPorchSlotB } from '../core/porch-spotlight-v289.js';
 import { formatBespokeCopy, getBespokeDemoSeeds } from '../core/church-dna.js';
 import { openVerifyChurchMessageSheet, renderUniversalPersonaQuickBar, renderSkipTypingCallMeBar, triggerImmediateSafeQuickExit } from './w19-launchpad-personas.js';
@@ -608,6 +609,7 @@ function openDignityClaimConfirmSheet(item, onCommit) {
     ],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-neutral', text: 'Not This Window', onClick: () => closeShell(true) }),
+      el('button', { type: 'button', class: 'btn btn-neutral', text: '📤 Share to Group Chat', onClick: () => shareGroupChatClaimLink(item) }),
       el('button', {
         type: 'button',
         class: 'btn btn-amber',

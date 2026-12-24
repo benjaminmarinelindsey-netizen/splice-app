@@ -1,3 +1,4 @@
+import { shareGroupChatClaimLink } from '../core/zero-wall-v290.js';
 import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
 import { renderFiduciaryQboAplosAndResourceMultiplierDrawer } from './w16-build-d-enterprise-freeze.js';
 import { renderStatusPulseStrip, renderTwoLinePriorityList, renderGuiTileShelf, openMountedComponentSheet } from './w17-gui-cockpit.js';
@@ -1192,6 +1193,12 @@ function renderActiveQueue(container, sectionMode = 'all') {
           class: 'btn btn-neutral btn-sm',
           text: '⚡ 10-Sec Asset Match',
           onClick: () => openTenSecCrisisAssetMatchSheet()
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: '📤 2-Tap Group-Chat Link',
+          onClick: () => shareGroupChatClaimLink({ title: 'Practical Neighbor Favor', window_label: 'This Week', area: 'Nearby Neighborhood' })
         }),
         el('span', { class: 'badge badge-amber', text: `${openItems.length} Open` })
       ])
