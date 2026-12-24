@@ -1,3 +1,4 @@
+import { renderCareSprintsStrip, renderSermonToStreetStripIfActive } from '../core/force-multipliers-v294.js';
 import { renderZeroFormUnfoldCard, renderSostaFairMatchStrip } from '../core/zero-form-ai-v292.js';
 import { shareGroupChatClaimLink } from '../core/zero-wall-v290.js';
 import { renderPorchSlotA, renderPorchSlotB } from '../core/porch-spotlight-v289.js';
@@ -2651,7 +2652,9 @@ function renderServe(container) {
   if (activeServeSub && activeServeSub !== 'needs') return;
 
   // Open Neighbor Needs + Auto-Synced Family Care Page Open Spots (Zero Double-Posting)
+  renderSermonToStreetStripIfActive(container, { onChanged: () => notify() });
   renderSostaFairMatchStrip(container, { openNeeds: l1Local.openNeeds });
+  renderCareSprintsStrip(container, { soloOnly: Boolean(l1Local.soloFriendlyOnly), onChanged: () => notify() });
   renderMilkRunBatchChainerCard(container, { openNeeds: l1Local.openNeeds, onChanged: () => notify() });
   const dayStrip = getUpcomingDayStrip();
   const filterBar = el('div', { class: 'chip-row block-gap-end' }, [
@@ -2676,6 +2679,10 @@ function renderServe(container) {
     el('button', {
       type: 'button', class: 'chip-btn', 'aria-pressed': String(l1Local.sandwichGenOnly), text: '🌙 Evenings & Weekends',
       onClick: () => { l1Local.sandwichGenOnly = !l1Local.sandwichGenOnly; notify(); }
+    }),
+    el('button', {
+      type: 'button', class: 'chip-btn', 'aria-pressed': String(Boolean(l1Local.soloFriendlyOnly)), text: '🤫 Quiet / Solo',
+      onClick: () => { l1Local.soloFriendlyOnly = !l1Local.soloFriendlyOnly; notify(); }
     })
   ]);
 
@@ -2724,6 +2731,7 @@ function renderServe(container) {
     if (l1Local.fromHomeOnly && !item.fromHome) return false;
     if (l1Local.kidFriendlyOnly && !item.kidFriendly) return false;
     if (l1Local.sandwichGenOnly && !item.sandwichGen) return false;
+    if (l1Local.soloFriendlyOnly && !/porch|drop|errand|pray|yard|snow|tool|note|solo|meal|grocer/i.test(`${n.title || ''} ${n.category || ''} ${n.window_label || ''}`)) return false;
     if (l1Local.serveDayFilter !== 'all') {
       if (l1Local.serveDayFilter === 'flexible') return item.dayTag === 'flexible';
       if (item.dayTag !== l1Local.serveDayFilter && item.dayTag !== 'flexible') return false;

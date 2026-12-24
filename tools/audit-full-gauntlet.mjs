@@ -103,6 +103,8 @@ async function run() {
     deepLinkBypassPassed: false,
     interopWebhookPassed: false,
     mcpAndAppConnectionsPassed: false,
+    careSprintsAndSermonPassed: false,
+    civicAndStandalone2APassed: false,
     axeViolations: [],
     xssPassed: false,
     offlinePassed: false
@@ -588,6 +590,51 @@ async function run() {
       await ctx.close();
     }
 
+
+    // --- PILLAR 1N & 1O: v29.4.0 14-Day Sprints, Sermon Bridge, Civic Receipt & Standalone 2A ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await ctx.addInitScript(() => {
+        const snap = { tenantId: 'westbridge', configByTenant: { westbridge: { practiceMode: true } }, welcomeDismissed: true, opsEnabled: true, pilotPersona: 'pastor' };
+        localStorage.setItem('splice:westbridge:state_v19', JSON.stringify(snap));
+        localStorage.setItem('splice_state_v19', JSON.stringify(snap));
+        sessionStorage.setItem('splice_leader_verified', '1');
+        sessionStorage.setItem('splice_leader_tenant', 'westbridge');
+        sessionStorage.setItem('splice_leader_role', 'pastor');
+      });
+      const page = await ctx.newPage();
+      await page.goto(baseUrl + '/?church=westbridge&ops=1&go=pitch-in', { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(450);
+
+      const sprintRes = await page.evaluate(() => {
+        const hasCard = Boolean(document.getElementById('v294CareSprintsCard'));
+        const hasSoloChip = [...document.querySelectorAll('button')].some(b => /Quiet \/ Solo/i.test(b.textContent || ''));
+        const sprints = typeof window.spliceGetCareSprints === 'function' ? window.spliceGetCareSprints() : [];
+        const sermon = typeof window.spliceBuildSermonToStreetOffline === 'function'
+          ? window.spliceBuildSermonToStreetOffline('Hospitality', 'Welcome neighbors with meals')
+          : null;
+        return Boolean(hasCard && hasSoloChip && sprints.length >= 2 && sprints[0].endsLabel && sermon && Array.isArray(sermon.steps) && sermon.steps.length === 3);
+      });
+      report.careSprintsAndSermonPassed = sprintRes;
+
+      // Navigate to Desk -> Pastor -> Team & Board to verify Civic Impact Receipt & Standalone 2A
+      const deskBtn = page.locator('#mobileDock button, .mobile-dock button').filter({ hasText: /Desk/i }).first();
+      if (await deskBtn.isVisible().catch(() => false)) { await deskBtn.click().catch(() => {}); await page.waitForTimeout(300); }
+      const boardTab = page.locator('.space-desk-bar [role="tab"]').filter({ hasText: /Board|Team/i }).first();
+      if (await boardTab.isVisible().catch(() => false)) { await boardTab.click().catch(() => {}); await page.waitForTimeout(350); }
+
+      const civicRes = await page.evaluate(() => {
+        const btns = [...document.querySelectorAll('button')].map(b => b.textContent || '');
+        const hasCivicTile = btns.some(t => /Civic Impact Receipt/i.test(t));
+        const hasStandaloneTile = btns.some(t => /Standalone Directory/i.test(t));
+        const receipt = typeof window.spliceComputeCivicImpactReceipt === 'function' ? window.spliceComputeCivicImpactReceipt() : null;
+        const os = typeof window.spliceGetStandaloneCareOs === 'function' ? window.spliceGetStandaloneCareOs() : null;
+        return Boolean(hasCivicTile && hasStandaloneTile && receipt?.zeroPiiVerified && receipt.estimatedReliefUsd > 0 && os?.strictCeiling2A && os?.excludesGivingAndChildCheckin);
+      });
+      report.civicAndStandalone2APassed = civicRes;
+      await ctx.close();
+    }
+
     // --- PILLAR 4: XSS Injection Red-Team ---
     {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 840 } });
@@ -667,6 +714,9 @@ async function run() {
   console.log(`21. Deep-Link Welcome Bypass:   ${report.deepLinkBypassPassed ? 'PASS' : 'FAIL'}`);
   console.log(`22. Universal Webhook & Manifest:${report.interopWebhookPassed ? 'PASS' : 'FAIL'}`);
   console.log(`23. Stateless MCP 3A & App Tile:${report.mcpAndAppConnectionsPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`24. 14-Day Sprints & Sermon:    ${report.careSprintsAndSermonPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`25. Civic Receipt & Standalone: ${report.civicAndStandalone2APassed ? 'PASS' : 'FAIL'}`);
+  //${report.mcpAndAppConnectionsPassed ? 'PASS' : 'FAIL'}`);
   //   ${report.deepLinkBypassPassed ? 'PASS' : 'FAIL'}`);
   //     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
 }

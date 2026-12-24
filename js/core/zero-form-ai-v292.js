@@ -109,7 +109,7 @@ export async function unfoldSentenceHybrid(rawSentence) {
   try {
     const resp = await fetch('/api/ai/unfold-intent', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.3.0' },
+      headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.4.0' },
       signal: controller ? controller.signal : undefined,
       body: JSON.stringify({ scrubbedText: publicSummary })
     });

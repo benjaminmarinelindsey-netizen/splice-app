@@ -6173,3 +6173,46 @@ html { scroll-padding-top: 112px; }
   flex-shrink: 0;
   accent-color: var(--accent, #235347);
 }
+
+/* === v29.4.0 Force Multipliers === */
+.v294-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.v294-sprint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.v294-sprint-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border, rgba(128, 128, 128, 0.2));
+}
+.v294-step-text {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  flex: 1 1 200px;
+}
+.v294-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+.v294-metric-box {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-2, rgba(128, 128, 128, 0.1));
+}
+.v294-metric-val {
+  font-size: 1.35rem;
+  font-weight: 700;
+}

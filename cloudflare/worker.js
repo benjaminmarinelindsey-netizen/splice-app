@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v29.3.0';
+const BUILD_VERSION = 'v29.4.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1468,6 +1468,39 @@ export default {
         }), { expirationTtl: 14 * 86400 }).catch(() => {});
       }
       return jsonResp({ ok: true, draftId, requiresHumanApproval: true, zeroPiiVerified: true }, 202);
+    }
+
+    // 0H. v29.4.0 Sermon-to-Street Monday Action Bridge (Zero-PII Workers AI + Deterministic Fallback)
+    if (url.pathname === '/api/ai/sermon-to-street' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const title = String(body.sermonTitle || 'Sunday Message').slice(0, 80).trim();
+      const theme = String(body.themeText || '').slice(0, 320).trim();
+      const scrubbed = (title + ' — ' + theme)
+        .replace(/(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/g, '[hidden]')
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[hidden]');
+
+      const fallback = [
+        'Check in with one neighbor or church friend carrying a heavy week (5 min).',
+        'Claim one 15-minute or solo-friendly neighbor favor on Pitch In this week.',
+        'Spend 30 seconds praying by name for two households on the Prayer & Good News board.'
+      ];
+
+      if (env.AI && typeof env.AI.run === 'function') {
+        try {
+          const prompt = 'Turn this Sunday church sermon theme into exactly 3 concrete, 10-minute Monday practical neighbor care actions as a JSON array of 3 short strings (<=110 chars each, warm plain English, zero church jargon). Return ONLY a valid JSON array. Theme: ' + JSON.stringify(scrubbed);
+          const aiOut = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { prompt, max_tokens: 260 });
+          const rawTxt = String(aiOut?.response || '').trim();
+          const m = rawTxt.match(/\[[\s\S]*\]/);
+          if (m) {
+            const parsed = JSON.parse(m[0]);
+            if (Array.isArray(parsed) && parsed.length >= 3) {
+              return jsonResp({ ok: true, source: 'workers_ai_edge', steps: parsed.slice(0, 3).map(s => String(s).slice(0, 120)) }, 200);
+            }
+          }
+        } catch {}
+      }
+      return jsonResp({ ok: true, source: 'deterministic_fallback', steps: fallback }, 200);
     }
 
     // 1. Zero-PII Production Health Endpoint

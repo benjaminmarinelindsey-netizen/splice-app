@@ -1,3 +1,4 @@
+import { openSermonToStreetPublisherSheet, openCivicImpactReceiptSheet, openStandaloneCareOsSheet } from '../core/force-multipliers-v294.js';
 import { openInteropHubSheet } from '../core/interop-hub-v293.js';
 import { renderPasskeyAndPushCard } from '../core/edge-local-v291.js';
 import { renderNfcTagStudioCard } from '../core/zero-wall-v290.js';
@@ -2133,6 +2134,8 @@ export function renderLayer3(container, tabId) {
           { id: "l3-board", roles: ["pastor", "elder"], icon: "📋", title: "1-Page Elder Board Brief", hint: "Printable monthly fruit of care report", wideView: true, skipAutoTabs: true, info: "Print a privacy-shielded 1-page Elder Board summary showing households served and stewardship totals.", renderSheet: b => renderBoardAndGrowthDrawer(b, tenant) },
           { id: "l3-seven-role-analytics", roles: ["pastor", "elder"], icon: "📈", title: "7-Role Ministry Health", hint: "13-week health trends by ministry role", wideView: true, skipAutoTabs: true, info: "View 13-week ministry health across 7 leader lenses.", renderSheet: b => renderSevenRolePastoralAnalyticsCard(b) },
           { id: "l3-tile-trust-billing", roles: ["elder", "pastor", "office"], icon: "🏛️", title: "Elder Board Trust Pack", hint: "Plain-English security packet for elders", wideView: true, skipAutoTabs: true, info: "Open or share the public Elder Board & IT Review Packet, manage 501(c)(3) Annual Check/ACH billing, or seal your live porch.", renderSheet: b => renderElderBoardTrustAndBillingOnly(b) },
+          { id: "l3-tile-civic-impact", roles: ["pastor", "elder"], icon: "🏘️", title: "Civic Impact Receipt", hint: "Printable quarterly neighborhood relief summary", onOpen: () => openCivicImpactReceiptSheet() },
+          { id: "l3-tile-standalone-os", roles: ["pastor", "elder", "office"], icon: "🏠", title: "Standalone Directory", hint: "Households headcount pulse and small groups", onOpen: () => openStandaloneCareOsSheet() },
           { id: "l3-tile-full-archive", roles: ["elder", "pastor", "office"], icon: "📦", title: "Full Church Archive", hint: "Download 100% of church records", skipAutoTabs: true, info: "Export a complete church backup anytime with zero vendor lock-in.", renderSheet: b => renderGovernanceArchiveAndSeedLaunchCard(b) }
         ])
       });
@@ -2206,6 +2209,7 @@ export function renderLayer3(container, tabId) {
         { id: "l3-situation-room", roles: ["pastor", "elder"], icon: "🔎", title: "Who Do We Have?", hint: "Find member skills or lived experience", wideView: true, skipAutoTabs: true, info: "Search private member trades, languages, business leaders, and walked-this-road mentors for warm pastoral introductions.", renderSheet: b => renderPastorWholeFlockFinder(b) },
         { id: "l3-tile-audio-coffee", roles: ["pastor"], icon: "☕", title: "3-Min Morning Brief", hint: "Listen to today’s pastoral summary", skipAutoTabs: true, info: "Listen hands-free to your 3-minute morning care summary on your commute.", renderSheet: b => renderPastorMorningCoffeeBrief(b, { onThankQuietHero: () => openQuietHeroesThankYouSheet(tenant) }) },
         { id: "l3-tile-quiet-heroes", roles: ["pastor", "elder"], icon: "🙌", title: "Thank a Quiet Hero", hint: "Send a 1-on-1 thank-you note", onOpen: () => openQuietHeroesThankYouSheet(tenant) },
+        { id: "l3-tile-sermon-street", roles: ["pastor", "elder"], icon: "📖", title: "Sermon to Street", hint: "Turn Sunday themes into Monday steps", onOpen: () => openSermonToStreetPublisherSheet() },
         { id: "l3-tile-ask-lobby", roles: ["pastor", "office"], icon: "📝", title: "10-Sec Hallway Note", hint: "Save a Sunday lobby conversation", skipAutoTabs: true, info: "Turn a quick Sunday hallway conversation or front-desk phone call into a 30/60/90-day care follow-up.", renderSheet: b => renderAskCareDeskAndLobbyCatchBar(b) }
       ])
     });
