@@ -1312,6 +1312,53 @@ export default {
       return jsonResp({ ok: true, stored: Boolean(env.SPLICE_KV && sub.endpoint) }, 200);
     }
 
+    // 0D. v29.2.0 Zero-Form Multi-Intent Unfolder (No-Overreach + Zero-PII Workers AI)
+    if (url.pathname === '/api/ai/unfold-intent' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const raw = String(body.scrubbedText || '').slice(0, 320).trim();
+      if (!raw) return jsonResp({ ok: false, error: 'empty_text', drafts: [] }, 400);
+
+      const safeHarborRe = /\b(safe\s*harbor|domestic\s*(violence|abuse)|abusive|hit\s*me|hurt\s*myself|suicide|self[- ]?harm|clergy\s*private|private\s*pastor|restraining\s*order)\b/i;
+      if (safeHarborRe.test(raw)) {
+        return jsonResp({
+          ok: true,
+          safeHarborBoundary: true,
+          source: 'no_overreach_guard',
+          drafts: [],
+          guidance: 'Sensitive or safety situations stay completely human — please open Private Pastor Talk or Urgent Crisis Guides.'
+        }, 200);
+      }
+
+      const scrubbed = raw
+        .replace(/\b\d{3}[-.\s]?\d{2}[-.\s]?\d{4}\b/g, '[hidden]')
+        .replace(/(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/g, '[phone hidden]')
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email hidden]');
+
+      if (env.AI && typeof env.AI.run === 'function') {
+        try {
+          const prompt = 'Split this scrubbed church neighbor care note into up to 3 short practical draft items as a JSON array of objects with keys category (meals|rides|home|family|prayer|practical), badge, title (<=60 chars), when (<=30 chars), publicSummary (<=120 chars, zero PII, zero medical diagnosis). Return ONLY valid JSON array. Input: ' + JSON.stringify(scrubbed);
+          const aiOut = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { prompt, max_tokens: 320 });
+          const txt = String(aiOut?.response || '').trim();
+          const m = txt.match(/\[[\s\S]*\]/);
+          if (m) {
+            const parsed = JSON.parse(m[0]);
+            if (Array.isArray(parsed) && parsed.length) {
+              const drafts = parsed.slice(0, 3).map(d => ({
+                category: String(d.category || 'practical').slice(0, 24),
+                badge: String(d.badge || '🤝 Neighbor Care').slice(0, 32),
+                title: String(d.title || 'Practical neighbor hand').slice(0, 60),
+                when: String(d.when || 'This Week').slice(0, 30),
+                publicSummary: String(d.publicSummary || scrubbed).slice(0, 120)
+              }));
+              return jsonResp({ ok: true, safeHarborBoundary: false, source: 'workers_ai_edge', drafts }, 200);
+            }
+          }
+        } catch {}
+      }
+      return jsonResp({ ok: true, safeHarborBoundary: false, source: 'deterministic_fallback', drafts: [] }, 200);
+    }
+
     // 1. Zero-PII Production Health Endpoint
     if (url.pathname === '/api/health' && (request.method === 'GET' || request.method === 'HEAD')) {
       const t0 = Date.now();

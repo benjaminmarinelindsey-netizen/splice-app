@@ -97,6 +97,8 @@ async function run() {
     passkeySetupPassed: false,
     staleOutboxGuardPassed: false,
     headerMenuOpensPassed: false,
+    zeroFormAiGatePassed: false,
+    sostaFairMatchPassed: false,
     axeViolations: [],
     xssPassed: false,
     offlinePassed: false
@@ -429,6 +431,48 @@ async function run() {
       report.headerMenuOpensPassed = allOk;
     }
 
+
+    // --- PILLAR 1H & 1I: v29.2.0 Zero-Form Offline Unfold, No-Overreach Wall & SoSTA Pace Gate ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      const page = await ctx.newPage();
+      await page.goto(baseUrl + '/?church=westbridge', { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(500);
+
+      const checks = await page.evaluate(() => {
+        if (typeof window.spliceUnfoldIntentOffline !== 'function' || typeof window.spliceComputeFairMatch !== 'function') {
+          return { aiOk: false, sostaOk: false };
+        }
+        // 1H: Multi-intent unfold + PII/medical scrub + Safe Harbor No-Overreach wall
+        const multi = window.spliceUnfoldIntentOffline('Knee surgery Thursday — could use meals and a ride to PT Tuesday, call 555-019-2834 at 412 Oak St');
+        const hasMealAndRide = Array.isArray(multi.drafts) && multi.drafts.some(d => d.category === 'meals') && multi.drafts.some(d => d.category === 'rides');
+        const pub = multi.drafts?.[0]?.publicSummary || '';
+        const scrubbedOk = !pub.includes('555-019-2834') && !pub.includes('412 Oak St') && !/knee surgery/i.test(pub);
+        const safeHarbor = window.spliceUnfoldIntentOffline('Need safe harbor for domestic abuse situation');
+        const noOverreachOk = Boolean(safeHarbor.safeHarborBoundary && Array.isArray(safeHarbor.drafts) && safeHarbor.drafts.length === 0);
+
+        // 1I: SoSTA Fair-Match honors steady skills & pauses during quietWeek / heavy_week
+        const sampleNeeds = [
+          { id: 'n1', title: 'Snowblower driveway clear', category: 'home', area: 'Northside', status: 'open' },
+          { id: 'n2', title: 'Quick 15-min porch meal drop', category: 'meals', area: 'Southside', quick15: true, status: 'open' }
+        ];
+        const steadyFit = window.spliceComputeFairMatch(sampleNeeds, { skills: ['Snowblower'], howThisWeekFeels: 'steady' }, false);
+        const quietFit = window.spliceComputeFairMatch(sampleNeeds, { skills: ['Snowblower'], howThisWeekFeels: 'steady' }, true);
+        const heavyFit = window.spliceComputeFairMatch(sampleNeeds, { skills: ['Snowblower'], howThisWeekFeels: 'heavy_week' }, false);
+        const sostaOk = Boolean(
+          !steadyFit.paused && steadyFit.matches.length >= 1 && steadyFit.matches[0].item.id === 'n1' &&
+          quietFit.paused && quietFit.matches.length === 0 &&
+          heavyFit.paused && heavyFit.matches.length === 0
+        );
+
+        return { aiOk: Boolean(hasMealAndRide && scrubbedOk && noOverreachOk), sostaOk };
+      });
+
+      report.zeroFormAiGatePassed = checks.aiOk;
+      report.sostaFairMatchPassed = checks.sostaOk;
+      await ctx.close();
+    }
+
     // --- PILLAR 4: XSS Injection Red-Team ---
     {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 840 } });
@@ -501,7 +545,9 @@ async function run() {
   console.log(`14. Passkey & Recovery Studio:  ${report.passkeySetupPassed ? 'PASS' : 'FAIL'}`);
   console.log(`15. 2-Hr Stale-Outbox Guard:    ${report.staleOutboxGuardPassed ? 'PASS' : 'FAIL'}`);
   console.log(`16. Header Menu Opens Cleanly:  ${report.headerMenuOpensPassed ? 'PASS' : 'FAIL'}`);
-  console.log(`17. Offline Navigation Safe:     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
+  console.log(`17. Zero-Form AI Offline/Wall:  ${report.zeroFormAiGatePassed ? 'PASS' : 'FAIL'}`);
+  console.log(`18. SoSTA Fair-Match & Pace:    ${report.sostaFairMatchPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`19. Offline Navigation Safe:     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
 }
 
 run();

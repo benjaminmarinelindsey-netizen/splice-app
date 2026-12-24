@@ -1,3 +1,4 @@
+import { renderZeroFormUnfoldCard, renderSostaFairMatchStrip } from '../core/zero-form-ai-v292.js';
 import { shareGroupChatClaimLink } from '../core/zero-wall-v290.js';
 import { renderPorchSlotA, renderPorchSlotB } from '../core/porch-spotlight-v289.js';
 import { formatBespokeCopy, getBespokeDemoSeeds } from '../core/church-dna.js';
@@ -2291,6 +2292,7 @@ function renderHome(container, tenant) {
 
   // Layer 2 of 3-Layer Intake Funnel: optional plain-language box visible directly below the 4 Doors
   renderJustSayItIntentBar(container, { openCoreDoor });
+  renderZeroFormUnfoldCard(container);
 
   // v28.5.2 True 1-Screen Porch: tuck secondary widgets behind ONE clean closed drawer
   const porchExtrasBody = el('div', { class: 'data-list block-gap-sm' });
@@ -2649,6 +2651,7 @@ function renderServe(container) {
   if (activeServeSub && activeServeSub !== 'needs') return;
 
   // Open Neighbor Needs + Auto-Synced Family Care Page Open Spots (Zero Double-Posting)
+  renderSostaFairMatchStrip(container, { openNeeds: l1Local.openNeeds });
   renderMilkRunBatchChainerCard(container, { openNeeds: l1Local.openNeeds, onChanged: () => notify() });
   const dayStrip = getUpcomingDayStrip();
   const filterBar = el('div', { class: 'chip-row block-gap-end' }, [
