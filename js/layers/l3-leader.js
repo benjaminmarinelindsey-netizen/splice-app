@@ -1,3 +1,4 @@
+import { renderPasskeyAndPushCard } from '../core/edge-local-v291.js';
 import { renderNfcTagStudioCard } from '../core/zero-wall-v290.js';
 import { renderLeaderSpotlightPublisher } from '../core/porch-spotlight-v289.js';
 import { COUNTRY_SAFETY_REGISTRY, CLIMATE_PROFILES, SETTLEMENT_PROFILES, POLITY_PROFILES } from '../core/church-dna.js';
@@ -2159,6 +2160,7 @@ export function renderLayer3(container, tabId) {
           { id: "l3-tile-tempo-country", roles: ["pastor", "elder", "facilities"], icon: "🌦️", title: "Season & Country Mode", hint: "Cold-season cooler rules and region", skipAutoTabs: true, info: "Switch on flu-season porch cooler drops, smoke indoor alerts, or regional country packs.", renderSheet: b => renderCongregationTempoAndGlobalPackCard(b) }
         ])
       });
+      renderPasskeyAndPushCard(container);
       renderGuiTileShelf(container, {
         shelfTitle: "3. Keys, Facilities & Reset",
         tiles: filterTilesByRole([

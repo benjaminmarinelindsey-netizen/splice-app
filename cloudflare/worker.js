@@ -1263,6 +1263,55 @@ export default {
       });
     }
 
+    // 0C. v29.1.0 Edge & Local-First Routes (Passkey Challenge, Jittered Batch Sync & Calm Push)
+    if (url.pathname === '/api/auth/passkey/challenge' && request.method === 'POST') {
+      const rand = new Uint8Array(32);
+      crypto.getRandomValues(rand);
+      let bin = '';
+      for (let i = 0; i < rand.length; i++) bin += String.fromCharCode(rand[i]);
+      const challenge = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return jsonResp({ ok: true, challenge, rpId: url.hostname, ttlSec: 180 }, 200);
+    }
+
+    if (url.pathname === '/api/sync/batch' && request.method === 'POST') {
+      const idempKey = String(request.headers.get('X-Idempotency-Key') || '').slice(0, 64);
+      if (idempKey && env.SPLICE_KV) {
+        const seen = await env.SPLICE_KV.get('idemp:' + idempKey);
+        if (seen) return jsonResp({ ok: true, deduplicated: true, idempKey }, 200);
+        await env.SPLICE_KV.put('idemp:' + idempKey, '1', { expirationTtl: 86400 });
+      }
+      let payload = {};
+      try { payload = await request.json(); } catch {}
+      const actions = Array.isArray(payload.actions) ? payload.actions.slice(0, 50) : [];
+      let bookmark = '';
+      if (env.DB && typeof env.DB.withSession === 'function') {
+        try {
+          const inBm = request.headers.get('X-D1-Bookmark') || 'first-unconstrained';
+          const sess = env.DB.withSession(inBm);
+          await sess.prepare('SELECT 1 AS ok').first();
+          bookmark = typeof sess.getBookmark === 'function' ? String(sess.getBookmark() || '') : '';
+        } catch {}
+      }
+      const resp = jsonResp({ ok: true, accepted: actions.length, idempKey }, 200);
+      if (bookmark) resp.headers.set('X-D1-Bookmark', bookmark);
+      return resp;
+    }
+
+    if (url.pathname === '/api/push/subscribe' && request.method === 'POST') {
+      let sub = {};
+      try { sub = await request.json(); } catch {}
+      const tenantId = String(sub.tenantId || 'westbridge').slice(0, 40);
+      const key = 'push_sub:' + tenantId + ':' + crypto.randomUUID().slice(0, 12);
+      if (env.SPLICE_KV && sub.endpoint) {
+        await env.SPLICE_KV.put(key, JSON.stringify({
+          endpoint: String(sub.endpoint).slice(0, 300),
+          quietHours: Boolean(sub.quietHours ?? true),
+          createdAt: Date.now()
+        }), { expirationTtl: 60 * 60 * 24 * 90 });
+      }
+      return jsonResp({ ok: true, stored: Boolean(env.SPLICE_KV && sub.endpoint) }, 200);
+    }
+
     // 1. Zero-PII Production Health Endpoint
     if (url.pathname === '/api/health' && (request.method === 'GET' || request.method === 'HEAD')) {
       const t0 = Date.now();

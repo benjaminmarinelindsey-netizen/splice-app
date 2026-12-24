@@ -1,7 +1,7 @@
 /**
  * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
  */
-const CACHE_NAME = 'splice-v29.0.0';
+const CACHE_NAME = 'splice-v29.1.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -27,6 +27,7 @@ const PRECACHE_URLS = [
   '/js/core/resilience-v289.js',
   '/js/core/porch-spotlight-v289.js',
   '/js/core/zero-wall-v290.js',
+  '/js/core/edge-local-v291.js',
   '/js/services/shepherd-analytics.js',
   '/js/core/device.js',
   '/js/core/storage-idb.js',
@@ -210,12 +211,17 @@ self.addEventListener('push', event => {
   const title = String(note.title || 'Splice Care Update').slice(0, 80);
   const body = String(note.body || 'Open your church Care Porch to view details.').slice(0, 200);
   const navigateUrl = String(note.navigate || 'https://www.splicetogether.com/');
-  event.waitUntil(self.registration.showNotification(title, {
+  event.waitUntil((async () => {
+    if (self.navigator && typeof self.navigator.setAppBadge === "function") {
+      try { await self.navigator.setAppBadge(Math.min(99, Number(note.badgeCount || 1))); } catch {}
+    }
+    await self.registration.showNotification(title, {
     body,
     icon: '/assets/icon-v202-icon-192.png',
     badge: '/assets/icon-v202-icon-192.png',
     data: { navigateUrl }
-  }));
+    });
+  })());
 });
 
 self.addEventListener('notificationclick', event => {

@@ -94,6 +94,9 @@ async function run() {
     subTabIsolationPassed: false,
     zeroMutationGetPassed: false,
     shareScrubPassed: false,
+    passkeySetupPassed: false,
+    staleOutboxGuardPassed: false,
+    headerMenuOpensPassed: false,
     axeViolations: [],
     xssPassed: false,
     offlinePassed: false
@@ -333,6 +336,99 @@ async function run() {
       await ctx.close();
     }
 
+
+    // --- PILLAR 1F: v29.1.0 Passkey/Recovery Studio & 2-Hour Stale-Outbox Guard ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await ctx.addInitScript(() => {
+        const snap = {
+          tenantId: 'westbridge',
+          configByTenant: { westbridge: { churchNameOverride: 'Echo.Church', cityOverride: 'San Jose, CA', stateCodeOverride: 'CA', zipCode: '95113', practiceMode: true } },
+          welcomeDismissed: true,
+          opsEnabled: true,
+          pilotPersona: 'pastor'
+        };
+        localStorage.setItem('splice:westbridge:state_v19', JSON.stringify(snap));
+        localStorage.setItem('splice_state_v19', JSON.stringify(snap));
+        sessionStorage.setItem('splice_leader_verified', '1');
+        sessionStorage.setItem('splice_leader_tenant', 'westbridge');
+        sessionStorage.setItem('splice_leader_role', 'pastor');
+      });
+      const page = await ctx.newPage();
+      await page.goto(baseUrl + '/?church=westbridge&ops=1&role=l3', { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(550);
+      for (let i = 0; i < 4; i++) {
+        const open = await page.evaluate(() => Boolean(document.getElementById('shellRoot') && !document.getElementById('shellRoot').hidden));
+        if (!open) break;
+        const b = page.locator('#shellRoot button').first();
+        if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(280); }
+        else break;
+      }
+
+      const deskDock = page.locator('#mobileDock button, .mobile-dock button').filter({ hasText: /Desk/i }).first();
+      if (await deskDock.isVisible().catch(() => false)) {
+        await deskDock.click().catch(() => {});
+        await page.waitForTimeout(350);
+      }
+      const pastorToggle = page.locator('.space-desk-bar button').filter({ hasText: /Pastor & Elders/i }).first();
+      if (await pastorToggle.isVisible().catch(() => false)) {
+        await pastorToggle.click().catch(() => {});
+        await page.waitForTimeout(350);
+      }
+      const setupTab = page.locator('.space-desk-bar [role="tab"]').filter({ hasText: /Launchpad & Setup|Setup/i }).first();
+      if (await setupTab.isVisible().catch(() => false)) {
+        await setupTab.click().catch(() => {});
+        await page.waitForTimeout(450);
+      }
+
+      const pkOk = await page.evaluate(() => Boolean(document.getElementById('v291PasskeySecurityCard')));
+      report.passkeySetupPassed = pkOk;
+
+      const staleOk = await page.evaluate(() => {
+        if (typeof window.spliceCheckStaleOfflineActions !== 'function') return false;
+        const triggered = window.spliceCheckStaleOfflineActions([{ id: 'old_1', label: 'Meal check-in', queuedAt: Date.now() - 3 * 3600 * 1000 }]);
+        return Boolean(triggered && /Confirm Older Offline Updates/.test(document.body.innerText || ''));
+      });
+      report.staleOutboxGuardPassed = staleOk;
+      await ctx.close();
+    }
+
+    // --- PILLAR 1G: Header Menu ▾ Click & Open Verification (Mobile 390px + Desktop 1280px) ---
+    {
+      let allOk = true;
+      for (const vp of [
+        { width: 390, height: 844, isMobile: true, hasTouch: true },
+        { width: 1280, height: 800, isMobile: false, hasTouch: false }
+      ]) {
+        const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.hasTouch });
+        const page = await ctx.newPage();
+        const menuErrs = [];
+        page.on('pageerror', e => menuErrs.push(e.message));
+        await page.goto(baseUrl + '/?church=westbridge', { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+        await page.waitForTimeout(550);
+        for (let i = 0; i < 4; i++) {
+          const open = await page.evaluate(() => Boolean(document.getElementById('shellRoot') && !document.getElementById('shellRoot').hidden));
+          if (!open) break;
+          const b = page.locator('#shellRoot button').first();
+          if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(280); }
+          else break;
+        }
+        await page.locator('#avatarBtn').click({ timeout: 5000 }).catch(e => menuErrs.push(e.message));
+        await page.waitForTimeout(350);
+        const ok = await page.evaluate(() => {
+          const btn = document.getElementById('avatarBtn');
+          const m = document.getElementById('avatarMenu');
+          const s = document.getElementById('shellRoot');
+          const labelOk = Boolean(btn && /Menu/.test(btn.textContent || ''));
+          const opened = Boolean(m && !m.hidden && m.children.length >= 10 && (m.classList.contains('me-sheet-hosted') ? (s && !s.hidden) : m.getBoundingClientRect().height > 120));
+          return labelOk && opened;
+        });
+        if (!ok || menuErrs.length > 0) allOk = false;
+        await ctx.close();
+      }
+      report.headerMenuOpensPassed = allOk;
+    }
+
     // --- PILLAR 4: XSS Injection Red-Team ---
     {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 840 } });
@@ -402,7 +498,10 @@ async function run() {
   console.log(`11. Pitch In Sub-Tab Isolation: ${report.subTabIsolationPassed ? 'PASS' : 'FAIL'}`);
   console.log(`12. Zero-Mutation GET Claim:    ${report.zeroMutationGetPassed ? 'PASS' : 'FAIL'}`);
   console.log(`13. Share-Sheet Privacy Scrub:  ${report.shareScrubPassed ? 'PASS' : 'FAIL'}`);
-  console.log(`14. Offline Navigation Safe:     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
+  console.log(`14. Passkey & Recovery Studio:  ${report.passkeySetupPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`15. 2-Hr Stale-Outbox Guard:    ${report.staleOutboxGuardPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`16. Header Menu Opens Cleanly:  ${report.headerMenuOpensPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`17. Offline Navigation Safe:     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);
 }
 
 run();

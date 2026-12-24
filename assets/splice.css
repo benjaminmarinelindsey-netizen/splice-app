@@ -6110,3 +6110,25 @@ html {
 .v290-nfc-status { margin: 0; font-size: 0.82rem; }
 .v290-field-lbl { font-size: 0.84rem; font-weight: 700; margin-top: 4px; }
 .v290-claim-card { display: flex; flex-direction: column; gap: 6px; }
+
+
+/* === v29.1.0 Edge & Local-First: Biometric Passkeys, Recovery Codes & Dual Stewards === */
+.v291-security-card { display: flex; flex-direction: column; gap: 10px; }
+.v291-status-grid { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.v291-code-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.v291-recovery-code {
+  display: block;
+  text-align: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-soft, #f2eee7);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}

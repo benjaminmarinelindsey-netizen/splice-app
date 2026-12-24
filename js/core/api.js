@@ -106,6 +106,11 @@ async function requestJson(path, { method = 'GET', body = null, headers = {}, ti
   if (isEmbeddedFrameContext()) {
     reqHeaders['X-Splice-Embed'] = '1';
   }
+  reqHeaders['X-Splice-Client-Ver'] = '29.1.0';
+  try {
+    const d1Bookmark = sessionStorage.getItem('splice_d1_bookmark');
+    if (d1Bookmark && !reqHeaders['X-D1-Bookmark']) reqHeaders['X-D1-Bookmark'] = d1Bookmark;
+  } catch {}
 
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = controller
@@ -124,6 +129,18 @@ async function requestJson(path, { method = 'GET', body = null, headers = {}, ti
     const text = await resp.text();
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
+    try {
+      const nextBookmark = resp.headers?.get('X-D1-Bookmark');
+      if (nextBookmark) sessionStorage.setItem('splice_d1_bookmark', nextBookmark);
+    } catch {}
+    if (resp.status === 401 && data && data.error === 'ROLE_REVOKED') {
+      try {
+        Object.keys(localStorage).forEach(k => {
+          if (/care_desk|l2_|l3_|pastor_notes|sanctuary/i.test(k)) localStorage.removeItem(k);
+        });
+      } catch {}
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('splice:role-revoked'));
+    }
     const result = { ok: resp.ok, status: resp.status, data };
     if (!resp.ok) {
       result.friendlyMessage = friendlyApiError(result);

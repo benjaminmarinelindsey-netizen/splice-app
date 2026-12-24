@@ -1,5 +1,5 @@
 import { openShareTargetIntakeSheet, openTwoTapClaimSheet } from './core/zero-wall-v290.js';
-import { initResilienceV289 } from './core/resilience-v289.js';
+import { initResilienceV289, isSteadyScreenMode, setSteadyScreenMode, isOutdoorCrispMode, setOutdoorCrispMode } from './core/resilience-v289.js';
 import { openSpliceLaunchpadSheet, openHeaderLanguagePickerSheet, triggerImmediateSafeQuickExit } from './layers/w19-launchpad-personas.js';
 import { mountFloatingQuickNavPill } from './layers/w18-visual-micro-sheets.js';
 import { openRegisteredGuiTileById, openResetAndBlankTemplateSheet } from './layers/w17-gui-cockpit.js';
