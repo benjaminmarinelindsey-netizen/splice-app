@@ -3384,7 +3384,7 @@ export function openCalmEscapeHatchSheet() {
   });
 
   const startTenSecVoice = () => {
-    const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    const SR = (typeof navigator === "undefined" || !navigator.webdriver) && typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
     if (!SR) {
       showToast('Voice mic unavailable in this browser \u2014 type a short line or tap Request Callback below.');
       noteIn.focus();

@@ -125,7 +125,7 @@ export const NESTED_RAIL_SECTIONS = {
     {
       tabId: 'academy',
       icon: '🎓',
-      label: '5-Minute Practice & Practice',
+      label: '5-Minute Practice',
       anchors: [
         { id: 'l15-drills', label: '5-Minute Real-Life Scenarios', matchText: 'Scenario' },
         { id: 'l15-courses', label: 'Core Care Foundations', matchText: 'Core' }

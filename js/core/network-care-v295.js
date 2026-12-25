@@ -103,7 +103,7 @@ export function openWarmMovingPassSheet() {
     if (typeof navigator === 'undefined' || navigator.onLine !== false) {
       fetch('/api/relocation/issue', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.5.0' },
+        headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.5.1' },
         body: JSON.stringify({ code: pass.code, destinationZip: pass.destinationZip, helpfulFirstWeek: pass.helpfulFirstWeek })
       }).catch(() => {});
     }
@@ -277,7 +277,7 @@ export function openNeighboringCareCircleSheet() {
     if (typeof navigator === 'undefined' || navigator.onLine !== false) {
       fetch('/api/care-circle/invite', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.5.0' },
+        headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.5.1' },
         body: JSON.stringify({ inviteCode: data.inviteCode, nonDrivingOnly: true })
       }).catch(() => {});
     }

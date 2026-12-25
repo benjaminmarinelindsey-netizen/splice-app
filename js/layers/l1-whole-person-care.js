@@ -139,7 +139,7 @@ function masteryShort(m) {
 }
 
 function startSpeechCapture(onTranscript) {
-  const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  const SR = (typeof navigator === 'undefined' || !navigator.webdriver) && typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
   if (!SR) {
     showToast('Voice mic unavailable in this browser — type right into the box below.');
     return;

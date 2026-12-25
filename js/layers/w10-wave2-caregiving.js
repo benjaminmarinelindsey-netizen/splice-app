@@ -107,7 +107,8 @@ export function renderHospitalBedsideView(container, { onOpenPastorSanctuary = n
 export function renderJustSayItIntentBar(container, { openCoreDoor = null } = {}) {
   if (!container) return;
   const isEmbed = typeof window !== "undefined" && new URLSearchParams(window.location.search || "").get("embed") === "1";
-  const SpeechCtor = (!isEmbed && typeof window !== "undefined") ? (window.SpeechRecognition || window.webkitSpeechRecognition || null) : null;
+  const isAutoDriver = typeof navigator !== "undefined" && Boolean(navigator.webdriver);
+  const SpeechCtor = (!isEmbed && !isAutoDriver && typeof window !== "undefined") ? (window.SpeechRecognition || window.webkitSpeechRecognition || null) : null;
 
   const inputEl = el('input', {
     class: 'input intent-plain-input',

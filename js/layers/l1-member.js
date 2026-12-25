@@ -2656,7 +2656,13 @@ function renderServe(container) {
   renderSermonToStreetStripIfActive(container, { onChanged: () => notify() });
   renderSostaFairMatchStrip(container, { openNeeds: l1Local.openNeeds });
   renderCareSprintsStrip(container, { soloOnly: Boolean(l1Local.soloFriendlyOnly), onChanged: () => notify() });
-  renderMilkRunBatchChainerCard(container, { openNeeds: l1Local.openNeeds, onChanged: () => notify() });
+  const mrWrap = el('details', { class: 'card v285-drawer v2951-milkrun-drawer block-gap-sm' }, [
+    el('summary', { class: 'v285-drawer-summary', text: '🗺️ Chain 2 Nearby Stops Along One Route ▾' })
+  ]);
+  const mrBody = el('div', { class: 'block-gap-sm' });
+  renderMilkRunBatchChainerCard(mrBody, { openNeeds: l1Local.openNeeds, onChanged: () => notify() });
+  mrWrap.appendChild(mrBody);
+  container.appendChild(mrWrap);
   const dayStrip = getUpcomingDayStrip();
   const filterBar = el('div', { class: 'chip-row block-gap-end' }, [
     ...dayStrip.map(d =>
