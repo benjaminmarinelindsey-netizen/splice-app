@@ -121,7 +121,7 @@ export async function replayBatchWithJitter(actions = [], { maxJitterMs = 15000 
       headers: {
         'Content-Type': 'application/json',
         'X-Idempotency-Key': idempKey,
-        'X-Splice-Client-Ver': '29.5.1'
+        'X-Splice-Client-Ver': '29.5.2'
       },
       body: JSON.stringify({ tenantId: state.tenantId || 'westbridge', actions })
     });

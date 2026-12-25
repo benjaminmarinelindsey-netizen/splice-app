@@ -18,7 +18,7 @@ const ALLOWLIST_FILES = [
   '_redirects',
   'robots.txt',
   'terms.html',
-  'privacy.html', 'trust.html',
+  'privacy.html', 'consumer-health-privacy.html', 'trust.html',
   'llms.txt',
   'sitemap.xml'
 ];

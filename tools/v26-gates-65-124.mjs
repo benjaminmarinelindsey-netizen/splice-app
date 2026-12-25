@@ -252,7 +252,7 @@ export function runV26Gates(opts = {}) {
   });
 
   gate(86, 'phase0', 'CSS @layer Cascade Order & Zero !important Creep', true, () => {
-    const impCount = (css.match(/!important/g) || []).length;
+    const impCount = (css.replace(/\/\*[\s\S]*?\*\//g, '').match(/!important/g) || []).length;
     if (!/@layer\s+reset\b/.test(css)) return 'assets/splice.css missing explicit @layer reset, tokens, base, components, utilities';
     return impCount > 126 ? `New !important creep in assets/splice.css (${impCount}, baseline cap 126)` : true;
   });

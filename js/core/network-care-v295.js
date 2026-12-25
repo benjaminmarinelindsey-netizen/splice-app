@@ -1,3 +1,5 @@
+import { readV29Json, writeV29Json } from './v29-storage.js';
+import { copyTextReliable } from './webview-safe-io.js';
 /**
  * Splice Together™ v29.5.0 — Relational Continuity & Neighboring Care Circles
  * - Warm Welcome Moving Pass (Member-held 14-day double-opt-in code, zero directory sharing)
@@ -6,7 +8,7 @@
  * - Neighboring Churches Care Circle (Choice 4A invite-only 2-5 pastor circle + On-Call Swap)
  * - First 90 Days Listening Rhythm & Unseen Neighbors Pulse (Non-directive, opt-in)
  */
-import { state, getTenant, notify } from './state.js';
+import { state, getTenant, getConfig, notify } from './state.js';
 import { openSheet, closeShell } from './shells.js';
 import { showToast } from './dom.js';
 
@@ -28,7 +30,12 @@ function mk(tag, cls, text) {
 export function issueWarmMovingPass({ familyFirstNames = '', destinationZip = '', helpfulFirstWeek = 'Dinner & box unloading' } = {}) {
   const cleanNames = String(familyFirstNames || 'A Moving Household').replace(/[0-9@]/g, '').trim().slice(0, 40) || 'A Moving Household';
   const cleanZip = String(destinationZip || '').replace(/[^0-9A-Za-z -]/g, '').trim().slice(0, 10) || 'New Town';
-  const code = 'WELCOME-' + Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+  const alpha = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
+  const rnd = new Uint8Array(8);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(rnd);
+  else for (let i = 0; i < 8; i++) rnd[i] = Math.floor(Math.random() * 256);
+  const tok = Array.from(rnd, b => alpha[b % alpha.length]).join('');
+  const code = 'WELCOME-' + tok.slice(0, 4) + '-' + tok.slice(4, 8);
   const pass = {
     code,
     familyFirstNames: cleanNames,
@@ -39,13 +46,13 @@ export function issueWarmMovingPass({ familyFirstNames = '', destinationZip = ''
     issuedAt: Date.now(),
     expiresAt: Date.now() + 14 * 86400000
   };
-  try { localStorage.setItem(MOVING_PASS_KEY, JSON.stringify(pass)); } catch {}
+  try { writeV29Json(MOVING_PASS_KEY, pass); } catch {}
   return pass;
 }
 
 export function openWarmMovingPassSheet() {
   let current = null;
-  try { current = JSON.parse(localStorage.getItem(MOVING_PASS_KEY) || 'null'); } catch {}
+  try { current = readV29Json(MOVING_PASS_KEY, null); } catch {}
 
   const body = mk('div', 'data-list');
   const note = mk('div', 'notice-bar');
@@ -79,8 +86,7 @@ export function openWarmMovingPassSheet() {
     copyBtn.type = 'button';
     copyBtn.addEventListener('click', () => {
       const txt = `Warm Welcome Moving Pass (${p.code}): ${p.familyFirstNames} arriving near ${p.destinationZip} — helpful Week 1: ${p.helpfulFirstWeek}.`;
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).catch(() => {});
-      showToast('Welcome Moving Pass copied to share with your new church.');
+      copyTextReliable(txt).then(ok => showToast(ok ? 'Welcome Moving Pass copied to share with your new church.' : 'Select and copy the welcome code above to share with your new church.'));
     });
     outBox.appendChild(copyBtn);
   };
@@ -103,7 +109,7 @@ export function openWarmMovingPassSheet() {
     if (typeof navigator === 'undefined' || navigator.onLine !== false) {
       fetch('/api/relocation/issue', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.5.1' },
+        headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.5.2' },
         body: JSON.stringify({ code: pass.code, destinationZip: pass.destinationZip, helpfulFirstWeek: pass.helpfulFirstWeek })
       }).catch(() => {});
     }
@@ -241,7 +247,7 @@ export function renderTogetherTalkPrepButton(container) {
 // -------------------------------------------------------------------------
 export function getCareCircleState() {
   try {
-    const saved = JSON.parse(localStorage.getItem(CARE_CIRCLE_KEY) || 'null');
+    const saved = readV29Json(CARE_CIRCLE_KEY, null);
     if (saved && typeof saved === 'object') return saved;
   } catch {}
   return {
@@ -249,7 +255,7 @@ export function getCareCircleState() {
     nonDrivingOnly: true,
     zeroMemberListsShared: true,
     maxPartnerChurches: 5,
-    partners: [
+    partners: getConfig()?.practiceMode === false ? [] : [
       { id: 'pt_1', name: 'Grace Valley Fellowship (6 mi)', onCallWeekend: '2nd Weekend', status: 'Invited' }
     ],
     inviteCode: 'CIRCLE-' + (getTenant()?.slug || 'CHURCH').slice(0, 6).toUpperCase() + '-7D'
@@ -257,7 +263,7 @@ export function getCareCircleState() {
 }
 
 function saveCareCircleState(data) {
-  try { localStorage.setItem(CARE_CIRCLE_KEY, JSON.stringify(data)); } catch {}
+  try { writeV29Json(CARE_CIRCLE_KEY, data); } catch {}
 }
 
 export function openNeighboringCareCircleSheet() {
@@ -273,11 +279,11 @@ export function openNeighboringCareCircleSheet() {
   const copyBtn = mk('button', 'btn btn-neutral btn-sm', 'Copy Circle Invite');
   copyBtn.type = 'button';
   copyBtn.addEventListener('click', () => {
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(data.inviteCode).catch(() => {});
+    copyTextReliable(data.inviteCode).catch(() => {});
     if (typeof navigator === 'undefined' || navigator.onLine !== false) {
       fetch('/api/care-circle/invite', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.5.1' },
+        headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.5.2' },
         body: JSON.stringify({ inviteCode: data.inviteCode, nonDrivingOnly: true })
       }).catch(() => {});
     }
@@ -342,7 +348,7 @@ const DEFAULT_90_DAY_WINS = [
 export function openFirst90DaysRhythmSheet() {
   let items = DEFAULT_90_DAY_WINS.map(x => ({ ...x }));
   try {
-    const saved = JSON.parse(localStorage.getItem(RHYTHM_90_KEY) || 'null');
+    const saved = readV29Json(RHYTHM_90_KEY, null);
     if (Array.isArray(saved) && saved.length) items = saved;
   } catch {}
 
@@ -356,7 +362,7 @@ export function openFirst90DaysRhythmSheet() {
     cb.checked = Boolean(it.done);
     cb.addEventListener('change', () => {
       items[idx].done = cb.checked;
-      try { localStorage.setItem(RHYTHM_90_KEY, JSON.stringify(items)); } catch {}
+      try { writeV29Json(RHYTHM_90_KEY, items); } catch {}
     });
     lbl.appendChild(cb);
     lbl.appendChild(mk('span', '', it.label));

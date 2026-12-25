@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-12-25",
+  "layoutArchitecture": "Option B: Calm Hearth & Focused Workbench (5-Space Shell preserved)",
+  "approvedDefaults": {
+    "Q1_embedStorageSplit": "Stateless URL tokens + optional 6-digit sync code (Emergency Binder strictly device-only)",
+    "Q2_householdSplitSafety": "Solo-Eyes Mode on Safe Harbor, Hard Season, Pastor Callback & Solo Moving Pass",
+    "Q3_thirdPartyReferrals": "For My Home vs Checking on a Neighbor Hold Gate (Care Desk confirms household welcome first)",
+    "Q4_iconsVsEmojis": "Warm-ink duotone vector icons on UI chrome & pre-attentive row lanes; emojis allowed in user notes",
+    "Q5_deskTabs": "3 unified workspaces (Care Team | Shepherd & Board | Setup & Keys) with lossless legacy route aliases",
+    "Q6_consumerHealthData": "Device-only AES-GCM encrypted health notes; server stores hospitality logistics only + standalone MHMDA policy"
+  },
+  "enforcedRules": [
+    {
+      "id": "1163-amended",
+      "rule": "Every multi-row list, menu, or dropdown with wordy rows MUST carry a pre-attentive visual anchor (36px left glyph lane, status shape, bold 2-word lead stem, or right numeral capsule) so rows never blend into bare text walls."
+    },
+    {
+      "id": "zero-nested-cards",
+      "rule": "Never nest .card inside .card; separate inner items with whitespace, inset hairlines, or tonal wells."
+    },
+    {
+      "id": "warmth-lexicon",
+      "rule": "No clinical, corporate, militaristic, or tech jargon (Shut-In, Blind-Spot, ChMS, Care-OS, Sidecar, Deterministic, Quiet Hero) on member or pastor surfaces."
+    },
+    {
+      "id": "content-visibility-fold",
+      "rule": "Scope content-visibility: auto strictly to :nth-child(n + 3) so above-the-fold cards never clip focus halos."
+    },
+    {
+      "id": "no-srgb-clip",
+      "rule": "Keep base :root OKLCH chroma inside sRGB bounds (C <= 0.16); wrap Display-P3 accents in @media (color-gamut: p3)."
+    },
+    {
+      "id": "d1-limits",
+      "rule": "Keep D1 bound parameters <= 100 per SQL statement, LIKE patterns <= 50 bytes, and route read-after-write queries through withSession()."
+    }
+  ]
+}

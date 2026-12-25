@@ -1,3 +1,4 @@
+import { readV29Json, writeV29Json, removeV29Key } from './v29-storage.js';
 /**
  * Splice Together™ v29.4.0 — Pew-Warmer & Small-Church Force Multipliers
  * - 14-Day Care Sprints (Time-boxed, auto-demobilizing neighbor teams)
@@ -29,7 +30,7 @@ function futureDateLabel(daysAhead = 14) {
 
 function loadCareSprints() {
   try {
-    const raw = JSON.parse(localStorage.getItem(SPRINTS_KEY) || 'null');
+    const raw = readV29Json(SPRINTS_KEY, null);
     if (Array.isArray(raw) && raw.length) return raw;
   } catch {}
   return [
@@ -59,7 +60,7 @@ function loadCareSprints() {
 }
 
 function saveCareSprints(list) {
-  try { localStorage.setItem(SPRINTS_KEY, JSON.stringify(list)); } catch {}
+  try { writeV29Json(SPRINTS_KEY, list); } catch {}
 }
 
 // -------------------------------------------------------------------------
@@ -155,7 +156,7 @@ export function buildSermonToStreetDeterministic(sermonTitle = '', themeText = '
 export function renderSermonToStreetStripIfActive(container, { onChanged = () => {} } = {}) {
   if (!container) return;
   let bridge = null;
-  try { bridge = JSON.parse(localStorage.getItem(SERMON_BRIDGE_KEY) || 'null'); } catch { bridge = null; }
+  try { bridge = readV29Json(SERMON_BRIDGE_KEY, null); } catch { bridge = null; }
   if (!bridge || !Array.isArray(bridge.steps) || !bridge.steps.length) return; // Strict 0 pixels unless published
   if (bridge.expiresAt && Date.now() > bridge.expiresAt) return;
 
@@ -172,7 +173,7 @@ export function renderSermonToStreetStripIfActive(container, { onChanged = () =>
     btn.type = 'button';
     btn.addEventListener('click', () => {
       bridge.steps[idx].done = !bridge.steps[idx].done;
-      try { localStorage.setItem(SERMON_BRIDGE_KEY, JSON.stringify(bridge)); } catch {}
+      try { writeV29Json(SERMON_BRIDGE_KEY, bridge); } catch {}
       onChanged();
       showToast(bridge.steps[idx].done ? 'Monday step marked complete!' : 'Monday step unchecked.');
     });
@@ -228,7 +229,7 @@ export function openSermonToStreetPublisherSheet() {
       try {
         const resp = await fetch('/api/ai/sermon-to-street', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.5.1' },
+          headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.5.2' },
           body: JSON.stringify({ sermonTitle: t, themeText: th })
         });
         if (resp.ok) {
@@ -251,7 +252,7 @@ export function openSermonToStreetPublisherSheet() {
   pubBtn.type = 'button';
   pubBtn.addEventListener('click', () => {
     const finalBridge = draftBridge || buildSermonToStreetDeterministic(titleIn.value.trim(), themeIn.value.trim());
-    try { localStorage.setItem(SERMON_BRIDGE_KEY, JSON.stringify(finalBridge)); } catch {}
+    try { writeV29Json(SERMON_BRIDGE_KEY, finalBridge); } catch {}
     closeShell(true);
     notify();
     showToast('Published 3 Monday steps to Pitch In for the next 7 days.');
@@ -344,7 +345,7 @@ export function openCivicImpactReceiptSheet() {
 // -------------------------------------------------------------------------
 export function getStandaloneCareOsState() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STANDALONE_OS_KEY) || 'null');
+    const saved = readV29Json(STANDALONE_OS_KEY, null);
     if (saved && typeof saved === 'object') return saved;
   } catch {}
   return {
@@ -364,7 +365,7 @@ export function getStandaloneCareOsState() {
 }
 
 function saveStandaloneCareOsState(data) {
-  try { localStorage.setItem(STANDALONE_OS_KEY, JSON.stringify(data)); } catch {}
+  try { writeV29Json(STANDALONE_OS_KEY, data); } catch {}
 }
 
 export function openStandaloneCareOsSheet() {

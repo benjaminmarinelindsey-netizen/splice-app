@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v29.5.1';
+const BUILD_VERSION = 'v29.5.2';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -761,7 +761,7 @@ async function handleSpatialCopilot(request, env, origin) {
       JSON.stringify({ stateCode, corridors: bandedSummary })
     ].join('\n');
 
-    const aiOut = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+    const aiOut = await env.AI.run('@cf/google/gemma-4-26b-a4b-it', {
       prompt,
       max_tokens: 420
     });
@@ -1347,7 +1347,7 @@ export default {
       if (env.AI && typeof env.AI.run === 'function') {
         try {
           const prompt = 'Split this scrubbed church neighbor care note into up to 3 short practical draft items as a JSON array of objects with keys category (meals|rides|home|family|prayer|practical), badge, title (<=60 chars), when (<=30 chars), publicSummary (<=120 chars, zero PII, zero medical diagnosis). Return ONLY valid JSON array. Input: ' + JSON.stringify(scrubbed);
-          const aiOut = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { prompt, max_tokens: 320 });
+          const aiOut = await env.AI.run('@cf/google/gemma-4-26b-a4b-it', { prompt, max_tokens: 320 });
           const txt = String(aiOut?.response || '').trim();
           const m = txt.match(/\[[\s\S]*\]/);
           if (m) {
@@ -1381,6 +1381,10 @@ export default {
 
     // 0F. v29.3.0 Stateless MCP Server (Choice 3A: Read-Only + Stage-Draft-Only, Zero Safe Harbor / Pastor Notes)
     if (url.pathname === '/api/mcp' && request.method === 'POST') {
+      const mcpOrigin = String(request.headers.get('Origin') || '').trim();
+      if (mcpOrigin && !/^https:\/\/(?:www\.|splice-care-api\.)?splicetogether\.com$/i.test(mcpOrigin) && !/^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(mcpOrigin)) {
+        return jsonResp({ jsonrpc: '2.0', error: { code: -32003, message: 'Untrusted Origin blocked' } }, 403);
+      }
       const authHdr = String(request.headers.get('Authorization') || '');
       if (!authHdr.startsWith('Bearer ') || authHdr.length < 24) {
         return new Response(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'Bearer token required' } }), {
@@ -1489,7 +1493,7 @@ export default {
       if (env.AI && typeof env.AI.run === 'function') {
         try {
           const prompt = 'Turn this Sunday church sermon theme into exactly 3 concrete, 10-minute Monday practical neighbor care actions as a JSON array of 3 short strings (<=110 chars each, warm plain English, zero church jargon). Return ONLY a valid JSON array. Theme: ' + JSON.stringify(scrubbed);
-          const aiOut = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', { prompt, max_tokens: 260 });
+          const aiOut = await env.AI.run('@cf/google/gemma-4-26b-a4b-it', { prompt, max_tokens: 260 });
           const rawTxt = String(aiOut?.response || '').trim();
           const m = rawTxt.match(/\[[\s\S]*\]/);
           if (m) {

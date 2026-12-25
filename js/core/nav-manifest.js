@@ -561,7 +561,79 @@ export function getSubPillsForTab(tabId) {
 }
 
 export function getNestedSectionsForLayer(layerId = state.layer) {
-  return NESTED_RAIL_SECTIONS[layerId] || [];
+  return NESTED_RAIL_SECTIONS[layerId] || [  ,{
+    id: 'nav_v293_interop_hub',
+    ring: 1,
+    path: 'Desk > Setup > App Connections',
+    displayGroup: 'Desk · Setup',
+    label: 'App Connections — Webhooks, .ics & Companion/Standalone Mode',
+    keywords: 'app connections interop webhooks ics standalone companion planning center subsplash tithely',
+    action: { type: 'layer', layer: 'l3', tab: 'setup' }
+  },
+  {
+    id: 'nav_v294_sermon_street',
+    ring: 1,
+    path: 'Desk > Pastor Home > Sermon to Street',
+    displayGroup: 'Desk · Pastor',
+    label: 'Sermon to Street — Monday Neighbor Action Bridge',
+    keywords: 'sermon to street monday steps preach action pitch in',
+    action: { type: 'layer', layer: 'l3', tab: 'pastor' }
+  },
+  {
+    id: 'nav_v294_civic_impact',
+    ring: 1,
+    path: 'Desk > Team & Board > Civic Impact Receipt',
+    displayGroup: 'Desk · Board',
+    label: 'Civic Impact Receipt — Zero-PII Quarterly Community Summary',
+    keywords: 'civic impact receipt quarterly board summary meals rides',
+    action: { type: 'layer', layer: 'l3', tab: 'board' }
+  },
+  {
+    id: 'nav_v294_standalone_dir',
+    ring: 1,
+    path: 'Desk > Team & Board > Standalone Directory',
+    displayGroup: 'Desk · Board',
+    label: 'Standalone Directory — Households, Headcount Pulse & Small Groups',
+    keywords: 'standalone directory households headcount pulse small groups',
+    action: { type: 'layer', layer: 'l3', tab: 'board' }
+  },
+  {
+    id: 'nav_v295_moving_pass',
+    ring: 1,
+    path: 'My House > Warm Welcome Moving Pass',
+    displayGroup: 'My House',
+    label: 'Warm Welcome Moving Pass — 14-Day Relocation Introduction Code',
+    keywords: 'moving pass relocation welcome new town new church',
+    action: { type: 'space', space: 'my-household' }
+  },
+  {
+    id: 'nav_v295_talk_prep',
+    ring: 1,
+    path: 'Together > Gentle & Honest Talk Prep',
+    displayGroup: 'My House · Together',
+    label: 'Gentle & Honest Talk Prep — Private Local-Only Conversation Scratchpad',
+    keywords: 'gentle honest talk prep conflict conversation private local',
+    action: { type: 'space', space: 'together' }
+  },
+  {
+    id: 'nav_v295_care_circle',
+    ring: 1,
+    path: 'Desk > Team & Board > Neighboring Care Circle',
+    displayGroup: 'Desk · Board',
+    label: 'Neighboring Care Circle — Local Pastor Overflow & Weekend On-Call Swap',
+    keywords: 'neighboring care circle pastor coalition on-call swap overflow',
+    action: { type: 'layer', layer: 'l3', tab: 'board' }
+  },
+  {
+    id: 'nav_v295_unseen_pulse',
+    ring: 1,
+    path: 'Desk > Pastor Home > Unseen Neighbors Pulse',
+    displayGroup: 'Desk · Pastor',
+    label: 'Unseen Neighbors Pulse — Optional Monday Quiet-Area Contrast',
+    keywords: 'unseen neighbors pulse quiet area homebound monday reminder',
+    action: { type: 'layer', layer: 'l3', tab: 'pastor' }
+  }
+];
 }
 export function resolveLegacyAlias(slug) {
   const hit = _baseResolveLegacyAlias(slug);

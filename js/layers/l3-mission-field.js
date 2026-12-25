@@ -221,6 +221,7 @@ function buildDecisionCards(corridors, hubs, templates, assets, handlers) {
 }
 
 export function renderMissionFieldGis(container, reachData, handlers = {}) {
+  const mapAttributionNote = 'Map data © OpenStreetMap contributors (ODbL) · Overture Maps Foundation (overturemaps.org, CDLA-Permissive-2.0) · Congregation care layers remain isolated on-device.';
   const rawCorridors = reachData?.missionFieldCorridors || [];
   const baseHubs = reachData?.institutionalHubs || [];
   const templates = reachData?.outreachTemplates || [];
@@ -918,5 +919,12 @@ export function renderMissionFieldGis(container, reachData, handlers = {}) {
       }
       drawBottomTabs();
     });
+  }
+
+  if (container && !container.querySelector('.v2952-map-attribution')) {
+    const attr = document.createElement('p');
+    attr.className = 'muted v2952-map-attribution';
+    attr.textContent = mapAttributionNote;
+    container.appendChild(attr);
   }
 }

@@ -1,3 +1,4 @@
+import { copyTextReliable } from './webview-safe-io.js';
 /**
  * Splice Together™ v29.3.0 — Universal Interop Hub & App Connections
  * - Choice 1A: Zero-COGS BYO-Voicemail webhook + mandatory pre-beep consent script
@@ -109,11 +110,7 @@ export function stageInteropDraftLocal(draft) {
 }
 
 function copyText(text, msg) {
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => showToast(msg));
-  } else {
-    showToast(msg);
-  }
+  copyTextReliable(text).then(ok => showToast(ok ? msg : "Could not auto-copy in this browser — select and copy the text above."));
 }
 
 export function openInteropHubSheet() {
@@ -195,7 +192,7 @@ export function openInteropHubSheet() {
 
   // 3. Mandatory Pre-Beep Consent Greeting for BYO-Voicemail (Choice 1A)
   const vmCard = mk('div', 'notice-bar');
-  vmCard.textContent = 'Voicemail Consent Notice (Required When Forwarding a Church Phone Line): "You have reached our Care Line. Messages are transcribed automatically so a Care Lead can follow up. Stay on the line after the tone to consent, or press 2 for the church office."';
+  vmCard.textContent = 'Voicemail & All-Party Transcription Notice (Required at 0:00 — Press 0 Opt-Out): "You have reached our Care Line. Messages are transcribed automatically so a Care Lead can follow up. Stay on the line after the tone to consent, or press 2 for the church office."';
   body.appendChild(vmCard);
 
   const closeBtn = mk('button', 'btn btn-neutral', 'Close App Connections');

@@ -1270,6 +1270,7 @@ export function updateTenantConfig(patch) {
 }
 
 export function resetTenantConfig() {
+  clearTenantV29Keys(state.tenantId);
   state.configByTenant[state.tenantId] = defaultConfig();
   Object.assign(demoCollections, createDemoCollections());
   syncActiveCollections();
@@ -3135,4 +3136,19 @@ export function updateMemberDNA(patch = {}) {
   if (!state.profile) return;
   state.profile.memberDna = { ...(state.profile.memberDna || {}), ...patch };
   saveProfile();
+}
+
+// v29.5.2: Clear tenant-scoped and legacy v290-v295 keys on Blank Slate / Tenant Reset
+export function clearTenantV29Keys(tenantId) {
+  const tid = String(tenantId || state.tenantId || 'westbridge').replace(/[^a-z0-9_-]/gi, '') || 'westbridge';
+  const families = [
+    'splice_v290_quick_claims', 'splice_v291_passkeys', 'splice_v291_dual_stewards',
+    'splice_v292_unfolded_drafts', 'splice_v293_interop_drafts', 'splice_v294_care_sprints',
+    'splice_v294_sermon_bridge', 'splice_v294_standalone_os', 'splice_v295_moving_pass',
+    'splice_v295_care_circle', 'splice_v295_first_90_days', 'splice_v295_unseen_goal'
+  ];
+  for (const k of families) {
+    try { localStorage.removeItem(`splice:${tid}:${k}`); } catch {}
+    try { localStorage.removeItem(k); } catch {}
+  }
 }

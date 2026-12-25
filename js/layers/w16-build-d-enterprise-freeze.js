@@ -398,7 +398,7 @@ function downloadBookkeeperCsv(format = 'qbo_plus') {
     netAssetClass: 'with_donor_restrictions'
   }];
   const built = buildQboAndAplosJournalCsv(sampleRows, { format, churchName: tenant.name });
-  const blob = new Blob([built.csv], { type: 'text/csv;charset=utf-8' });
+  const blob = new Blob(['\uFEFF' + built.csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

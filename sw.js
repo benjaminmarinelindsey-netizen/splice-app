@@ -1,7 +1,7 @@
 /**
  * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
  */
-const CACHE_NAME = 'splice-v29.5.1';
+const CACHE_NAME = 'splice-v29.5.2';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -31,6 +31,7 @@ const PRECACHE_URLS = [
   '/js/core/zero-form-ai-v292.js',
   '/js/core/interop-hub-v293.js',
   '/js/core/force-multipliers-v294.js',
+  '/js/core/v29-storage.js',
   '/js/core/network-care-v295.js',
   '/js/services/shepherd-analytics.js',
   '/js/core/device.js',
