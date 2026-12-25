@@ -8,7 +8,7 @@ import { readV29Json, writeV29Json, removeV29Key } from './v29-storage.js';
  */
 import { state, getTenant, getConfig, notify } from './state.js';
 import { openSheet, closeShell } from './shells.js';
-import { showToast } from './dom.js';
+import { showToast, renderPreAttentiveBadge } from './dom.js';
 import { showUndoPill } from './resilience-v289.js';
 import { silentDignitySplit } from './zero-form-ai-v292.js';
 
@@ -83,9 +83,15 @@ export function renderCareSprintsStrip(container, { soloOnly = false, onChanged 
   head.appendChild(mk('span', 'badge badge-emerald', 'Auto-Wraps in 14d'));
   card.appendChild(head);
 
-  const listEl = mk('div', 'v294-sprint-list');
+  if (state.profile?.howThisWeekFeels === 'heavy_week') {
+    card.appendChild(mk('p', 'muted v30-heavy-week-shield', 'Your My House pace is set to Heavy Week — team invites are paused so you can rest. Tap My House anytime to resume.'));
+    container.appendChild(card);
+    return;
+  }
+  const listEl = mk('div', 'linen-ledger v294-sprint-list');
   sprints.forEach(sp => {
-    const row = mk('div', 'v294-sprint-item');
+    const row = mk('div', 'v294-sprint-item v30-anchored-sprint');
+    row.appendChild(renderPreAttentiveBadge(sp.title, { title: sp.title, size: 17 }));
     const info = mk('div', '');
     info.appendChild(mk('div', 'v292-fit-title', sp.title));
     info.appendChild(mk('p', 'muted v292-launcher-sub', `${sp.area} · Wraps ${sp.endsLabel} · ${sp.spotsFilled}/${sp.spotsTotal} neighbors`));

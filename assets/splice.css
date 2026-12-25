@@ -6479,3 +6479,30 @@ html { scroll-padding-top: 112px; }
     overflow: clip;
   }
 }
+
+
+/* === v30 Wave 1B: Member Space Consolidation & Anchored Sprint Rows === */
+@layer components {
+  .card-title-sm {
+    margin-block: 0 var(--space-1);
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--ink-primary);
+  }
+
+  .v30-anchored-sprint {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    padding-inline: var(--space-3);
+    border: 0;
+    border-block-start: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .v30-anchored-sprint:first-child {
+    border-block-start-width: 0;
+  }
+}

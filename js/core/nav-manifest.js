@@ -609,11 +609,11 @@ export function getNestedSectionsForLayer(layerId = state.layer) {
   {
     id: 'nav_v295_talk_prep',
     ring: 1,
-    path: 'Together > Gentle & Honest Talk Prep',
-    displayGroup: 'My House · Together',
+    path: 'My House > Gentle & Honest Talk Prep',
+    displayGroup: 'My House',
     label: 'Gentle & Honest Talk Prep — Private Local-Only Conversation Scratchpad',
     keywords: 'gentle honest talk prep conflict conversation private local',
-    action: { type: 'space', space: 'together' }
+    action: { type: 'space', space: 'my-household' }
   },
   {
     id: 'nav_v295_care_circle',

@@ -1,4 +1,4 @@
-import { renderMyHouseContinuityCard, renderTogetherTalkPrepButton } from '../core/network-care-v295.js';
+import { renderMyHouseContinuityCard, renderTogetherTalkPrepButton, renderPitchInFiveMinBlessingRow, openGentleTalkPrepSheet } from '../core/network-care-v295.js';
 import { renderCareSprintsStrip, renderSermonToStreetStripIfActive } from '../core/force-multipliers-v294.js';
 import { renderZeroFormUnfoldCard, renderSostaFairMatchStrip } from '../core/zero-form-ai-v292.js';
 import { shareGroupChatClaimLink } from '../core/zero-wall-v290.js';
@@ -2656,6 +2656,7 @@ function renderServe(container) {
   renderSermonToStreetStripIfActive(container, { onChanged: () => notify() });
   renderSostaFairMatchStrip(container, { openNeeds: l1Local.openNeeds });
   renderCareSprintsStrip(container, { soloOnly: Boolean(l1Local.soloFriendlyOnly), onChanged: () => notify() });
+  renderPitchInFiveMinBlessingRow(container);
   const mrWrap = el('details', { class: 'card v285-drawer v2951-milkrun-drawer block-gap-sm' }, [
     el('summary', { class: 'v285-drawer-summary', text: '🗺️ Chain 2 Nearby Stops Along One Route ▾' })
   ]);
@@ -2942,7 +2943,7 @@ function renderGather(container) {
     onOpenBlindTable: () => openMountedComponentSheet({ title: "Shared Meal & Table Builder", renderFn: b => renderGoodSamaritanMealShareCard(b) }),
     renderCareTidesFn: box => {
       renderTogetherCareTideZone(box, { onOpenFullCarePage: tok => openCarePageByToken(tok) });
-  renderTogetherTalkPrepButton(box);
+  // Option B (v30 Wave 1B): Gentle & Honest Talk Prep moved to My House Private Folder (window.spliceOpenGentleTalkPrep alias preserved)
       renderGuiTileShelf(box, {
         shelfTitle: "Care Tide Actions & Comfort Settings",
         tiles: [
@@ -2995,6 +2996,7 @@ function renderMyCare(container) {
         { id: 'l1-tile-emergency-binder', icon: '🗂️', title: 'Emergency Binder', hint: 'Device-locked family medical notes', info: 'Private device-locked family emergency binder saved on your phone for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
         { id: 'l1-tile-pass-doctor-cal', icon: '🪪', title: 'Helper Pass & Calendar', hint: 'Sync claimed stops to your phone', info: 'Sync your commitments to Apple or Google Calendar and view your Verified Helper badge.', renderSheet: box => renderMyPassCalendarBadgeAndDoctorCard(box) },
       { id: 'l1-tile-doctor-prep', icon: '\u{1FA7A}', title: 'Doctor Visit Prep', hint: 'Jot 3 questions before a visit', info: 'Write down up to three private questions on this device before your next clinic or doctor appointment.', renderSheet: box => renderDoctorVisitPrepCard(box) },
+        { id: 'l1-tile-talk-prep', icon: '💬', title: 'Gentle & Honest Talk Prep', hint: 'Private screen-only conversation scratchpad', info: 'Draft hard conversations privately on your screen — nothing is saved or sent.', onOpen: () => openGentleTalkPrepSheet() },
         { id: 'l1-tile-peace-anon-repair', icon: '💚', title: 'Family Peace Link', hint: 'Share an I-am-okay link with family', info: 'Share a read-only green morning status link with out-of-state family, mint an anonymous member proof, or run a 1-tap app health check.', renderSheet: box => { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(box); const d = box.querySelector('details'); if (d) d.open = true; } },
         { id: 'l1-tile-resiliency-guides', icon: '🔦', title: 'Storm & Home Readiness', hint: 'Checklists before weather or outages', info: 'Step-by-step household storm/hospital readiness checklists, outage roll call, and your private gratitude keepsake.', wideView: true, renderSheet: box => renderResiliencyAndGrowthSuite(box) },
         { id: 'l1-tile-sunday-access-fridge', icon: '♿', title: 'Sunday Access & Fridge Card', hint: 'Captions and printable fridge card', info: 'Set Sunday hearing/mobility preferences, open 2-Min Quick Look assist, or print an emergency fridge card.', wideView: true, renderSheet: box => renderAccessibilityAndPorchCard(box) }

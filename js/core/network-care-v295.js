@@ -10,7 +10,7 @@ import { copyTextReliable } from './webview-safe-io.js';
  */
 import { state, getTenant, getConfig, notify } from './state.js';
 import { openSheet, closeShell } from './shells.js';
-import { showToast } from './dom.js';
+import { el, showToast, createAnchoredRow } from './dom.js';
 
 const MOVING_PASS_KEY = 'splice_v295_moving_pass';
 const CARE_CIRCLE_KEY = 'splice_v295_care_circle';
@@ -127,60 +127,94 @@ export function openWarmMovingPassSheet() {
 // -------------------------------------------------------------------------
 // 2. READY TO BLESS MICRO-OFFRAMP & MY HOUSE CARD
 // -------------------------------------------------------------------------
+export function openFiveMinBlessingSheet() {
+  const b = mk('div', 'data-list');
+  b.appendChild(mk('div', 'notice-bar', 'No driving, no hosting, and no long commitment needed. Pick one small, seated encouragement whenever your energy feels steady:'));
+  const ideas = [
+    'Pray for 30 seconds for two households on this week’s Prayer & Good News board.',
+    'Write a 1-line welcome note for a newer family or homebound neighbor.',
+    'Share a helpful local tip (trusted mechanic, calm park, or quiet coffee spot) on Together.'
+  ];
+  const ledger = el('div', { class: 'linen-ledger block-gap-sm' }, ideas.map((idea, i) => {
+    const item = mk('div', 'v294-sprint-item v30-anchored-sprint');
+    item.appendChild(mk('span', 'v294-step-text', `${i + 1}. ${idea}`));
+    const done = mk('button', 'btn btn-amber btn-sm', 'I’ll Do This');
+    done.type = 'button';
+    done.addEventListener('click', () => {
+      closeShell(true);
+      showToast('Thank you for encouraging a neighbor today.');
+    });
+    item.appendChild(done);
+    return item;
+  }));
+  b.appendChild(ledger);
+  const cls = mk('button', 'btn btn-neutral', 'Close Encouragement Ideas');
+  cls.type = 'button';
+  cls.addEventListener('click', () => closeShell(true));
+  openSheet({
+    title: '5-Minute Ways to Bless Someone',
+    subtitle: 'Simple, seated ways to stay part of caring for one another.',
+    bodyNodes: [b],
+    footerNodes: [cls]
+  });
+}
+
 export function renderMyHouseContinuityCard(container) {
   if (!container) return;
-  const card = mk('section', 'card v295-continuity-card block-gap-sm');
-  card.id = 'v295MyHouseContinuityCard';
-  card.appendChild(mk('strong', '', '🌱 Ways to Stay Connected & Moving Pass'));
-  card.appendChild(mk('p', 'muted v292-launcher-sub', 'Even from home or in a busy season, a 5-minute encouragement blesses someone — and if you ever move, take a warm welcome pass with you.'));
-
-  const row = mk('div', 'wp-chip-grid block-gap-sm');
-
-  const blessBtn = mk('button', 'btn btn-neutral btn-sm', '💛 5-Min Way to Bless Someone');
-  blessBtn.type = 'button';
-  blessBtn.addEventListener('click', () => {
-    const b = mk('div', 'data-list');
-    b.appendChild(mk('div', 'notice-bar', 'No driving, no hosting, and no long commitment needed. Pick one small, seated encouragement whenever your energy feels steady:'));
-    [
-      'Pray for 30 seconds for two households on this week’s Prayer & Good News board.',
-      'Write a 1-line welcome note for a newer family or homebound neighbor.',
-      'Share a helpful local tip (trusted mechanic, calm park, or quiet coffee spot) on Together.'
-    ].forEach((idea, i) => {
-      const item = mk('div', 'card v294-sprint-item');
-      item.appendChild(mk('span', 'v294-step-text', `${i + 1}. ${idea}`));
-      const done = mk('button', 'btn btn-amber btn-sm', 'I’ll Do This');
-      done.type = 'button';
-      done.addEventListener('click', () => {
-        closeShell(true);
-        showToast('Thank you for encouraging a neighbor today.');
-      });
-      item.appendChild(done);
-      b.appendChild(item);
-    });
-    const cls = mk('button', 'btn btn-neutral', 'Close Encouragement Ideas');
-    cls.type = 'button';
-    cls.addEventListener('click', () => closeShell(true));
-    openSheet({
-      title: '5-Minute Ways to Bless Someone',
-      subtitle: 'Simple, seated ways to stay part of caring for one another.',
-      bodyNodes: [b],
-      footerNodes: [cls]
-    });
-  });
-
-  const moveBtn = mk('button', 'btn btn-neutral btn-sm', '📦 Warm Welcome Moving Pass');
-  moveBtn.type = 'button';
-  moveBtn.addEventListener('click', () => openWarmMovingPassSheet());
-
-  row.appendChild(blessBtn);
-  row.appendChild(moveBtn);
-  card.appendChild(row);
+  const pass = readV29Json(MOVING_PASS_KEY, null);
+  const card = el('section', { id: 'v295MyHouseContinuityCard', class: 'card block-gap-sm' }, [
+    el('h3', { class: 'card-title-sm', text: 'Private Household Folder & Transitions' }),
+    el('p', { class: 'muted', text: 'Device-private prep, relocation passes, and quiet ways to bless a neighbor.' }),
+    el('div', { class: 'linen-ledger block-gap-sm' }, [
+      createAnchoredRow({
+        family: 'ride',
+        leadStem: 'Warm Welcome Moving Pass',
+        title: pass && pass.code ? `Active code: ${pass.code}` : '14-day member-held intro for a new town',
+        detail: 'Zero church directory shared — you carry the code to your new congregation.',
+        effort: pass && pass.code ? 'Active' : '2m',
+        status: pass && pass.code ? 'active' : '',
+        dest: 'sheet',
+        onClick: () => openWarmMovingPassSheet()
+      }),
+      createAnchoredRow({
+        family: 'visit',
+        leadStem: 'Gentle & Honest Talk Prep',
+        title: 'Private screen-only conversation scratchpad',
+        detail: '100% local to your screen — clears automatically when closed.',
+        effort: 'Private',
+        dest: 'sheet',
+        onClick: () => openGentleTalkPrepSheet()
+      }),
+      createAnchoredRow({
+        family: 'visit',
+        leadStem: '5-Min Way to Bless Someone',
+        title: 'Encourage a neighbor without leaving home',
+        detail: 'Simple seated care ideas — also available on Pitch In.',
+        effort: '5m',
+        dest: 'sheet',
+        onClick: () => openFiveMinBlessingSheet()
+      })
+    ])
+  ]);
   container.appendChild(card);
 }
 
-// -------------------------------------------------------------------------
-// 3. GENTLE & HONEST TALK PREP (100% Local-Device Ephemeral — Together)
-// -------------------------------------------------------------------------
+export function renderPitchInFiveMinBlessingRow(container) {
+  if (!container) return;
+  const wrap = el('section', { id: 'v295PitchInBlessRow', class: 'linen-ledger block-gap-sm' }, [
+    createAnchoredRow({
+      family: 'visit',
+      leadStem: '5-Min Seated Blessing',
+      title: 'Send a quick note or prayer from home',
+      detail: 'No driving or cooking needed — ideal for homebound members or a busy week.',
+      effort: '5m · Home',
+      dest: 'sheet',
+      onClick: () => openFiveMinBlessingSheet()
+    })
+  ]);
+  container.appendChild(wrap);
+}
+
 export function openGentleTalkPrepSheet() {
   const body = mk('div', 'data-list');
   const shield = mk('div', 'notice-bar');
