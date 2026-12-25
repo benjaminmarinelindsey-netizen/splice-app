@@ -7,7 +7,7 @@ import { compactifySheetMountToVisualTabs } from './w18-visual-micro-sheets.js';
  *  3. 2-Column Tactile GUI Tile Grid (Icon + 2-3 Word Name + 4-6 Word Outcome + ⓘ Anchored Popover + Bottom Sheet)
  *  4. Adaptive "Compact Tiles" toggle, Mentoring & Walking Partners sheet, Portable Snowbird Switcher & Blank-Slate Reset
  */
-import { el, clear, showToast, announce } from '../core/dom.js';
+import { el, clear, showToast, announce, renderPreAttentiveBadge } from '../core/dom.js';
 import { copyTextReliable } from '../core/webview-safe-io.js';
 import { state, getTenant, getConfig, updateTenantConfig, pushCareQueueItem, saveProfileSilent, setLayer, setTab, setSpace, notify, resetCurrentMemberProfile } from '../core/state.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
@@ -217,7 +217,7 @@ export function renderGuiTileShelf(container, { shelfTitle = 'Tools & Workflows'
       onClick: triggerOpen
     }, [
       el('div', { class: 'gui-tile-top' }, [
-        el('span', { class: 'gui-tile-icon', 'aria-hidden': 'true', text: tile.icon || '✦' }),
+        renderPreAttentiveBadge(tile.icon, { title: tile.title, className: 'gui-tile-icon' }),
         tile.badge ? el('span', { class: `badge ${tile.badgeClass || 'badge-harbor'}`, text: tile.badge }) : null
       ]),
       el('strong', { class: 'gui-tile-title', text: tile.title }),

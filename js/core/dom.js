@@ -621,6 +621,31 @@ export function clearAllReversibleActions() {
 // ===== v25.6.0 TRAIN R1: WARM-INK DUOTONE SVG ICON ENGINE & WCAG 2.4.11 FOCUS GUARD =====
 const SVG_NS = 'http://www.w3.org/2000/svg';
 export const DUOTONE_ICON_PATHS = Object.freeze({
+  /* v30 Wave 1A: 6-Family Low-Similarity Pre-Attentive Silhouettes */
+  pre_meal: {
+    fill: 'M4 12h16a7 7 0 0 1-14 0Z',
+    stroke: 'M3 12h18M5 12a7 7 0 0 0 14 0M9 6c0 1.4 1 1.8 1 3M14 5c0 1.6 1 2 1 3.5'
+  },
+  pre_ride: {
+    fill: 'M5 13h14l-1.5-4.5A2 2 0 0 0 15.6 7H8.4a2 2 0 0 0-1.9 1.5L5 13Z',
+    stroke: 'M3 14h18v3a1 1 0 0 1-1 1h-1a2 2 0 1 1-4 0H9a2 2 0 1 1-4 0H4a1 1 0 0 1-1-1v-3Zm2-1 1.5-4.5A2 2 0 0 1 8.4 7h7.2a2 2 0 0 1 1.9 1.5L19 13'
+  },
+  pre_home: {
+    fill: 'M5 11.5 12 5l7 6.5V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7.5Z',
+    stroke: 'M3 11.5 12 4l9 7.5M5.5 10.5V19a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-8.5M10 20v-5h4v5'
+  },
+  pre_visit: {
+    fill: 'M12 20s-7-4.4-7-9.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7 3.2C19 15.6 12 20 12 20Z',
+    stroke: 'M12 20s-7-4.4-7-9.6A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7 3.2C19 15.6 12 20 12 20Z'
+  },
+  pre_safety: {
+    fill: 'M12 3 5 6v5.5c0 4.6 3 8.2 7 9.5 4-1.3 7-4.9 7-9.5V6l-7-3Z',
+    stroke: 'M12 3 5 6v5.5c0 4.6 3 8.2 7 9.5 4-1.3 7-4.9 7-9.5V6l-7-3Zm0 5v4.5m0 3.2h.01'
+  },
+  pre_admin: {
+    fill: 'M6 4h8l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z',
+    stroke: 'M6 4h8l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Zm8 0v4h4M8.5 12h7M8.5 15.5h5'
+  },
   porch: {
     fill: 'M5 11l7-6 7 6v8H5z',
     stroke: 'M3 11.5L12 4l9 7.5M6 10.5V19h12v-8.5M9 19v-4h6v4M12 7.5v1.5'
@@ -780,4 +805,79 @@ export function contrastRatio(hexA, hexB) {
 
 export function pickAccessibleInk(bgHex, { darkInk = "#1e2320", lightInk = "#faf8f5" } = {}) {
   return contrastRatio(bgHex, darkInk) >= contrastRatio(bgHex, lightInk) ? darkInk : lightInk;
+}
+
+
+// === v30 Wave 1A: Pre-Attentive Visual Scanning Helpers (Amended #1163, #1231-#1250) ===
+export const PRE_ATTENTIVE_FAMILIES = Object.freeze({
+  meal:   { icon: 'pre_meal',   cls: 'anchor-meal' },
+  ride:   { icon: 'pre_ride',   cls: 'anchor-ride' },
+  home:   { icon: 'pre_home',   cls: 'anchor-home' },
+  visit:  { icon: 'pre_visit',  cls: 'anchor-visit' },
+  safety: { icon: 'pre_safety', cls: 'anchor-safety' },
+  admin:  { icon: 'pre_admin',  cls: 'anchor-admin' }
+});
+
+export function classifyPreAttentiveFamily(iconOrHint = '', title = '') {
+  const s = (String(iconOrHint || '') + ' ' + String(title || '')).toLowerCase();
+  if (/meal|food|soup|dinner|table|bread|cook|freezer|pantry|pan|🍲|🍽|🥘|🥗|🍞|☕|🧊/.test(s)) return 'meal';
+  if (/ride|drive|car|route|map|milk|errand|pharm|pickup|transit|moving|reloc|🚗|🚙|🗺|🧭|🧳|🚌/.test(s)) return 'ride';
+  if (/safety|shield|crisis|harbor|screen|alert|urgent|storm|weather|aed|lock|key|passkey|rest|sabbath|🚨|🛡|🔒|🔑|⛈|🩺|⚠|🛑/.test(s)) return 'safety';
+  if (/visit|pray|heart|grief|homebound|communion|care|shepherd|watch|thank|bless|talk|friend|welcome|neighbor|fellow|walk|listen|💛|❤|🙏|🕊|🤝|💬|🌿|🕯|👋|🌱/.test(s)) return 'visit';
+  if (/home|house|yard|snow|lawn|shed|tool|church|building|porch|shutoff|kiosk|repair|ramp|🏠|🏡|🔧|🛠|🧹|❄|🚪/.test(s)) return 'home';
+  return 'admin';
+}
+
+export function renderPreAttentiveBadge(iconOrHint = '', { title = '', family = '', size = 18, className = '' } = {}) {
+  const famKey = PRE_ATTENTIVE_FAMILIES[family] ? family : classifyPreAttentiveFamily(iconOrHint, title);
+  const fam = PRE_ATTENTIVE_FAMILIES[famKey] || PRE_ATTENTIVE_FAMILIES.admin;
+  return el('span', {
+    class: ('pre-anchor-well ' + fam.cls + ' ' + className).trim(),
+    'aria-hidden': 'true',
+    'data-pre-family': famKey
+  }, [iconEl(fam.icon, { size })]);
+}
+
+export function createAnchoredRow({
+  family = '',
+  iconHint = '',
+  title = '',
+  leadStem = '',
+  detail = '',
+  effort = '',
+  dest = 'sheet',
+  status = '',
+  onClick = null,
+  className = ''
+} = {}) {
+  const destGlyph = dest === 'file' ? '↓' : dest === 'external' ? '↗' : dest === 'none' ? '' : '›';
+  const tag = typeof onClick === 'function' ? 'button' : 'div';
+  const attrs = { class: ('pre-anchored-row ' + className).trim() };
+  if (tag === 'button') {
+    attrs.type = 'button';
+    attrs.onClick = onClick;
+  }
+  const textCol = el('span', { class: 'pre-row-text' }, [
+    el('span', { class: 'pre-row-title-line' }, [
+      status ? el('span', { class: 'pre-status-pip status-' + status, 'aria-hidden': 'true' }) : null,
+      leadStem ? el('strong', { class: 'pre-lead-stem', text: leadStem }) : null,
+      title ? el('span', { class: leadStem ? 'pre-row-rest' : 'pre-row-main', text: leadStem ? ' — ' + title : title }) : null
+    ].filter(Boolean)),
+    detail ? el('span', { class: 'pre-row-detail muted', text: detail }) : null
+  ].filter(Boolean));
+
+  const trail = (effort || destGlyph)
+    ? el('span', { class: 'pre-row-trail' }, [
+        effort ? el('span', { class: 'pre-effort-pill', text: effort }) : null,
+        destGlyph ? el('span', { class: 'pre-dest-glyph', 'aria-hidden': 'true', text: destGlyph }) : null
+      ].filter(Boolean))
+    : null;
+
+  return el(tag, attrs, [
+    el('span', { class: 'pre-anchor-lane', 'aria-hidden': 'true' }, [
+      renderPreAttentiveBadge(iconHint, { title: title || leadStem, family, size: 17 })
+    ]),
+    textCol,
+    trail
+  ].filter(Boolean));
 }
