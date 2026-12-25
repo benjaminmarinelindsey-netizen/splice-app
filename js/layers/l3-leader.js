@@ -1,3 +1,4 @@
+import { openNeighboringCareCircleSheet, openFirst90DaysRhythmSheet, openUnseenNeighborsPulseSheet } from '../core/network-care-v295.js';
 import { openSermonToStreetPublisherSheet, openCivicImpactReceiptSheet, openStandaloneCareOsSheet } from '../core/force-multipliers-v294.js';
 import { openInteropHubSheet } from '../core/interop-hub-v293.js';
 import { renderPasskeyAndPushCard } from '../core/edge-local-v291.js';
@@ -112,7 +113,7 @@ function openLeaderHandoffChecklistSheet(tenant) {
     printable: true,
     items: [
       { label: '0. Clergy Confidentiality Stamp (0 Private Pastor Notes Included)', detail: 'End-to-end encrypted Private Pastor Notes remain permanently sealed and excluded from this succession handoff. Only institutional care continuity transfers.' },
-      { label: '1. Institutional Care Memory Transfer', detail: 'Review active Shut-In & Nursing-Home Visit Loops, upcoming 365-Day Grief & Surgery Anniversaries, Screened Caregiver Respite Circles, and open Deacon Benevolence bridges with the incoming shepherd.' },
+      { label: '1. Institutional Care Memory Transfer', detail: 'Review active Homebound & Care-Center Visit Loops, upcoming 365-Day Grief & Surgery Anniversaries, Screened Caregiver Respite Circles, and open Deacon Benevolence bridges with the incoming shepherd.' },
       { label: '2. Clean Access & Session Revocation', detail: 'Step down the departing leader’s key in Team Keys & Locks (immediately revokes active sessions and scheduled alerts).' },
       { label: '3. Rotate On-Call & 2-Signer Voucher Approvers', detail: 'Confirm at least 2 active Ordained Pastors and 2 active Care Team approvers remain active so crisis escalation and utility bridges never stall.' },
       { label: '4. Public Blessing & Unhurried Rest Season', detail: 'Honor the departing pastor or deacon publicly and bless a clean transition with zero lingering admin pings.' }
@@ -152,7 +153,7 @@ function openQuietHeroesThankYouSheet(tenant, preselectedHeroId = '') {
   drawHeroChips();
 
   openSheet({
-    title: 'Quiet Heroes Weekly Thank-You Note',
+    title: 'Steady Helpers Weekly Thank-You Note',
     subtitle: 'Personal 1-on-1 encouragement — never a public leaderboard or point tally',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
@@ -279,7 +280,7 @@ function renderMonday321BriefCard(container, tenant) {
         ))
       ]),
       el('div', { class: 'brief-box' }, [
-        el('strong', { text: '2 Quiet Heroes to Thank + 1 Answered Prayer' }),
+        el('strong', { text: '2 Behind-the-Scenes Helpers to Thank + 1 Answered Prayer' }),
         el('div', { class: 'data-list block-gap-sm' }, [
           ...brief.twoHelpers.map(h =>
             el('div', { class: 'data-row' }, [
@@ -456,7 +457,7 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
           el('h2', { text: '⏱️ Bi-Vocational Pastor · 15-Minute Weekly Focus' }),
           el('p', {
             class: 'muted',
-            text: `Your 3 highest-leverage shepherd touches this week while everyday weekday requests go first to your ${careLeadTerm}.`
+            text: `Your 3 most meaningful shepherd touches this week while everyday weekday requests go first to your ${careLeadTerm}.`
           })
         ]),
         el('span', { class: 'badge badge-amber', text: '15-Min Focus' })
@@ -471,7 +472,7 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
           el('a', { href: '#l3-watch', class: 'btn btn-neutral btn-sm', text: 'Jump to Watch' })
         ]),
         el('div', { class: 'data-row' }, [
-          el('span', { text: '3. Encourage 1 Quiet Hero: Send a 60-second thank-you note to a behind-the-scenes helper.' }),
+          el('span', { text: '3. Encourage 1 Behind-the-Scenes Helper: Send a 60-second thank-you note to a behind-the-scenes helper.' }),
           el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: 'Send Note →', onClick: () => openQuietHeroesThankYouSheet(tenant) })
         ])
       ])
@@ -2125,6 +2126,7 @@ export function renderLayer3(container, tabId) {
           { id: "l3-tile-involvement-dial", roles: ["pastor", "elder"], icon: "🎛️", title: "Pastor Care Control", hint: "Choose which needs reach you directly", skipAutoTabs: true, info: "Set your 5-stop involvement level per care category, protect weekday bi-vocational hours, or activate sabbatical handoff.", renderSheet: b => renderShepherdInvolvementDialCard(b, { isOrdainedPastor: true }) },
           { id: "l3-pulse", aliasIds: ["l3-delegation", "l3-staff-rest"], roles: ["pastor", "elder"], icon: "🛡️", title: "On-Call & Staff Rest", hint: "Protect weekly sabbath and on-call shifts", wideView: true, skipAutoTabs: true, info: "Manage on-call pastor rotation, Care Team delegation permissions, and weekly unplugged rest days for staff.", renderSheet: b => renderTodaysPulseAndDelegation(b, tenant, cfg) },
           { id: "l3-tile-team-balance", roles: ["pastor", "elder"], icon: "⚖️", title: "Team Workload Balance", hint: "Compare requests against helper margin", wideView: true, skipAutoTabs: true, info: "Spot overloaded care lanes early and balance requests across neighborhood helpers.", renderSheet: b => renderAcuityCapacityBalancerCard(b) },
+          { id: "l3-tile-care-circle-4a", roles: ["pastor", "elder"], icon: "🤝", title: "Neighboring Care Circle", hint: "Share overflow favors with trusted local churches", onOpen: () => openNeighboringCareCircleSheet() },
           { id: "l3-tile-care-radar", roles: ["pastor", "elder"], icon: "📡", title: "Care Rhythm Radar", hint: "Weekly care tempo and helper breathers", wideView: true, skipAutoTabs: true, info: "Review weekly neighborhood care tempo and spot stretched lanes before helpers tire.", renderSheet: b => renderShepherdRadar(b, tenant, cfg) }
         ])
       });
@@ -2187,7 +2189,7 @@ export function renderLayer3(container, tabId) {
       rows: [
         ...(openQ.slice(0, 1).map(q => ({ icon: "🚨", title: q.label, meta: `${q.tier || "Pastoral"} · Tap to review`, pill: "New", pillClass: "badge-rose", onClick: () => openMountedComponentSheet({ title: "On-Call & Delegation", wideView: true, skipAutoTabs: true, renderFn: b => renderTodaysPulseAndDelegation(b, tenant, cfg) }) }))),
         { isDemoSeed: true, icon: "🏥", title: "Arthur M. (Oak Area) · Walk-In Brief", meta: "8-mo bereavement arc · 2 soup drops covered Thu", pill: "10-Sec Brief", onClick: () => openMountedComponentSheet({ title: "Hospital & Home Walk-In Briefs", skipAutoTabs: true, renderFn: b => renderWalkInBriefsOnly(b) }) },
-        { isDemoSeed: true, icon: "🕯️", title: "Evelyn R. (Room 204) · Shut-In Flock", meta: "Nursing care · Appreciates hymns & 15m morning visit", pill: "Deacon Loop", pillClass: "badge-emerald", onClick: () => openMountedComponentSheet({ title: "Shut-In & Nursing Card Sheet", skipAutoTabs: true, renderFn: b => renderShutInFlockOnly(b) }) }
+        { isDemoSeed: true, icon: "🕯️", title: "Evelyn R. (Room 204) · Homebound Care", meta: "Nursing care · Appreciates hymns & 15m morning visit", pill: "Deacon Loop", pillClass: "badge-emerald", onClick: () => openMountedComponentSheet({ title: "Shut-In & Nursing Card Sheet", skipAutoTabs: true, renderFn: b => renderShutInFlockOnly(b) }) }
       ]
     });
 
@@ -2199,7 +2201,7 @@ export function renderLayer3(container, tabId) {
         { id: "l3-tile-clergy-inbox", roles: ["pastor"], icon: "🔒", title: "Pastor Notes", hint: "Private locked notes for pastors", badge: "Pastor Only", badgeClass: "badge-emerald", info: "Read private confidential member notes unlocked strictly inside your browser with your Pastor Master Key.", onOpen: () => openOrdainedPastorSanctuaryInboxSheet() },
         { id: "l3-watch", roles: ["pastor", "elder"], icon: "🏮", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", badge: blank ? "0 Quiet" : "3 Quiet", badgeClass: "badge-amber", wideView: true, skipAutoTabs: true, info: "Notice households quietly stepping back from serving or tables — honors 2-of-5 Sundays, shift work, and rest weeks.", renderSheet: b => renderShepherdsWatch(b) },
         { id: "l3-care-story-and-blindspots", roles: ["pastor", "elder"], icon: "🏥", title: "Walk-In Care Briefs", hint: "10-second family history before visiting", skipAutoTabs: true, info: "Review recent meals, repairs, and grief milestones in 10 seconds before walking into a hospital room.", renderSheet: b => renderWalkInBriefsOnly(b) },
-        { id: "l3-beyond-walls-flock-pantry", roles: ["pastor", "elder", "office"], icon: "🕯️", title: "Shut-In & Nursing Cards", hint: "8-name visit loop and card sheet", skipAutoTabs: true, info: "Coordinate visits, 4-up handwritten cards, and optional Homebound Communion for nursing-home and deployed members.", renderSheet: b => renderShutInFlockOnly(b) }
+        { id: "l3-beyond-walls-flock-pantry", roles: ["pastor", "elder", "office"], icon: "🕯️", title: "Homebound & Nursing Cards", hint: "8-name visit loop and card sheet", skipAutoTabs: true, info: "Coordinate visits, 4-up handwritten cards, and optional Homebound Communion for nursing-home and deployed members.", renderSheet: b => renderShutInFlockOnly(b) }
       ])
     });
 
@@ -2208,7 +2210,9 @@ export function renderLayer3(container, tabId) {
       tiles: filterTilesByRole([
         { id: "l3-situation-room", roles: ["pastor", "elder"], icon: "🔎", title: "Who Do We Have?", hint: "Find member skills or lived experience", wideView: true, skipAutoTabs: true, info: "Search private member trades, languages, business leaders, and walked-this-road mentors for warm pastoral introductions.", renderSheet: b => renderPastorWholeFlockFinder(b) },
         { id: "l3-tile-audio-coffee", roles: ["pastor"], icon: "☕", title: "3-Min Morning Brief", hint: "Listen to today’s pastoral summary", skipAutoTabs: true, info: "Listen hands-free to your 3-minute morning care summary on your commute.", renderSheet: b => renderPastorMorningCoffeeBrief(b, { onThankQuietHero: () => openQuietHeroesThankYouSheet(tenant) }) },
-        { id: "l3-tile-quiet-heroes", roles: ["pastor", "elder"], icon: "🙌", title: "Thank a Quiet Hero", hint: "Send a 1-on-1 thank-you note", onOpen: () => openQuietHeroesThankYouSheet(tenant) },
+        { id: "l3-tile-quiet-heroes", roles: ["pastor", "elder"], icon: "🙌", title: "Thank a Steady Helper", hint: "Send a 1-on-1 thank-you note", onOpen: () => openQuietHeroesThankYouSheet(tenant) },
+        { id: "l3-tile-first-90-days", roles: ["pastor", "elder"], icon: "🌱", title: "First 90 Days Rhythm", hint: "Twelve calm listening wins for a new season", onOpen: () => openFirst90DaysRhythmSheet() },
+        { id: "l3-tile-unseen-pulse", roles: ["pastor", "elder"], icon: "🧭", title: "Unseen Neighbors Pulse", hint: "Optional weekly check for quiet neighborhoods", onOpen: () => openUnseenNeighborsPulseSheet() },
         { id: "l3-tile-sermon-street", roles: ["pastor", "elder"], icon: "📖", title: "Sermon to Street", hint: "Turn Sunday themes into Monday steps", onOpen: () => openSermonToStreetPublisherSheet() },
         { id: "l3-tile-ask-lobby", roles: ["pastor", "office"], icon: "📝", title: "10-Sec Hallway Note", hint: "Save a Sunday lobby conversation", skipAutoTabs: true, info: "Turn a quick Sunday hallway conversation or front-desk phone call into a 30/60/90-day care follow-up.", renderSheet: b => renderAskCareDeskAndLobbyCatchBar(b) }
       ])

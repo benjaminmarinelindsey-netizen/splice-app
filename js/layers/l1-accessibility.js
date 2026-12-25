@@ -120,7 +120,7 @@ export function openTwoMinuteQuickLookSheet() {
       photoStatus.textContent = 'No photo attached.';
       return;
     }
-    photoStatus.textContent = 'Removing camera & location metadata on your device…';
+    photoStatus.textContent = 'Removing hidden photo location details on your device…';
     const res = await stripImageExifToSizeLabel(f);
     if (res.ok) {
       scrubbedPhotoMeta = res;

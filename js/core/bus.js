@@ -36,7 +36,7 @@ export const CHURCH_SIZE_BANDS = [
   { id: 'mid', label: '126–250 (Mid-Size Church)', flockTip: 'Sweet spot for 12-home Care Teams, Care Helpers, and 6 public neighborhood hubs.' },
   { id: 'large', label: '251–600 (Large Church)', flockTip: 'Route practical needs to Small Groups first, backed by Care Leads and two-signer Care Fund checks.' },
   { id: 'larger', label: '601–1,500 (Larger Church)', flockTip: 'Use Neighborhood Care Leads, 8-hour unclaimed safety nets, and rotating helper rest weeks.' },
-  { id: 'xl', label: '1,500+ (Very Large / Regional)', flockTip: 'Deploy parish Care Desks, partner church coordination, and one-way church calendar sync.' },
+  { id: 'xl', label: '1,500+ (Very Large / Regional)', flockTip: 'Launch parish Care Desks, partner church coordination, and one-way church calendar sync.' },
   { id: 'multicampus', label: 'Multi-Campus (2+ Locations)', flockTip: 'Empower campus-level Care Teams with shared elder oversight and automatic volunteer pace caps.' }
 ];
 

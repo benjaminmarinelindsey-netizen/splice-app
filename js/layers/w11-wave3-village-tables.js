@@ -140,7 +140,7 @@ export function renderSoloParentAndVillageSkillsCard(container) {
         }),
         el('div', { class: 'data-row wp-check-row' }, [
           el('div', {}, [
-            el('strong', { text: '\u{1F527} Quarterly 60-Minute House & Car Pit-Crew Blitz (2 Screened Helpers)' }),
+            el('strong', { text: '\u{1F527} Quarterly 60-Minute House & Car Helper Crew (2 Screened Helpers)' }),
             el('p', { class: 'muted', text: 'Knocks out 5 nagging 10-minute chores in one Saturday hour: HVAC/air filters, wiper blades, high smoke-detector batteries, sticking latches & outdoor spigots.' })
           ]),
           el('button', {

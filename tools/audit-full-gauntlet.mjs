@@ -105,6 +105,8 @@ async function run() {
     mcpAndAppConnectionsPassed: false,
     careSprintsAndSermonPassed: false,
     civicAndStandalone2APassed: false,
+    movingPassAndTalkPrepPassed: false,
+    careCircle4AAndCleanVoicePassed: false,
     axeViolations: [],
     xssPassed: false,
     offlinePassed: false
@@ -635,6 +637,61 @@ async function run() {
       await ctx.close();
     }
 
+
+    // --- PILLAR 1P & 1Q: v29.5.0 Moving Pass, Local Talk Prep, Care Circle 4A & Clean Warmth Voice ---
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await ctx.addInitScript(() => {
+        const snap = { tenantId: 'westbridge', configByTenant: { westbridge: { practiceMode: true } }, welcomeDismissed: true, opsEnabled: true, pilotPersona: 'pastor' };
+        localStorage.setItem('splice:westbridge:state_v19', JSON.stringify(snap));
+        localStorage.setItem('splice_state_v19', JSON.stringify(snap));
+        sessionStorage.setItem('splice_leader_verified', '1');
+        sessionStorage.setItem('splice_leader_tenant', 'westbridge');
+        sessionStorage.setItem('splice_leader_role', 'pastor');
+      });
+      const page = await ctx.newPage();
+      await page.goto(baseUrl + '/?church=westbridge&ops=1&go=my-household', { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(450);
+
+      const moveRes = await page.evaluate(() => {
+        const hasCard = Boolean(document.getElementById('v295MyHouseContinuityCard'));
+        const pass = typeof window.spliceIssueWarmMovingPass === 'function'
+          ? window.spliceIssueWarmMovingPass({ familyFirstNames: 'Mark & Anna', destinationZip: '55376' })
+          : null;
+        return Boolean(hasCard && pass && pass.memberHeldOnly && pass.zeroDirectoryShared && /^WELCOME-/.test(pass.code));
+      });
+
+      // Open Gentle & Honest Talk Prep and verify local-only notice
+      await page.evaluate(() => { if (typeof window.spliceOpenGentleTalkPrep === 'function') window.spliceOpenGentleTalkPrep(); });
+      await page.waitForTimeout(300);
+      const talkRes = await page.evaluate(() => {
+        const txt = document.getElementById('shellRoot')?.innerText || '';
+        return /100% Private to Your Screen/i.test(txt) && /Gentle & Honest Talk Prep/i.test(txt);
+      });
+      report.movingPassAndTalkPrepPassed = Boolean(moveRes && talkRes);
+
+      // Navigate to Desk -> Pastor Home & Team & Board to verify Care Circle 4A, 90-Day Rhythm & zero cold/jargon copy
+      await page.goto(baseUrl + '/?church=westbridge&ops=1&role=l3', { waitUntil: 'networkidle', timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(450);
+      for (let i = 0; i < 4; i++) {
+        const open = await page.evaluate(() => Boolean(document.getElementById('shellRoot') && !document.getElementById('shellRoot').hidden));
+        if (!open) break;
+        const b = page.locator('#shellRoot button').first();
+        if (await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await page.waitForTimeout(240); } else break;
+      }
+
+      const pastorVoiceOk = await page.evaluate(() => {
+        const txt = document.getElementById('mainView')?.innerText || '';
+        const has90 = /First 90 Days Rhythm/i.test(txt);
+        const hasUnseen = /Unseen Neighbors Pulse/i.test(txt);
+        const noCold = !/\b(Shut-In|Blind-Spot|Quiet Hero|Rookie|Care-OS|ChMS)\b/i.test(txt);
+        const circle = typeof window.spliceGetCareCircleState === 'function' ? window.spliceGetCareCircleState() : null;
+        return Boolean(has90 && hasUnseen && noCold && circle?.trustModel === 'invite_only_4a' && circle?.nonDrivingOnly && circle?.zeroMemberListsShared);
+      });
+      report.careCircle4AAndCleanVoicePassed = pastorVoiceOk;
+      await ctx.close();
+    }
+
     // --- PILLAR 4: XSS Injection Red-Team ---
     {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 840 } });
@@ -716,6 +773,9 @@ async function run() {
   console.log(`23. Stateless MCP 3A & App Tile:${report.mcpAndAppConnectionsPassed ? 'PASS' : 'FAIL'}`);
   console.log(`24. 14-Day Sprints & Sermon:    ${report.careSprintsAndSermonPassed ? 'PASS' : 'FAIL'}`);
   console.log(`25. Civic Receipt & Standalone: ${report.civicAndStandalone2APassed ? 'PASS' : 'FAIL'}`);
+  console.log(`26. Moving Pass & Talk Prep:    ${report.movingPassAndTalkPrepPassed ? 'PASS' : 'FAIL'}`);
+  console.log(`27. Care Circle 4A & Clean Copy:${report.careCircle4AAndCleanVoicePassed ? 'PASS' : 'FAIL'}`);
+  // ${report.civicAndStandalone2APassed ? 'PASS' : 'FAIL'}`);
   //${report.mcpAndAppConnectionsPassed ? 'PASS' : 'FAIL'}`);
   //   ${report.deepLinkBypassPassed ? 'PASS' : 'FAIL'}`);
   //     ${report.offlinePassed ? 'PASS' : 'FAIL'}`);

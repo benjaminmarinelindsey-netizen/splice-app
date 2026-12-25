@@ -499,7 +499,7 @@ export function renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(container)
     el('div', { class: 'wp-hero-top' }, [
       el('div', {}, [
         el('span', { class: 'badge badge-harbor', text: 'Leaders Only · Hidden From Peers' }),
-        el('h2', { class: 'block-gap-sm', text: 'Household Care Story Timeline & Silent-Flock Blind-Spot Radar' }),
+        el('h2', { class: 'block-gap-sm', text: 'Household Care Story Timeline & Quiet Check-In Pulse' }),
         el('p', { class: 'muted', text: briefing.blindSpots.actionSummary })
       ]),
       el('div', { class: 'stack-row' }, [
@@ -648,7 +648,7 @@ export function renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(container)
     el('summary', { class: 'wp-hero-top' }, [
       el('div', {}, [
         el('strong', { text: '🕯️ Nursing-Home / Deployed 8-Name Deacon Flock, 4-Up Card Chain & 365-Day Holiday Grief Arc' }),
-        el('p', { class: 'muted', text: 'Prevents forgotten shut-ins and Month-2 grief silence — plus optional Homebound Communion tracking for liturgical parishes.' })
+        el('p', { class: 'muted', text: 'Keeps homebound neighbors remembered and Month-2 grief silence — plus optional Homebound Communion tracking for liturgical parishes.' })
       ]),
       el('span', { class: 'badge badge-harbor', text: 'Shepherd Flock ▾' })
     ]),

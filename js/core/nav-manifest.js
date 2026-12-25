@@ -185,7 +185,7 @@ export const NESTED_RAIL_SECTIONS = {
         { id: 'l3-tile-clergy-inbox', label: 'Private Pastor Notes', matchText: 'Notes' },
         { id: 'l3-watch', label: 'Shepherd’s Watch Check-Ins', matchText: 'Drift' },
         { id: 'l3-care-story-and-blindspots', label: 'Hospital Walk-In Care Briefs', matchText: 'Briefs' },
-        { id: 'l3-beyond-walls-flock-pantry', label: 'Shut-In & Nursing Card Sheet', matchText: 'Shut-In' }
+        { id: 'l3-beyond-walls-flock-pantry', label: 'Homebound & Care-Center Card Sheet', matchText: 'Homebound' }
       ]
     },
     {

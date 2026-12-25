@@ -111,7 +111,7 @@ export function openPastorChampionKitSheet({ onOpenForPastors = null } = {}) {
 
   openSheet({
     title: '\u{1F49B} Bring Splice to Your Church',
-    subtitle: 'Everything you need to share a respectful 30-second note or 1-page handout with your Pastor, Deacons, or Care Lead.',
+    subtitle: 'Everything you need to share a respectful 30-second note or 1-page overview with your Pastor, Deacons, or Care Lead.',
     detent: 'full',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
@@ -133,7 +133,7 @@ export function openPastorChampionKitSheet({ onOpenForPastors = null } = {}) {
           el('button', {
             type: 'button',
             class: 'btn btn-harbor btn-sm',
-            text: '\u{1F5A8}\uFE0F Print 1-Page Pastor & Elder Handout (With QR)',
+            text: '\u{1F5A8}\uFE0F Print 1-Page Pastor & Elder Overview (With QR)',
             onClick: () => {
               closeShell(true);
               openQuickCard({

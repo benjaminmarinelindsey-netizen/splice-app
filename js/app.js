@@ -1899,7 +1899,7 @@ function renderForChurchesLanding(container) {
         el('button', {
           type: 'button',
           class: 'btn btn-neutral',
-          text: '\u{1F49B} Print / Text 1-Page Pastor Handout',
+          text: '\u{1F49B} Print / Text 1-Page Pastor Overview',
           onClick: () => openPastorChampionKitSheet()
         })
       ])
@@ -2112,13 +2112,13 @@ function renderPilotLensRibbon() {
     el('button', {
       type: 'button',
       class: 'pilot-pill',
-      text: '2. Care Team Triage',
+      text: '2. Care Team Desk',
       onClick: () => {
         activeForChurchesLanding = false;
         setPilotPersona('care_lead');
         setSpace('desk', { deskLayer: 'l2' });
         if (!state.pilotLensCollapsed) togglePilotLensCollapsed();
-        showToast('Previewing Care Team Desk — see open neighbor needs & triage.');
+        showToast('Previewing Care Team Desk — see open neighbor needs and coordinate care.');
       }
     }),
     el('button', {
@@ -2948,7 +2948,7 @@ window.addEventListener('scroll', () => {
 window.addEventListener('online', () => {
   setSyncStatus('ready');
   updateAmbientSyncPill();
-  showToast('Back online — synced.');
+  showToast('Back online — everything is up to date.');
 });
 
 window.addEventListener('offline', () => {
@@ -3571,7 +3571,7 @@ if (typeof window !== "undefined") {
   }
   if (curParams.get("rescued") === "1") {
     window.addEventListener("load", () => {
-      showToast("App cache refreshed cleanly \u2713");
+      showToast("App refreshed cleanly \u2713");
       try { window.history.replaceState(null, "", window.location.pathname); } catch {}
     });
   }

@@ -273,7 +273,7 @@ export function getValleysCatalog() {
 
 export function getLearningTracks() {
   return [
-    { id: 'lt_hospital', group: 'Ministry Formation Tracks', label: 'Hospital, Hospice & Shut-In Visitation' },
+    { id: 'lt_hospital', group: 'Ministry Formation Tracks', label: 'Hospital, Hospice & Homebound Visitation' },
     { id: 'lt_crisis_listen', group: 'Ministry Formation Tracks', label: 'Calm Support in Urgent Moments' },
     { id: 'lt_open_table', group: 'Ministry Formation Tracks', label: 'Hosting an Shared Table or Small Group' },
     { id: 'lt_gospel_share', group: 'Ministry Formation Tracks', label: 'Sharing the Gospel Naturally in Everyday Life' },

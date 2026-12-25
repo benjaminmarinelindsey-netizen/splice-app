@@ -616,7 +616,7 @@ function openAddTenderDateSheet(data) {
           data.tenderDates = data.tenderDates.slice(0, 15);
           saveL15State(data);
           closeShell(true);
-          showToast('Tender date added to your radar.');
+          showToast('Tender date saved to your reminders.');
           notify();
         }
       })

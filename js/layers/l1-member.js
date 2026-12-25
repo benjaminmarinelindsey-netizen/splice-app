@@ -1,3 +1,4 @@
+import { renderMyHouseContinuityCard, renderTogetherTalkPrepButton } from '../core/network-care-v295.js';
 import { renderCareSprintsStrip, renderSermonToStreetStripIfActive } from '../core/force-multipliers-v294.js';
 import { renderZeroFormUnfoldCard, renderSostaFairMatchStrip } from '../core/zero-form-ai-v292.js';
 import { shareGroupChatClaimLink } from '../core/zero-wall-v290.js';
@@ -2935,6 +2936,7 @@ function renderGather(container) {
     onOpenBlindTable: () => openMountedComponentSheet({ title: "Shared Meal & Table Builder", renderFn: b => renderGoodSamaritanMealShareCard(b) }),
     renderCareTidesFn: box => {
       renderTogetherCareTideZone(box, { onOpenFullCarePage: tok => openCarePageByToken(tok) });
+  renderTogetherTalkPrepButton(box);
       renderGuiTileShelf(box, {
         shelfTitle: "Care Tide Actions & Comfort Settings",
         tiles: [
@@ -2975,6 +2977,7 @@ function renderMyCare(container) {
 
   if (normalizedSub === 'card') {
     renderMyHouseV285Stack(container, { onUpdated: () => notify() });
+  renderMyHouseContinuityCard(container);
   }
 
   if (normalizedSub === 'boundaries') {

@@ -1,7 +1,7 @@
 /**
  * Splice™ v24.1.0 — Build A Layer Module:
  * 1. 7-Role + New-vs.-Veteran Pastoral Analytics Workspace with <2KB Pure SVG 13-Week Sparklines & 1-Page Board Packet
- * 2. 100% AI-Free Deterministic Mode Switch + Printable 1-Page Board AI & Data Covenant
+ * 2. 100% AI-Free Mode Switch + Printable 1-Page Board AI & Data Covenant
  * 3. 1-Click Complete Zero-Lock-In Church Archive Export + Standalone Offline Vault Decrypter
  * 4. 90-Second "First-3-Seeds" Go-Live Wizard (Prevents Empty-Porch Cold Start)
  * 5. 18-Second Zero-Shell External Link View (/?carepage=, /?table= — Zero Ads, Zero Exposed Helper Phones)
@@ -175,7 +175,7 @@ export function renderGovernanceArchiveAndSeedLaunchCard(container) {
       el('div', { class: 'data-list block-gap-sm' }, [
         el('div', { class: 'data-row wp-check-row' }, [
           el('div', {}, [
-            el('strong', { text: aiFree ? '🔒 100% AI-Free Deterministic Mode (Cloud AI Disabled)' : '🛡️ Congregation AI Policy & 1-Switch AI-Free Mode' }),
+            el('strong', { text: aiFree ? '🔒 100% AI-Free Mode (Cloud AI Disabled)' : '🛡️ Congregation AI Policy & 1-Switch AI-Free Mode' }),
             el('p', { class: 'muted', text: 'Private Pastor Notes and Family Emergency Binders NEVER touch AI in any mode. Flip this switch anytime to run 100% simple local rules (no AI).' })
           ]),
           el('div', { class: 'stack-row' }, [
@@ -186,7 +186,7 @@ export function renderGovernanceArchiveAndSeedLaunchCard(container) {
               onClick: () => {
                 updateTenantConfig({ aiFreeDeterministicMode: !aiFree });
                 draw();
-                showToast(!aiFree ? '100% AI-Free Deterministic Mode enabled across your church ✓' : 'Optional backstage helper tools re-enabled (Sanctuary & Binders remain 100% zero-AI).');
+                showToast(!aiFree ? '100% AI-Free Mode enabled across your church ✓' : 'Optional backstage helper tools re-enabled (Sanctuary & Binders remain 100% zero-AI).');
               }
             }),
             el('button', {
@@ -202,7 +202,7 @@ export function renderGovernanceArchiveAndSeedLaunchCard(container) {
                     { label: '1. Zero Synthetic Pastoral Care', detail: 'Splice never uses chatbots to pray with, counsel, or impersonate pastors or neighbors.' },
                     { label: '2. Hard Sanctuary & Binder Firewall', detail: 'End-to-end encrypted Private Pastor Notes and Emergency Binders are mathematically unreadable by servers or AI.' },
                     { label: '3. Zero Donor or Attendance Surveillance', detail: 'Splice never ingests giving records or flags households based on tithe changes.' },
-                    { label: '4. One-Switch No-AI Control', detail: `Current Church Setting: ${getConfig().aiFreeDeterministicMode ? '100% AI-Free Deterministic Mode' : 'Backstage Admin Helpers Only (Zero PII)'}.` },
+                    { label: '4. One-Switch No-AI Control', detail: `Current Church Setting: ${getConfig().aiFreeDeterministicMode ? '100% AI-Free Mode' : 'Backstage Admin Helpers Only (Zero PII)'}.` },
                     { label: '5. Zero Third-Party AI Training & Public-Only Setup', detail: 'Congregation notes, counseling details, medical records, and giving data are never sent to external AI models or used to train third-party AI. Automated setup reads public church web pages only.' },
                     { label: '6. Bundled Senior Voice-Clone Scam-Shield Safe-Word Card', detail: 'Family Fridge Rule: Pick a 2-word family safe word today. If an urgent caller claiming to be a pastor, grandchild, or bank asks for gift cards, wire transfers, or crypto—ask for the safe word, hang up, and call their saved number directly.' }
                   ]

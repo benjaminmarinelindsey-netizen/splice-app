@@ -157,7 +157,7 @@ export function openTwoTapClaimSheet(encodedToken) {
 
   const body = mk('div', 'data-list v290-claim-body');
   const notice = mk('div', 'notice-bar');
-  notice.textContent = 'Zero-login 2-tap handoff · Nothing is claimed until you tap Confirm below.';
+  notice.textContent = 'Quick 2-tap sign-up · Nothing is claimed until you tap Confirm below.';
   body.appendChild(notice);
 
   const summary = mk('div', 'card v290-claim-card');
@@ -233,7 +233,7 @@ export function openTwoTapClaimSheet(encodedToken) {
     icsBtn.type = 'button';
     icsBtn.addEventListener('click', () => {
       downloadFavorIcs(payload);
-      showToast('Calendar invite (.ics) downloaded ✓');
+      showToast('Calendar reminder saved ✓');
     });
 
     const closeDone = mk('button', 'btn btn-neutral', 'Done');

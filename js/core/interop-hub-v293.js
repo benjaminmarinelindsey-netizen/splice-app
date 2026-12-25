@@ -126,7 +126,7 @@ export function openInteropHubSheet() {
   // 1. Sidecar vs Standalone Care-OS Mode (Choice 2A)
   const modeCard = mk('div', 'card v293-interop-card');
   modeCard.appendChild(mk('strong', '', '1. Coexistence Mode (No Duplication)'));
-  modeCard.appendChild(mk('p', 'muted v292-launcher-sub', 'Run beside your current church software, or turn on Standalone Care-OS if your church has none.'));
+  modeCard.appendChild(mk('p', 'muted v292-launcher-sub', 'Run beside your current church software, or turn on the Standalone Church Directory if your church has none.'));
   const modeRow = mk('div', 'wp-chip-grid block-gap-sm');
   const curMode = cfg.chmsMode === 'standalone' ? 'standalone' : 'sidecar';
 
@@ -137,19 +137,19 @@ export function openInteropHubSheet() {
     b.addEventListener('click', () => {
       cfg.chmsMode = id;
       notify();
-      showToast(id === 'standalone' ? 'Standalone Care-OS mode enabled (no giving or minor records stored).' : 'Sidecar coexistence mode active.');
+      showToast(id === 'standalone' ? 'Standalone Church Directory enabled (no giving or child check-in records stored).' : 'Companion mode active alongside your church app.');
       openInteropHubSheet();
     });
     return b;
   };
-  modeRow.appendChild(makeModeBtn('sidecar', '🤝 Sidecar (With Existing Church App)'));
+  modeRow.appendChild(makeModeBtn('sidecar', '🤝 Companion Mode (With Existing Church App)'));
   modeRow.appendChild(makeModeBtn('standalone', '🏠 Standalone (No Church Software)'));
   modeCard.appendChild(modeRow);
   body.appendChild(modeCard);
 
   // 2. Universal 99% Interop Endpoints (Email, Webhook, BYO-Voicemail, Stateless MCP 3A)
   const epCard = mk('div', 'card v293-interop-card');
-  epCard.appendChild(mk('strong', '', '2. Universal App & Email Intake'));
+  epCard.appendChild(mk('strong', '', '2. Connect Church Apps & Email Forms'));
   epCard.appendChild(mk('p', 'muted v292-launcher-sub', 'Forward forms from any church or denominational app. Everything lands as a human-reviewed Care Desk draft.'));
 
   const presetSel = mk('select', 'select');
@@ -195,7 +195,7 @@ export function openInteropHubSheet() {
 
   // 3. Mandatory Pre-Beep Consent Greeting for BYO-Voicemail (Choice 1A)
   const vmCard = mk('div', 'notice-bar');
-  vmCard.textContent = 'Voicemail Consent Notice (Required for BYO Phone Forwarding): "You have reached our Care Line. Messages are transcribed automatically so a Care Lead can follow up. Stay on the line after the tone to consent, or press 2 for the church office."';
+  vmCard.textContent = 'Voicemail Consent Notice (Required When Forwarding a Church Phone Line): "You have reached our Care Line. Messages are transcribed automatically so a Care Lead can follow up. Stay on the line after the tone to consent, or press 2 for the church office."';
   body.appendChild(vmCard);
 
   const closeBtn = mk('button', 'btn btn-neutral', 'Close App Connections');

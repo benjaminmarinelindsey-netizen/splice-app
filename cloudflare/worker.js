@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v29.4.0';
+const BUILD_VERSION = 'v29.5.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1501,6 +1501,54 @@ export default {
         } catch {}
       }
       return jsonResp({ ok: true, source: 'deterministic_fallback', steps: fallback }, 200);
+    }
+
+    // 0I. v29.5.0 Warm Welcome Moving Pass (Member-Held 14-Day Double-Opt-In, Zero Directory Sharing)
+    if (url.pathname === '/api/relocation/issue' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const code = String(body.code || '').replace(/[^A-Z0-9-]/gi, '').slice(0, 28).toUpperCase();
+      if (!code) return jsonResp({ ok: false, error: 'missing_code' }, 400);
+      const record = {
+        code,
+        destinationZip: String(body.destinationZip || '').slice(0, 12),
+        helpfulFirstWeek: String(body.helpfulFirstWeek || 'Dinner & box unloading').slice(0, 90),
+        memberHeldOnly: true,
+        issuedAt: Date.now()
+      };
+      if (env.SPLICE_KV) {
+        await env.SPLICE_KV.put(`relocation_pass:${code}`, JSON.stringify(record), { expirationTtl: 14 * 86400 }).catch(() => {});
+      }
+      return jsonResp({ ok: true, code, expiresDays: 14, zeroDirectoryShared: true }, 201);
+    }
+
+    if (url.pathname === '/api/relocation/redeem' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const code = String(body.code || '').replace(/[^A-Z0-9-]/gi, '').slice(0, 28).toUpperCase();
+      if (!code || !env.SPLICE_KV) return jsonResp({ ok: false, error: 'invalid_or_expired' }, 404);
+      const raw = await env.SPLICE_KV.get(`relocation_pass:${code}`).catch(() => null);
+      if (!raw) return jsonResp({ ok: false, error: 'invalid_or_expired' }, 404);
+      await env.SPLICE_KV.delete(`relocation_pass:${code}`).catch(() => {});
+      return jsonResp({ ok: true, redeemed: true, pass: JSON.parse(raw) }, 200);
+    }
+
+    // 0J. v29.5.0 Neighboring Churches Care Circle (Choice 4A: Invite-Only 7-Day Circle Code, Non-Driving Guard)
+    if (url.pathname === '/api/care-circle/invite' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const inviteCode = String(body.inviteCode || '').replace(/[^A-Z0-9-]/gi, '').slice(0, 32).toUpperCase();
+      if (!inviteCode) return jsonResp({ ok: false, error: 'missing_invite_code' }, 400);
+      if (env.SPLICE_KV) {
+        await env.SPLICE_KV.put(`care_circle_4a:${inviteCode}`, JSON.stringify({
+          inviteCode,
+          trustModel: 'invite_only_4a',
+          nonDrivingOnly: true,
+          zeroMemberListsShared: true,
+          createdAt: Date.now()
+        }), { expirationTtl: 7 * 86400 }).catch(() => {});
+      }
+      return jsonResp({ ok: true, inviteCode, trustModel: 'invite_only_4a', expiresDays: 7 }, 201);
     }
 
     // 1. Zero-PII Production Health Endpoint

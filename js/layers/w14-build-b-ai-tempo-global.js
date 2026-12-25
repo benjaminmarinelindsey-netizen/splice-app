@@ -177,7 +177,7 @@ export function renderAskCareDeskAndLobbyCatchBar(container) {
   container.appendChild(el('section', { class: 'card card-spaced', id: 'l3-ask-desk-and-quick-catch' }, [
     el('div', { class: 'wp-hero-top' }, [
       el('div', {}, [
-        el('span', { class: 'badge badge-harbor', text: cfg.aiFreeDeterministicMode ? 'Deterministic Mode' : 'Zero-PII Shepherd Tools' }),
+        el('span', { class: 'badge badge-harbor', text: cfg.aiFreeDeterministicMode ? 'AI-Free Mode' : 'Zero-PII Shepherd Tools' }),
         el('h2', { class: 'block-gap-sm', text: 'Ask Care Desk, 10-Sec Lobby Catch & Paper Bulletin Snap' })
       ]),
       el('div', { class: 'stack-row' }, [

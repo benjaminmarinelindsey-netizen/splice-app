@@ -61,7 +61,7 @@ export const SIX_CS_PORCH_POCKET_TIPS = Object.freeze({
 
 export const ZERO_DOLLAR_SEATED_MARGIN_ROLES = Object.freeze([
   { id: 'phone_check_10m', label: '📞 10-Min Afternoon Friendly Phone Check ($0 · From Home)' },
-  { id: 'handwritten_card', label: '✉️ Write 2 Encouragement Cards for Shut-In / Deployed Flock ($0 · Seated)' },
+  { id: 'handwritten_card', label: '✉️ Write 2 Encouragement Cards for Homebound or Away-From-Home Neighbors ($0 · Seated)' },
   { id: 'church_freezer_drop', label: '🍲 Deliver Pre-Made Soup From Church Chest Freezer ($0 · 15 Min)' },
   { id: 'seated_box_labeler', label: '🏷️ Seated Box-Labeler or Supply Sorter on Move Crew ($0 · Seated)' }
 ]);

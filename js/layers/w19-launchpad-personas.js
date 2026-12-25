@@ -54,7 +54,7 @@ export const LAUNCHPAD_MILESTONES = Object.freeze([
     id: 'ms_care_tides_shutins',
     phase: 'walk',
     icon: '🍲',
-    title: 'Launch 14-Day Care Tides & 8-Name Shut-In Cards',
+    title: 'Launch 14-Day Care Tides & 8-Name Homebound Care Cards',
     recommendedTarget: 'First recovery meal calendar + monthly nursing-home/homebound loop',
     tilesUnlocked: ['l3-care-story-and-blindspots']
   },

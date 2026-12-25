@@ -35,7 +35,7 @@ function loadCareSprints() {
   return [
     {
       id: 'sprint_meals_14d',
-      title: '14-Day Porch Meal Sprint',
+      title: '14-Day Porch Meal Team',
       area: 'Local Neighborhoods',
       soloFriendly: true,
       endsLabel: futureDateLabel(14),
@@ -46,7 +46,7 @@ function loadCareSprints() {
     },
     {
       id: 'sprint_yard_14d',
-      title: '14-Day Senior Yard & Walk Sprint',
+      title: '14-Day Senior Yard & Walk Team',
       area: 'Nearby Homes',
       soloFriendly: true,
       endsLabel: futureDateLabel(14),
@@ -76,7 +76,7 @@ export function renderCareSprintsStrip(container, { soloOnly = false, onChanged 
 
   const head = mk('div', 'v294-head-row');
   const titleWrap = mk('div', '');
-  titleWrap.appendChild(mk('strong', '', '🏁 14-Day Care Sprints'));
+  titleWrap.appendChild(mk('strong', '', '🏁 14-Day Neighbor Care Teams'));
   titleWrap.appendChild(mk('p', 'muted v292-launcher-sub', 'Short, time-boxed neighbor teams with a clear finish line — never a lifelong committee.'));
   head.appendChild(titleWrap);
   head.appendChild(mk('span', 'badge badge-emerald', 'Auto-Wraps in 14d'));
@@ -90,7 +90,7 @@ export function renderCareSprintsStrip(container, { soloOnly = false, onChanged 
     info.appendChild(mk('p', 'muted v292-launcher-sub', `${sp.area} · Wraps ${sp.endsLabel} · ${sp.spotsFilled}/${sp.spotsTotal} neighbors`));
     row.appendChild(info);
 
-    const btn = mk('button', sp.joined ? 'btn btn-neutral btn-sm' : 'btn btn-amber btn-sm', sp.joined ? 'Joined ✓ (Leave)' : 'Join 14-Day Sprint');
+    const btn = mk('button', sp.joined ? 'btn btn-neutral btn-sm' : 'btn btn-amber btn-sm', sp.joined ? 'Joined ✓ (Leave)' : 'Join 14-Day Team');
     btn.type = 'button';
     btn.addEventListener('click', () => {
       const all = loadCareSprints();
@@ -228,7 +228,7 @@ export function openSermonToStreetPublisherSheet() {
       try {
         const resp = await fetch('/api/ai/sermon-to-street', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.4.0' },
+          headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '29.5.0' },
           body: JSON.stringify({ sermonTitle: t, themeText: th })
         });
         if (resp.ok) {
@@ -373,18 +373,18 @@ export function openStandaloneCareOsSheet() {
   const body = mk('div', 'data-list');
 
   const shield = mk('div', 'notice-bar');
-  shield.textContent = 'Care-OS Ceiling Active: Includes only Households (first names + area), Headcount Pulse, and Small Groups. Financial giving, payroll, and under-13 child check-in are permanently excluded.';
+  shield.textContent = 'Simple Church Care Directory: Includes only Households (first names + area), Headcount Pulse, and Small Groups. Financial giving, payroll, and under-13 child check-in are permanently excluded.';
   body.appendChild(shield);
 
   if (cfg.chmsMode !== 'standalone') {
     const modeRow = mk('div', 'card v294-sprint-item');
-    modeRow.appendChild(mk('span', 'muted', 'Currently in Sidecar mode alongside another church app.'));
+    modeRow.appendChild(mk('span', 'muted', 'Currently running alongside your church’s existing app.'));
     const switchBtn = mk('button', 'btn btn-amber btn-sm', 'Enable Standalone Mode');
     switchBtn.type = 'button';
     switchBtn.addEventListener('click', () => {
       cfg.chmsMode = 'standalone';
       notify();
-      showToast('Standalone Care-OS mode enabled.');
+      showToast('Standalone Church Directory enabled.');
       openStandaloneCareOsSheet();
     });
     modeRow.appendChild(switchBtn);
@@ -453,7 +453,7 @@ export function openStandaloneCareOsSheet() {
 
   openSheet({
     title: 'Standalone Care Directory',
-    subtitle: 'Zero-bloat directory, headcount pulse, and small-group roster for churches without a ChMS.',
+    subtitle: 'Simple household directory, headcount pulse, and small-group roster for churches without separate church software.',
     bodyNodes: [body],
     footerNodes: [closeBtn]
   });

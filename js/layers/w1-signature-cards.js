@@ -357,7 +357,7 @@ export function renderPastorMorningCoffeeBrief(container, { onThankQuietHero = n
         urgentTouch ? el('button', { type: 'button', class: 'btn btn-harbor btn-sm block-gap-sm', text: 'Open Care Desk \u2192', onClick: () => setSpace('desk', { deskLayer: 'l2', deskTab: 'active' }) }) : null
       ]),
       el('div', { class: 'card' }, [
-        el('span', { class: 'badge badge-amber', text: '2 \u00B7 Quiet Hero to Thank' }),
+        el('span', { class: 'badge badge-amber', text: '2 \u00B7 Steady Helper to Thank' }),
         el('strong', { class: 'block-gap-sm', text: 'Mark D. (3 early snow clearings & clinic ride)' }),
         el('p', { class: 'muted', text: 'Send a 15-second personal thank-you note \u2014 zero public leaderboards.' }),
         typeof onThankQuietHero === 'function' ? el('button', { type: 'button', class: 'btn btn-amber btn-sm block-gap-sm', text: 'Send 15-Sec Thank-You', onClick: onThankQuietHero }) : null
