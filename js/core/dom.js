@@ -154,7 +154,10 @@ export function runViewTransition(updateFn) {
   if (typeof updateFn !== 'function') return;
   if (typeof document.startViewTransition === 'function' && !prefersReducedMotion()) {
     try {
-      document.startViewTransition(() => { updateFn(); });
+      const vt = document.startViewTransition(() => { updateFn(); });
+      vt?.ready?.catch?.(() => {});
+      vt?.finished?.catch?.(() => {});
+      vt?.updateCallbackDone?.catch?.(() => {});
       return;
     } catch { /* fall through cleanly */ }
   }

@@ -27,7 +27,7 @@ import {
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded, syncActiveStopBar } from '../core/phase0-chrome.js';
 import { apiUpsertCarePage, apiSubmitCarePageShadowHold } from '../core/api.js';
 import { botanicalDivider, spotArt } from '../core/art.js';
-import { state, setSpace, getTenant, getConfig, getTerm, getAreaLabel, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isIosNonStandalone, isEmbeddedAppMode, setHorizonDays, saveProfile, saveProfileSilent, recordAndEvaluatePeerHelpAsk, pushMyCareTracker, pushCareQueueItem, cancelCareQueueItem, pushValleyBridgeRequest, notify, getSpeechRate, isLargeSimpleViewActive, toggleLargeSimpleView, rememberSessionEntry, recallSessionEntry, getChurchDNA, getMemberDNA, updateMemberDNA } from '../core/state.js';
+import { state, setBedsideMode, setSpace, getTenant, getConfig, getTerm, getAreaLabel, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isIosNonStandalone, isEmbeddedAppMode, setHorizonDays, saveProfile, saveProfileSilent, recordAndEvaluatePeerHelpAsk, pushMyCareTracker, pushCareQueueItem, cancelCareQueueItem, pushValleyBridgeRequest, notify, getSpeechRate, isLargeSimpleViewActive, toggleLargeSimpleView, rememberSessionEntry, recallSessionEntry, getChurchDNA, getMemberDNA, updateMemberDNA } from '../core/state.js';
 import {
   loadQuotes, loadNeedLadders, loadSafeHarbor,
   loadCrisisChecklists, loadCircles, getValleysCatalog,
@@ -2456,7 +2456,7 @@ function renderHome(container, tenant) {
     compact: true,
     tiles: [
       { id: "l1-this-week", icon: "📅", title: "This Week", hint: activeUpcoming.length ? `${activeUpcoming.length} items on your calendar` : "Your schedule for the week", badge: state.quietWeek ? "Quiet Week" : (activeUpcoming.length ? `${activeUpcoming.length} Active` : ""), badgeClass: "badge-emerald", info: "Check your claimed stops, church calendar events, or 15-minute weekly neighbor practice.", onOpen: openThisWeekMicroSheet },
-      { id: "l1-quick-bedside", icon: "🏥", title: "Bedside Board", hint: "3 jumbo hospital buttons", info: "Switch to high-contrast 3-Button Hospital Bedside Mode for tired eyes.", onOpen: () => { state.bedsideMode = true; notify(); } },
+      { id: "l1-quick-bedside", icon: "🏥", title: "Bedside Board", hint: "3 jumbo hospital buttons", info: "Switch to high-contrast 3-Button Hospital Bedside Mode for tired eyes.", onOpen: () => { setBedsideMode(true); } },
       { id: "l1-quick-verify-seal", icon: "✅", title: "Verify Text", hint: "Check if a church message is real", info: "Confirm whether a text or email really came from your church (pastors never ask for gift cards).", onOpen: () => openVerifyChurchMessageSheet() },
       !isMyCareStarterComplete() ? { id: "l1-quick-setup-home", icon: "💛", title: "1-Minute Setup", hint: "Set your neighborhood and quiet pace", info: "Choose your neighborhood, quiet hours, and 7-deck household gifts.", onOpen: () => { l1Local.mycareSub = "card"; setSpace("mypass"); } } : { id: "l1-quick-good-news", icon: "🙌", title: "Praise Wall", hint: "Celebrate answered prayers together", info: "Read or share an answered prayer with your church family.", onOpen: () => openCoreDoor("prayer") }
     ]
@@ -3091,7 +3091,7 @@ function renderMyCare(container) {
           title: '1-on-1 Walking Partner',
           hint: '90-day coffee mentor or friend',
           info: 'Jump to Together to request or offer a 90-day coffee walking partner.',
-          onOpen: () => { l1Local.gatherSub = 'weekend'; setSpace('together'); }
+          onOpen: () => { l1Local.gatherSub = 'circles'; setSpace('together'); }
         }
       ]
     });

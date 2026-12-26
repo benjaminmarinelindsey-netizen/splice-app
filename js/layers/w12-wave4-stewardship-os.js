@@ -175,7 +175,7 @@ function openCreateVendorVerifySheet(onCreated) {
         list.unshift({ verifyToken, vendorName: vName, billType: "utility", householdRefCode: refIn.value.trim(), maxCapCents, confirmedAmountCents: 0, accountInvoiceRef: "", w9Attested: false, status: "pending", approver1: "", approver2: "" });
         idbSet(LOCAL_VENDOR_BILLS_KEY, list.slice(0, 20));
         const link = "https://www.splicetogether.com/?vendor_verify=" + encodeURIComponent(verifyToken);
-        navigator.clipboard?.writeText?.(link);
+        navigator.clipboard?.writeText?.(link)?.catch?.(() => {});
         closeShell(true);
         if (typeof onCreated === "function") onCreated();
         showToast("Copied single-use vendor verify link (" + verifyToken + ") \u2713");
@@ -351,7 +351,7 @@ export function renderBuildingVaultKioskAndSundayCommsCard(container) {
                     showToast("Wrote & hardware-locked NTAG215 Pew NFC sticker \u2713");
                   } catch { showToast("Hold an unlocked NTAG215 sticker against the back of your Android phone and try again."); }
                 } else {
-                  navigator.clipboard?.writeText?.(pewUrl);
+                  navigator.clipboard?.writeText?.(pewUrl)?.catch?.(() => {});
                   openQuickCard({
                     title: "30-Second Pew & Fridge NFC Sticker Guide",
                     subtitle: "Works on every iPhone & Android tap — hardware read-only lock prevents tampering",
@@ -430,7 +430,7 @@ function openSundaySlideAndBulletinSheet() {
       ])
     ],
     footerNodes: [
-      el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Copy Bulletin Paragraph", onClick: () => { navigator.clipboard?.writeText?.(bulletinParagraph); showToast("Bulletin paragraph copied \u2713"); } }),
+      el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Copy Bulletin Paragraph", onClick: () => { navigator.clipboard?.writeText?.(bulletinParagraph)?.catch?.(() => {}); showToast("Bulletin paragraph copied \u2713"); } }),
       el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Download 1920\u00D71080 Slide (.svg) \u2713", onClick: () => {
         shareOrDownloadSvgAsPng(svg, { filename: "sunday-care-celebration-1920x1080.png", title: "Sunday Celebration Slide", width: 1920, height: 1080 });
       } })
@@ -542,7 +542,7 @@ export function renderMyPassCalendarBadgeAndDoctorCard(container) {
       ]),
       el('div', { class: 'stack-row block-gap-sm' }, [
         el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: '\u{1F4C5} Copy Live Calendar Link', onClick: () => {
-          navigator.clipboard?.writeText?.(webcalUrl);
+          navigator.clipboard?.writeText?.(webcalUrl)?.catch?.(() => {});
           const icsPreview = buildPrivacySafePersonalIcs({ churchName: tenant.name, commitments: (state.myUpcoming || []).slice(0, 4) });
           if (icsPreview) showToast("Copied privacy-safe calendar link (exact street addresses excluded) \u2713");
         } }),
@@ -594,7 +594,7 @@ export function renderSundaySlideAndPewCardsOnly(container) {
     el("p", { class: "muted", text: "Download a ready-to-show 1920×1080 widescreen slide (no names or addresses shown), copy a 3-line bulletin note, or link pew QR/NFC stickers." }),
     el("div", { class: "stack-row block-gap-md" }, [
       el("button", { type: "button", class: "btn btn-amber btn-sm", text: "📺 Open 1920×1080 Slide & Bulletin Copy", onClick: () => openSundaySlideAndBulletinSheet() }),
-      el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "📋 Copy Pew Welcome Link", onClick: () => { navigator.clipboard?.writeText?.(pewUrl); showToast("Copied Pew Welcome Link ✓"); } })
+      el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "📋 Copy Pew Welcome Link", onClick: () => { navigator.clipboard?.writeText?.(pewUrl)?.catch?.(() => {}); showToast("Copied Pew Welcome Link ✓"); } })
     ])
   ]));
 }

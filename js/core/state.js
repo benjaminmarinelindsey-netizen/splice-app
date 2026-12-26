@@ -2328,7 +2328,10 @@ export function releaseStaleHeldQueueItems(maxHoldMins = 240) {
 export function setBedsideMode(flag) {
   state.bedsideMode = Boolean(flag);
   if (typeof document !== "undefined") {
-    if (state.bedsideMode) document.documentElement.dataset.bedside = "true";
+    if (state.bedsideMode) {
+      document.documentElement.dataset.bedside = "true";
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("splice:force-close-shell"));
+    }
     else delete document.documentElement.dataset.bedside;
   }
   notify();

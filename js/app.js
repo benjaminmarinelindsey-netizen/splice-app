@@ -3054,7 +3054,6 @@ initGlobalTactileHaptics();
 initTouchRowSwipeAccelerator();
 initBiologicalTouchPhysics();
 initWave0MobileMeAndSafeSwReload();
-hydrateDynamicTenantFromEdge(state.tenantId);
 subscribeDeviceProfile(() => paintActiveView({ preserveScroll: true }));
 initLongPressCardGuides();
 initOfflineQueueSync();
@@ -3063,6 +3062,7 @@ initOfflineQueueSync();
   syncDaypartAtmosphere();
   syncEmbedAttributes();
   await initStateAsync();
+  hydrateDynamicTenantFromEdge(state.tenantId);
   await initI18n();
   // Ensure deep-link flags (?invite_role=, ?door=, ?carepage=, ?for-churches=1) bypass Welcome Curtain
   const bootParams = new URLSearchParams(INITIAL_BOOT_SEARCH);

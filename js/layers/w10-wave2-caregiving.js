@@ -781,7 +781,7 @@ export function renderMultiSeasonCareTideControls(hostContainer, { onSeasonChang
         onClick: async () => {
           const token = "sync-peterson-days";
           await apiSyncCareTideDates({ tenantId: getTenant().id, syncToken: token, seasonTemplate: activeSeason.id, datesMap: { "2026-12-14": "covered", "2026-12-15": "open" } }).catch(() => {});
-          navigator.clipboard?.writeText?.(token);
+          navigator.clipboard?.writeText?.(token)?.catch?.(() => {});
           showToast("Shared date-availability token (" + token + ") copied \u2014 syncs open/covered dates across church & school circles with zero personal names \u2713");
         }
       })

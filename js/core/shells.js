@@ -1052,3 +1052,11 @@ export function buildArmConfirmButton({
   wrap.appendChild(confirmStrip);
   return wrap;
 }
+
+if (typeof window !== 'undefined' && !window.__spliceForceCloseShellBound) {
+  window.__spliceForceCloseShellBound = true;
+  window.addEventListener('splice:force-close-shell', () => {
+    try { if (activeState.open) closeShell(true); } catch {}
+    try { document.querySelectorAll('[inert]').forEach(n => { n.inert = false; }); } catch {}
+  });
+}
