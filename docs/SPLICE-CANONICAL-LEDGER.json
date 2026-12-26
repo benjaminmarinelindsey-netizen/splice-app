@@ -945,6 +945,27 @@
       "status": "LIVE",
       "file": "js/core/concentric-rings-v302.js",
       "hook": "openConcentricRingsSheet"
+    },
+    {
+      "id": "V3030-FRONTIER-PRESENCE",
+      "name": "Live Edge OpenGraph Cards, 60-Second Emergency Pop-Up Porch, Air-Gapped Fountain-Code QR Sync & On-Device Translator",
+      "status": "LIVE",
+      "file": "js/core/frontier-presence-v303.js",
+      "hook": "openFrontierPresenceHubSheet"
+    },
+    {
+      "id": "V3030-CRYPTO-TRUST",
+      "name": "Hybrid Post-Quantum Sealed Pastor Notes, W3C SD-JWT Volunteer Screening Passes, RFC 9578 Privacy Pass & DBSC Hardware Sessions",
+      "status": "LIVE",
+      "file": "js/core/crypto-trust-v303.js",
+      "hook": "openCryptoTrustVaultSheet"
+    },
+    {
+      "id": "V3030-WALLET-PASS",
+      "name": "Apple Wallet pass.json & Google Wallet GenericObject Dynamic Care Passes",
+      "status": "LIVE",
+      "file": "js/core/wallet-pass-v303.js",
+      "hook": "openWalletCarePassSheet"
     }
   ]
 }

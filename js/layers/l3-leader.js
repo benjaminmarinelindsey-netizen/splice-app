@@ -1,3 +1,4 @@
+import { openWalletCarePassSheet } from '../core/wallet-pass-v303.js';
 import { openCryptoTrustVaultSheet } from '../core/crypto-trust-v303.js';
 import { openFrontierPresenceHubSheet } from '../core/frontier-presence-v303.js';
 import { openConcentricRingsSheet } from '../core/concentric-rings-v302.js';
@@ -2200,6 +2201,7 @@ export function renderLayer3(container, tabId) {
       renderGuiTileShelf(container, {
         shelfTitle: "3. Keys, Facilities & Reset",
         tiles: filterTilesByRole([
+          { id: "l3-tile-wallet-pass", roles: ["pastor", "elder", "office"], icon: "🪪", title: "Wallet Care Passes", hint: "Lock-screen care pass for phone wallets", skipAutoTabs: true, info: "Build zero-PII Apple Wallet pass.json and Google Wallet GenericObject care passes so members keep their Care Porch link on their lock screen.", onOpen: () => openWalletCarePassSheet() },
           { id: "l3-tile-crypto-trust", roles: ["pastor", "elder"], icon: "🔐", title: "Security & Trust Vault", hint: "Hardware locks for pastor privacy", skipAutoTabs: true, info: "Seal private pastor notes with post-quantum hybrid encryption, issue selective-disclosure volunteer screening passes, and verify hardware session locks.", onOpen: () => openCryptoTrustVaultSheet() },
           { id: "l3-governance", aliasIds: ["l3-keys"], roles: ["elder", "pastor"], icon: "🔑", title: "Team Keys & Locks", hint: "Manage leader keys and safety locks", wideView: true, skipAutoTabs: true, info: "Rotate Care Team access keys, review 24-hour emergency access rules, and verify privacy retention.", renderSheet: b => renderSetup(b, tenant, cfg, "keys") },
           { id: "l3-tile-frontier-presence", roles: ["pastor", "elder", "office"], icon: "⛈️", title: "Emergency Porch & Offline Sync", hint: "Launch a storm porch in sixty seconds", skipAutoTabs: true, info: "Activate a 60-second Emergency Pop-Up Porch, copy live edge OpenGraph cards, generate air-gapped offline sync frames, and test on-device browser translation.", onOpen: () => openFrontierPresenceHubSheet() },

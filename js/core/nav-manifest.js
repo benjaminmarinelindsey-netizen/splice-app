@@ -704,6 +704,15 @@ export function getNestedSectionsForLayer(layerId = state.layer) {
     label: 'Portable Volunteer Screening Passes — W3C Selective-Disclosure SD-JWT',
     keywords: 'volunteer screening pass sd-jwt digital credentials background check portable',
     action: { type: 'layer', layer: 'l3', tab: 'setup' }
+  },
+  {
+    id: 'nav_v303_wallet_pass',
+    ring: 1,
+    path: 'Desk > Setup & Keys > Wallet Care Passes',
+    displayGroup: 'Desk · Setup',
+    label: 'Wallet Care Passes — Apple & Google Wallet Lock-Screen Care Porch Cards',
+    keywords: 'apple wallet google wallet pkpass dynamic care pass lock screen qr card',
+    action: { type: 'layer', layer: 'l3', tab: 'setup' }
   }
 ];
 }

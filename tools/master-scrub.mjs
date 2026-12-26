@@ -766,13 +766,13 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
 {
   const verChecks = [
     ["js/core/state.js", /SPLICE_VERSION = 25\.68;/],
-    ["sw.js", /CACHE_NAME = 'splice-v30\.2\.0';/],
-    ["cloudflare/worker.js", /BUILD_VERSION = 'v30\.2\.0';/],
-    ["js/ops/founder.js", /return '30\.2\.0';/],
-    ["package.json", /"version":\s*"30\.2\.0"/]
+    ["sw.js", /CACHE_NAME = 'splice-v30\.3\.0';/],
+    ["cloudflare/worker.js", /BUILD_VERSION = 'v30\.3\.0';/],
+    ["js/ops/founder.js", /return '30\.3\.0';/],
+    ["package.json", /"version":\s*"30\.3\.0"/]
   ];
   for (const [f, re] of verChecks) {
-    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v30.2.0 lock`);
+    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v30.3.0 lock`);
   }
 }
 
@@ -1034,6 +1034,30 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 68: v30.3 Horizon 4 Frontier Presence, Cryptographic Trust & Dynamic Wallet Passes Lock
+{
+  const h4Files = [
+    ['js/core/frontier-presence-v303.js', ['encodeFountainFrames', 'decodeFountainFrames', 'activateEmergencyPopupPorch', 'buildEdgeOpenGraphCardUrl']],
+    ['js/core/crypto-trust-v303.js', ['sealHybridPastorNote', 'createSdJwtScreeningPass', 'verifySdJwtScreeningPass', 'createAnonymousPrivacyPassProof']],
+    ['js/core/wallet-pass-v303.js', ['buildAppleWalletPassManifest', 'buildGoogleWalletGenericObject', 'openWalletCarePassSheet']]
+  ];
+  for (const [fp, tokens] of h4Files) {
+    if (!fs.existsSync(fp)) {
+      errors.push(`[GATE 68 · HORIZON4_MODULE] Missing ${fp}.`);
+    } else {
+      const src = fs.readFileSync(fp, 'utf8');
+      for (const t of tokens) {
+        if (!src.includes(t)) errors.push(`[GATE 68 · HORIZON4_HOOK] ${fp} missing ${t}.`);
+      }
+    }
+  }
+  const wkRaw = fs.existsSync('cloudflare/worker.js') ? fs.readFileSync('cloudflare/worker.js', 'utf8') : '';
+  for (const route of ['/api/og/card', '/.well-known/private-token-issuer-directory', '/api/auth/dbsc/register', '/api/wallet/care-pass']) {
+    if (!wkRaw.includes(route)) errors.push(`[GATE 68 · HORIZON4_EDGE_ROUTE] cloudflare/worker.js missing ${route}.`);
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -1052,7 +1076,7 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 67 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 68 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
   const v26Strict = process.argv.includes('--v26') || process.env.SPLICE_ENFORCE_V26 === '1';
   const v26Phase = (process.argv.find(a => a.startsWith('--phase=')) || '--phase=0').split('=')[1];
   const v26Res = runV26Gates({ phase: v26Phase });

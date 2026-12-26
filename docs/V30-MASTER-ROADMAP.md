@@ -1,6 +1,6 @@
 # Splice Together™ — v30 Master Optimization & Architecture Roadmap
 
-**Entity:** IHS Ventures LLC (Minnesota Single-Member LLC) · **Live Baseline:** `v30.2.0` · **Total Approved Queue:** **1,390 items** (`17` initial + `#1–#1373`, including amended `#1163`)
+**Entity:** IHS Ventures LLC (Minnesota Single-Member LLC) · **Live Baseline:** `v30.3.0` · **Total Approved Queue:** **1,390 items** (`17` initial + `#1–#1373`, including amended `#1163`)
 **Chosen IA Architecture:** **Option B — Calm Hearth & Focused Workbench** (5-Space Shell preserved: `Porch`, `Pitch In`, `Together`, `My House`, `Desk`)
 **Strategic Defaults Locked:** Q1–Q6 Recommended Defaults (see `docs/design-corrections.json`)
 
@@ -26,5 +26,5 @@
 ### Horizon 3 — Care Transitions, Paper/Landline Bridges & Real-World Hospitality (`v30.2.0` — SHIPPED)
 * Closed-loop `CARE-PASS` handoffs (`#798`), `GOV.UK` Review-Before-Sending cards (`#799`), Freezer-Capacity Gating & T-6 Rescue Bench (`#13`, `#15`), 48-Hr Hospital Landing Strip + Day-16 Second-Wind Check (`#39`, `#800–#801`), Buurtzorg Concentric Rings (`#807–#810`), Deceased-Member Dignity Guard (`#1361`), Avery `5160`/`5371` print sheets (`#29`), 6-card tabletop pew snaps (`#30`), and TCPA-compliant landline / `Reply DONE` email verbs (`#1223`, `#1354`)
 
-### Horizon 4 — Cryptographic Trust, Lock-Screen Presence & Frontier Moats (`v30.3+`)
+### Horizon 4 — Cryptographic Trust, Lock-Screen Presence & Frontier Moats (`v30.3.0` — SHIPPED)
 * Apple/Google Wallet dynamic Care Passes (`Initial #7`) & live edge OpenGraph cards (`Initial #8`), RFC 9578 Privacy Pass anonymous member proofs (`Initial #9`), W3C Digital Credentials `SD-JWT VC` screening attestations (`#10`, `#174`), `DBSC` TPM-bound leader sessions (`#170`), post-quantum `ML-KEM + X25519` sealed Pastor Notes (`#175`), on-device browser `Translator` (`Initial #16`), air-gapped Fountain-Code QR disaster sync (`Initial #17`), and 60-Second Emergency Pop-Up Porch (`#1353`)

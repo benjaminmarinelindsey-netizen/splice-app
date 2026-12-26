@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v30.2.0';
+const BUILD_VERSION = 'v30.3.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1376,6 +1376,41 @@ export default {
           'Content-Type': 'application/json; charset=utf-8',
           'Cache-Control': 'no-store',
           'Sec-Session-Registration': `(ES256 RS256);path="/api/auth/dbsc/refresh";challenge="${challenge}"`
+        }
+      });
+    }
+
+    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.3.0 Wave 4C, Initial #7)
+    if (url.pathname === '/api/wallet/care-pass' && (request.method === 'GET' || request.method === 'HEAD')) {
+      const slug = String(url.searchParams.get('church') || 'westbridge').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'westbridge';
+      const label = String(url.searchParams.get('label') || 'Care Porch Member').trim().slice(0, 48);
+      const porchUrl = `https://www.splicetogether.com/?church=${encodeURIComponent(slug)}`;
+      const signingConfigured = Boolean(env.APPLE_PASS_TYPE_ID || env.GOOGLE_WALLET_ISSUER_ID);
+      const body = {
+        ok: true,
+        signingStatus: signingConfigured ? 'signing_configured' : 'manifest_ready_unsigned',
+        porchUrl,
+        applePassManifest: {
+          formatVersion: 1,
+          passTypeIdentifier: env.APPLE_PASS_TYPE_ID || 'pass.com.splicetogether.careporch',
+          organizationName: slug,
+          description: 'Splice Together Care Porch Pass',
+          barcodes: [{ format: 'PKBarcodeFormatQR', message: porchUrl, messageEncoding: 'iso-8859-1' }]
+        },
+        googleWalletObject: {
+          classId: `${env.GOOGLE_WALLET_ISSUER_ID || 'splice-issuer'}.care-porch-v1`,
+          state: 'ACTIVE',
+          hexBackgroundColor: '#235347',
+          header: { defaultValue: { language: 'en-US', value: label } },
+          barcode: { type: 'QR_CODE', value: porchUrl }
+        }
+      };
+      return new Response(request.method === 'HEAD' ? null : JSON.stringify(body), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff'
         }
       });
     }
