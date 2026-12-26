@@ -392,7 +392,7 @@ function downloadBookkeeperCsv(format = 'qbo_plus') {
   }));
   const sampleRows = vaultRows.length ? vaultRows : [{
     dateIso: new Date().toISOString().slice(0, 10),
-    vendorName: 'Northern Electric Co-Op',
+    vendorName: 'Metro Electric Utility',
     amountCents: 48500,
     accountInvoiceRef: 'UTIL-DEC-8841',
     netAssetClass: 'with_donor_restrictions'

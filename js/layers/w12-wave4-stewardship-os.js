@@ -5,7 +5,7 @@ import { copyTextReliable, shareOrDownloadSvgAsPng, printSafeOrOpenTopWindow } f
  * 1920x1080 Celebration Slide + 3-Tap Bulletin Copy, Hands-Free Audio Brief, 12-Min Huddle Timer, Webcal Feed & NFC/Wallet Passes.
  */
 import { el, clear, showToast } from '../core/dom.js';
-import { state, getTenant, getConfig, getTerm, getAreaLabel, updateTenantConfig, pushCareQueueItem, setSpace, notify } from '../core/state.js';
+import { state, getTenant, getConfig, getTerm, getAreaLabel, updateTenantConfig, pushCareQueueItem, setSpace, notify , getChurchDNA } from '../core/state.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import { openSheet, openQuickCard, closeShell } from '../core/shells.js';
 import { createQrCodeCardBlock } from '../core/qr-svg.js';
@@ -92,22 +92,61 @@ export function renderHandsFreeAudioBriefAndHuddleBar(container) {
 // ----------------------------------------------------------------------------
 export function renderWave4CareFundStewardshipCard(container) {
   if (!container) return;
-  const tenant = getTenant();
   const cfg = getConfig();
-  const seedBills = idbGet(LOCAL_VENDOR_BILLS_KEY, [
-    { verifyToken: 'vv_demo_1', vendorName: 'Northern States Electric Co-Op', billType: 'utility', householdRefCode: 'CASE-4812', maxCapCents: 65000, confirmedAmountCents: 58400, accountInvoiceRef: 'UTIL-88412-DEC', w9Attested: true, status: 'elder_key_1', approver1: 'Elder Sarah M.', approver2: '' }
-  ]);
+  const getLeadTerm = () => getChurchDNA().polity?.careLead || 'Care Lead';
+  const makeDefaultBill = () => ({
+    verifyToken: 'vv_demo_1',
+    seedOrigin: 'demo',
+    vendorName: 'Metro Electric Utility',
+    billType: 'utility',
+    householdRefCode: 'CASE-4812',
+    maxCapCents: 65000,
+    confirmedAmountCents: 58400,
+    accountInvoiceRef: 'UTIL-88412-DEC',
+    w9Attested: true,
+    status: 'elder_key_1',
+    approver1: getLeadTerm() + ' Sarah M.',
+    approver2: ''
+  });
+  const hydrateDemoBills = (raw) => {
+    const leadTerm = getLeadTerm();
+    const list = Array.isArray(raw) && raw.length ? raw : [makeDefaultBill()];
+    return list.map(b => {
+      if (!b || b.verifyToken !== 'vv_demo_1') return b;
+      const next = { ...b };
+      if (/Northern\s+(?:States\s+)?Electric/i.test(String(next.vendorName || ''))) {
+        next.vendorName = 'Metro Electric Utility';
+      }
+      if (!next.approver2 && /^(?:Elder|Deacon|Care Lead|Rector|Pastor|Steward|Circle Coordinator)\s+Sarah M\.$/i.test(String(next.approver1 || ''))) {
+        next.approver1 = leadTerm + ' Sarah M.';
+      }
+      return next;
+    });
+  };
+  const seedBills = hydrateDemoBills(idbGet(LOCAL_VENDOR_BILLS_KEY, [makeDefaultBill()]));
 
   const wrap = el('section', { class: 'card card-emerald card-spaced', id: 'l2-wave4-stewardship' });
   const draw = () => {
     clear(wrap);
-    const bills = idbGet(LOCAL_VENDOR_BILLS_KEY, seedBills);
+    const dna = getChurchDNA();
+    const leadTerm = dna.polity?.careLead || 'Care Lead';
+    const isUs = dna.economics?.showUsIrsRules !== false;
+    const stCode = String(dna.stateCode || '').toUpperCase();
+    const bills = hydrateDemoBills(idbGet(LOCAL_VENDOR_BILLS_KEY, seedBills));
+    const mileagePart = isUs
+      ? 'Volunteer gas reimbursements cap at the IRS $0.' + IRS_CHARITABLE_MILEAGE_CENTS_PER_MILE + '/mi charitable rate (' + (cfg.hnoaVerified ? 'Non-Owned Auto Policy Checked \u2713' : 'Verify Non-Owned Auto Rider in Setup') + '). '
+      : 'Verify local charity mileage & volunteer auto-insurance rules in Desk Setup. ';
+    const statuteRef = isUs
+      ? (stCode === 'MN' ? ' (including Minn. Stat. \u00A7 260E.06)' : (stCode === 'PA' ? ' (including 23 Pa.C.S. \u00A7 6311.1)' : (stCode ? ' in ' + stCode : '')))
+      : '';
+    const safetyAffirmation = mileagePart + 'Under ' + (isUs ? 'state' : 'local') + ' child-protection laws' + statuteRef + ', any volunteer or leader may always report suspected child maltreatment directly to civil authorities without needing internal permission first.';
+
     wrap.append(
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
-          el('span', { class: 'greeting-kicker', text: '20-Min Direct Vendor Pay \u00B7 Two-Key Elder Threshold \u00B7 Tamper-Evident Audit' }),
-          el('h2', { text: 'Direct Vendor Bill-Verify, Two-Key Elder Sign-Off & Annual Stewardship Proof' }),
-          el('p', { class: 'muted', text: 'Send a single-use verification link directly to a landlord or utility desk (zero cash apps, zero SSN/EIN stored) and co-sign larger gifts ($500+) with two distinct elders.' })
+          el('span', { class: 'greeting-kicker', text: '20-Min Direct Vendor Pay \u00B7 Two-Key ' + leadTerm + ' Threshold \u00B7 Tamper-Evident Audit' }),
+          el('h2', { text: 'Direct Vendor Bill-Verify, Two-Key ' + leadTerm + ' Sign-Off & Annual Stewardship Proof' }),
+          el('p', { class: 'muted', text: 'Send a single-use verification link directly to a landlord or utility desk (zero cash apps, zero SSN/EIN stored) and co-sign larger gifts ($500+) with two distinct ' + leadTerm.toLowerCase() + 's.' })
         ]),
         el('div', { class: 'stack-row' }, [
           el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ 20-Min Vendor Bill-Verify Link', onClick: () => openCreateVendorVerifySheet(draw) }),
@@ -131,7 +170,7 @@ export function renderWave4CareFundStewardshipCard(container) {
               : el('button', {
                   type: 'button',
                   class: 'btn btn-emerald btn-sm',
-                  text: b.approver1 ? '\u{1F511} Co-Sign Key 2 (Distinct Elder)' : '\u{1F511} Sign Key 1',
+                  text: b.approver1 ? ('\u{1F511} Co-Sign Key 2 (Distinct ' + leadTerm + ')') : '\u{1F511} Sign Key 1',
                   onClick: () => openElderTwoKeyCosignSheet(b, draw)
                 })
           ].filter(Boolean))
@@ -139,7 +178,7 @@ export function renderWave4CareFundStewardshipCard(container) {
       })),
       el('div', { class: 'notice-bar block-gap-sm' }, [
         el('strong', { text: 'Insurance, Mileage & Statutory Safety Affirmations: ' }),
-        el('span', { text: 'Volunteer gas reimbursements cap at the IRS $0.' + IRS_CHARITABLE_MILEAGE_CENTS_PER_MILE + '/mi charitable rate (' + (cfg.hnoaVerified ? 'Non-Owned Auto Policy Checked \u2713' : 'Verify Non-Owned Auto Rider in Setup') + '). Under state child-protection laws (including Minn. Stat. \u00A7 260E.06 & 23 Pa.C.S. \u00A7 6311.1), any volunteer or leader may always report suspected child maltreatment directly to civil authorities without needing internal permission first.' })
+        el('span', { text: safetyAffirmation })
       ])
     );
   };
@@ -148,7 +187,7 @@ export function renderWave4CareFundStewardshipCard(container) {
 }
 
 function openCreateVendorVerifySheet(onCreated) {
-  const vendorIn = el("input", { class: "input", maxlength: "72", placeholder: "e.g., Xcel Energy, Municipal Water Utility, or Oak Apartments LLC" });
+  const vendorIn = el("input", { class: "input", maxlength: "72", placeholder: "e.g., Local Electric Utility, Municipal Water Utility, or Oak Apartments LLC" });
   const capIn = el("input", { class: "input", type: "number", value: "600", min: "25", max: "5000" });
   const refIn = el("input", { class: "input", maxlength: "24", value: "CASE-" + Math.floor(1000 + Math.random() * 8999) });
   openSheet({
@@ -226,21 +265,22 @@ export async function openVendorBillConfirmPortalSheet(verifyToken, onUpdated = 
         }
         closeShell(true);
         if (typeof onUpdated === "function") onUpdated();
-        showToast("Vendor invoice verified \u2014 routed to Two-Key Elder queue \u2713");
+        showToast("Vendor invoice verified \u2014 routed to Two-Key approval queue \u2713");
       } })
     ]
   });
 }
 
 function openElderTwoKeyCosignSheet(billItem, onSigned) {
-  const nameIn = el("input", { class: "input", maxlength: "40", placeholder: billItem.approver1 ? "Second Distinct Elder / Treasurer Name (must differ from " + billItem.approver1 + ")" : "First Elder / Deacon Approver Name" });
+  const leadTerm = getChurchDNA().polity?.careLead || 'Care Lead';
+  const nameIn = el("input", { class: "input", maxlength: "40", placeholder: billItem.approver1 ? ("Second Distinct " + leadTerm + " / Treasurer Name (must differ from " + billItem.approver1 + ")") : ("First " + leadTerm + " Approver Name") });
   openSheet({
-    title: "Two-Key Elder Benevolence Sign-Off ($500+ Dual Control)",
+    title: "Two-Key " + leadTerm + " Benevolence Sign-Off ($500+ Dual Control)",
     subtitle: billItem.vendorName + " \u00B7 $" + ((billItem.confirmedAmountCents || billItem.maxCapCents) / 100).toFixed(2),
     bodyNodes: [
       el("div", { class: "data-list" }, [
-        el("div", { class: "notice-bar", text: "Fiduciary Protection: Disbursements of $500 or more require two separate church leaders (device passkey or named elder sign-off) so no single volunteer carries solo financial exposure." }),
-        el("div", { class: "field" }, [el("label", { text: "Approving Elder / Leader Name" }), nameIn])
+        el("div", { class: "notice-bar", text: "Fiduciary Protection: Disbursements of $500 or more require two separate church leaders (device passkey or named " + leadTerm.toLowerCase() + " sign-off) so no single volunteer carries solo financial exposure." }),
+        el("div", { class: "field" }, [el("label", { text: "Approving " + leadTerm + " / Leader Name" }), nameIn])
       ])
     ],
     footerNodes: [
@@ -251,7 +291,7 @@ function openElderTwoKeyCosignSheet(billItem, onSigned) {
         const next2 = billItem.approver1 ? signer : "";
         const check = evaluateTwoKeyElderApproval({ amountCents: billItem.confirmedAmountCents || billItem.maxCapCents, thresholdCents: DEFAULT_TWO_KEY_ELDER_THRESHOLD_CENTS, approverOneHash: next1, approverTwoHash: next2 });
         if (check.error === "same_approver_collision") {
-          showToast("Second key must be a different Elder or Deacon than Key 1.");
+          showToast("Second key must be a different " + leadTerm + " than Key 1.");
           return;
         }
         billItem.approver1 = next1; billItem.approver2 = next2; billItem.status = check.status;
@@ -262,7 +302,7 @@ function openElderTwoKeyCosignSheet(billItem, onSigned) {
         if (!getConfig().practiceMode) apiCosignElderBenevolence({ verifyToken: billItem.verifyToken, approverLabel: signer }).catch(() => {});
         closeShell(true);
         if (typeof onSigned === "function") onSigned();
-        showToast(check.approved ? "Two-Key Elder approval complete \u2014 ready for direct vendor remittance \u2713" : "Key 1 recorded \u2014 waiting on second distinct Elder key \u2713");
+        showToast(check.approved ? ("Two-Key " + leadTerm + " approval complete \u2014 ready for direct vendor remittance \u2713") : ("Key 1 recorded \u2014 waiting on second distinct " + leadTerm + " key \u2713"));
       } })
     ]
   });
@@ -283,7 +323,7 @@ async function openMerkleStewardshipReportSheet(bills = []) {
     printable: true,
     items: [
       { label: "Verified Direct-to-Vendor Disbursements", detail: bills.length + " bill(s) \u00B7 $" + (totalCents / 100).toFixed(2) + " total" },
-      { label: "IRS Pub. 3833 & Dual-Elder Controls", detail: "100% direct business payees \u00B7 $500+ Two-Key Elder threshold enforced" },
+      { label: (getChurchDNA().economics?.showUsIrsRules !== false ? "IRS Pub. 3833 & " : "") + "Dual-" + (getChurchDNA().polity?.careLead || "Care Lead") + " Controls", detail: "100% direct business payees \u00B7 $500+ Two-Key " + (getChurchDNA().polity?.careLead || "Care Lead") + " threshold enforced" },
       { label: "Tamper-Evident Care Ledger Seal", detail: rootHash }
     ]
   });

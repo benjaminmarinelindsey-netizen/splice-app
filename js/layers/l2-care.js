@@ -1564,7 +1564,7 @@ export function renderLayer2(container, tabId) {
       emptyTitle: "No Pending Utility or Rent Bills",
       emptyHint: "Open Verify Utility or Landlord below when a household faces a shutoff or lease bill.",
       rows: [
-        { isDemoSeed: true, icon: "🧾", title: "Northern Electric Co-Op · CASE-4812", meta: "$584.00 verified · Awaiting 2nd Elder approval", pill: "1 Key Left", pillClass: "badge-amber", onClick: () => openMountedComponentSheet({ title: "Verify Utility or Landlord Bill", skipAutoTabs: true, renderFn: b => renderWave4CareFundStewardshipCard(b) }) },
+        { isDemoSeed: true, icon: "🧾", title: "Metro Electric Utility · CASE-4812", meta: `$584.00 verified · Awaiting 2nd ${getChurchDNA().polity?.careLead || 'Care Lead'} approval`, pill: "1 Key Left", pillClass: "badge-amber", onClick: () => openMountedComponentSheet({ title: "Verify Utility or Landlord Bill", skipAutoTabs: true, renderFn: b => renderWave4CareFundStewardshipCard(b) }) },
         { isDemoSeed: true, icon: "💡", title: "County Utility Grant Match · REF-2401", meta: "Warm agency handoff active · Backstop armed", pill: "5x Aid", pillClass: "badge-emerald", onClick: () => openMountedComponentSheet({ title: "5x Public Aid & Veteran Bridge", skipAutoTabs: true, renderFn: b => { renderFiduciaryQboAplosAndResourceMultiplierDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } }) }
       ]
     });

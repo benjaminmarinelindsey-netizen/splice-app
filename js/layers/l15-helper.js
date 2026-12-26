@@ -769,7 +769,7 @@ function openHighRiskSequenceCard(tenant) {
 function openCareFundStep1Sheet() {
   const careFundTerm = getTerm('careFund', 'Care Fund');
   const careTeamTerm = getTerm('careTeam', 'Care Team');
-  const vendorIn = el('input', { class: 'input', placeholder: 'e.g., Xcel Energy, CenterPoint, Landlord name, or Auto Shop' });
+  const vendorIn = el('input', { class: 'input', placeholder: 'e.g., Local Electric Utility, Gas Utility, Landlord name, or Auto Shop' });
   const dueIn = el('input', { class: 'input', placeholder: 'e.g., Disconnect date Friday · Approx. $240 balance' });
   const aid211Cb = el('input', { type: 'checkbox' });
 
