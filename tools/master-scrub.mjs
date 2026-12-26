@@ -766,13 +766,13 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
 {
   const verChecks = [
     ["js/core/state.js", /SPLICE_VERSION = 25\.68;/],
-    ["sw.js", /CACHE_NAME = 'splice-v30\.0\.0';/],
-    ["cloudflare/worker.js", /BUILD_VERSION = 'v30\.0\.0';/],
-    ["js/ops/founder.js", /return '30\.0\.0';/],
-    ["package.json", /"version":\s*"30\.0\.0"/]
+    ["sw.js", /CACHE_NAME = 'splice-v30\.1\.0';/],
+    ["cloudflare/worker.js", /BUILD_VERSION = 'v30\.1\.0';/],
+    ["js/ops/founder.js", /return '30\.1\.0';/],
+    ["package.json", /"version":\s*"30\.1\.0"/]
   ];
   for (const [f, re] of verChecks) {
-    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v30.0.0 lock`);
+    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v30.1.0 lock`);
   }
 }
 
@@ -970,6 +970,42 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 66: v30.1 Design-Corrections Memory (#1270) & Horizon 0-2 Invariants Lock
+{
+  const dcPath = 'docs/design-corrections.json';
+  if (!fs.existsSync(dcPath)) {
+    errors.push('[GATE 66 · DESIGN_MEMORY] Missing docs/design-corrections.json.');
+  } else {
+    try {
+      const dc = JSON.parse(fs.readFileSync(dcPath, 'utf8'));
+      if (!Array.isArray(dc.enforcedRules) || !dc.enforcedRules.some(r => r.id === '1163-amended')) {
+        errors.push('[GATE 66 · DESIGN_MEMORY] docs/design-corrections.json missing 1163-amended rule.');
+      }
+    } catch {
+      errors.push('[GATE 66 · DESIGN_MEMORY] docs/design-corrections.json is invalid JSON.');
+    }
+  }
+  const domRaw = fs.existsSync('js/core/dom.js') ? fs.readFileSync('js/core/dom.js', 'utf8') : '';
+  for (const fn of ['renderPreAttentiveBadge', 'createAnchoredRow', 'isImeComposingEvent']) {
+    if (!domRaw.includes(fn)) errors.push(`[GATE 66 · PRE_ATTENTIVE_AND_IME] js/core/dom.js missing ${fn}.`);
+  }
+  const apiRaw = fs.existsSync('js/core/api.js') ? fs.readFileSync('js/core/api.js', 'utf8') : '';
+  if (!apiRaw.includes('getServerClockSkewMs')) {
+    errors.push('[GATE 66 · CLOCK_SKEW] js/core/api.js missing passive Date clock-skew calibration.');
+  }
+  const wkRaw = fs.existsSync('cloudflare/worker.js') ? fs.readFileSync('cloudflare/worker.js', 'utf8') : '';
+  if (wkRaw.includes('llama-3.1-8b-instruct')) {
+    errors.push('[GATE 66 · AI_MODEL] Deprecated llama-3.1-8b-instruct found in cloudflare/worker.js.');
+  }
+  for (const tok of ['too_early_retry_required', 'setWebSocketAutoResponse', 'async alarm()']) {
+    if (!wkRaw.includes(tok)) errors.push(`[GATE 66 · EDGE_HARDENING] cloudflare/worker.js missing ${tok}.`);
+  }
+  if (!fs.existsSync('consumer-health-privacy.html')) {
+    errors.push('[GATE 66 · MHMDA_POLICY] Missing consumer-health-privacy.html.');
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -988,7 +1024,7 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 65 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 66 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
   const v26Strict = process.argv.includes('--v26') || process.env.SPLICE_ENFORCE_V26 === '1';
   const v26Phase = (process.argv.find(a => a.startsWith('--phase=')) || '--phase=0').split('=')[1];
   const v26Res = runV26Gates({ phase: v26Phase });

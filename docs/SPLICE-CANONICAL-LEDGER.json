@@ -7,110 +7,923 @@
     "LAW-3: Automated tests/verify-ledger.mjs regression gate must pass before deploy."
   ],
   "features": [
-    { "id": "F-001", "name": "Canonical Woven Splice Emblem & Standalone PWA Icons (192/512/Maskable/Apple)", "layer": "ALL", "release": "v19.0", "status": "LIVE", "file": "manifest.json", "hook": "icon-maskable-512.png" },
-    { "id": "F-002", "name": "Guided Android 1-Tap & iOS 2-Step Install + URL Deep-Link Router", "layer": "ALL", "release": "v19.0", "status": "LIVE", "file": "js/app.js", "hook": "beforeinstallprompt" },
-    { "id": "F-003", "name": "High-Contrast Dark Slate, WCAG Warm Daylight, Palette Contrast & Print CSS", "layer": "ALL", "release": "v19.0", "status": "LIVE", "file": "assets/splice.css", "hook": ".palette-row" },
-    { "id": "F-004", "name": "Regional Top-8 Languages + Full UI Translation & RTL Logical CSS", "layer": "ALL", "release": "v19.0", "status": "LIVE", "file": "data/i18n_packs.json", "hook": "\"hmn\"" },
-    { "id": "F-005", "name": "Plain-English Pastoral Voice Jargon Purge", "layer": "ALL", "release": "v19.0", "status": "LIVE", "file": "js/core/state.js", "hook": "Needs Attention Now" },
-    { "id": "F-006", "name": "Wake-Aware & App-Switcher Calm Privacy Mask + Offline Quick-Exit Cover + Scroll Preservation", "layer": "L1", "release": "v19.0", "status": "LIVE", "file": "js/core/shells.js", "hook": "quickExitSafe" },
-    { "id": "F-007", "name": "Reachable 4-Tab Layer 1.5 & Forward-Safe v18->v19 Storage Migration", "layer": "L1.5", "release": "v19.0", "status": "LIVE", "file": "js/core/state.js", "hook": "academy" },
-    { "id": "F-008", "name": "Serve Open-Day Calendar Strip & 15-Min Quick Favors Filter", "layer": "L1", "release": "v19.0", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "quick15" },
-    { "id": "F-009", "name": "Two-Way Shared Tables (+ Host a Shared Table with Address Shield & Co-Pilot)", "layer": "L1", "release": "v19.0", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "openHostTableSheet" },
-    { "id": "F-010", "name": "Smart Logistics Need & 34 Crisis Wizards (Urgency-Ordered with Icons & Optgroups)", "layer": "L1", "release": "v19.0", "status": "LIVE", "file": "data/need_ladders.json", "hook": "logisticsFields" },
-    { "id": "F-011", "name": "Pastor Capability Studio (Toggle Playbooks + Local Partner / 211 Redirects)", "layer": "L3", "release": "v19.0", "status": "LIVE", "file": "js/layers/l3-leader.js", "hook": "playbookCapabilities" },
-    { "id": "F-012", "name": "Configurable Area Label (Neighborhood/Local Area/Campus) & Response Windows", "layer": "L3", "release": "v19.0", "status": "LIVE", "file": "js/core/state.js", "hook": "responseWindows" },
-    { "id": "F-013", "name": "4-Tab Layer 1 & 3-Block Home Ceiling (4 Hero Core Doors)", "layer": "L1", "release": "v18.4", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "hero-doors" },
-    { "id": "F-014", "name": "Family Care Pages with Address Shield, Allergies & Slot Claiming", "layer": "L1", "release": "v18.4", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "openCarePageDetail" },
-    { "id": "F-015", "name": "Recipient-Initiated Say Thanks Sheet (Zero Automated Guilt Nudges)", "layer": "L1", "release": "v18.4", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "openSayThanksSheet" },
-    { "id": "F-016", "name": "Faith & Care Shelf + Contextual ? Privacy Info Pins", "layer": "L1", "release": "v18.4", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "openInfoPin" },
-    { "id": "F-017", "name": "On-Device 5-House Porch Circle & Prayer Wall with Gentle Review Flag", "layer": "L1", "release": "v18.4", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "PORCH_STORAGE_KEY" },
-    { "id": "F-018", "name": "Layer 1.5 Long-Tail Queue, Pocket Visit Card, Peer Reflection, Residency & Academy", "layer": "L1.5", "release": "v18.4", "status": "LIVE", "file": "js/layers/l15-helper.js", "hook": "RESIDENCY_STAGES" },
-    { "id": "F-019", "name": "Guest Porch with 30-Day No-Ask Shield & Turnstile Gate", "layer": "GUEST", "release": "v18.4", "status": "LIVE", "file": "js/app.js", "hook": "renderGuestPorch" },
-    { "id": "F-020", "name": "Offline Crisis Direct-Dial Fallback (911 / 988 / Care Desk, Suppress 555)", "layer": "L1", "release": "v19.0", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "showOfflineCrisisFallback" },
-    { "id": "F-021", "name": "Practice Mode Master Switch (Safe to Click — Nothing Sends)", "layer": "L3", "release": "v19.0", "status": "LIVE", "file": "js/core/state.js", "hook": "practiceMode" },
-    { "id": "F-022", "name": "Easy View (54px Touch Targets) & Read Aloud on Non-Sealed L1 Guides", "layer": "L1", "release": "v19.0", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "speakGuideText" },
-
-    { "id": "F-030", "name": "Progressive Living Neighbor Profile (Languages, Skills/Certs, The Shed, Business/Fair-Chance, Ministry & Learning)", "layer": "L1", "release": "v19.1", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "openLivingProfileTile" },
-    { "id": "F-031", "name": "Expanded High-Stress & First-Responder Valleys Catalog + Peer Care Bridge (2-Tap Ask, Pastor Triage, Double-Blind Pass, 1-Tap Hand-Back)", "layer": "L1/L2/L3", "release": "v19.1", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "openSafeValleyBridge" },
-    { "id": "F-032", "name": "Ride-Along Buddy (+1) Pairing Engine with Two-Adult & DOL Youth Safety Rules", "layer": "L1/L1.5", "release": "v19.1", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "shadowSpot" },
-    { "id": "F-033", "name": "Dual-Side Post-Help Follow-Up (20-Sec Helper Check-Out, Specific Impact Note, Recipient Pulse, Freezer-Is-Full & Low-Energy Day)", "layer": "L1/L2", "release": "v19.1", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "openPostHelpPulse" },
-    { "id": "F-034", "name": "Second-Wave Bereavement & Funeral Meal Kit + Printable Dish Safety & Top-9 Allergen Label", "layer": "L1/L2", "release": "v19.1", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "openDishSafetyLabel" },
-    { "id": "F-035", "name": "Layer 3 Keys & Trust Role Permissions Manager (Dual-Approval Clergy Seal, 1-Tap Step Down, Audit Log)", "layer": "L3", "release": "v19.1", "status": "LIVE", "file": "js/layers/l3-leader.js", "hook": "renderKeysAndTrust" },
-    { "id": "F-036", "name": "Full 8 Ask-a-Pro Benches + Before-You-Sign Senior Scam-Shield + The Shed Seasonal Call, Member Listings & 24-Hr Fair Draw", "layer": "L1", "release": "v19.1", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "SEASONAL_SHED_CALL" },
-    { "id": "F-037", "name": "Shared Table Angel Budget Coverage, Walk In With Me Greeter Match, Custom Groups Hub & Prayer-to-Action Bridge", "layer": "L1/L2", "release": "v19.1", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "openWalkInWithMeSheet" },
-    { "id": "F-038", "name": "My Care Story Shield, Calendar .ics Export, Out-of-Town Family Read-Only Status, Auto Breather Week & Lanyard ID", "layer": "L1", "release": "v19.1", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "downloadIcsFile" },
-    { "id": "F-039", "name": "Layer 1.5 Restorations (2 Starter Households, Care Helper Coach, Observed-Visit Checklist, 7-Step High-Risk Card, Soul-Care Partner)", "layer": "L1.5", "release": "v19.1", "status": "LIVE", "file": "js/layers/l15-helper.js", "hook": "SOUL_CARE_PARTNER" },
-    { "id": "F-040", "name": "3-Option Printable Pack, 20-Sec Autofill-Hardened Lobby Kiosk & Weekend Quick Help (L2)", "layer": "L2/L3", "release": "v19.1", "status": "LIVE", "file": "js/layers/l3-leader.js", "hook": "openLobbyKioskSheet" },
-
-    { "id": "F-050", "name": "D1 Daily Cron: 7-Day Street-Address Auto-Purge & Expired Quiet-Week Auto-Close", "layer": "API", "release": "v19.2", "status": "LIVE", "file": "cloudflare/worker.js", "hook": "purgeExpiredAddresses" },
-    { "id": "F-051", "name": "Cloudflare Workflows: Adjustable Crisis & Pastor Escalation Timers (Zero PII in Replay State)", "layer": "API", "release": "v19.2", "status": "LIVE", "file": "cloudflare/worker.js", "hook": "EscalationWorkflow" },
-    { "id": "F-052", "name": "Server-Side Keep-Separate Filter, Unconsented Proxy Isolation & Motorized Gear Gates", "layer": "API", "release": "v19.2", "status": "LIVE", "file": "cloudflare/worker.js", "hook": "filterEventsForMember" },
-    { "id": "F-053", "name": "Atomic SQL Shift-Claim Lock, 1-Tap Hand-Off Cascade & Monthly Cap / Sabbath Enforcement", "layer": "API", "release": "v19.2", "status": "LIVE", "file": "cloudflare/worker.js", "hook": "checkMemberPaceGuard" },
-    { "id": "F-054", "name": "Automated Long-Tail Care Anchors (Day 30/60/90/1-Yr) & 48-Hr Guest Clock + 30-Day No-Ask Shield", "layer": "API", "release": "v19.2", "status": "LIVE", "file": "cloudflare/worker.js", "hook": "scheduleLongTailAnchors" },
-    { "id": "F-055", "name": "24-Hr Post-Help Follow-Up Workflow, Screening/Gear Expiry Nudges & Faith Shelf Watchdog Worker", "layer": "API", "release": "v19.2", "status": "LIVE", "file": "cloudflare/worker.js", "hook": "PostHelpFollowUpWorkflow" },
-    { "id": "F-056", "name": "Same-Origin /api/* Cookie Sessions, CSRF Guard, Strict Worker Security Headers & Nov 2026 FCC TCPA STOP-Word Instant Hash", "layer": "API", "release": "v19.2", "status": "LIVE", "file": "cloudflare/worker.js", "hook": "TCPA_OPT_OUT_KEYWORDS" },
-
-    { "id": "F-060", "name": "Shepherd View Drift/Burnout Radar, Anonymized Care Heatmap & 1-Page Elder Board PDF Brief", "layer": "L3", "release": "v19.3", "status": "LIVE", "file": "js/layers/l3-reach-engine.js", "hook": "openElderBoardBrief" },
-    { "id": "F-061", "name": "Reach Community Intelligence Engine (Census ACS 5-Yr + 211 Resource Map + Gaps & Open Doors)", "layer": "L3", "release": "v19.3", "status": "LIVE", "file": "js/layers/l3-reach-engine.js", "hook": "renderCommunityIntelligence" },
-    { "id": "F-062", "name": "Outreach Planner (Dynamic Scale Adjuster, What We Still Need Inventory & 4 Ways to Fill Missing Spots)", "layer": "L2/L3", "release": "v19.3", "status": "LIVE", "file": "js/layers/l3-reach-engine.js", "hook": "openOutreachMissionControl" },
-    { "id": "F-063", "name": "Neighborhood Institutional Hubs (6 Hubs + Persistent Schedule Drop) & Private School Supply Bridge (Zero Names)", "layer": "L2/L3", "release": "v19.3", "status": "LIVE", "file": "js/layers/l3-reach-engine.js", "hook": "openZeroNameSchoolBridge" },
-    { "id": "F-064", "name": "Splice Core Shared Pastor Playbook Commons (Guided 5-Prompt Intake, Auto PII Scrub, Peer Review & Field Notes)", "layer": "L3", "release": "v19.3", "status": "LIVE", "file": "js/layers/l3-reach-engine.js", "hook": "scrubPiiForCommons" },
-    { "id": "F-065", "name": "Gospel Bridge Event QR/NFC Welcome Cards + Weekly 10-Min Volunteer Huddle Pack + Monday Shepherd Digest", "layer": "L2/L3", "release": "v19.3", "status": "LIVE", "file": "js/layers/l3-reach-engine.js", "hook": "openHuddlePackSheet" },
-    { "id": "F-066", "name": "Living 12-Month Mission Calendar, 6 Day-Of Field Boards, 4-Stage Restoration Roadmap & Earned-Lane Unlock Gate", "layer": "L2/L3", "release": "v19.3", "status": "LIVE", "file": "js/layers/l3-reach-engine.js", "hook": "renderMissionCalendar" },
-
-    { "id": "F-067", "name": "Mission Field Map Phase 1: Zero-PII H3 Hex Map (k>=5/k>=11 Banded), 3 Decision Cards, 5-Layer Stack, Vulnerability Slider, Asset-to-Need Search, Map|List Twin & Offline Plus Codes", "layer": "L3", "release": "v19.3.1", "status": "LIVE", "file": "js/layers/l3-mission-field.js", "hook": "renderMissionFieldGis" },
-    { "id": "F-068", "name": "Shepherd's Watch Phase 1: 3-Stage Back-Door Drift & Reconnection Engine (Before/As/After, Right-Messenger Routing, Zero-Guilt Scripts, Outcome Pills, Leader-Stepped-Down Hook & Respect Space)", "layer": "L2/L3", "release": "v19.3.1", "status": "LIVE", "file": "js/layers/l3-shepherds-watch.js", "hook": "renderShepherdsWatch" },
-    { "id": "F-069", "name": "Splice Nervous System (bus.js), 4-Phase Splice Launchpad, Closed-Loop Electronic Business Vouchers (50-State 2026 IRS Guard + Employee/Officer Block) & Closed-Loop 211 Outcomes", "layer": "ALL", "release": "v19.3.1", "status": "LIVE", "file": "js/core/bus.js", "hook": "issueBusinessVoucher" },
-    { "id": "F-069B", "name": "Care Helper Polish: Persistent Hand-to-Care-Team State Flip & 140-Char Warm Touch Continuity Note", "layer": "L1.5", "release": "v19.3.1", "status": "LIVE", "file": "js/layers/l15-helper.js", "hook": "openWarmTouchNoteSheet" },
-    { "id": "F-069C", "name": "Member Upgrades: ASL & RID/NIC/CDI/BEI/EIPA Interpreter Certs, Map Steward, Blockout Dates, Household Serve Sync, Motel Owners + Guardrailed <=72h Hospitality & Care Page E-Gift Voucher", "layer": "L1", "release": "v19.3.1", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "ASL_INTERPRETER_CERT" },
-
-    { "id": "F-069D", "name": "Per-Language 4-Level Interpreter Credentials (CCHI/NBCMI/MDH/Court/NCSC/ASL) & Community Bridge Cultural Advisors", "layer": "L1/L3", "release": "v19.3.2", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "COMMUNITY_BRIDGE_OPTIONS" },
-    { "id": "F-069E", "name": "Member Services & Favors Directory (Plan-Ahead Proactive Directory — Chores/Pets vs. Private Babysitting Lane, Parent-Managed Teens & Exchange Tags)", "layer": "L1", "release": "v19.3.2", "status": "LIVE", "file": "js/layers/l1-member.js", "hook": "openNeighborBulletinPostSheet" },
-    { "id": "F-069F", "name": "Care Team Field Manual (10 2-Min How-To Guides in Launchpad + Inline Playbook How? Links)", "layer": "ALL", "release": "v19.3.2", "status": "LIVE", "file": "js/layers/l3-field-manual.js", "hook": "openFieldManualHub" },
-    { "id": "F-069G", "name": "3-Axis Church Profile (5 Size Bands x 3 Independent Campus Models x 4 Community Settings) Adapting All Layers", "layer": "L3/ALL", "release": "v19.3.2", "status": "LIVE", "file": "js/core/bus.js", "hook": "getChurchProfile3Axis" },
-    { "id": "F-069H", "name": "Wheelhouse-Audited Playbook Depth Upgrade (All 12 Needs, 34 Crises, 20 Pastor Roads & 8 Outreaches >= 6 Steps)", "layer": "L1/L3", "release": "v19.4.1", "status": "LIVE", "file": "data/reach_playbooks.json", "hook": "\"wheelhouseTier\"" },
-    { "id": "F-069I", "name": "Responsive Desktop Nested Left-Rail + Mobile 4-Tab Workspace Layout, Sub-View Pills, Ctrl+K Quick Jump & Plain-English Pastoral Voice Pass", "layer": "ALL", "release": "v19.4.1", "status": "LIVE", "file": "js/app.js", "hook": "openQuickJumpPalette" },
-
-    { "id": "F-070", "name": "Zero-App SMS/Voice Porch Bridge, Passwordless Login & Permission-First Push + 3-Touch Welcome", "layer": "ALL", "release": "v19.4", "status": "LIVE", "file": "js/layers/l1-accessibility.js", "hook": "openZeroAppPorchBridge" },
-    { "id": "F-071", "name": "50-State 2026 IRS-Safe Benevolence Vault (Unified $600/$2,000 W-9 Guard, Split Address CSV, Property Manager Exemption, Pub 1771 Letters & QuickBooks/Aplos/Realm/IRIS Exports)", "layer": "L2/L3", "release": "v19.6", "status": "LIVE", "file": "js/layers/l2-benevolence-ops.js", "hook": "exportBenevolenceCpaCsv" },
-    { "id": "F-072", "name": "50-State Screening & Safety Expiry Radar (CA CalVECHS, PA Act 153/87, FCRA 2-Step Adverse Action, Zero Raw Reports), Staffing Minimums & Graceful Role Terms", "layer": "L2/L3", "release": "v19.6", "status": "LIVE", "file": "js/layers/l2-benevolence-ops.js", "hook": "renderScreeningExpiryRadar" },
-    { "id": "F-073", "name": "Read-Only ChMS Connectors (PCO, Breeze, Pushpay, Rock RMS — Zero Under-13 PII, Zero Giving Data)", "layer": "L3", "release": "v19.4", "status": "LIVE", "file": "js/layers/l3-ecosystem.js", "hook": "renderChmsConnectors" },
-    { "id": "F-074", "name": "Sunday Accessibility & Live Captions Guide, Sensory-Friendly Alerts & On-Device Emergency Fridge Binder (With Print-and-Wipe)", "layer": "L1/L3", "release": "v19.4.1", "status": "LIVE", "file": "js/layers/l1-accessibility.js", "hook": "openEmergencyFridgeBinder" },
-    { "id": "F-075", "name": "Safety Team Companion, Pastoral Sabbath Shield, Continuity/Sabbatical Handoff & 3-Card Vault Backup", "layer": "L2/L3", "release": "v19.4", "status": "LIVE", "file": "js/layers/l2-benevolence-ops.js", "hook": "renderSafetyAndContinuity" },
-    { "id": "F-076", "name": "Regional Mutual-Aid Mesh, Disaster Surge Mode, Multi-Campus Zones & 7-Day Open Community Spaces", "layer": "L3", "release": "v19.4", "status": "LIVE", "file": "js/layers/l3-ecosystem.js", "hook": "renderRegionalMeshAndSurge" },
-    { "id": "F-077", "name": "7-Step Relational Discipleship, My Strengths & Interests (SHAPE), Stories of Faithfulness, Living Word Bridge, Weekly Pastor Care Summary & Small-Church Preset", "layer": "ALL", "release": "v19.4", "status": "LIVE", "file": "js/layers/l1-discipleship.js", "hook": "renderDiscipleshipAndShape" },
-    { "id": "F-078", "name": "Branching & Chaining Role-Aware Interactive Spotlight Tours, Movable Tour Dock, data-tour Anchors & 500ms Long-Press Card Guides", "layer": "ALL", "release": "v19.6", "status": "LIVE", "file": "js/core/tours.js", "hook": "ROLE_TOUR_BRANCHES" },
-    { "id": "F-079", "name": "Mission Field Phase 2 & Shepherd's Watch Backend: D1 H3 k>=5/k>=11 Batched Aggregation, Live NOAA/NWS & Census ACS Proxies, Rolling Pace Reset, Multi-Tenant Cron & iOS Foreground 409 Queue", "layer": "API", "release": "v19.6", "status": "LIVE", "file": "js/core/offline-queue.js", "hook": "enqueueOfflineAction" },
-    { "id": "F-080", "name": "Mission Field Phase 3: Self-Hosted MapLibre GL JS + Protomaps PMTiles on R2 + Overture GeoParquet/DuckDB-Wasm + Workers AI Spatial Copilot + Offline County Storm Cache", "layer": "L3/API", "release": "v20.0", "status": "LIVE", "file": "js/layers/l3-spatial-v20.js", "hook": "openSpatialCopilotSheet", "navPath": "L3 > Mission Field Map" },
-    { "id": "F-081", "name": "Mission Field Live Street Basemap (MapLibre GL JS + R2 PMTiles / OpenFreeMap) with Collapsible Offline Area Map Fallback", "layer": "L3", "release": "v19.5", "status": "LIVE", "file": "js/layers/l3-maplibre-basemap.js", "hook": "mountTacticalStreetMap" },
-    { "id": "F-082", "name": "Area Scouts & Corridor Scouting Engine (Corridor Lead Assignment & 1-Tap Verified Field Status Logging, Zero Home PII)", "layer": "L3", "release": "v19.5", "status": "LIVE", "file": "js/layers/l3-recon-leads.js", "hook": "renderReconPanel" },
-    { "id": "F-083", "name": "3-Wave Relief Scheduler (0–72h, Days 4–21, Days 22–90), Relief Team Lead Pairing & 30-Sec Post-Wave Playbook Debriefs", "layer": "L3", "release": "v19.6", "status": "LIVE", "file": "js/layers/l3-wave-mentor.js", "hook": "renderWaveAndMentorPanel" },
-
-    { "id": "F-084", "name": "Tier-0 Offline IndexedDB Storage Engine (300ms iOS Circuit-Breaker, Member-Scoped Namespacing & BroadcastChannel Cross-Tab Sync)", "layer": "ALL", "release": "v19.6", "status": "LIVE", "file": "js/core/storage-idb.js", "hook": "initStorageIdb" },
-    { "id": "F-085", "name": "3-Ring Anti-Sprawl Navigation Manifest (Unified Desktop Nested Rail, Mobile 4-Tab/3-Pill Nav, Find Anything Search & Legacy Aliases)", "layer": "ALL", "release": "v19.6", "status": "LIVE", "file": "js/core/nav-manifest.js", "hook": "NAV_MANIFEST" },
-    { "id": "F-086", "name": "Unified 50-State Notification & Pace Gate (9 AM–8 PM Local Quiet Hours, Max 3/24h Topic Cap, Zero Solicitation & Safety Separation)", "layer": "ALL", "release": "v19.6", "status": "LIVE", "file": "js/core/notify-gate.js", "hook": "evaluateNotificationGate" },
-    { "id": "F-087", "name": "51-Jurisdiction Offline State Compliance Pack (50 States + DC Hotlines, Statutory Youth Screening, Clergy Mandatory Reporting & 2026 State 1099 Rules)", "layer": "ALL", "release": "v19.6", "status": "LIVE", "file": "data/state_compliance_packs.json", "hook": "ca_ab506_calvechs" },
-    { "id": "F-088", "name": "7-Deck Single-Open Zero-Bounce My Care & Serve Card (3-Stage Readiness Meter, Custom Gifts, Commute Corridor, Adult Voice-to-Chips, Vouch-a-Friend, Shift Quiet Window & Clean Exit)", "layer": "L1", "release": "v19.6", "status": "LIVE", "file": "js/layers/l1-my-care.js", "hook": "renderMyCareCardView", "navPath": "L1 > My Care & Growth > My Care Card" },
-    { "id": "F-089", "name": "Unified 20-Sec Post-Help Check-Out, Quiet Skill Endorsements, Be Blessed/Cover Costs & 4-Level Protective Incident Cascade", "layer": "L1/L2/L3", "release": "v19.6", "status": "LIVE", "file": "js/layers/l1-post-help.js", "hook": "openUnifiedPostHelpSheet", "navPath": "Ring 2 > Post-Help Check-Out" },
-    { "id": "F-090", "name": "Specialty Outreach Programs (Car-Seat Clinic, Foster Duffels, Budget Cohort, Coat Closet, Peacemaking)", "layer": "L3", "release": "v19.3", "status": "CONSOLIDATED-IN-PLAYBOOKS", "note": "Surfaced as 1-tap launchable templates inside Outreach Planner / Splice Core (data/reach_playbooks.json)." },
-    { "id": "F-091", "name": "Community Service Sync & Everyday Sharing (Open Seat Next to Me, Carpool, Table for 6, Errand Radar, Free Gear Blocklist, Hospital Cheat Sheet & Full Shed Policies)", "layer": "L1", "release": "v19.6", "status": "LIVE", "file": "js/layers/l1-service-sync.js", "hook": "renderWeekendConnectionCard", "navPath": "L1 > People & Groups > This Weekend" },
-    { "id": "F-092", "name": "Resiliency & Growth Engine (9-Season Life & Faith Shelf, Pastor-Approved Mentoring, Hold Onto Hope, 5-Check Storm Ready, Key-Holder, WA MHMDA Split Consent & 2-Q Check-In)", "layer": "L1", "release": "v19.6", "status": "LIVE", "file": "js/layers/l1-resiliency.js", "hook": "renderResiliencyAndGrowthSuite", "navPath": "L1 > My Care & Growth > Resiliency & Growth" },
-    { "id": "F-093", "name": "Weekend & Team Coverage (Policy-Guarded Peer Swaps, Screened Short-Notice Backup Callouts, Handoff Notes, Two-Adult Floors & 409 Offline Conflict Queue)", "layer": "L2", "release": "v19.6", "status": "LIVE", "file": "js/layers/l2-shift-shuffler.js", "hook": "renderShiftShuffler", "navPath": "L2 > Shift Shuffler & Field Ops" },
-    { "id": "F-094", "name": "About Our Church & Launch Studio (Core Care Start Progressive Preset, RFC 9309 Public Website Auto-Fill Crawler, Keep It Simple Check, Multi-Site Sync & Data Retention Schedule)", "layer": "L3", "release": "v19.6", "status": "LIVE", "file": "js/layers/l3-launch-studio.js", "hook": "renderLaunchStudio", "navPath": "L3 > Church Setup & Governance" },
-    { "id": "F-095", "name": "Cross-Cultural Language & Hospitality Readiness Card (k-Banded Cultural Advisors) & Extended Multi-Week Disruption Mode", "layer": "L3", "release": "v19.6", "status": "LIVE", "file": "js/layers/l3-ecosystem.js", "hook": "renderCrossCulturalBlindSpotCard" },
-    { "id": "F-096", "name": "L3 Pastor Home Executive Overview (On-Call Pastor Rotation, Bi-Vocational 15-Min Weekly Check-In, Delegation & Follow-Through, Quiet Heroes, Pastor Voice Customizer, Break-Glass 24h & Sanctuary Lock)", "layer": "L3", "release": "v19.6", "status": "LIVE", "file": "js/layers/l3-leader.js", "hook": "renderTodaysPulseAndDelegation", "navPath": "L3 > Overview & Health" },
-    { "id": "F-097", "name": "Server-Side 50-State Push Gate, CSRF Origin Guard, session_version Revocation, COPPA Under-13 Block, MNCDPA 2-Yr DSAR Log & D1 Hard-Ceiling Batching", "layer": "API", "release": "v19.6", "status": "LIVE", "file": "cloudflare/worker.js", "hook": "shouldDeliverPushServerSide" },
-
-    { "id": "F-098", "name": "Hardcoded Subsplash App Tab Branding & Old 5-Tab Member Nav", "layer": "L1", "release": "v18.0", "status": "RETIRED-BY-USER", "note": "Replaced by platform-agnostic branding and cleaner 4-tab Member nav + 3-Block Home." },
-    { "id": "F-099", "name": "Decoy PIN Screen", "layer": "L1", "release": "v18.0", "status": "RETIRED-BY-USER", "note": "Replaced by safer Quick Exit + Wake-Aware/App-Switcher Privacy Mask + Do NOT Call/Text default." },
-
-    { "id": "F-100", "name": "Warm Front Porch Design System (@layer CSS, Source Serif 4 + Inter, 5 Church Accent Presets, Warm Dusk, High Contrast & Pure-SVG Art Module)", "layer": "ALL", "release": "v19.8", "status": "LIVE", "file": "js/core/art.js", "hook": "spotArt" },
-    { "id": "F-101", "name": "Centralized Tier-2 Safety, Separation & Clearance Guard (filterSafePairs, Church-Verified Badges, Custom Gift Sanitizer & Clergy-Wall Break-Glass Exclusion)", "layer": "ALL", "release": "v19.8", "status": "LIVE", "file": "js/services/safety.js", "hook": "filterSafePairs" },
-    { "id": "F-102", "name": "Global Notification Budget & Anti-Fatigue Governor (Max 2 Routine Nudges/Wk, Storm Suppression, Team Cooldowns & Nov 25 2026 FCC 3-Category TCPA Opt-Outs)", "layer": "ALL", "release": "v19.8", "status": "LIVE", "file": "js/services/notify-governor.js", "hook": "evaluateOutboundNudge" },
-    { "id": "F-103", "name": "First-Visit Welcome Curtain (3 Pillars, Coming Back After Time Away, Deep-Link Bypass) & See-It-Live Minimizable Walkthrough Dock", "layer": "ALL", "release": "v19.8", "status": "LIVE", "file": "js/core/tours.js", "hook": "openWelcomeCurtain" },
-    { "id": "F-104", "name": "Universal Church App Hub: Hardened .ics Calendar Sync (512 KB Cap, SSRF Guard, 6h KV Cache), Giving-Stripped CSV Templates, Micro-Station QR/NFC Links & Signed Webhooks", "layer": "L1/L3/API", "release": "v19.8", "status": "LIVE", "file": "js/services/connectors.js", "hook": "parseHardenedIcsFeed" },
-    { "id": "F-105", "name": "8-Language Offline Locale Overlay Packs (/data/locales/*.json), Token-Frozen Edge Translation & Send in Neighbor's Language Share Sheet", "layer": "ALL", "release": "v19.8", "status": "LIVE", "file": "js/core/i18n.js", "hook": "openSendInNeighborsLanguageSheet" },
-    { "id": "F-106", "name": "Expanded 20-Topic Private Pastor Talk & 51-Jurisdiction Clergy Mandatory-Reporting Transparency", "layer": "L1/L3", "release": "v19.8", "status": "LIVE", "file": "data/safeharbor_playbooks.json", "hook": "loved_one_addiction" },
-    { "id": "F-107", "name": "Second-Order Ripple Care Playbooks, Parent Tech Pact, Grandfamilies Kinship Bridge & 4-Stage Household Care Story Season Closure", "layer": "L1/L2", "release": "v19.8", "status": "LIVE", "file": "js/layers/l1-service-sync.js", "hook": "openSecondOrderRippleSheet" }
+    {
+      "id": "F-001",
+      "name": "Canonical Woven Splice Emblem & Standalone PWA Icons (192/512/Maskable/Apple)",
+      "layer": "ALL",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "manifest.json",
+      "hook": "icon-maskable-512.png"
+    },
+    {
+      "id": "F-002",
+      "name": "Guided Android 1-Tap & iOS 2-Step Install + URL Deep-Link Router",
+      "layer": "ALL",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "js/app.js",
+      "hook": "beforeinstallprompt"
+    },
+    {
+      "id": "F-003",
+      "name": "High-Contrast Dark Slate, WCAG Warm Daylight, Palette Contrast & Print CSS",
+      "layer": "ALL",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "assets/splice.css",
+      "hook": ".palette-row"
+    },
+    {
+      "id": "F-004",
+      "name": "Regional Top-8 Languages + Full UI Translation & RTL Logical CSS",
+      "layer": "ALL",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "data/i18n_packs.json",
+      "hook": "\"hmn\""
+    },
+    {
+      "id": "F-005",
+      "name": "Plain-English Pastoral Voice Jargon Purge",
+      "layer": "ALL",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "js/core/state.js",
+      "hook": "Needs Attention Now"
+    },
+    {
+      "id": "F-006",
+      "name": "Wake-Aware & App-Switcher Calm Privacy Mask + Offline Quick-Exit Cover + Scroll Preservation",
+      "layer": "L1",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "js/core/shells.js",
+      "hook": "quickExitSafe"
+    },
+    {
+      "id": "F-007",
+      "name": "Reachable 4-Tab Layer 1.5 & Forward-Safe v18->v19 Storage Migration",
+      "layer": "L1.5",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "js/core/state.js",
+      "hook": "academy"
+    },
+    {
+      "id": "F-008",
+      "name": "Serve Open-Day Calendar Strip & 15-Min Quick Favors Filter",
+      "layer": "L1",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "quick15"
+    },
+    {
+      "id": "F-009",
+      "name": "Two-Way Shared Tables (+ Host a Shared Table with Address Shield & Co-Pilot)",
+      "layer": "L1",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "openHostTableSheet"
+    },
+    {
+      "id": "F-010",
+      "name": "Smart Logistics Need & 34 Crisis Wizards (Urgency-Ordered with Icons & Optgroups)",
+      "layer": "L1",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "data/need_ladders.json",
+      "hook": "logisticsFields"
+    },
+    {
+      "id": "F-011",
+      "name": "Pastor Capability Studio (Toggle Playbooks + Local Partner / 211 Redirects)",
+      "layer": "L3",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "js/layers/l3-leader.js",
+      "hook": "playbookCapabilities"
+    },
+    {
+      "id": "F-012",
+      "name": "Configurable Area Label (Neighborhood/Local Area/Campus) & Response Windows",
+      "layer": "L3",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "js/core/state.js",
+      "hook": "responseWindows"
+    },
+    {
+      "id": "F-013",
+      "name": "4-Tab Layer 1 & 3-Block Home Ceiling (4 Hero Core Doors)",
+      "layer": "L1",
+      "release": "v18.4",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "hero-doors"
+    },
+    {
+      "id": "F-014",
+      "name": "Family Care Pages with Address Shield, Allergies & Slot Claiming",
+      "layer": "L1",
+      "release": "v18.4",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "openCarePageDetail"
+    },
+    {
+      "id": "F-015",
+      "name": "Recipient-Initiated Say Thanks Sheet (Zero Automated Guilt Nudges)",
+      "layer": "L1",
+      "release": "v18.4",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "openSayThanksSheet"
+    },
+    {
+      "id": "F-016",
+      "name": "Faith & Care Shelf + Contextual ? Privacy Info Pins",
+      "layer": "L1",
+      "release": "v18.4",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "openInfoPin"
+    },
+    {
+      "id": "F-017",
+      "name": "On-Device 5-House Porch Circle & Prayer Wall with Gentle Review Flag",
+      "layer": "L1",
+      "release": "v18.4",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "PORCH_STORAGE_KEY"
+    },
+    {
+      "id": "F-018",
+      "name": "Layer 1.5 Long-Tail Queue, Pocket Visit Card, Peer Reflection, Residency & Academy",
+      "layer": "L1.5",
+      "release": "v18.4",
+      "status": "LIVE",
+      "file": "js/layers/l15-helper.js",
+      "hook": "RESIDENCY_STAGES"
+    },
+    {
+      "id": "F-019",
+      "name": "Guest Porch with 30-Day No-Ask Shield & Turnstile Gate",
+      "layer": "GUEST",
+      "release": "v18.4",
+      "status": "LIVE",
+      "file": "js/app.js",
+      "hook": "renderGuestPorch"
+    },
+    {
+      "id": "F-020",
+      "name": "Offline Crisis Direct-Dial Fallback (911 / 988 / Care Desk, Suppress 555)",
+      "layer": "L1",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "showOfflineCrisisFallback"
+    },
+    {
+      "id": "F-021",
+      "name": "Practice Mode Master Switch (Safe to Click — Nothing Sends)",
+      "layer": "L3",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "js/core/state.js",
+      "hook": "practiceMode"
+    },
+    {
+      "id": "F-022",
+      "name": "Easy View (54px Touch Targets) & Read Aloud on Non-Sealed L1 Guides",
+      "layer": "L1",
+      "release": "v19.0",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "speakGuideText"
+    },
+    {
+      "id": "F-030",
+      "name": "Progressive Living Neighbor Profile (Languages, Skills/Certs, The Shed, Business/Fair-Chance, Ministry & Learning)",
+      "layer": "L1",
+      "release": "v19.1",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "openLivingProfileTile"
+    },
+    {
+      "id": "F-031",
+      "name": "Expanded High-Stress & First-Responder Valleys Catalog + Peer Care Bridge (2-Tap Ask, Pastor Triage, Double-Blind Pass, 1-Tap Hand-Back)",
+      "layer": "L1/L2/L3",
+      "release": "v19.1",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "openSafeValleyBridge"
+    },
+    {
+      "id": "F-032",
+      "name": "Ride-Along Buddy (+1) Pairing Engine with Two-Adult & DOL Youth Safety Rules",
+      "layer": "L1/L1.5",
+      "release": "v19.1",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "shadowSpot"
+    },
+    {
+      "id": "F-033",
+      "name": "Dual-Side Post-Help Follow-Up (20-Sec Helper Check-Out, Specific Impact Note, Recipient Pulse, Freezer-Is-Full & Low-Energy Day)",
+      "layer": "L1/L2",
+      "release": "v19.1",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "openPostHelpPulse"
+    },
+    {
+      "id": "F-034",
+      "name": "Second-Wave Bereavement & Funeral Meal Kit + Printable Dish Safety & Top-9 Allergen Label",
+      "layer": "L1/L2",
+      "release": "v19.1",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "openDishSafetyLabel"
+    },
+    {
+      "id": "F-035",
+      "name": "Layer 3 Keys & Trust Role Permissions Manager (Dual-Approval Clergy Seal, 1-Tap Step Down, Audit Log)",
+      "layer": "L3",
+      "release": "v19.1",
+      "status": "LIVE",
+      "file": "js/layers/l3-leader.js",
+      "hook": "renderKeysAndTrust"
+    },
+    {
+      "id": "F-036",
+      "name": "Full 8 Ask-a-Pro Benches + Before-You-Sign Senior Scam-Shield + The Shed Seasonal Call, Member Listings & 24-Hr Fair Draw",
+      "layer": "L1",
+      "release": "v19.1",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "SEASONAL_SHED_CALL"
+    },
+    {
+      "id": "F-037",
+      "name": "Shared Table Angel Budget Coverage, Walk In With Me Greeter Match, Custom Groups Hub & Prayer-to-Action Bridge",
+      "layer": "L1/L2",
+      "release": "v19.1",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "openWalkInWithMeSheet"
+    },
+    {
+      "id": "F-038",
+      "name": "My Care Story Shield, Calendar .ics Export, Out-of-Town Family Read-Only Status, Auto Breather Week & Lanyard ID",
+      "layer": "L1",
+      "release": "v19.1",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "downloadIcsFile"
+    },
+    {
+      "id": "F-039",
+      "name": "Layer 1.5 Restorations (2 Starter Households, Care Helper Coach, Observed-Visit Checklist, 7-Step High-Risk Card, Soul-Care Partner)",
+      "layer": "L1.5",
+      "release": "v19.1",
+      "status": "LIVE",
+      "file": "js/layers/l15-helper.js",
+      "hook": "SOUL_CARE_PARTNER"
+    },
+    {
+      "id": "F-040",
+      "name": "3-Option Printable Pack, 20-Sec Autofill-Hardened Lobby Kiosk & Weekend Quick Help (L2)",
+      "layer": "L2/L3",
+      "release": "v19.1",
+      "status": "LIVE",
+      "file": "js/layers/l3-leader.js",
+      "hook": "openLobbyKioskSheet"
+    },
+    {
+      "id": "F-050",
+      "name": "D1 Daily Cron: 7-Day Street-Address Auto-Purge & Expired Quiet-Week Auto-Close",
+      "layer": "API",
+      "release": "v19.2",
+      "status": "LIVE",
+      "file": "cloudflare/worker.js",
+      "hook": "purgeExpiredAddresses"
+    },
+    {
+      "id": "F-051",
+      "name": "Cloudflare Workflows: Adjustable Crisis & Pastor Escalation Timers (Zero PII in Replay State)",
+      "layer": "API",
+      "release": "v19.2",
+      "status": "LIVE",
+      "file": "cloudflare/worker.js",
+      "hook": "EscalationWorkflow"
+    },
+    {
+      "id": "F-052",
+      "name": "Server-Side Keep-Separate Filter, Unconsented Proxy Isolation & Motorized Gear Gates",
+      "layer": "API",
+      "release": "v19.2",
+      "status": "LIVE",
+      "file": "cloudflare/worker.js",
+      "hook": "filterEventsForMember"
+    },
+    {
+      "id": "F-053",
+      "name": "Atomic SQL Shift-Claim Lock, 1-Tap Hand-Off Cascade & Monthly Cap / Sabbath Enforcement",
+      "layer": "API",
+      "release": "v19.2",
+      "status": "LIVE",
+      "file": "cloudflare/worker.js",
+      "hook": "checkMemberPaceGuard"
+    },
+    {
+      "id": "F-054",
+      "name": "Automated Long-Tail Care Anchors (Day 30/60/90/1-Yr) & 48-Hr Guest Clock + 30-Day No-Ask Shield",
+      "layer": "API",
+      "release": "v19.2",
+      "status": "LIVE",
+      "file": "cloudflare/worker.js",
+      "hook": "scheduleLongTailAnchors"
+    },
+    {
+      "id": "F-055",
+      "name": "24-Hr Post-Help Follow-Up Workflow, Screening/Gear Expiry Nudges & Faith Shelf Watchdog Worker",
+      "layer": "API",
+      "release": "v19.2",
+      "status": "LIVE",
+      "file": "cloudflare/worker.js",
+      "hook": "PostHelpFollowUpWorkflow"
+    },
+    {
+      "id": "F-056",
+      "name": "Same-Origin /api/* Cookie Sessions, CSRF Guard, Strict Worker Security Headers & Nov 2026 FCC TCPA STOP-Word Instant Hash",
+      "layer": "API",
+      "release": "v19.2",
+      "status": "LIVE",
+      "file": "cloudflare/worker.js",
+      "hook": "TCPA_OPT_OUT_KEYWORDS"
+    },
+    {
+      "id": "F-060",
+      "name": "Shepherd View Drift/Burnout Radar, Anonymized Care Heatmap & 1-Page Elder Board PDF Brief",
+      "layer": "L3",
+      "release": "v19.3",
+      "status": "LIVE",
+      "file": "js/layers/l3-reach-engine.js",
+      "hook": "openElderBoardBrief"
+    },
+    {
+      "id": "F-061",
+      "name": "Reach Community Intelligence Engine (Census ACS 5-Yr + 211 Resource Map + Gaps & Open Doors)",
+      "layer": "L3",
+      "release": "v19.3",
+      "status": "LIVE",
+      "file": "js/layers/l3-reach-engine.js",
+      "hook": "renderCommunityIntelligence"
+    },
+    {
+      "id": "F-062",
+      "name": "Outreach Planner (Dynamic Scale Adjuster, What We Still Need Inventory & 4 Ways to Fill Missing Spots)",
+      "layer": "L2/L3",
+      "release": "v19.3",
+      "status": "LIVE",
+      "file": "js/layers/l3-reach-engine.js",
+      "hook": "openOutreachMissionControl"
+    },
+    {
+      "id": "F-063",
+      "name": "Neighborhood Institutional Hubs (6 Hubs + Persistent Schedule Drop) & Private School Supply Bridge (Zero Names)",
+      "layer": "L2/L3",
+      "release": "v19.3",
+      "status": "LIVE",
+      "file": "js/layers/l3-reach-engine.js",
+      "hook": "openZeroNameSchoolBridge"
+    },
+    {
+      "id": "F-064",
+      "name": "Splice Core Shared Pastor Playbook Commons (Guided 5-Prompt Intake, Auto PII Scrub, Peer Review & Field Notes)",
+      "layer": "L3",
+      "release": "v19.3",
+      "status": "LIVE",
+      "file": "js/layers/l3-reach-engine.js",
+      "hook": "scrubPiiForCommons"
+    },
+    {
+      "id": "F-065",
+      "name": "Gospel Bridge Event QR/NFC Welcome Cards + Weekly 10-Min Volunteer Huddle Pack + Monday Shepherd Digest",
+      "layer": "L2/L3",
+      "release": "v19.3",
+      "status": "LIVE",
+      "file": "js/layers/l3-reach-engine.js",
+      "hook": "openHuddlePackSheet"
+    },
+    {
+      "id": "F-066",
+      "name": "Living 12-Month Mission Calendar, 6 Day-Of Field Boards, 4-Stage Restoration Roadmap & Earned-Lane Unlock Gate",
+      "layer": "L2/L3",
+      "release": "v19.3",
+      "status": "LIVE",
+      "file": "js/layers/l3-reach-engine.js",
+      "hook": "renderMissionCalendar"
+    },
+    {
+      "id": "F-067",
+      "name": "Mission Field Map Phase 1: Zero-PII H3 Hex Map (k>=5/k>=11 Banded), 3 Decision Cards, 5-Layer Stack, Vulnerability Slider, Asset-to-Need Search, Map|List Twin & Offline Plus Codes",
+      "layer": "L3",
+      "release": "v19.3.1",
+      "status": "LIVE",
+      "file": "js/layers/l3-mission-field.js",
+      "hook": "renderMissionFieldGis"
+    },
+    {
+      "id": "F-068",
+      "name": "Shepherd's Watch Phase 1: 3-Stage Back-Door Drift & Reconnection Engine (Before/As/After, Right-Messenger Routing, Zero-Guilt Scripts, Outcome Pills, Leader-Stepped-Down Hook & Respect Space)",
+      "layer": "L2/L3",
+      "release": "v19.3.1",
+      "status": "LIVE",
+      "file": "js/layers/l3-shepherds-watch.js",
+      "hook": "renderShepherdsWatch"
+    },
+    {
+      "id": "F-069",
+      "name": "Splice Nervous System (bus.js), 4-Phase Splice Launchpad, Closed-Loop Electronic Business Vouchers (50-State 2026 IRS Guard + Employee/Officer Block) & Closed-Loop 211 Outcomes",
+      "layer": "ALL",
+      "release": "v19.3.1",
+      "status": "LIVE",
+      "file": "js/core/bus.js",
+      "hook": "issueBusinessVoucher"
+    },
+    {
+      "id": "F-069B",
+      "name": "Care Helper Polish: Persistent Hand-to-Care-Team State Flip & 140-Char Warm Touch Continuity Note",
+      "layer": "L1.5",
+      "release": "v19.3.1",
+      "status": "LIVE",
+      "file": "js/layers/l15-helper.js",
+      "hook": "openWarmTouchNoteSheet"
+    },
+    {
+      "id": "F-069C",
+      "name": "Member Upgrades: ASL & RID/NIC/CDI/BEI/EIPA Interpreter Certs, Map Steward, Blockout Dates, Household Serve Sync, Motel Owners + Guardrailed <=72h Hospitality & Care Page E-Gift Voucher",
+      "layer": "L1",
+      "release": "v19.3.1",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "ASL_INTERPRETER_CERT"
+    },
+    {
+      "id": "F-069D",
+      "name": "Per-Language 4-Level Interpreter Credentials (CCHI/NBCMI/MDH/Court/NCSC/ASL) & Community Bridge Cultural Advisors",
+      "layer": "L1/L3",
+      "release": "v19.3.2",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "COMMUNITY_BRIDGE_OPTIONS"
+    },
+    {
+      "id": "F-069E",
+      "name": "Member Services & Favors Directory (Plan-Ahead Proactive Directory — Chores/Pets vs. Private Babysitting Lane, Parent-Managed Teens & Exchange Tags)",
+      "layer": "L1",
+      "release": "v19.3.2",
+      "status": "LIVE",
+      "file": "js/layers/l1-member.js",
+      "hook": "openNeighborBulletinPostSheet"
+    },
+    {
+      "id": "F-069F",
+      "name": "Care Team Field Manual (10 2-Min How-To Guides in Launchpad + Inline Playbook How? Links)",
+      "layer": "ALL",
+      "release": "v19.3.2",
+      "status": "LIVE",
+      "file": "js/layers/l3-field-manual.js",
+      "hook": "openFieldManualHub"
+    },
+    {
+      "id": "F-069G",
+      "name": "3-Axis Church Profile (5 Size Bands x 3 Independent Campus Models x 4 Community Settings) Adapting All Layers",
+      "layer": "L3/ALL",
+      "release": "v19.3.2",
+      "status": "LIVE",
+      "file": "js/core/bus.js",
+      "hook": "getChurchProfile3Axis"
+    },
+    {
+      "id": "F-069H",
+      "name": "Wheelhouse-Audited Playbook Depth Upgrade (All 12 Needs, 34 Crises, 20 Pastor Roads & 8 Outreaches >= 6 Steps)",
+      "layer": "L1/L3",
+      "release": "v19.4.1",
+      "status": "LIVE",
+      "file": "data/reach_playbooks.json",
+      "hook": "\"wheelhouseTier\""
+    },
+    {
+      "id": "F-069I",
+      "name": "Responsive Desktop Nested Left-Rail + Mobile 4-Tab Workspace Layout, Sub-View Pills, Ctrl+K Quick Jump & Plain-English Pastoral Voice Pass",
+      "layer": "ALL",
+      "release": "v19.4.1",
+      "status": "LIVE",
+      "file": "js/app.js",
+      "hook": "openQuickJumpPalette"
+    },
+    {
+      "id": "F-070",
+      "name": "Zero-App SMS/Voice Porch Bridge, Passwordless Login & Permission-First Push + 3-Touch Welcome",
+      "layer": "ALL",
+      "release": "v19.4",
+      "status": "LIVE",
+      "file": "js/layers/l1-accessibility.js",
+      "hook": "openZeroAppPorchBridge"
+    },
+    {
+      "id": "F-071",
+      "name": "50-State 2026 IRS-Safe Benevolence Vault (Unified $600/$2,000 W-9 Guard, Split Address CSV, Property Manager Exemption, Pub 1771 Letters & QuickBooks/Aplos/Realm/IRIS Exports)",
+      "layer": "L2/L3",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/layers/l2-benevolence-ops.js",
+      "hook": "exportBenevolenceCpaCsv"
+    },
+    {
+      "id": "F-072",
+      "name": "50-State Screening & Safety Expiry Radar (CA CalVECHS, PA Act 153/87, FCRA 2-Step Adverse Action, Zero Raw Reports), Staffing Minimums & Graceful Role Terms",
+      "layer": "L2/L3",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/layers/l2-benevolence-ops.js",
+      "hook": "renderScreeningExpiryRadar"
+    },
+    {
+      "id": "F-073",
+      "name": "Read-Only ChMS Connectors (PCO, Breeze, Pushpay, Rock RMS — Zero Under-13 PII, Zero Giving Data)",
+      "layer": "L3",
+      "release": "v19.4",
+      "status": "LIVE",
+      "file": "js/layers/l3-ecosystem.js",
+      "hook": "renderChmsConnectors"
+    },
+    {
+      "id": "F-074",
+      "name": "Sunday Accessibility & Live Captions Guide, Sensory-Friendly Alerts & On-Device Emergency Fridge Binder (With Print-and-Wipe)",
+      "layer": "L1/L3",
+      "release": "v19.4.1",
+      "status": "LIVE",
+      "file": "js/layers/l1-accessibility.js",
+      "hook": "openEmergencyFridgeBinder"
+    },
+    {
+      "id": "F-075",
+      "name": "Safety Team Companion, Pastoral Sabbath Shield, Continuity/Sabbatical Handoff & 3-Card Vault Backup",
+      "layer": "L2/L3",
+      "release": "v19.4",
+      "status": "LIVE",
+      "file": "js/layers/l2-benevolence-ops.js",
+      "hook": "renderSafetyAndContinuity"
+    },
+    {
+      "id": "F-076",
+      "name": "Regional Mutual-Aid Mesh, Disaster Surge Mode, Multi-Campus Zones & 7-Day Open Community Spaces",
+      "layer": "L3",
+      "release": "v19.4",
+      "status": "LIVE",
+      "file": "js/layers/l3-ecosystem.js",
+      "hook": "renderRegionalMeshAndSurge"
+    },
+    {
+      "id": "F-077",
+      "name": "7-Step Relational Discipleship, My Strengths & Interests (SHAPE), Stories of Faithfulness, Living Word Bridge, Weekly Pastor Care Summary & Small-Church Preset",
+      "layer": "ALL",
+      "release": "v19.4",
+      "status": "LIVE",
+      "file": "js/layers/l1-discipleship.js",
+      "hook": "renderDiscipleshipAndShape"
+    },
+    {
+      "id": "F-078",
+      "name": "Branching & Chaining Role-Aware Interactive Spotlight Tours, Movable Tour Dock, data-tour Anchors & 500ms Long-Press Card Guides",
+      "layer": "ALL",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/core/tours.js",
+      "hook": "ROLE_TOUR_BRANCHES"
+    },
+    {
+      "id": "F-079",
+      "name": "Mission Field Phase 2 & Shepherd's Watch Backend: D1 H3 k>=5/k>=11 Batched Aggregation, Live NOAA/NWS & Census ACS Proxies, Rolling Pace Reset, Multi-Tenant Cron & iOS Foreground 409 Queue",
+      "layer": "API",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/core/offline-queue.js",
+      "hook": "enqueueOfflineAction"
+    },
+    {
+      "id": "F-080",
+      "name": "Mission Field Phase 3: Self-Hosted MapLibre GL JS + Protomaps PMTiles on R2 + Overture GeoParquet/DuckDB-Wasm + Workers AI Spatial Copilot + Offline County Storm Cache",
+      "layer": "L3/API",
+      "release": "v20.0",
+      "status": "LIVE",
+      "file": "js/layers/l3-spatial-v20.js",
+      "hook": "openSpatialCopilotSheet",
+      "navPath": "L3 > Mission Field Map"
+    },
+    {
+      "id": "F-081",
+      "name": "Mission Field Live Street Basemap (MapLibre GL JS + R2 PMTiles / OpenFreeMap) with Collapsible Offline Area Map Fallback",
+      "layer": "L3",
+      "release": "v19.5",
+      "status": "LIVE",
+      "file": "js/layers/l3-maplibre-basemap.js",
+      "hook": "mountTacticalStreetMap"
+    },
+    {
+      "id": "F-082",
+      "name": "Area Scouts & Corridor Scouting Engine (Corridor Lead Assignment & 1-Tap Verified Field Status Logging, Zero Home PII)",
+      "layer": "L3",
+      "release": "v19.5",
+      "status": "LIVE",
+      "file": "js/layers/l3-recon-leads.js",
+      "hook": "renderReconPanel"
+    },
+    {
+      "id": "F-083",
+      "name": "3-Wave Relief Scheduler (0–72h, Days 4–21, Days 22–90), Relief Team Lead Pairing & 30-Sec Post-Wave Playbook Debriefs",
+      "layer": "L3",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/layers/l3-wave-mentor.js",
+      "hook": "renderWaveAndMentorPanel"
+    },
+    {
+      "id": "F-084",
+      "name": "Tier-0 Offline IndexedDB Storage Engine (300ms iOS Circuit-Breaker, Member-Scoped Namespacing & BroadcastChannel Cross-Tab Sync)",
+      "layer": "ALL",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/core/storage-idb.js",
+      "hook": "initStorageIdb"
+    },
+    {
+      "id": "F-085",
+      "name": "3-Ring Anti-Sprawl Navigation Manifest (Unified Desktop Nested Rail, Mobile 4-Tab/3-Pill Nav, Find Anything Search & Legacy Aliases)",
+      "layer": "ALL",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/core/nav-manifest.js",
+      "hook": "NAV_MANIFEST"
+    },
+    {
+      "id": "F-086",
+      "name": "Unified 50-State Notification & Pace Gate (9 AM–8 PM Local Quiet Hours, Max 3/24h Topic Cap, Zero Solicitation & Safety Separation)",
+      "layer": "ALL",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/core/notify-gate.js",
+      "hook": "evaluateNotificationGate"
+    },
+    {
+      "id": "F-087",
+      "name": "51-Jurisdiction Offline State Compliance Pack (50 States + DC Hotlines, Statutory Youth Screening, Clergy Mandatory Reporting & 2026 State 1099 Rules)",
+      "layer": "ALL",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "data/state_compliance_packs.json",
+      "hook": "ca_ab506_calvechs"
+    },
+    {
+      "id": "F-088",
+      "name": "7-Deck Single-Open Zero-Bounce My Care & Serve Card (3-Stage Readiness Meter, Custom Gifts, Commute Corridor, Adult Voice-to-Chips, Vouch-a-Friend, Shift Quiet Window & Clean Exit)",
+      "layer": "L1",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/layers/l1-my-care.js",
+      "hook": "renderMyCareCardView",
+      "navPath": "L1 > My Care & Growth > My Care Card"
+    },
+    {
+      "id": "F-089",
+      "name": "Unified 20-Sec Post-Help Check-Out, Quiet Skill Endorsements, Be Blessed/Cover Costs & 4-Level Protective Incident Cascade",
+      "layer": "L1/L2/L3",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/layers/l1-post-help.js",
+      "hook": "openUnifiedPostHelpSheet",
+      "navPath": "Ring 2 > Post-Help Check-Out"
+    },
+    {
+      "id": "F-090",
+      "name": "Specialty Outreach Programs (Car-Seat Clinic, Foster Duffels, Budget Cohort, Coat Closet, Peacemaking)",
+      "layer": "L3",
+      "release": "v19.3",
+      "status": "CONSOLIDATED-IN-PLAYBOOKS",
+      "note": "Surfaced as 1-tap launchable templates inside Outreach Planner / Splice Core (data/reach_playbooks.json)."
+    },
+    {
+      "id": "F-091",
+      "name": "Community Service Sync & Everyday Sharing (Open Seat Next to Me, Carpool, Table for 6, Errand Radar, Free Gear Blocklist, Hospital Cheat Sheet & Full Shed Policies)",
+      "layer": "L1",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/layers/l1-service-sync.js",
+      "hook": "renderWeekendConnectionCard",
+      "navPath": "L1 > People & Groups > This Weekend"
+    },
+    {
+      "id": "F-092",
+      "name": "Resiliency & Growth Engine (9-Season Life & Faith Shelf, Pastor-Approved Mentoring, Hold Onto Hope, 5-Check Storm Ready, Key-Holder, WA MHMDA Split Consent & 2-Q Check-In)",
+      "layer": "L1",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/layers/l1-resiliency.js",
+      "hook": "renderResiliencyAndGrowthSuite",
+      "navPath": "L1 > My Care & Growth > Resiliency & Growth"
+    },
+    {
+      "id": "F-093",
+      "name": "Weekend & Team Coverage (Policy-Guarded Peer Swaps, Screened Short-Notice Backup Callouts, Handoff Notes, Two-Adult Floors & 409 Offline Conflict Queue)",
+      "layer": "L2",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/layers/l2-shift-shuffler.js",
+      "hook": "renderShiftShuffler",
+      "navPath": "L2 > Shift Shuffler & Field Ops"
+    },
+    {
+      "id": "F-094",
+      "name": "About Our Church & Launch Studio (Core Care Start Progressive Preset, RFC 9309 Public Website Auto-Fill Crawler, Keep It Simple Check, Multi-Site Sync & Data Retention Schedule)",
+      "layer": "L3",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/layers/l3-launch-studio.js",
+      "hook": "renderLaunchStudio",
+      "navPath": "L3 > Church Setup & Governance"
+    },
+    {
+      "id": "F-095",
+      "name": "Cross-Cultural Language & Hospitality Readiness Card (k-Banded Cultural Advisors) & Extended Multi-Week Disruption Mode",
+      "layer": "L3",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/layers/l3-ecosystem.js",
+      "hook": "renderCrossCulturalBlindSpotCard"
+    },
+    {
+      "id": "F-096",
+      "name": "L3 Pastor Home Executive Overview (On-Call Pastor Rotation, Bi-Vocational 15-Min Weekly Check-In, Delegation & Follow-Through, Quiet Heroes, Pastor Voice Customizer, Break-Glass 24h & Sanctuary Lock)",
+      "layer": "L3",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "js/layers/l3-leader.js",
+      "hook": "renderTodaysPulseAndDelegation",
+      "navPath": "L3 > Overview & Health"
+    },
+    {
+      "id": "F-097",
+      "name": "Server-Side 50-State Push Gate, CSRF Origin Guard, session_version Revocation, COPPA Under-13 Block, MNCDPA 2-Yr DSAR Log & D1 Hard-Ceiling Batching",
+      "layer": "API",
+      "release": "v19.6",
+      "status": "LIVE",
+      "file": "cloudflare/worker.js",
+      "hook": "shouldDeliverPushServerSide"
+    },
+    {
+      "id": "F-098",
+      "name": "Hardcoded Subsplash App Tab Branding & Old 5-Tab Member Nav",
+      "layer": "L1",
+      "release": "v18.0",
+      "status": "RETIRED-BY-USER",
+      "note": "Replaced by platform-agnostic branding and cleaner 4-tab Member nav + 3-Block Home."
+    },
+    {
+      "id": "F-099",
+      "name": "Decoy PIN Screen",
+      "layer": "L1",
+      "release": "v18.0",
+      "status": "RETIRED-BY-USER",
+      "note": "Replaced by safer Quick Exit + Wake-Aware/App-Switcher Privacy Mask + Do NOT Call/Text default."
+    },
+    {
+      "id": "F-100",
+      "name": "Warm Front Porch Design System (@layer CSS, Source Serif 4 + Inter, 5 Church Accent Presets, Warm Dusk, High Contrast & Pure-SVG Art Module)",
+      "layer": "ALL",
+      "release": "v19.8",
+      "status": "LIVE",
+      "file": "js/core/art.js",
+      "hook": "spotArt"
+    },
+    {
+      "id": "F-101",
+      "name": "Centralized Tier-2 Safety, Separation & Clearance Guard (filterSafePairs, Church-Verified Badges, Custom Gift Sanitizer & Clergy-Wall Break-Glass Exclusion)",
+      "layer": "ALL",
+      "release": "v19.8",
+      "status": "LIVE",
+      "file": "js/services/safety.js",
+      "hook": "filterSafePairs"
+    },
+    {
+      "id": "F-102",
+      "name": "Global Notification Budget & Anti-Fatigue Governor (Max 2 Routine Nudges/Wk, Storm Suppression, Team Cooldowns & Nov 25 2026 FCC 3-Category TCPA Opt-Outs)",
+      "layer": "ALL",
+      "release": "v19.8",
+      "status": "LIVE",
+      "file": "js/services/notify-governor.js",
+      "hook": "evaluateOutboundNudge"
+    },
+    {
+      "id": "F-103",
+      "name": "First-Visit Welcome Curtain (3 Pillars, Coming Back After Time Away, Deep-Link Bypass) & See-It-Live Minimizable Walkthrough Dock",
+      "layer": "ALL",
+      "release": "v19.8",
+      "status": "LIVE",
+      "file": "js/core/tours.js",
+      "hook": "openWelcomeCurtain"
+    },
+    {
+      "id": "F-104",
+      "name": "Universal Church App Hub: Hardened .ics Calendar Sync (512 KB Cap, SSRF Guard, 6h KV Cache), Giving-Stripped CSV Templates, Micro-Station QR/NFC Links & Signed Webhooks",
+      "layer": "L1/L3/API",
+      "release": "v19.8",
+      "status": "LIVE",
+      "file": "js/services/connectors.js",
+      "hook": "parseHardenedIcsFeed"
+    },
+    {
+      "id": "F-105",
+      "name": "8-Language Offline Locale Overlay Packs (/data/locales/*.json), Token-Frozen Edge Translation & Send in Neighbor's Language Share Sheet",
+      "layer": "ALL",
+      "release": "v19.8",
+      "status": "LIVE",
+      "file": "js/core/i18n.js",
+      "hook": "openSendInNeighborsLanguageSheet"
+    },
+    {
+      "id": "F-106",
+      "name": "Expanded 20-Topic Private Pastor Talk & 51-Jurisdiction Clergy Mandatory-Reporting Transparency",
+      "layer": "L1/L3",
+      "release": "v19.8",
+      "status": "LIVE",
+      "file": "data/safeharbor_playbooks.json",
+      "hook": "loved_one_addiction"
+    },
+    {
+      "id": "F-107",
+      "name": "Second-Order Ripple Care Playbooks, Parent Tech Pact, Grandfamilies Kinship Bridge & 4-Stage Household Care Story Season Closure",
+      "layer": "L1/L2",
+      "release": "v19.8",
+      "status": "LIVE",
+      "file": "js/layers/l1-service-sync.js",
+      "hook": "openSecondOrderRippleSheet"
+    },
+    {
+      "id": "V2952-STORAGE",
+      "name": "Tenant-Scoped v29 Storage & Blank-Slate Parity",
+      "status": "LIVE",
+      "file": "js/core/v29-storage.js",
+      "hook": "readV29Json"
+    },
+    {
+      "id": "V2952-MHMDA",
+      "name": "Standalone WA MHMDA & FTC HBNR Consumer Health Privacy Policy",
+      "status": "LIVE",
+      "file": "consumer-health-privacy.html",
+      "hook": "Consumer Health Data Privacy Policy"
+    },
+    {
+      "id": "V3000-PREATTENTIVE",
+      "name": "6-Family Pre-Attentive Duotone Silhouettes & Anchored Rows (#1163)",
+      "status": "LIVE",
+      "file": "js/core/dom.js",
+      "hook": "createAnchoredRow"
+    },
+    {
+      "id": "V3000-MYHOUSE-FOLDER",
+      "name": "Option B My House Private Linen Folder & Pitch In 5-Min Blessing",
+      "status": "LIVE",
+      "file": "js/core/network-care-v295.js",
+      "hook": "renderPitchInFiveMinBlessingRow"
+    },
+    {
+      "id": "V3000-DESK-REVIEW",
+      "name": "Care Desk 2-Button Approve/Dismiss Staged Draft Review Sheet",
+      "status": "LIVE",
+      "file": "js/layers/l2-care.js",
+      "hook": "openStagedDraftReviewSheet"
+    },
+    {
+      "id": "V3010-EDGE-0RTT",
+      "name": "TLS 1.3 0-RTT 425 Replay Guard & CareRoomDO Zero-Wake Alarm",
+      "status": "LIVE",
+      "file": "cloudflare/worker.js",
+      "hook": "too_early_retry_required"
+    },
+    {
+      "id": "V3010-CLIENT-IME-CLOCK",
+      "name": "Passive HTTP Date Clock-Skew Calibration & Safari IME Guard",
+      "status": "LIVE",
+      "file": "js/core/api.js",
+      "hook": "getServerClockSkewMs"
+    }
   ]
 }

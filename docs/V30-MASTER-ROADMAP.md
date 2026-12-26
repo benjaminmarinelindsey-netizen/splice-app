@@ -1,6 +1,6 @@
 # Splice Together™ — v30 Master Optimization & Architecture Roadmap
 
-**Entity:** IHS Ventures LLC (Minnesota Single-Member LLC) · **Live Baseline:** `v30.0.0` · **Total Approved Queue:** **1,390 items** (`17` initial + `#1–#1373`, including amended `#1163`)
+**Entity:** IHS Ventures LLC (Minnesota Single-Member LLC) · **Live Baseline:** `v30.1.0` · **Total Approved Queue:** **1,390 items** (`17` initial + `#1–#1373`, including amended `#1163`)
 **Chosen IA Architecture:** **Option B — Calm Hearth & Focused Workbench** (5-Space Shell preserved: `Porch`, `Pitch In`, `Together`, `My House`, `Desk`)
 **Strategic Defaults Locked:** Q1–Q6 Recommended Defaults (see `docs/design-corrections.json`)
 
@@ -19,7 +19,7 @@
 * **Pre-Attentive Scanning & Duotone Icons (`#913`, `#1163` amended, `#1231–#1250`):** 6-family low-similarity vector silhouette grammar, `36px` left anchor lane, dual-coded `appearance: base-select` dropdowns, 3-row tonal micro-chunking, right effort capsules, and `OKLCH` warm-linen / sRGB-clamped palette (`#896`, `#1111`)
 * **Gate & Ledger Expansion (`#663–#665`, `#1209–#1222`):** Update `verify-ledger.mjs` beyond 96 `v20.1` entries, wire `v26-gates` exit-1 into `npm test`, add Pareto Forward-Vector & WebKit/Firefox Playwright checks (`#1255`)
 
-### Horizon 2 — Local-First Speed, Edge Runtime & D1/DO Physics (`v30.1`)
+### Horizon 2 — Local-First Speed, Edge Runtime & D1/DO Physics (`v30.1.0` — SHIPPED)
 * 4-chunk route-scoped ESM bundling + RFC 9842 framed compression dictionaries (`Initial #1`, `#644`), Workers Static Assets with shared security-header manifest & `N-1` rolling retention (`#645`), CSS `@layer` cascade migration (`#641`), `Trusted Types` + `Integrity-Policy` (`#77`, `#171`, `#650`)
 * D1 `withSession()` global read replication (`#1`, `#1114`), explicit `placement` hints (`#1251`), `CareRoomDO` zero-wake auto-response & `alarm()` wrap (`#451`, `#1310`, `#1371`), Linear-grade Hot Boot Index + optimistic mutation queue (`#783–#797`), `CloseWatcher` & `visualViewport` keyboard pinning (`#441–#442`)
 

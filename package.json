@@ -1,6 +1,6 @@
 {
   "name": "splice-church-care-pwa",
-  "version": "30.0.0",
+  "version": "30.1.0",
   "private": true,
   "type": "module",
   "description": "Splice™ v23.1 — Warm Front Porch Church Care & Neighbor Hospitality PWA",
@@ -23,7 +23,8 @@
     "test:v285": "node tests/test-v285-gates.mjs",
     "audit:lurkers": "node tools/audit-lurkers.mjs",
     "audit:dna": "node tools/audit-rendered-dna.mjs",
-    "audit:edge": "node tools/audit-edge-stress.mjs"
+    "audit:edge": "node tools/audit-edge-stress.mjs",
+    "test:webkit": "node tools/verify-webkit-smoke.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

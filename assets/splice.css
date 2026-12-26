@@ -3951,10 +3951,15 @@ body.shell-open,
 }
 
 /* D. Single-Viewport Asymmetric 1+1+2 Porch Grid & Container-Aware Workspaces */
+/* v30.1.0 WebKit Guard: keep min-width: 0 unconditionally; scope container-type to >=768px to prevent iOS/WebKit mobile layout crash */
 .workspace-main-col {
-  container-type: inline-size;
-  container-name: workspace;
   min-width: 0;
+}
+@media (min-width: 768px) {
+  .workspace-main-col {
+    container-type: inline-size;
+    container-name: workspace;
+  }
 }
 @container workspace (min-width: 640px) {
   #l1-core-doors.hero-doors {
