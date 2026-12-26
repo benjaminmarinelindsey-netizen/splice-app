@@ -18,11 +18,11 @@ export const SUPPORTED_EMAIL_VERBS = Object.freeze(['DONE', 'COVERED', 'NEED BAC
 export function parseReplyEmailVerb(rawText) {
   const txt = String(rawText || '').trim().toUpperCase();
   if (!txt) return null;
-  if (/^(STOP|UNSUBSCRIBE|CANCEL|END|QUIT|OPT OUT)/.test(txt)) return 'STOP';
-  if (/^(DONE|FINISHED|COMPLETED)/.test(txt)) return 'DONE';
-  if (/^(COVERED|GOT IT|I WILL COVER)/.test(txt)) return 'COVERED';
-  if (/^(NEED BACKUP|BACKUP|CANNOT MAKE IT|CANT MAKE IT)/.test(txt)) return 'NEED BACKUP';
-  if (/^(UNABLE|PASS|SKIP)/.test(txt)) return 'UNABLE';
+  if (/^(STOP|UNSUBSCRIBE|CANCEL|END|QUIT|OPT OUT)\b/.test(txt)) return 'STOP';
+  if (/^(DONE|FINISHED|COMPLETED)\b/.test(txt)) return 'DONE';
+  if (/^(COVERED|GOT IT|I WILL COVER)\b/.test(txt)) return 'COVERED';
+  if (/^(NEED BACKUP|BACKUP|CANNOT MAKE IT|CANT MAKE IT)\b/.test(txt)) return 'NEED BACKUP';
+  if (/^(UNABLE|PASS|SKIP)\b/.test(txt)) return 'UNABLE';
   return null;
 }
 

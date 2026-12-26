@@ -17,7 +17,17 @@ export const V29_STORAGE_KEYS = Object.freeze([
   'splice_v295_moving_pass',
   'splice_v295_care_circle',
   'splice_v295_first_90_days',
-  'splice_v295_unseen_goal'
+  'splice_v295_unseen_goal',
+  'splice_v302_care_passes',
+  'splice_v302_hospital_landings',
+  'splice_v302_rescue_bench',
+  'splice_v302_dignity_guards',
+  'splice_v302_landline_households',
+  'splice_v302_concentric_rings',
+  'splice_v303_emergency_popup_porch',
+  'splice_v303_pq_sealed_notes',
+  'splice_v303_sdjwt_screening_vcs',
+  'splice_v303_wallet_passes'
 ]);
 
 export function tenantV29Key(baseKey, tenantId) {
