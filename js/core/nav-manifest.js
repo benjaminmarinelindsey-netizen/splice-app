@@ -668,6 +668,24 @@ export function getNestedSectionsForLayer(layerId = state.layer) {
     label: 'Neighborhood Care Rings — 4 Concentric Support Circles (Inner Circle to Community Bridges)',
     keywords: 'concentric rings buurtzorg neighborhood care circle inner circle street neighbors community bridges',
     action: { type: 'layer', layer: 'l2', tab: 'drift' }
+  },
+  {
+    id: 'nav_v303_popup_porch',
+    ring: 1,
+    path: 'Desk > Setup & Keys > Emergency Porch & Offline Sync',
+    displayGroup: 'Desk · Setup',
+    label: '60-Second Emergency Pop-Up Porch & Live Edge Share Cards',
+    keywords: 'emergency popup porch storm power outage opengraph share card crisis',
+    action: { type: 'layer', layer: 'l3', tab: 'setup' }
+  },
+  {
+    id: 'nav_v303_fountain_sync',
+    ring: 1,
+    path: 'Desk > Care Team > Air-Gapped Offline Disaster Sync',
+    displayGroup: 'Desk · Care',
+    label: 'Air-Gapped Offline Disaster Sync & On-Device Browser Translator',
+    keywords: 'fountain code qr offline disaster sync air gapped translator language',
+    action: { type: 'layer', layer: 'l2', tab: 'fieldops' }
   }
 ];
 }

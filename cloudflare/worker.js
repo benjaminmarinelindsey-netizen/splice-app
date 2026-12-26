@@ -1316,6 +1316,32 @@ export default {
       });
     }
 
+    // 0B-2. Live Edge OpenGraph SVG Share Card (v30.3 Wave 4A, Initial #8 — Zero-PII)
+    if (url.pathname === '/api/og/card' && (request.method === 'GET' || request.method === 'HEAD')) {
+      const escXml = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '\x26amp;', '<': '\x26lt;', '>': '\x26gt;', '"': '\x26quot;', "'": '\x26#39;' }[c]));
+      const church = escXml((url.searchParams.get('church') || 'Splice Together').slice(0, 50));
+      const title = escXml((url.searchParams.get('title') || 'Practical Neighbor Care').slice(0, 72));
+      const when = escXml((url.searchParams.get('when') || 'This Week · No App Needed').slice(0, 52));
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="${church}">` +
+        `<rect width="1200" height="630" fill="#F8F5EE"/>` +
+        `<rect x="48" y="48" width="1104" height="534" rx="28" fill="#FFFFFF" stroke="#E2DACB" stroke-width="3"/>` +
+        `<rect x="48" y="48" width="1104" height="18" rx="9" fill="#235347"/>` +
+        `<text x="96" y="156" font-family="Georgia, serif" font-size="34" font-weight="700" fill="#235347">${church}</text>` +
+        `<text x="96" y="286" font-family="system-ui, -apple-system, sans-serif" font-size="54" font-weight="700" fill="#1C2421">${title}</text>` +
+        `<text x="96" y="368" font-family="system-ui, -apple-system, sans-serif" font-size="32" fill="#4A5550">${when}</text>` +
+        `<rect x="96" y="454" width="420" height="68" rx="14" fill="#235347"/>` +
+        `<text x="128" y="498" font-family="system-ui, sans-serif" font-size="26" font-weight="600" fill="#FFFFFF">Open Care Porch · No App Needed</text>` +
+        `</svg>`;
+      return new Response(request.method === 'HEAD' ? null : svg, {
+        status: 200,
+        headers: {
+          'Content-Type': 'image/svg+xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+          'X-Content-Type-Options': 'nosniff'
+        }
+      });
+    }
+
     // 0C. v29.1.0 Edge & Local-First Routes (Passkey Challenge, Jittered Batch Sync & Calm Push)
     if (url.pathname === '/api/auth/passkey/challenge' && request.method === 'POST') {
       const rand = new Uint8Array(32);
