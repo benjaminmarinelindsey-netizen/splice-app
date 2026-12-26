@@ -9,6 +9,7 @@ import { renderSevenDeckHouseholdVisualStudio, openSingleHouseholdDeckMicroSheet
 import { renderZeroKnowledgeBinderCard } from './w3-emergency-binder.js';
 import { renderMyPassCalendarBadgeAndDoctorCard, renderDoctorVisitPrepCard } from './w12-wave4-stewardship-os.js';
 import { renderGuiTileShelf, renderMentoringAndWalkingPartnersTile, renderPortableChurchAndDisabilityAccessBar, openMountedComponentSheet } from './w17-gui-cockpit.js';
+import { renderComfortBoundariesSoftSocializingAndFrontYardDrawer } from './w15-build-c-connection-safeguarding.js';
 import { renderPodsLoneTimerAedAndAdvocateDrawer, renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer } from './w16-build-d-enterprise-freeze.js';
 import { renderActiveTempoBannerIfNeeded, renderSickHelperBatonPassAndShareBar } from './w14-build-b-ai-tempo-global.js';
 import { resolvePostalToRegionAndPlaybooks, checkHighHazardVolunteerBoundary } from '../services/zip-climate-resolver.js';
@@ -724,9 +725,8 @@ function openPostCrisisHoldOntoHopeSheet({ isSafeHarbor = false, prayerCount = 7
             text: 'Open Shelf →',
             onClick: () => {
               closeShell(true);
-              state.tab = 'mycare';
               l1Local.mycareSub = 'growth';
-              notify();
+              setSpace('mypass');
             }
           })
         ])
@@ -990,10 +990,9 @@ function openWalkInWithMeSheet() {
 
 export function openLivingProfileTile(tileId) {
   syncProfileToBus(state.profile);
-  state.tab = 'mycare';
   l1Local.mycareSub = 'card';
+  setSpace('mypass');
   showToast(`Opened My House & Serve Card (${tileId}).`);
-  notify();
 }
 
 export function openCarePageByToken(token) {
@@ -2358,9 +2357,8 @@ function renderHome(container, tenant) {
   renderZeroFormUnfoldCard(porchExtrasBody);
   renderLivingPorchPulse(porchExtrasBody, {
     onOpenGoodNews: () => {
-      state.tab = 'gather';
       l1Local.gatherSub = 'bridges';
-      notify();
+      setSpace('together');
     }
   });
   renderPorchSignatureZone(porchExtrasBody, { prayers: l1Local.prayers, openCoreDoor });
@@ -2460,7 +2458,7 @@ function renderHome(container, tenant) {
       { id: "l1-this-week", icon: "📅", title: "This Week", hint: activeUpcoming.length ? `${activeUpcoming.length} items on your calendar` : "Your schedule for the week", badge: state.quietWeek ? "Quiet Week" : (activeUpcoming.length ? `${activeUpcoming.length} Active` : ""), badgeClass: "badge-emerald", info: "Check your claimed stops, church calendar events, or 15-minute weekly neighbor practice.", onOpen: openThisWeekMicroSheet },
       { id: "l1-quick-bedside", icon: "🏥", title: "Bedside Board", hint: "3 jumbo hospital buttons", info: "Switch to high-contrast 3-Button Hospital Bedside Mode for tired eyes.", onOpen: () => { state.bedsideMode = true; notify(); } },
       { id: "l1-quick-verify-seal", icon: "✅", title: "Verify Text", hint: "Check if a church message is real", info: "Confirm whether a text or email really came from your church (pastors never ask for gift cards).", onOpen: () => openVerifyChurchMessageSheet() },
-      !isMyCareStarterComplete() ? { id: "l1-quick-setup-home", icon: "💛", title: "1-Minute Setup", hint: "Set your neighborhood and quiet pace", info: "Choose your neighborhood, quiet hours, and 7-deck household gifts.", onOpen: () => { state.tab = "mycare"; l1Local.mycareSub = "card"; notify(); } } : { id: "l1-quick-good-news", icon: "🙌", title: "Praise Wall", hint: "Celebrate answered prayers together", info: "Read or share an answered prayer with your church family.", onOpen: () => openCoreDoor("prayer") }
+      !isMyCareStarterComplete() ? { id: "l1-quick-setup-home", icon: "💛", title: "1-Minute Setup", hint: "Set your neighborhood and quiet pace", info: "Choose your neighborhood, quiet hours, and 7-deck household gifts.", onOpen: () => { l1Local.mycareSub = "card"; setSpace("mypass"); } } : { id: "l1-quick-good-news", icon: "🙌", title: "Praise Wall", hint: "Celebrate answered prayers together", info: "Read or share an answered prayer with your church family.", onOpen: () => openCoreDoor("prayer") }
     ]
   });
 
@@ -2503,7 +2501,7 @@ function renderServe(container) {
       shelfTitle: 'Workplace, Hiring & Trade Mentoring',
       tiles: [
         { id: 'l1-biz-hiring-quick-tile', icon: '💼', title: 'Business & Hiring Lead', hint: 'Share job openings or mentor workers', badge: state.profile?.businessOwner ? 'Active ✓' : 'Pastor Only', badgeClass: 'badge-emerald', info: 'Let your pastor & Care Lead know privately if you own a business, hire locally, or host 2-4 hr career shadowing (zero fundraising ever).', onOpen: () => openSingleHouseholdDeckMicroSheet('business_hiring_leadership') },
-        { id: 'l1-mentoring-quick-jump', icon: '☕', title: '1-on-1 Mentoring', hint: '90-day coffee walking partner', info: 'Open Together -> Circles & Mentoring to find or offer a 90-day walking partner.', onOpen: () => { l1Local.gatherSub = 'circles'; setTab('gather'); } }
+        { id: 'l1-mentoring-quick-jump', icon: '☕', title: '1-on-1 Mentoring', hint: '90-day coffee walking partner', info: 'Open Together -> Circles & Mentoring to find or offer a 90-day walking partner.', onOpen: () => { l1Local.gatherSub = 'circles'; setSpace('together'); } }
       ]
     });
     renderSoloParentAndVillageSkillsCard(container);
@@ -3093,7 +3091,7 @@ function renderMyCare(container) {
           title: '1-on-1 Walking Partner',
           hint: '90-day coffee mentor or friend',
           info: 'Jump to Together to request or offer a 90-day coffee walking partner.',
-          onOpen: () => { l1Local.gatherSub = 'weekend'; setTab('gather'); }
+          onOpen: () => { l1Local.gatherSub = 'weekend'; setSpace('together'); }
         }
       ]
     });

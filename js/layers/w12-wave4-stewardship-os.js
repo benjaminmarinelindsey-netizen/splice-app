@@ -317,7 +317,7 @@ export function renderBuildingVaultKioskAndSundayCommsCard(container) {
         ]),
         el('div', { class: 'stack-row' }, [
           el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '\u{1F4FA} 1920\u00D71080 Sunday Slide + Bulletin Copy', onClick: () => openSundaySlideAndBulletinSheet() }),
-          el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: '\u{1F4F1} Launch Shared Tablet Kiosk', onClick: () => { state.entryMode = 'kiosk'; state.layer = 'guest'; notify(); showToast('Fellowship-Hall Kiosk active (20-sec idle auto-clear) \u2713'); } })
+          el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: '\u{1F4F1} Launch Shared Tablet Kiosk', onClick: () => { setSpace('guest', { entryMode: 'kiosk' }); showToast('Fellowship-Hall Kiosk active (20-sec idle auto-clear) \u2713'); } })
         ])
       ]),
       el('div', { class: 'data-list block-gap-sm' }, [
