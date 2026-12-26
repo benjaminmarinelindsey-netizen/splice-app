@@ -6666,3 +6666,40 @@ html { scroll-padding-top: 112px; }
     }
   }
 }
+
+/* v30.3.3 single-row tour popover header */
+.tour-coachmark-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.tour-coachmark-head .stack-row {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  gap: 4px;
+}
+.tour-coachmark-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tour-coachmark-title-wrap .badge {
+  flex-shrink: 0;
+}
+.tour-coachmark-title-wrap strong {
+  font-size: 0.94rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tour-icon-btn {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}

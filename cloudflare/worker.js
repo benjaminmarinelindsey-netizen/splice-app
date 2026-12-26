@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v30.3.2';
+const BUILD_VERSION = 'v30.3.3';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1380,7 +1380,7 @@ export default {
       });
     }
 
-    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.3.2 Wave 4C, Initial #7)
+    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.3.3 Wave 4C, Initial #7)
     if (url.pathname === '/api/wallet/care-pass' && (request.method === 'GET' || request.method === 'HEAD')) {
       const slug = String(url.searchParams.get('church') || 'westbridge').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'westbridge';
       const label = String(url.searchParams.get('label') || 'Care Porch Member').trim().slice(0, 48);

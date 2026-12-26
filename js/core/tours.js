@@ -170,11 +170,11 @@ export const ROLE_TOUR_BRANCHES = {
         },
         {
           tab: 'home',
-          selector: '#l1-this-weeks-walk',
+          selector: '#l1-this-week',
           title: 'This Week’s Walk & Good News',
           what: 'Carries Sunday into Monday with a 2-minute audio Prayer Pause, dinner-table questions, and real answered prayers.',
           when: 'Check mid-week for a quiet 2-minute reset or to celebrate an answered prayer with your church family.',
-          how: 'Tap "2-Min Prayer Pause" to read or listen aloud, or tap "Share Good News" to post a short note of gratitude.',
+          how: 'Open "This Week" for a calm mid-week reset, or tap "Prayer & Good News" above to share an answered prayer.',
           followup: 'Handing off any upcoming favor notifies the Care Team quietly—and 3 serves in 14 days turns on an automatic rest week.'
         }
       ]
@@ -188,7 +188,7 @@ export const ROLE_TOUR_BRANCHES = {
         {
           tab: 'mycare',
           sub: 'card',
-          selector: '#layerContent .card-emerald',
+          selector: '#layerContent section.card, #v295MyHouseContinuityCard',
           title: 'My House & Serve Card',
           what: 'Shares your household allergies, porch drop notes, and practical skills or tools so matches fit your real life.',
           when: 'Set up in 60 seconds when joining—or adjust your weekly margin anytime life feels full.',
@@ -198,11 +198,11 @@ export const ROLE_TOUR_BRANCHES = {
         {
           tab: 'mycare',
           sub: 'boundaries',
-          selector: '#layerContent .card-harbor',
+          selector: '#layerContent .card, #layerContent .workspace-subbar',
           title: 'Quiet Hours, Rest Day & Data Control',
           what: 'Protects your weekly Sabbath, custom shift-worker sleep hours, 3 text categories, and 1-tap data export or exit.',
           when: 'Use whenever you need a 7-day Quiet Week, work night shifts, or want a copy of your information.',
-          how: 'Routine alerts always pause 8 PM–9 AM; toggle any category off or pick a "Season Off Until" date in one tap.',
+          how: 'Routine alerts always pause 8 PM–9 AM; toggle any category off, set a seasonal pause, or export your data in one tap.',
           followup: 'Leaving Cleanly erases your profile right away while preserving your 10-year text opt-out lock.'
         }
       ]
@@ -216,21 +216,21 @@ export const ROLE_TOUR_BRANCHES = {
         {
           tab: 'serve',
           sub: 'needs',
-          selector: '.workspace-subbar',
+          selector: '#layerContent nav.pinned-section-strip, #l1-serve-needs',
           title: 'Pitch In (20-Min Favors, Shed & Ask-a-Pro)',
           what: 'Switch cleanly between open neighbor favors, Errand Radar & Tool Shed loans, and 20-minute Ask-a-Pro check-ins.',
           when: 'Open when you have 15–60 minutes on your free day or before heading out on a grocery run.',
-          how: 'Filter by open day, tap "Cover This" or "+1 Ride-Along" to team up with a seasoned buddy.',
+          how: 'Filter by open day and tap "Cover This Stop →" on any favor, or switch to Tools & Neighbor Sharing and Skills, Trades & Advice.',
           followup: 'Drop-off addresses stay hidden until confirmed and clear automatically 7 days after you check out.'
         },
         {
           tab: 'gather',
           sub: 'weekend',
-          selector: '#layerContent .card-emerald',
+          selector: '#l1-gather-weekend, #layerContent nav.sub-bar',
           title: 'Shared Tables, Sunday Seats & Care Pages',
           what: 'Save an Open Seat for Sunday, rally around a recovering family’s Care Page, or share an unhurried meal table.',
           when: 'Use ahead of Sunday worship or whenever hosting or joining a neighborhood meal.',
-          how: 'Tap "Sit With Us," preview a Shared Table’s 4-line host note, or claim a Week 2–4 Care Page meal slot.',
+          how: 'Tap "Save Chair ✓" on a Shared Table, switch to "🍲 Care Tides" for meal calendars, or tap "⛪ This Sunday" for an Open Seat.',
           followup: 'Open Seats expire 2 hours after service, and Care Pages generate printable allergen dish labels.'
         }
       ]
@@ -250,7 +250,7 @@ export const ROLE_TOUR_BRANCHES = {
           title: 'My Assigned Households',
           what: 'Keeps your assigned households and their practical porch preferences in one calm view.',
           when: 'Review weekly before making a 10-minute phone check-in or porch drop.',
-          how: 'Tap "Log Warm Touch" to save a brief logistical note so the household never has to repeat preferences.',
+          how: 'Tap "My Households" to review assigned families and save a brief warm check-in so they never have to repeat preferences.',
           followup: 'Need pastoral or Care Fund backup? Tap "Hand to Care Team" to escalate cleanly in one tap.'
         },
         {
@@ -260,7 +260,7 @@ export const ROLE_TOUR_BRANCHES = {
           title: 'Pocket Visit Guide & Tap-and-Talk Note',
           what: 'Parked-car Scripture & listening guide with screen wake-lock, 30-second voice check-in, and private Coach support.',
           when: 'Open for 60 seconds in your parked car before a hospital or home visit, or right afterward to dictate a quick note.',
-          how: 'Tap "Open Pocket Card" or use Tap & Talk (auto-stops after 8s of silence; zero cloud voiceprints stored).',
+          how: 'Tap "Visit Kit & Cards" for a parked-car listening guide or use Tap & Talk (auto-stops after 8s of silence; zero cloud voiceprints stored).',
           followup: 'Your Walking Partner check-in stays completely private from leadership metrics.'
         }
       ]
@@ -305,12 +305,12 @@ export const ROLE_TOUR_BRANCHES = {
       steps: [
         {
           tab: 'overview',
-          anchor: 'l3-monday-321',
-          selector: '#l3-monday-321',
+          anchor: 'l3-tile-quiet-heroes',
+          selector: '#layerContent .gui-inset-group, #l3-tile-quiet-heroes',
           title: 'Monday 3-2-1 Shepherd Care Brief',
           what: 'Distills church-wide care into 3 households to call, 2 quiet helpers to thank, and 1 Sunday-approved praise.',
           when: 'Open Monday morning for a calm 5-minute pastoral rhythm.',
-          how: 'Tap "Thank →" to send personal encouragement, rotate weekly On-Call Pastor duty, and check Staff Rest Shields.',
+          how: 'Review Today’s 3-Touch Shepherd Shortlist, tap "Thank a Steady Helper" to encourage a volunteer, or open "3-Min Morning Brief".',
           followup: 'Delegated lanes escalate back automatically if unacknowledged past 24 hours.'
         },
         {
@@ -333,8 +333,8 @@ export const ROLE_TOUR_BRANCHES = {
       steps: [
         {
           tab: 'setup',
-          anchor: 'l3-coexistence',
-          selector: '#l3-coexistence',
+          anchor: 'l3-multisite',
+          selector: '#l3-multisite, #l3-tile-interop-hub',
           title: 'Add a Care Tab to Your Existing Church App',
           what: 'Generates your ready-to-paste ?embed=1 Care Tab link for Church Center, Subsplash, Tithe.ly, or Pushpay.',
           when: 'Use during initial setup alongside your 1-way .ics church calendar link and custom church vocabulary.',
@@ -364,7 +364,7 @@ export const WAVETOP_ALL_APP_STEPS = [
     title: '1. Start in 60 Seconds (Launchpad & Church Setup)',
     summary: 'Import your church website and 5-digit ZIP to set your name, local map, and rollout pace — while keeping your current church app for giving and check-in.',
     why: 'Churches should never have to rip out Planning Center, Subsplash, or Tithe.ly just to care well for hurting neighbors during the week.',
-    how: 'Tap "Try It Live" (or click Splice Launchpad directly) to test importing a church website or choosing your Crawl → Walk → Run pace.',
+    how: 'Tap "Open Launchpad →" (or click Splice Launchpad directly) to test importing a church website or choosing your Crawl → Walk → Run pace.',
     reassurance: 'Practice Sandbox: Exploring here never sends real texts or emails to your congregation.'
   },
   {
@@ -384,8 +384,9 @@ export const WAVETOP_ALL_APP_STEPS = [
     id: 'wt_3_house',
     chapterLabel: '3. My House',
     layer: 'l1',
-    tabHint: 'mycare',
-    selector: '#layerContent .card',
+    tab: 'mycare',
+    sub: 'card',
+    selector: '#layerContent section.card, #v295MyHouseContinuityCard',
     title: '3. My House & Belonging Around Real Tables',
     summary: 'Each household sets its own quiet hours, allergies, and weekly margin once, and checks off everyday skills, tools, or hospitality they enjoy sharing.',
     why: 'Prevents routing the same 10 volunteers to every need by quietly discovering who has a truck, standby storm gear, second language, or lived wisdom.',
@@ -396,7 +397,9 @@ export const WAVETOP_ALL_APP_STEPS = [
     id: 'wt_4_helper',
     chapterLabel: '4. Care Helper',
     layer: 'l15',
-    selector: '#layerContent .card, #layerContent .gui-tile-card',
+    tab: 'queue',
+    anchorId: 'l15-starters',
+    selector: '#l15-starters, #layerContent .gui-tile-section, #layerContent .gui-inset-group',
     title: '4. Pitching In Safely as a Care Helper',
     summary: 'Approved helpers claim 20-minute porch drops, invite a +1 Ride-Along buddy, check out church Shed gear, and warm up with 5-Minute Practice scenarios.',
     why: 'Concrete scopes ("drop soup on porch cooler between 5–6 PM") and automatic 7-day rest breathers keep ordinary members serving joyfully without burnout.',
@@ -426,7 +429,7 @@ export const WAVETOP_ALL_APP_STEPS = [
     title: '6. Protecting the Shepherd & Briefing Elders',
     summary: 'Pastors set their 5-stop Care Control dial, guard weekly Sabbath rest, spot local blind spots on the Community Outreach Map, and print a 1-page Elder Board Brief.',
     why: 'Protects pastoral time for prayer, preaching, and true bedside crises while giving elders clear proof of care velocity and stewardship.',
-    how: 'Tap "Pastor Care Control" or switch to the "Community Map" tab to test the Community Outreach Map.',
+    how: 'Tap "Pastor Care Control" or switch to "Map & Weather" to explore the Community Outreach Map.',
     reassurance: '100% church-owned archive exportable as a full backup anytime with zero lock-in.'
   }
 ];
@@ -504,17 +507,17 @@ export const COMPLETE_TUTORIAL_MODULES = [
         layer: 'l1',
         tab: 'home',
         selector: '.porch-quick-controls, .porch-top-bar',
-        title: '2.2 Mobile Simple View & 1-Tap Say Thanks',
-        summary: 'Right at the top of the Porch, members can toggle Simple View (larger text and 52px buttons) or open Say Thanks to send a 1-Tap Thank-You Echo.',
-        why: 'Seniors, tired parents, and recovering patients need zero-clutter controls and zero pressure to write individual thank-you cards.',
-        how: 'Tap "Simple View" to feel the instant zoom and button expansion, or tap "Say Thanks" to preview the 1-Tap Thank-You Echo.',
+        title: '2.2 Larger Text & Calm Porch Controls',
+        summary: 'Right at the top of the Porch, members can tap Larger Text for instant senior-friendly zoom and 52px buttons—plus quick access to Bright Daylight and Urgent Guides.',
+        why: 'Seniors, tired parents, and recovering patients need zero-clutter controls and zero pressure to navigate tiny menus.',
+        how: 'Tap "Larger Text" right at the top of the Porch to feel the instant zoom and button expansion.',
         reassurance: 'Splice never sends automated reminders nagging a recovering family to say thank you.'
       },
       {
         id: 'tut_2_3',
         layer: 'l1',
         tab: 'gather',
-        selector: '#layerContent .card, #layerContent .gui-tile-card',
+        selector: '#l1-gather-weekend, #layerContent nav.sub-bar',
         title: '2.3 Together: Open Seats, Shared Tables & Care Pages',
         summary: 'The Together space helps solo attenders find a friendly Sunday seat, gathers neighbors around casual Shared Tables, and coordinates multi-week Family Care Pages.',
         why: 'Moves people from sitting alone in a row to belonging around a real kitchen table before a crisis ever hits.',
@@ -533,7 +536,9 @@ export const COMPLETE_TUTORIAL_MODULES = [
       {
         id: 'tut_3_1',
         layer: 'l15',
-        selector: '#layerContent .card, #layerContent .gui-tile-card',
+        tab: 'queue',
+        anchorId: 'l15-starters',
+        selector: '#l15-starters, #layerContent .gui-inset-group, #layerContent .gui-tile-section',
         title: '3.1 Claiming Scoped Needs & +1 Buddy Spots',
         summary: 'Care Helpers browse verified, time-bounded favors near their route — with allergy notes, porch-drop instructions, and +1 Ride-Along spots for newer members.',
         why: 'Clear start-and-finish boundaries make it safe and easy for busy working families to say yes.',
@@ -543,8 +548,9 @@ export const COMPLETE_TUTORIAL_MODULES = [
       {
         id: 'tut_3_2',
         layer: 'l15',
-        tabHint: 'practice',
-        selector: '#l15-ready-table, #layerContent .card, #layerContent .gui-tile-card',
+        tab: 'academy',
+        anchorId: 'l15-drills',
+        selector: '#l15-drills, #layerContent .gui-tile-section',
         title: '3.2 5-Minute Practice (Short Real-Life Scenarios)',
         summary: 'Short, practical 5-minute real-life care scenarios teach porch-drop privacy, grief etiquette, and healthy two-adult boundaries right on a phone.',
         why: 'Equips volunteers with common-sense wisdom in 5 minutes without turning your church app into a 40-video corporate training portal.',
@@ -554,10 +560,11 @@ export const COMPLETE_TUTORIAL_MODULES = [
       {
         id: 'tut_3_3',
         layer: 'l1',
-        tabHint: 'mycare',
-        selector: '#layerContent .card',
+        tab: 'mycare',
+        sub: 'card',
+        selector: '#layerContent section.card, #v295MyHouseContinuityCard',
         title: '3.3 My House Pace & Automatic Rest Breathers',
-        summary: 'In My House, every helper controls quiet hours, night-shift sleep windows, and "Season Off Until" pauses.',
+        summary: 'In My House, every helper controls weekly pace (like "Resting Right Now"), quiet hours, night-shift sleep windows, and seasonal pauses.',
         why: 'Burnout happens when dependable volunteers feel trapped. Built-in rest weeks protect faithful helpers for the long haul.',
         how: 'Check the pace and quiet-hours controls in My House.',
         reassurance: 'Routine notifications automatically pause overnight from 8:00 PM to 9:00 AM local time.'
@@ -994,22 +1001,37 @@ export function scrollAndFocusAnchor(anchorId, selector) {
   return target;
 }
 
+function revealIfInClosedDetails(node) {
+  if (!node || typeof node.closest !== 'function') return;
+  let d = node.closest('details');
+  while (d) {
+    if (!d.open) d.open = true;
+    d = d.parentElement?.closest?.('details') || null;
+  }
+}
+
 function findStepElement(step) {
   if (typeof document === 'undefined') return null;
   if (step.anchorId) {
     const byId = document.getElementById(step.anchorId);
-    if (byId && byId.offsetParent !== null) return byId;
+    if (byId) {
+      revealIfInClosedDetails(byId);
+      if (byId.offsetParent !== null) return byId;
+    }
   }
   if (step.selector) {
     const parts = String(step.selector).split(',').map(s => s.trim()).filter(Boolean);
     for (const sel of parts) {
       try {
         const node = document.querySelector(sel);
-        if (node && node.offsetParent !== null) return node;
+        if (node) {
+          revealIfInClosedDetails(node);
+          if (node.offsetParent !== null) return node;
+        }
       } catch { /* ignore invalid selector */ }
     }
   }
-  const fallback = document.querySelector('#layerContent .door-card, #layerContent .gui-tile-card, #layerContent .card');
+  const fallback = document.querySelector('#layerContent .door-card, #layerContent .gui-tile-card, #layerContent .gui-inset-group, #layerContent .card');
   return (fallback && fallback.offsetParent !== null) ? fallback : null;
 }
 
