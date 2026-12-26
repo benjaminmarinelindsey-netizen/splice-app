@@ -33,6 +33,7 @@ const PRECACHE_URLS = [
   '/js/core/force-multipliers-v294.js',
   '/js/core/v29-storage.js',
   '/js/core/network-care-v295.js',
+  '/js/core/care-transitions-v302.js',
   '/js/services/shepherd-analytics.js',
   '/js/core/device.js',
   '/js/core/storage-idb.js',

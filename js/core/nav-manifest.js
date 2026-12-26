@@ -632,6 +632,24 @@ export function getNestedSectionsForLayer(layerId = state.layer) {
     label: 'Unseen Neighbors Pulse — Optional Monday Quiet-Area Contrast',
     keywords: 'unseen neighbors pulse quiet area homebound monday reminder',
     action: { type: 'layer', layer: 'l3', tab: 'pastor' }
+  },
+  {
+    id: 'nav_v302_care_transitions',
+    ring: 1,
+    path: 'Desk > Care Team > Hospital & Grief Transitions',
+    displayGroup: 'Desk · Care',
+    label: 'Hospital & Grief Transitions — 48-Hr Landing Strip, CARE-PASS & T-6 Rescue Bench',
+    keywords: 'hospital discharge 48 hour landing strip day 16 second wind care pass rescue bench freezer cap',
+    action: { type: 'layer', layer: 'l2', tab: 'drift' }
+  },
+  {
+    id: 'nav_v302_dignity_guard',
+    ring: 1,
+    path: 'Desk > Pastor Home > Deceased-Member Dignity Guard',
+    displayGroup: 'Desk · Pastor',
+    label: 'Deceased-Member Dignity Guard — Silence Automated Birthday & Rota Prompts',
+    keywords: 'deceased bereavement dignity guard memorial silence automated reminders tender date',
+    action: { type: 'layer', layer: 'l3', tab: 'pastor' }
   }
 ];
 }

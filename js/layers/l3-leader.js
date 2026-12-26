@@ -1,3 +1,4 @@
+import { openCareTransitionsHubSheet } from '../core/care-transitions-v302.js';
 import { readV29Json, removeV29Key } from '../core/v29-storage.js';
 import { openNeighboringCareCircleSheet, openFirst90DaysRhythmSheet, openUnseenNeighborsPulseSheet } from '../core/network-care-v295.js';
 import { openSermonToStreetPublisherSheet, openCivicImpactReceiptSheet, openStandaloneCareOsSheet } from '../core/force-multipliers-v294.js';
@@ -2224,6 +2225,7 @@ export function renderLayer3(container, tabId) {
         { id: "l3-tile-clergy-inbox", roles: ["pastor"], icon: "🔒", title: "Pastor Notes", hint: "Private locked notes for pastors", badge: "Pastor Only", badgeClass: "badge-emerald", info: "Read private confidential member notes unlocked strictly inside your browser with your Pastor Master Key.", onOpen: () => openOrdainedPastorSanctuaryInboxSheet() },
         { id: "l3-watch", roles: ["pastor", "elder"], icon: "🏮", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", badge: blank ? "0 Quiet" : "3 Quiet", badgeClass: "badge-amber", wideView: true, skipAutoTabs: true, info: "Notice households quietly stepping back from serving or tables — honors 2-of-5 Sundays, shift work, and rest weeks.", renderSheet: b => renderShepherdsWatch(b) },
         { id: "l3-care-story-and-blindspots", roles: ["pastor", "elder"], icon: "🏥", title: "Walk-In Care Briefs", hint: "10-second family history before visiting", skipAutoTabs: true, info: "Review recent meals, repairs, and grief milestones in 10 seconds before walking into a hospital room.", renderSheet: b => renderWalkInBriefsOnly(b) },
+        { id: "l3-tile-care-transitions", roles: ["pastor", "elder"], icon: "🕊️", title: "Hospital & Grief Transitions", hint: "Calm handoffs for hospital return or loss", skipAutoTabs: true, info: "Open closed-loop CARE-PASS handoffs, 48-hour hospital return landing strips, Day-16 second-wind checks, T-6 rescue bench, and the Deceased-Member Dignity Guard.", onOpen: () => openCareTransitionsHubSheet() },
         { id: "l3-beyond-walls-flock-pantry", roles: ["pastor", "elder", "office"], icon: "🕯️", title: "Homebound & Nursing Cards", hint: "8-name visit loop and card sheet", skipAutoTabs: true, info: "Coordinate visits, 4-up handwritten cards, and optional Homebound Communion for nursing-home and deployed members.", renderSheet: b => renderShutInFlockOnly(b) }
       ])
     });
