@@ -2341,7 +2341,7 @@ function renderHome(container, tenant) {
   )));
 
   // 2. v28.5.0 Live 4-Stage Care Tracker + Pinpoint Search Sync
-  syncL1SearchRegistry({ openNeeds: l1Local.openNeeds, services: getNeighborBulletin(), tables: loadTables() });
+  syncL1SearchRegistry({ openNeeds: l1Local.openNeeds, services: getNeighborBulletin(getChurchDNA()), tables: loadTables() });
   const beforeTrackerCount = container.children.length;
   renderV285LiveCareTracker(container);
   // Calm 3-Step Care Progress Tracker (only if live tracker did not already mount)
@@ -2488,7 +2488,7 @@ function renderServe(container) {
     lanes: [
       { key: 'needs', label: 'Open Neighbor Needs', count: openNeedCount, countSuffix: 'open' },
       { key: 'gear', label: 'Tools & Neighbor Sharing' },
-      { key: 'services', label: 'Skills, Trades & Advice', count: getNeighborBulletin().length }
+      { key: 'services', label: 'Skills, Trades & Advice', count: getNeighborBulletin(getChurchDNA()).length }
     ],
     onSelect: k => { l1Local.serveSub = k; notify(); }
   });
@@ -2505,7 +2505,7 @@ function renderServe(container) {
       ]
     });
     renderSoloParentAndVillageSkillsCard(container);
-    const safeListings = filterSafePairs(state.memberHash || 'member_local', getNeighborBulletin(), { idField: 'offeredBy' });
+    const safeListings = filterSafePairs(state.memberHash || 'member_local', getNeighborBulletin(getChurchDNA()), { idField: 'offeredBy' });
     const visible = l1Local.bulletinLane === 'all'
       ? safeListings
       : safeListings.filter(item => item.lane === l1Local.bulletinLane);

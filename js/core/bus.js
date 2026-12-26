@@ -125,7 +125,7 @@ const DEFAULT_VAULT = [
 
 const DEFAULT_AID_PARTNERS = [
   { id: 'aid_1', name: 'Riverview Area Food Shelf', category: 'Food', status: 'Open', note: 'Tue/Thu/Sat walk-in hours', lastOutcome: 'Connected ✓' },
-  { id: 'aid_2', name: 'County Community Action (EAP)', category: 'Utilities / Energy', status: 'Thin', note: 'Peak winter heating backlog — apply early', lastOutcome: 'Waitlisted' },
+  { id: 'aid_2', name: 'County Community Action (EAP)', category: 'Utilities / Energy', status: 'Thin', note: 'Seasonal utility assistance — apply early', lastOutcome: 'Waitlisted' },
   { id: 'aid_3', name: 'Local Emergency Rent Prevention (211)', category: 'Housing', status: 'Open', note: 'Requires landlord W-9 + lease copy', lastOutcome: 'Connected ✓' }
 ];
 
@@ -133,7 +133,7 @@ const DEFAULT_BULLETIN = [
   {
     id: 'nb_1',
     lane: 'chores',
-    title: 'Snow Shoveling, Lawn Mowing & Dog Walking',
+    title: 'Lawn Mowing, Yard Help & Dog Walking',
     offeredBy: 'Lindsey Family (Parent-Managed Teen)',
     area: 'Northside Area',
     exchange: 'Paid Side-Job / Teen Work',
@@ -450,8 +450,12 @@ export function syncMemberAssets(patch) {
   return next;
 }
 
-export function getNeighborBulletin() {
-  return loadJson(KEYS.bulletin, DEFAULT_BULLETIN.map(b => ({ ...b })));
+export function getNeighborBulletin(dna = null) {
+  const seeds = getBespokeDemoSeeds(dna || undefined);
+  const list = loadJson(KEYS.bulletin, DEFAULT_BULLETIN.map(b => ({ ...b })));
+  return list.map(b => (b && b.id === 'nb_1' && !b.userEdited)
+    ? { ...b, seedOrigin: 'demo', title: seeds.bulletin1Title }
+    : b);
 }
 
 export function addNeighborBulletinListing(entry) {
@@ -522,8 +526,12 @@ export function setHelperHandoffState(householdId, statusLabel) {
 }
 
 // ===== LOCAL 211 & AID PARTNERS =====
-export function getAidPartners() {
-  return loadJson(KEYS.aid, DEFAULT_AID_PARTNERS.map(p => ({ ...p })));
+export function getAidPartners(dna = null) {
+  const seeds = getBespokeDemoSeeds(dna || undefined);
+  const list = loadJson(KEYS.aid, DEFAULT_AID_PARTNERS.map(p => ({ ...p })));
+  return list.map(p => (p && p.id === 'aid_2' && !p.userEdited)
+    ? { ...p, seedOrigin: 'demo', note: seeds.aidEnergyNote }
+    : p);
 }
 
 export function recordAidOutcome(partnerId, outcome) {

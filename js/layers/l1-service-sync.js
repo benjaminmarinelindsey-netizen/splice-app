@@ -1187,7 +1187,7 @@ export function renderErrandRadarAndFreeGear(container) {
   };
 
   const openBulkCoopSheet = () => {
-    const itemIn = el('input', { class: 'input', maxlength: '100', placeholder: 'e.g., 50-lb King Arthur Flour, Case of Paper Towels, or Sidewalk Salt' });
+    const itemIn = el('input', { class: 'input', maxlength: '100', placeholder: _dnaSeeds.bulkCoopPlaceholder });
     const splitIn = el('input', { class: 'input', maxlength: '80', placeholder: 'Exact receipt split note (e.g., ~$9 per 12-lb bag — zero markup)' });
     const spotsSel = el('select', { class: 'select', 'aria-label': 'Households to split with' }, [
       el('option', { value: '2', text: 'Split with 2 other households' }),
@@ -1409,7 +1409,7 @@ export function renderErrandRadarAndFreeGear(container) {
         el('h2', { text: 'Group Grocery Bulk Splits (At Cost)' }),
         el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: '+ Start Bulk Split', onClick: openBulkCoopSheet })
       ]),
-      el('p', { class: 'muted', text: 'Team up with 2–4 families to split orchard crates, 50-lb pantry staples, or sidewalk salt strictly at receipt cost.' }),
+      el('p', { class: 'muted', text: _dnaSeeds.bulkCoopSubtitle }),
       el('div', { class: 'data-list block-gap-sm' }, bulkSplits.map(bc =>
         el('div', { class: 'data-row' }, [
           el('div', {}, [

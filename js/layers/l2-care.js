@@ -147,7 +147,7 @@ import { el, clear, showToast, scheduleUndoableSend, iconEl } from '../core/dom.
 import { renderLeaderExceptionAndHorizonCard, renderVendorDirectBenevolenceCard } from './w28-v285-leader-pack.js';
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded } from '../core/phase0-chrome.js';
 import { apiLogVerbalTcpaOptOut, apiFetchGoodNews, apiModerateGoodNews } from '../core/api.js';
-import { setTab, state, getTenant, getConfig, getTerm, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isDelegatedToCareTeam, getAuthorizedHats, updateCareQueueStatus, updateValleyBridgeStatus, pushCareQueueItem, addAuditEntry, notify, markMemberHomegoing, isLargeSimpleViewActive, toggleLargeSimpleView } from '../core/state.js';
+import { setTab, state, getTenant, getConfig, getTerm, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isDelegatedToCareTeam, getAuthorizedHats, updateCareQueueStatus, updateValleyBridgeStatus, pushCareQueueItem, addAuditEntry, notify, markMemberHomegoing, isLargeSimpleViewActive, toggleLargeSimpleView , getChurchDNA } from '../core/state.js';
 import {
   getVouchers, issueBusinessVoucher, getAidPartners, recordAidOutcome,
   getMemberAssetsSummary, getWarmTouchCues
@@ -334,7 +334,7 @@ function openVerbalTcpaOptOutSheet() {
 // ===== 2. 10-SECOND CRISIS ASSET MATCHER (ZERO HOME PINS · 1-TAP PRIVATE PING) =====
 export function openTenSecCrisisAssetMatchSheet(prefillNeed = '') {
   const assets = getMemberAssetsSummary();
-  const partners = getAidPartners();
+  const partners = getAidPartners(getChurchDNA());
   const openPartners = partners.filter(p => p.status === 'Open');
   const careLeadTerm = getTerm('careLead', 'Care Lead');
 
@@ -1381,7 +1381,7 @@ function renderCareFundAndAid(container, sectionMode = 'all') {
 
   const vouchers = getVouchers();
   const assets = getMemberAssetsSummary();
-  const partners = getAidPartners();
+  const partners = getAidPartners(getChurchDNA());
   const badgeCls = { Open: 'badge badge-emerald', Thin: 'badge badge-amber', Full: 'badge badge-rose' };
 
   container.appendChild(el('div', { class: 'card card-amber card-spaced' }, [

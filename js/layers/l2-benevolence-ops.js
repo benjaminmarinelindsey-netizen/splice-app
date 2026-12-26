@@ -203,7 +203,7 @@ export function validateMicroBlessingReimbursement(payload = {}, existingEntries
     return {
       ok: false,
       reason: 'pii_in_summary',
-      message: 'Keep the item summary to tangible goods only (e.g., "Soup, diapers & ice melt") — omit home addresses or medical diagnoses.'
+      message: 'Keep the item summary to tangible goods only (e.g., "Soup, diapers & household supplies") — omit home addresses or medical diagnoses.'
     };
   }
 

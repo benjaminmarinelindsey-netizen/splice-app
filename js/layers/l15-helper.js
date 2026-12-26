@@ -1,3 +1,4 @@
+import { getBespokeDemoSeeds } from '../core/church-dna.js';
 import { renderStatusPulseStrip, renderTwoLinePriorityList, renderGuiTileShelf, openMountedComponentSheet } from './w17-gui-cockpit.js';
 import { renderPodsLoneTimerAedAndAdvocateDrawer } from './w16-build-d-enterprise-freeze.js';
 import { renderHelperPocketAudioCoachStrip } from './w11-wave3-village-tables.js';
@@ -16,7 +17,7 @@ import { el, clear, showToast } from '../core/dom.js';
 import { renderTodayPillIfNeeded, syncActiveStopBar } from '../core/phase0-chrome.js';
 import {
   state, getTenant, getConfig, getTerm, isPlaceholderPhone, pushCareQueueItem, notify
-} from '../core/state.js';
+, getChurchDNA } from '../core/state.js';
 import { uiIcon } from '../core/art.js';
 import { recordWarmTouchCue, getWarmTouchCues } from '../core/bus.js';
 import {
@@ -49,7 +50,7 @@ const STARTER_HOUSEHOLDS = [
     label: 'Starter Household #2 — West Area Senior',
     rhythm: 'Every other Thursday · 20-min living-room coffee visit',
     porchPref: 'Ring bell once and allow 60 seconds · Enjoys Psalm 23 & hymns',
-    nextStep: 'Bring large-print Sunday bulletin & check sidewalk salt bucket',
+    nextStep: 'Bring large-print Sunday bulletin & check porch light bulb',
     mentorPaired: true,
     lastTouch: '9 days ago'
   }
@@ -877,7 +878,10 @@ function renderLongTailQueue(container, tenant, cfg) {
   const visibleAnchors = data.longTail.filter(i => i.status === 'open' || i.status === 'handed_off');
   const openCount = data.longTail.filter(i => i.status === 'open').length;
 
-  const starterRows = el('div', { class: 'data-list' }, STARTER_HOUSEHOLDS.map(sh => {
+  const _l15Seeds = getBespokeDemoSeeds(getChurchDNA());
+  const _sh2NextStep = _l15Seeds.starterHousehold2NextStep;
+  const _startersHydrated = (STARTER_HOUSEHOLDS || []).map(sh => sh.id === 'sh2' ? { ...sh, nextStep: _sh2NextStep } : sh);
+  const starterRows = el('div', { class: 'data-list' }, _startersHydrated.map(sh => {
     const touched = data.starterTouches[sh.id];
     const visitActive = Boolean(data.visitActiveMap?.[sh.id]);
     const cueObj = warmCues[sh.id];
@@ -1001,41 +1005,40 @@ function renderLongTailQueue(container, tenant, cfg) {
       : [el('p', { class: 'muted', text: 'All 30/60/90-day & 1-year milestone check-ins are covered for this week.' })]
   );
 
-  container.appendChild(el('div', { class: 'card-grid cols-2' }, [
-    el('div', { id: 'l15-starters', class: 'card card-harbor' }, [
-      el('div', { class: 'card-head' }, [
-        el('h2', { text: 'My 2 Assigned Households & 1-Glance Continuity' }),
-        el('span', { class: 'badge badge-harbor', text: '1-to-1 Coach Backed' })
-      ]),
-      el('p', {
-        class: 'muted',
-        text: 'Start with two steady households backed by your Care Helper Coach. Continuity tags stay strictly logistical.'
-      }),
-      starterRows,
-      el('div', { class: 'stack-row block-gap-md' }, [
-        el('button', {
-          type: 'button',
-          class: 'btn btn-amber btn-sm',
-          text: 'Ask My Coach a Quick Question',
-          onClick: () => openAskMyCoachSheet()
-        }),
-        el('button', {
-          type: 'button',
-          class: 'btn btn-neutral btn-sm',
-          text: '✉️ Send Handwritten Card via Desk',
-          onClick: () => openHandwrittenCardRelaySheet()
-        })
-      ])
+  container.appendChild(el('div', { id: 'l15-starters', class: 'card card-harbor' }, [
+    el('div', { class: 'card-head' }, [
+      el('h2', { text: 'My 2 Assigned Households & 1-Glance Continuity' }),
+      el('span', { class: 'badge badge-harbor', text: '1-to-1 Coach Backed' })
     ]),
-    el('div', { id: 'l15-anchors', class: 'card card-emerald' }, [
-      el('div', { class: 'card-head' }, [
-        el('h2', { text: 'Ongoing Milestone Check-Ins (30, 60, 90 Days & 1 Year)' }),
-        el('span', { class: 'badge badge-emerald', text: `${openCount} Open` })
-      ]),
-      el('p', { class: 'muted', text: 'Staying present long after the first week of meals—steady check-ins across recovery and loss milestones.' }),
-      anchorRows
+    el('p', {
+      class: 'muted',
+      text: 'Start with two steady households backed by your Care Helper Coach. Continuity tags stay strictly logistical.'
+    }),
+    starterRows,
+    el('div', { class: 'stack-row block-gap-md' }, [
+      el('button', {
+        type: 'button',
+        class: 'btn btn-amber btn-sm',
+        text: 'Ask My Coach a Quick Question',
+        onClick: () => openAskMyCoachSheet()
+      }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: '✉️ Send Handwritten Card via Desk',
+        onClick: () => openHandwrittenCardRelaySheet()
+      })
     ])
   ]));
+
+  const anchorsCard = el('div', { id: 'l15-anchors', class: 'card card-emerald block-gap-sm' }, [
+    el('div', { class: 'card-head' }, [
+      el('h2', { text: 'Ongoing Milestone Check-Ins (30, 60, 90 Days & 1 Year)' }),
+      el('span', { class: 'badge badge-emerald', text: `${openCount} Open` })
+    ]),
+    el('p', { class: 'muted', text: 'Staying present long after the first week of meals—steady check-ins across recovery and loss milestones.' }),
+    anchorRows
+  ]);
 
   // Tender Dates & Empty Chair Holiday Radar + Hospital 72h + Prayer Pledge
   const tenderRows = (data.tenderDates || []).map(td =>
@@ -1067,7 +1070,7 @@ function renderLongTailQueue(container, tenant, cfg) {
     ])
   );
 
-  container.appendChild(el('div', { id: 'l15-discharge', class: 'card card-amber block-gap-md' }, [
+  const dischargeCard = el('div', { id: 'l15-discharge', class: 'card card-amber block-gap-sm' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: 'Tender Dates Radar, Hospital 72h & Prayer Pledge' }),
@@ -1127,9 +1130,9 @@ function renderLongTailQueue(container, tenant, cfg) {
         })
       ])
     ])
-  ]));
+  ]);
 
-  container.appendChild(el('div', { class: 'card block-gap-md' }, [
+  const quickToolsCard = el('div', { class: 'card block-gap-sm' }, [
     el('h2', { text: 'Quick Visit & Parked-Car Tools' }),
     el('div', { class: 'stack-row block-gap-sm' }, [
       el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Read-Aloud Pocket Visit Card', onClick: () => openPocketVisitCard(tenant, cfg) }),
@@ -1138,6 +1141,14 @@ function renderLongTailQueue(container, tenant, cfg) {
       el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: `${careFundTerm} Step 1 Intake`, onClick: openCareFundStep1Sheet }),
       el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '✉️ Handwritten Card Relay', onClick: () => openHandwrittenCardRelaySheet() })
     ])
+  ]);
+
+  container.appendChild(el('details', { class: 'v285-drawer block-gap-md', id: 'l15-more-households-drawer' }, [
+    el('summary', {
+      class: 'v285-drawer-summary',
+      text: `More in My Households — ${openCount} Milestone Check-Ins, Tender Dates & Visit Tools ▾`
+    }),
+    el('div', { class: 'block-gap-sm' }, [anchorsCard, dischargeCard, quickToolsCard])
   ]));
 }
 
@@ -1309,7 +1320,7 @@ function renderAcademy(container) {
     clear(drillsCard);
     drillsCard.appendChild(el('div', { class: 'card-head' }, [
       el('div', {}, [
-        el('h2', { text: '5-Minute 5-Minute Practice Scenario Drills' }),
+        el('h2', { text: '5-Minute Practice Scenario Drills' }),
         el('p', { class: 'muted', text: 'Talk through one real-life scenario around a coffee table or 10-minute huddle, then reveal the recommended pastoral response.' })
       ]),
       el('span', { class: 'badge badge-emerald', text: 'Huddle & Solo Ready' })

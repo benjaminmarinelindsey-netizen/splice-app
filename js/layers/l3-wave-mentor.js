@@ -28,7 +28,7 @@ function openPostWaveDebriefSheet(plan, onSaved) {
   const workedIn = el('input', {
     class: 'input',
     maxlength: '160',
-    placeholder: 'What worked best? (e.g., "Pre-staging 2 snowblowers at the school lot saved 40 mins")'
+    placeholder: 'What worked best? (e.g., "Pre-staging 2 gear kits at the meeting lot saved 40 mins")'
   });
   const adjustIn = el('input', {
     class: 'input',

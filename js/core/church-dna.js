@@ -772,6 +772,11 @@ export function getBespokeDemoSeeds(dna = null) {
       youthCrewTitle: 'Saturday Leaf & Snow Crew (Grades 7–12)',
       bulkCoopItem: '50-lb Bag Pet-Safe Sidewalk Ice Melt (4-Way At-Cost Split)',
       bulkCoopNote: '~$6 per bucket · Zero markup',
+      bulkCoopSubtitle: 'Team up with 2–4 families to split orchard crates, pantry staples, or sidewalk salt strictly at receipt cost.',
+      bulkCoopPlaceholder: 'e.g., 50-lb King Arthur Flour, Case of Paper Towels, or Sidewalk Salt',
+      bulletin1Title: 'Snow Shoveling, Lawn Mowing & Dog Walking',
+      aidEnergyNote: 'Peak winter heating backlog — apply early',
+      starterHousehold2NextStep: 'Bring large-print Sunday bulletin & check sidewalk salt bucket',
       quietHeroContribution: 'Mark D. (3 early snow clearings & clinic ride)'
     },
     wildfire_smoke: {
@@ -781,6 +786,11 @@ export function getBespokeDemoSeeds(dna = null) {
       youthCrewTitle: 'Saturday Brush-Clearing & Clean-Air Kit Crew (Grades 7–12)',
       bulkCoopItem: '4-Pack MERV-13 Clean-Air Filters & N95 Masks (4-Way At-Cost Split)',
       bulkCoopNote: '~$9 per household · Hardware case split at cost',
+      bulkCoopSubtitle: 'Team up with 2–4 families to split produce crates, pantry staples, or clean-air filters strictly at receipt cost.',
+      bulkCoopPlaceholder: 'e.g., Bulk Rice or Flour, Case of Paper Towels, or MERV-13 Filter Pack',
+      bulletin1Title: 'Yard Clearing, Errands & Dog Walking',
+      aidEnergyNote: 'Peak cooling & clean-air utility backlog — apply early',
+      starterHousehold2NextStep: 'Bring large-print Sunday bulletin & check room air-filter indicator',
       quietHeroContribution: 'Mark D. (3 senior HEPA clean-air setups & clinic ride)'
     },
     extreme_heat: {
@@ -790,6 +800,11 @@ export function getBespokeDemoSeeds(dna = null) {
       youthCrewTitle: 'Early-Morning Shade & Hydration Crew (Grades 7–12)',
       bulkCoopItem: 'Electrolyte Hydration Cases & Shade Tarps (4-Way At-Cost Split)',
       bulkCoopNote: '~$7 per household · Wholesale receipt split at cost',
+      bulkCoopSubtitle: 'Team up with 2–4 families to split produce crates, pantry staples, or hydration cases strictly at receipt cost.',
+      bulkCoopPlaceholder: 'e.g., Bulk Rice or Flour, Case of Paper Towels, or Hydration Pack',
+      bulletin1Title: 'Early-Morning Yard Work, Errands & Dog Walking',
+      aidEnergyNote: 'Peak summer cooling utility backlog — apply early',
+      starterHousehold2NextStep: 'Bring large-print Sunday bulletin & check cooling fan & hydration',
       quietHeroContribution: 'Mark D. (3 senior AC & hydration checks & clinic ride)'
     },
     hurricane_cyclone: {
@@ -799,6 +814,11 @@ export function getBespokeDemoSeeds(dna = null) {
       youthCrewTitle: 'Saturday Storm-Prep & Yard Crew (Grades 7–12)',
       bulkCoopItem: 'Heavy Storm Tarps & Lantern Battery Case (4-Way At-Cost Split)',
       bulkCoopNote: '~$8 per household · Bulk supply split at cost',
+      bulkCoopSubtitle: 'Team up with 2–4 families to split produce crates, pantry staples, or storm-prep supplies strictly at receipt cost.',
+      bulkCoopPlaceholder: 'e.g., Bulk Rice or Flour, Case of Paper Towels, or Storm Battery Pack',
+      bulletin1Title: 'Yard Cleanup, Storm Prep & Dog Walking',
+      aidEnergyNote: 'Post-storm utility relief backlog — apply early',
+      starterHousehold2NextStep: 'Bring large-print Sunday bulletin & check storm lantern batteries',
       quietHeroContribution: 'Mark D. (3 senior storm-prep porch checks & clinic ride)'
     },
     tornado_severe: {
@@ -808,6 +828,11 @@ export function getBespokeDemoSeeds(dna = null) {
       youthCrewTitle: 'Saturday Storm-Cleanup & Yard Crew (Grades 7–12)',
       bulkCoopItem: 'Weather-Radio Battery Brick & Heavy Work Tarps (4-Way At-Cost Split)',
       bulkCoopNote: '~$7 per household · Bulk case split at cost',
+      bulkCoopSubtitle: 'Team up with 2–4 families to split orchard crates, pantry staples, or storm-prep supplies strictly at receipt cost.',
+      bulkCoopPlaceholder: 'e.g., Bulk Flour, Case of Paper Towels, or Storm Battery Pack',
+      bulletin1Title: 'Yard Cleanup, Lawn Mowing & Dog Walking',
+      aidEnergyNote: 'Seasonal utility assistance backlog — apply early',
+      starterHousehold2NextStep: 'Bring large-print Sunday bulletin & check weather-radio batteries',
       quietHeroContribution: 'Mark D. (3 post-storm senior yard checks & clinic ride)'
     },
     temperate: {
@@ -817,6 +842,11 @@ export function getBespokeDemoSeeds(dna = null) {
       youthCrewTitle: 'Saturday Neighborhood Yard & Errand Crew (Grades 7–12)',
       bulkCoopItem: 'Pantry Broth, Soup & Paper-Goods Case (4-Way At-Cost Split)',
       bulkCoopNote: '~$8 per household · Exact wholesale receipt split',
+      bulkCoopSubtitle: 'Team up with 2–4 families to split produce crates, pantry staples, or household supplies strictly at receipt cost.',
+      bulkCoopPlaceholder: 'e.g., Bulk Flour or Rice, Case of Paper Towels, or Soup Pantry Case',
+      bulletin1Title: 'Lawn Mowing, Yard Help & Dog Walking',
+      aidEnergyNote: 'Seasonal utility assistance — apply early',
+      starterHousehold2NextStep: 'Bring large-print Sunday bulletin & check porch light bulb',
       quietHeroContribution: 'Mark D. (3 early senior porch drops & clinic ride)'
     }
   };
@@ -833,6 +863,11 @@ export function getBespokeDemoSeeds(dna = null) {
     youthCrewTitle: cx.youthCrewTitle,
     bulkCoopItem: cx.bulkCoopItem,
     bulkCoopNote: cx.bulkCoopNote,
+    bulkCoopSubtitle: cx.bulkCoopSubtitle,
+    bulkCoopPlaceholder: cx.bulkCoopPlaceholder,
+    bulletin1Title: cx.bulletin1Title,
+    aidEnergyNote: cx.aidEnergyNote,
+    starterHousehold2NextStep: cx.starterHousehold2NextStep,
     quietHeroContribution: cx.quietHeroContribution,
     foodRescuePickupSpot,
     foodRescueAllergenNote,

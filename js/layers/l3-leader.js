@@ -1,3 +1,4 @@
+import { getBespokeDemoSeeds } from '../core/church-dna.js';
 import { openWalletCarePassSheet } from '../core/wallet-pass-v303.js';
 import { openCryptoTrustVaultSheet } from '../core/crypto-trust-v303.js';
 import { openFrontierPresenceHubSheet } from '../core/frontier-presence-v303.js';
@@ -89,7 +90,7 @@ const DELEGATION_LANES = [
 ];
 
 const QUIET_HEROES_POOL = [
-  { id: 'qh_1', name: 'Mark D.', contribution: 'Covered 3 early-morning driveway snow clearings & a hospital ride', role: 'Care Helper' },
+  { id: 'qh_1', name: 'Mark D.', contribution: 'Covered 3 early-morning senior porch drops & a hospital ride', role: 'Care Helper' },
   { id: 'qh_2', name: 'Sarah M.', contribution: 'Coordinated Week 2–3 meals & allergy labels for Peterson recovery', role: 'Care Lead' },
   { id: 'qh_3', name: 'Hannah K.', contribution: 'Served 4 Sunday nursery shifts & checked in on an aging-parent caregiver', role: 'Nursery & Respite' },
   { id: 'qh_4', name: 'David R.', contribution: 'Checked AED batteries Saturday & welcomed solo visitors at the front door', role: 'Welcome & Safety' }
@@ -215,8 +216,10 @@ function buildMonday321Items(tenant) {
   ];
 
   const sentMap = idbGet(QUIET_HEROES_SENT_KEY, {});
-  const unthanked = QUIET_HEROES_POOL.filter(h => !sentMap[h.id]);
-  const twoHelpers = (unthanked.length >= 2 ? unthanked : QUIET_HEROES_POOL).slice(0, 2);
+  const _qh1Text = getBespokeDemoSeeds(getChurchDNA()).quietHeroContribution.replace(/^Mark D\.\s*\((.*)\)$/i, 'Covered $1');
+  const _qhPool = QUIET_HEROES_POOL.map(h => h.id === 'qh_1' ? { ...h, contribution: _qh1Text } : h);
+  const unthanked = _qhPool.filter(h => !sentMap[h.id]);
+  const twoHelpers = (unthanked.length >= 2 ? unthanked : _qhPool).slice(0, 2);
 
   const goodNews = getActiveCollection('goodNewsFeed').filter(g => g && g.status !== 'review_hold');
   const sundayApproved = goodNews.find(g => g.visibility === 'sunday_ok') || goodNews[0] || {
