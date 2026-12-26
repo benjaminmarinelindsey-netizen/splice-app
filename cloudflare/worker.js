@@ -1216,6 +1216,28 @@ export class PostHelpFollowUpWorkflow extends WorkflowEntrypoint {
   }
 }
 
+// === v30.1 Wave 2A: Bidi-Override Stripper (#1302) & JSON Nesting Depth Guard (#1309) ===
+function stripBidiControls(str) {
+  return String(str || '').replace(/[\u202A-\u202E\u2066-\u2069]/g, '');
+}
+
+function exceedsJsonDepth(val, maxDepth = 12, depth = 0) {
+  if (depth > maxDepth) return true;
+  if (!val || typeof val !== 'object') return false;
+  if (Array.isArray(val)) {
+    for (let i = 0; i < val.length; i++) {
+      if (exceedsJsonDepth(val[i], maxDepth, depth + 1)) return true;
+    }
+    return false;
+  }
+  const keys = Object.keys(val);
+  if (keys.length > 200) return true;
+  for (let i = 0; i < keys.length; i++) {
+    if (exceedsJsonDepth(val[keys[i]], maxDepth, depth + 1)) return true;
+  }
+  return false;
+}
+
 export default {
   async fetch(request, env) {
     const _verifiedMbr = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
@@ -1231,6 +1253,16 @@ export default {
 
     if (!validateCsrfOrigin(request, url.pathname)) {
       return jsonResp({ error: 'csrf_origin_rejected' }, 403, origin);
+    }
+
+    // TLS 1.3 0-RTT replay guard (#1253): reject non-idempotent mutating early-data packets
+    if (
+      request.method !== 'GET' &&
+      request.method !== 'HEAD' &&
+      request.headers.get('Early-Data') === '1' &&
+      !request.headers.get('Idempotency-Key')
+    ) {
+      return jsonResp({ error: 'too_early_retry_required', message: 'Please retry on a confirmed connection.' }, 425, origin);
     }
 
     const ip = request.headers.get('CF-Connecting-IP') || '127.0.0.1';
@@ -2472,6 +2504,11 @@ export class CareRoomDO extends DurableObject {
     this.ctx = ctx;
     this.env = env;
     try {
+      if (typeof WebSocketRequestResponsePair === 'function') {
+        this.ctx.setWebSocketAutoResponse?.(new WebSocketRequestResponsePair('ping', 'pong'));
+      }
+    } catch {}
+    try {
       this.ctx.storage?.sql?.exec?.(
         "CREATE TABLE IF NOT EXISTS room_nextup (member_hash TEXT PRIMARY KEY, credit REAL NOT NULL DEFAULT 0, last_award_ms INTEGER NOT NULL DEFAULT 0, updated_ms INTEGER NOT NULL)"
       );
@@ -2482,6 +2519,32 @@ export class CareRoomDO extends DurableObject {
         "CREATE TABLE IF NOT EXISTS room_claims (seat_id TEXT PRIMARY KEY, status TEXT NOT NULL, claimed_by TEXT NOT NULL, updated_ms INTEGER NOT NULL)"
       );
     } catch {}
+  }
+  async scheduleNextHoldAlarm() {
+    try {
+      const next = this.ctx.storage?.sql?.exec?.("SELECT MIN(expires_ms) AS next_ms FROM room_holds")?.toArray?.() || [];
+      const nextMs = Number(next[0]?.next_ms || 0);
+      if (nextMs > 0 && typeof this.ctx.storage?.setAlarm === 'function') {
+        await this.ctx.storage.setAlarm(Math.max(Date.now() + 250, nextMs + 150));
+      }
+    } catch {}
+  }
+  async alarm() {
+    try {
+      const nowMs = Date.now();
+      const expired = this.ctx.storage?.sql?.exec?.("SELECT seat_id FROM room_holds WHERE expires_ms <= ?", nowMs)?.toArray?.() || [];
+      if (expired.length) {
+        this.ctx.storage?.sql?.exec?.("DELETE FROM room_holds WHERE expires_ms <= ?", nowMs);
+        const packet = JSON.stringify({ type: "holds_released", seatIds: expired.map(r => r.seat_id), updatedMs: nowMs });
+        for (const ws of (this.ctx.getWebSockets?.() || [])) {
+          try { ws.send(packet); } catch {}
+        }
+      }
+      await this.scheduleNextHoldAlarm();
+    } catch {
+      // #1371: Catch errors inside alarm() and schedule fallback so Cloudflare's 6-retry ceiling never drops cleanup
+      try { await this.ctx.storage?.setAlarm?.(Date.now() + 30000); } catch {}
+    }
   }
   async fetch(request) {
     const u = new URL(request.url);
@@ -2512,10 +2575,11 @@ export class CareRoomDO extends DurableObject {
           }
           this.ctx.storage?.sql?.exec?.(
             "INSERT OR REPLACE INTO room_holds (seat_id, member_hash, claimed_by, expires_ms) VALUES (?, ?, ?, ?)",
-            seatId, memberHash || "anon", String(b.claimedBy || "Church Neighbor").slice(0, 40), nowLeaseMs + 10000
+            seatId, memberHash || "anon", stripBidiControls(String(b.claimedBy || "Church Neighbor")).slice(0, 40), nowLeaseMs + 10000
           );
+          await this.scheduleNextHoldAlarm();
         } catch {}
-        return new Response(JSON.stringify({ ok: true, action: "soft_hold", seatId, leaseMs: 10000 }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } });
+        return new Response(JSON.stringify({ ok: true, action: "soft_hold", seatId, leaseMs: 10000 }), { status: 200, headers: { "Cache-Control": "private, no-store", "Content-Type": "application/json; charset=utf-8" } });
       }
       if (action === "undo_hold") {
         try {
