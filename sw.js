@@ -37,6 +37,7 @@ const PRECACHE_URLS = [
   '/js/core/paper-landline-v302.js',
   '/js/core/concentric-rings-v302.js',
   '/js/core/frontier-presence-v303.js',
+  '/js/core/crypto-trust-v303.js',
   '/js/services/shepherd-analytics.js',
   '/js/core/device.js',
   '/js/core/storage-idb.js',

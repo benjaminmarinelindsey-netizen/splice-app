@@ -686,6 +686,24 @@ export function getNestedSectionsForLayer(layerId = state.layer) {
     label: 'Air-Gapped Offline Disaster Sync & On-Device Browser Translator',
     keywords: 'fountain code qr offline disaster sync air gapped translator language',
     action: { type: 'layer', layer: 'l2', tab: 'fieldops' }
+  },
+  {
+    id: 'nav_v303_crypto_trust',
+    ring: 1,
+    path: 'Desk > Setup & Keys > Security & Trust Vault',
+    displayGroup: 'Desk · Setup',
+    label: 'Security & Trust Vault — Sealed Pastor Notes, DBSC Hardware Locks & Privacy Pass',
+    keywords: 'security trust vault post quantum ml-kem x25519 sealed pastor notes dbsc tpm privacy pass',
+    action: { type: 'layer', layer: 'l3', tab: 'setup' }
+  },
+  {
+    id: 'nav_v303_screening_vc',
+    ring: 1,
+    path: 'Desk > Setup & Keys > Portable Volunteer Screening Passes',
+    displayGroup: 'Desk · Setup',
+    label: 'Portable Volunteer Screening Passes — W3C Selective-Disclosure SD-JWT',
+    keywords: 'volunteer screening pass sd-jwt digital credentials background check portable',
+    action: { type: 'layer', layer: 'l3', tab: 'setup' }
   }
 ];
 }

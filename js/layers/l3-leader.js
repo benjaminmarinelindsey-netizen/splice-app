@@ -1,3 +1,4 @@
+import { openCryptoTrustVaultSheet } from '../core/crypto-trust-v303.js';
 import { openFrontierPresenceHubSheet } from '../core/frontier-presence-v303.js';
 import { openConcentricRingsSheet } from '../core/concentric-rings-v302.js';
 import { openPaperAndLandlineKitSheet } from '../core/paper-landline-v302.js';
@@ -2199,6 +2200,7 @@ export function renderLayer3(container, tabId) {
       renderGuiTileShelf(container, {
         shelfTitle: "3. Keys, Facilities & Reset",
         tiles: filterTilesByRole([
+          { id: "l3-tile-crypto-trust", roles: ["pastor", "elder"], icon: "🔐", title: "Security & Trust Vault", hint: "Hardware locks for pastor privacy", skipAutoTabs: true, info: "Seal private pastor notes with post-quantum hybrid encryption, issue selective-disclosure volunteer screening passes, and verify hardware session locks.", onOpen: () => openCryptoTrustVaultSheet() },
           { id: "l3-governance", aliasIds: ["l3-keys"], roles: ["elder", "pastor"], icon: "🔑", title: "Team Keys & Locks", hint: "Manage leader keys and safety locks", wideView: true, skipAutoTabs: true, info: "Rotate Care Team access keys, review 24-hour emergency access rules, and verify privacy retention.", renderSheet: b => renderSetup(b, tenant, cfg, "keys") },
           { id: "l3-tile-frontier-presence", roles: ["pastor", "elder", "office"], icon: "⛈️", title: "Emergency Porch & Offline Sync", hint: "Launch a storm porch in sixty seconds", skipAutoTabs: true, info: "Activate a 60-second Emergency Pop-Up Porch, copy live edge OpenGraph cards, generate air-gapped offline sync frames, and test on-device browser translation.", onOpen: () => openFrontierPresenceHubSheet() },
           { id: "l3-tile-paper-landline", roles: ["pastor", "elder", "office"], icon: "🖨️", title: "Print Kits & Landlines", hint: "Printable care cards for paper households", skipAutoTabs: true, info: "Print Avery 5160 labels, Avery 5371 pocket cards, 6-card tabletop pew sheets, and coordinate TCPA-safe landline households with Reply DONE email verbs.", onOpen: () => openPaperAndLandlineKitSheet() },

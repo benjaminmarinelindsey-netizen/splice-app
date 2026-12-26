@@ -1342,6 +1342,44 @@ export default {
       });
     }
 
+    // 0B-3. RFC 9578 Privacy Pass Issuer Directory & DBSC Session Registration (v30.3 Wave 4B)
+    if (url.pathname === '/.well-known/private-token-issuer-directory' && (request.method === 'GET' || request.method === 'HEAD')) {
+      const directory = {
+        'issuer-request-uri': 'https://splice-care-api.splicetogether.com/api/privacy-pass/issue',
+        'token-keys': [
+          {
+            'token-type': 2,
+            'token-key': 'splice-v303-blind-rsa-2048-ready',
+            'not-before': '2026-01-01T00:00:00Z'
+          }
+        ]
+      };
+      return new Response(request.method === 'HEAD' ? null : JSON.stringify(directory), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/private-token-issuer-directory',
+          'Cache-Control': 'public, max-age=3600',
+          'X-Content-Type-Options': 'nosniff'
+        }
+      });
+    }
+
+    if (url.pathname === '/api/auth/dbsc/register' && request.method === 'POST') {
+      const challengeBytes = new Uint8Array(24);
+      crypto.getRandomValues(challengeBytes);
+      let bin = '';
+      for (let i = 0; i < challengeBytes.length; i++) bin += String.fromCharCode(challengeBytes[i]);
+      const challenge = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return new Response(JSON.stringify({ ok: true, protocol: 'DBSC-v1', challenge, refreshUrl: '/api/auth/dbsc/refresh' }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Sec-Session-Registration': `(ES256 RS256);path="/api/auth/dbsc/refresh";challenge="${challenge}"`
+        }
+      });
+    }
+
     // 0C. v29.1.0 Edge & Local-First Routes (Passkey Challenge, Jittered Batch Sync & Calm Push)
     if (url.pathname === '/api/auth/passkey/challenge' && request.method === 'POST') {
       const rand = new Uint8Array(32);
