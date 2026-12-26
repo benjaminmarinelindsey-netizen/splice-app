@@ -145,7 +145,7 @@ if (typeof document !== "undefined") {
   if (!globalThis.__spliceW17ShellBound) { globalThis.__spliceW17ShellBound = true; const _w17ShellClosedBound = true; void _w17ShellClosedBound; document.addEventListener("splice:shell-closed", restoreStashedBackgroundTileIds); }
 }
 
-export function openMountedComponentSheet({ title, orientation = '', renderFn, detent = 'full', wideView = false, skipAutoTabs = false }) {
+export function openMountedComponentSheet({ title, orientation = '', renderFn, detent = 'full', wideView = false, skipAutoTabs = false, hideDefaultDone = false }) {
   restoreStashedBackgroundTileIds();
   const mountBox = el('div', { class: wideView ? 'gui-sheet-mount gui-sheet-mount-wide' : 'gui-sheet-mount', ...(skipAutoTabs ? { 'data-vms-skip-tabs': '1' } : {}) });
   if (orientation) {
@@ -173,9 +173,9 @@ export function openMountedComponentSheet({ title, orientation = '', renderFn, d
     subtitle: '',
     detent: wideView ? 'full' : 'auto',
     bodyNodes: [mountBox],
-    footerNodes: [
-      el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Done ✓', onClick: () => closeShell(true) })
-    ]
+    footerNodes: hideDefaultDone
+      ? [el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Close', onClick: () => closeShell(true) })]
+      : [el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: 'Done ✓', onClick: () => closeShell(true) })]
   });
   if (wideView) {
     const panel = mountBox.closest?.(".shell-panel");

@@ -78,7 +78,7 @@ export function openProvisionedChurchLaunchReceiptSheet(launchData, detectedPlat
         createQrCodeCardBlock(pewUrl, "Sunday Pew & Welcome QR (" + tenant.name + ") — test with your phone camera right now"),
         el('div', { class: 'card card-amber' }, [
           el('strong', { text: '1. Save Your One-Time Leadership Keys (Store in Church Safe / Password Manager)' }),
-          el('p', { class: 'block-gap-sm', text: 'Pastor Master Key (Unlocks Full Pastor & Elders Desk): ' + pastorKey }),
+          el('p', { class: 'block-gap-sm', text: 'Pastor Master Key (Unlocks Full Pastor & Leadership Desk): ' + pastorKey }),
           el('p', { text: 'Care Lead Key (Unlocks Care Team Desk): ' + careLeadKey }),
           el('p', { text: 'Congregation Member Invite Code: ' + memberInviteCode })
         ]),
@@ -321,7 +321,7 @@ export function openPastorKeyUnlockSheet() {
           registerDynamicTenant(getTenant().id === tid ? getTenant() : { id: tid, name: tid }, null, { activate: true, grantLeaderRole: res.data.role });
           closeShell(true);
           setSpace('desk', { deskLayer: res.data.role === 'ordained_pastor' ? 'l3' : 'l2' });
-          showToast("Unlocked " + (res.data.role === "ordained_pastor" ? "Pastor & Elders Desk" : "Care Team Desk") + " \u2713");
+          showToast("Unlocked " + (res.data.role === "ordained_pastor" ? "Pastor & Leadership Desk" : "Care Team Desk") + " \u2713");
         }
       })
     ]

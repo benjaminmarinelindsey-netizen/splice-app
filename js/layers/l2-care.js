@@ -1716,10 +1716,24 @@ function renderDay1StarterAndMemberEyesBar(container) {
           }))
         );
 
+        let allowNeighbors = cfg.allowChurchNeighbors !== false;
+        const neighborToggleBtn = el('button', {
+          type: 'button',
+          id: 'l2-words-neighbors-toggle',
+          class: 'chip-btn chip-compact' + (allowNeighbors ? ' is-active' : ''),
+          text: allowNeighbors ? '✓ 5 Closest Church Neighbors: Enabled (Opt-In Members)' : '○ 5 Closest Church Neighbors: Paused Church-Wide',
+          onClick: () => {
+            allowNeighbors = !allowNeighbors;
+            neighborToggleBtn.className = 'chip-btn chip-compact' + (allowNeighbors ? ' is-active' : '');
+            neighborToggleBtn.textContent = allowNeighbors ? '✓ 5 Closest Church Neighbors: Enabled (Opt-In Members)' : '○ 5 Closest Church Neighbors: Paused Church-Wide';
+          }
+        });
+
         openMountedComponentSheet({
           title: 'Confirm ' + churchLabel + '’s Words & Languages',
           orientation: 'Edit any word or region below — changes apply live across Porch, Care Helper, and Care Desk.',
           skipAutoTabs: true,
+          hideDefaultDone: true,
           renderFn: body => {
             body.append(
               el('div', { class: 'data-list', id: 'l2-words-editor-form' }, [
@@ -1745,6 +1759,10 @@ function renderDay1StarterAndMemberEyesBar(container) {
                 el('div', { class: 'field' }, [
                   el('label', { text: 'Location & Climate (City, State & ZIP)' }),
                   el('div', { class: 'stack-row' }, [cityIn, stateIn, zipIn])
+                ]),
+                el('div', { class: 'field' }, [
+                  el('label', { text: 'Same-Church Neighbor Matching (Optional)' }),
+                  neighborToggleBtn
                 ])
               ]),
               el('div', { class: 'stack-row block-gap-md' }, [
@@ -1769,6 +1787,7 @@ function renderDay1StarterAndMemberEyesBar(container) {
                         smallGroup: nextGroup,
                         careFund: nextFund
                       },
+                      allowChurchNeighbors: allowNeighbors,
                       ...(nextCity ? { cityOverride: nextCity } : {}),
                       ...(nextState ? { stateCodeOverride: nextState } : {}),
                       ...(nextZip ? { zipCode: nextZip } : {})

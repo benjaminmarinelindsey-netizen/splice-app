@@ -1,3 +1,4 @@
+import { renderPorchMyHouseNudgeRibbon, renderWholeLifeStepperDeck, renderDualFiveClosestHomesSheet } from '../core/whole-life-myhouse-v304.js';
 import { renderMyHouseContinuityCard, renderTogetherTalkPrepButton, renderPitchInFiveMinBlessingRow, openGentleTalkPrepSheet } from '../core/network-care-v295.js';
 import { renderCareSprintsStrip, renderSermonToStreetStripIfActive } from '../core/force-multipliers-v294.js';
 import { renderZeroFormUnfoldCard, renderSostaFairMatchStrip } from '../core/zero-form-ai-v292.js';
@@ -27,7 +28,7 @@ import {
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded, syncActiveStopBar } from '../core/phase0-chrome.js';
 import { apiUpsertCarePage, apiSubmitCarePageShadowHold } from '../core/api.js';
 import { botanicalDivider, spotArt } from '../core/art.js';
-import { state, setBedsideMode, setSpace, getTenant, getConfig, getTerm, getAreaLabel, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isIosNonStandalone, isEmbeddedAppMode, setHorizonDays, saveProfile, saveProfileSilent, recordAndEvaluatePeerHelpAsk, pushMyCareTracker, pushCareQueueItem, cancelCareQueueItem, pushValleyBridgeRequest, notify, getSpeechRate, isLargeSimpleViewActive, toggleLargeSimpleView, rememberSessionEntry, recallSessionEntry, getChurchDNA, getMemberDNA, updateMemberDNA } from '../core/state.js';
+import { state, setBedsideMode, setSpace, getTenant, getConfig, getTerm, getAreaLabel, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isIosNonStandalone, isEmbeddedAppMode, setHorizonDays, saveProfile, saveProfileSilent, recordAndEvaluatePeerHelpAsk, pushMyCareTracker, pushCareQueueItem, cancelCareQueueItem, pushValleyBridgeRequest, notify, getSpeechRate, isLargeSimpleViewActive, toggleLargeSimpleView, rememberSessionEntry, recallSessionEntry, getChurchDNA, getMemberDNA, updateMemberDNA, setTab } from '../core/state.js';
 import {
   loadQuotes, loadNeedLadders, loadSafeHarbor,
   loadCrisisChecklists, loadCircles, getValleysCatalog,
@@ -3016,7 +3017,7 @@ function renderGather(container) {
     onOpenMentoring: () => openMountedComponentSheet({ title: "1-on-1 Mentoring & Walking Partners", renderFn: b => renderMentoringAndWalkingPartnersTile(b) }),
     onOpenCommonGround: () => openMountedComponentSheet({ title: "Common-Ground & Family Bridges", renderFn: b => renderFriendshipAndFamilyBridgeCard(b) }),
     onOpenParentBridge: () => openMountedComponentSheet({ title: "Parent Class & Backup Village", renderFn: b => renderFriendshipAndFamilyBridgeCard(b) }),
-    onOpenBlockKit: () => openMountedComponentSheet({ title: "Front-Yard Block Neighbor Kit", renderFn: b => renderComfortBoundariesSoftSocializingAndFrontYardDrawer(b) }),
+    onOpenBlockKit: () => openMountedComponentSheet({ title: "5 Closest Homes — Street & Church Neighbors", skipAutoTabs: true, renderFn: b => renderDualFiveClosestHomesSheet(b) }),
     onOpenRespite: () => openMountedComponentSheet({ title: "2-Hour Screened Caregiver Break", renderFn: b => renderNeuroWelcomeAndRespiteCard(b) }),
     onOpenPastorTalk: () => openCoreDoor("pastor"),
     onOpenGoodNews: () => openCoreDoor("prayer")
@@ -3039,8 +3040,11 @@ function renderMyCare(container) {
   ], normalizedSub, k => { l1Local.mycareSub = k; notify(); }));
 
   if (normalizedSub === 'card') {
-    renderMyHouseV285Stack(container, { onUpdated: () => notify() });
-  renderMyHouseContinuityCard(container);
+    renderWholeLifeStepperDeck(container, {
+      onOpenBlockKit: () => openMountedComponentSheet({ title: "5 Closest Homes — Street & Church Neighbors", skipAutoTabs: true, renderFn: b => renderDualFiveClosestHomesSheet(b) })
+    });
+    renderMyHouseV285Stack(container, { onUpdated: () => notify(), hideEnergyDrawer: true });
+    renderMyHouseContinuityCard(container);
   }
 
   if (normalizedSub === 'boundaries') {
@@ -3261,7 +3265,10 @@ export function setLayer1SubView(tab, sub, { silent = false, forceNotify = false
 
 export function renderLayer1(container, tabId) {
   const tenant = getTenant();
-  if (tabId === 'home') renderHome(container, tenant);
+  if (tabId === 'home') {
+    renderHome(container, tenant);
+    renderPorchMyHouseNudgeRibbon(container, { onOpenMyHouse: () => setTab('mycare') });
+  }
   else if (tabId === 'serve') renderServe(container);
   else if (tabId === 'gather') renderGather(container);
   else renderMyCare(container);

@@ -2130,7 +2130,7 @@ function renderPilotLensRibbon() {
         setPilotPersona('pastor');
         setSpace('desk', { deskLayer: 'l3' });
         if (!state.pilotLensCollapsed) togglePilotLensCollapsed();
-        showToast('Previewing Pastor & Elders Desk — 3-minute pastoral overview.');
+        showToast('Previewing Pastor & Leadership Desk — 3-minute pastoral overview.');
       }
     })
   ]);

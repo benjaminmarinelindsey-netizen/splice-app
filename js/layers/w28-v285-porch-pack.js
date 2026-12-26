@@ -464,7 +464,7 @@ const ENERGY_STATES = [
   { key: 'wears_down', label: 'Wears Me Down Now', cls: 'badge-amber' }
 ];
 
-export function renderMyHouseV285Stack(container, { onUpdated } = {}) {
+export function renderMyHouseV285Stack(container, { onUpdated, hideEnergyDrawer = false } = {}) {
   const fit = readJson(QUICK_FIT_KEY, { way: '', window: '', cap: '', collapsed: false });
   const energy = readJson(ENERGY_KEY, {});
   const pair = readJson(HOUSEHOLD_PAIR_KEY, { code: '', linked: false });
@@ -513,39 +513,53 @@ export function renderMyHouseV285Stack(container, { onUpdated } = {}) {
     ]));
   }
 
-  // B. Private 3-State Energy Toggle (Forgiving Language + 90-Day Seasonal Refresh)
-  const energyRows = ENERGY_LANES.map(lane => {
-    const cur = energy[lane.id]?.state || '';
-    return el('div', {
-      class: 'v285-energy-row',
-      dataset: { entryId: `myhouse-energy-${lane.id}` }
-    }, [
-      el('span', { class: 'v285-energy-label', text: lane.label }),
-      el('div', { class: 'stack-row' }, ENERGY_STATES.map(st => el('button', {
-        type: 'button',
-        class: cur === st.key ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
-        'aria-pressed': String(cur === st.key),
-        text: st.label,
-        onClick: () => {
-          const next = { ...energy };
-          if (cur === st.key) delete next[lane.id];
-          else next[lane.id] = { state: st.key, setAt: new Date().toISOString(), refreshDays: 90 };
-          writeJson(ENERGY_KEY, next);
-          showToast(`Energy preference saved privately for ${lane.label} ✓`);
-          if (onUpdated) onUpdated();
-        }
-      })))
-    ]);
-  });
+  // B. Private 3-State Energy Toggle (In-place updates — zero collapse on tap!)
+  if (!hideEnergyDrawer) {
+    const energyRows = ENERGY_LANES.map(lane => {
+      const cur = energy[lane.id]?.state || '';
+      const rowBtns = [];
+      return el('div', {
+        class: 'v285-energy-row',
+        dataset: { entryId: `myhouse-energy-${lane.id}` }
+      }, [
+        el('span', { class: 'v285-energy-label', text: lane.label }),
+        el('div', { class: 'stack-row' }, ENERGY_STATES.map(st => {
+          const btn = el('button', {
+            type: 'button',
+            class: cur === st.key ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
+            'aria-pressed': String(cur === st.key),
+            text: st.label,
+            onClick: () => {
+              const latest = readJson(ENERGY_KEY, {});
+              const nowCur = latest[lane.id]?.state || '';
+              const next = { ...latest };
+              let applied = '';
+              if (nowCur === st.key) delete next[lane.id];
+              else { next[lane.id] = { state: st.key, setAt: new Date().toISOString(), refreshDays: 90 }; applied = st.key; }
+              writeJson(ENERGY_KEY, next);
+              rowBtns.forEach(item => {
+                const active = item.key === applied;
+                item.el.className = active ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact';
+                item.el.setAttribute('aria-pressed', String(active));
+              });
+              showToast(`Energy preference saved privately for ${lane.label} ✓`);
+            }
+          });
+          rowBtns.push({ key: st.key, el: btn });
+          return btn;
+        }))
+      ]);
+    });
 
-  container.appendChild(el('details', { class: 'card v285-drawer block-gap-sm' }, [
-    el('summary', { class: 'v285-drawer-summary', text: 'What Feeds Me vs. Wears Me Down (Private Burnout Shield)' }),
-    el('p', {
-      class: 'muted block-gap-sm',
-      text: 'God wires everyone differently. Doing things you are good at — but that wear you out right now — causes burnout. Private to you; refreshes every 90 days.'
-    }),
-    el('div', { class: 'data-list' }, energyRows)
-  ]));
+    container.appendChild(el('details', { class: 'card v285-drawer block-gap-sm', open: '' }, [
+      el('summary', { class: 'v285-drawer-summary', text: 'What Feeds Me vs. Wears Me Down (Private Burnout Shield)' }),
+      el('p', {
+        class: 'muted block-gap-sm',
+        text: 'God wires everyone differently. Doing things you are good at — but that wear you out right now — causes burnout. Private to you; refreshes every 90 days.'
+      }),
+      el('div', { class: 'data-list' }, energyRows)
+    ]));
+  }
 
   // C. Optional 4-Digit Spouse / Household Pairing (Choice 1A)
   const pairInput = el('input', {
