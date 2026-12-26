@@ -1,3 +1,4 @@
+import { readV29Json, removeV29Key } from '../core/v29-storage.js';
 import { openNeighboringCareCircleSheet, openFirst90DaysRhythmSheet, openUnseenNeighborsPulseSheet } from '../core/network-care-v295.js';
 import { openSermonToStreetPublisherSheet, openCivicImpactReceiptSheet, openStandaloneCareOsSheet } from '../core/force-multipliers-v294.js';
 import { openInteropHubSheet } from '../core/interop-hub-v293.js';
@@ -24,7 +25,7 @@ import { renderPastorMorningCoffeeBrief } from './w1-signature-cards.js';
  * Zero innerHTML · Zero inline styles · Clergy-Privilege Wall permanently protected.
  */
 
-import { el, clear, showToast, compressPorchPhoto, nativeShareOrCopy, iconEl } from '../core/dom.js';
+import { el, clear, showToast, compressPorchPhoto, nativeShareOrCopy, iconEl, createAnchoredRow } from '../core/dom.js';
 import { renderSabbaticalBatonCard } from './w28-v285-leader-pack.js';
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded } from '../core/phase0-chrome.js';
 import { AREA_LABELS, RESPONSE_OPTIONS, ACCENT_PRESETS, state, getTenant, getConfig, getTerm, getAreaLabel, getResponseWindow, getActiveCollection, isPlaceholderPhone, updateTenantConfig, resetTenantConfig, setTab, setLayer, setAccentPreset, updateTeamKey, addTeamKey, pushCareQueueItem, addAuditEntry, VOCAB_PRESETS , isLargeSimpleViewActive, toggleLargeSimpleView, getChurchDNA } from '../core/state.js';
@@ -2076,6 +2077,28 @@ export function renderLayer3(container, tabId) {
     ]);
 
     renderL3RoleFilterBar(container, paintL3);
+  const unseenGoal = readV29Json('splice_v295_unseen_goal', null);
+  if (unseenGoal && (unseenGoal.mode === 'one_quiet_area' || unseenGoal.mode === 'one_homebound')) {
+    const goalLabel = unseenGoal.mode === 'one_homebound'
+      ? 'Reach out to one homebound elder this week'
+      : 'Check in on one quiet neighborhood area this week';
+    container.appendChild(el('section', { id: 'v30UnseenMondayReminder', class: 'linen-ledger block-gap-sm' }, [
+      createAnchoredRow({
+        family: 'visit',
+        leadStem: 'Monday Listening Focus',
+        title: goalLabel,
+        detail: 'Opt-in reminder from Unseen Neighbors Pulse — tap to mark done for this week.',
+        effort: 'Done ✓',
+        status: 'active',
+        dest: 'none',
+        onClick: () => {
+          removeV29Key('splice_v295_unseen_goal');
+          paintL3();
+          showToast('Marked this week’s listening focus complete.');
+        }
+      })
+    ]));
+  }
 
     // WORKSPACE 2: MAP & WEATHER (Full-Width Inline Map + Storm/Area Tiles)
     if (tabId === "mission") {

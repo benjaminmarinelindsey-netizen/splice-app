@@ -1,6 +1,6 @@
 # Splice Together™ — v30 Master Optimization & Architecture Roadmap
 
-**Entity:** IHS Ventures LLC (Minnesota Single-Member LLC) · **Live Baseline:** `v29.5.2` · **Total Approved Queue:** **1,390 items** (`17` initial + `#1–#1373`, including amended `#1163`)
+**Entity:** IHS Ventures LLC (Minnesota Single-Member LLC) · **Live Baseline:** `v30.0.0` · **Total Approved Queue:** **1,390 items** (`17` initial + `#1–#1373`, including amended `#1163`)
 **Chosen IA Architecture:** **Option B — Calm Hearth & Focused Workbench** (5-Space Shell preserved: `Porch`, `Pitch In`, `Together`, `My House`, `Desk`)
 **Strategic Defaults Locked:** Q1–Q6 Recommended Defaults (see `docs/design-corrections.json`)
 
@@ -14,7 +14,7 @@
 * Legal & IP lock: `consumer-health-privacy.html` (WA MHMDA / FTC HBNR `#1366`), OpenStreetMap & Overture Maps attribution in `l3-mission-field.js`, all-party transcription + Press-0 opt-out in `interop-hub-v293.js`
 * `nav-manifest.js` discoverability for all 8 `v29.3–v29.5` tools (`#416`), `practiceMode` demo-seed gating (`#554`, `#558–#559`), CSPRNG Crockford-Base32 Moving Pass codes (`#560`), honest `copyTextReliable()` (`#552`), UTF-8 CSV BOM (`#356`), below-the-fold `content-visibility: auto` (`#1106`), logical `text-align: start` (`#1096`), and comment-stripped `G86` (`#625`)
 
-### Horizon 1 — Option B Subtractive UI, Pre-Attentive Scanning & Visual Craft (`v30.0`)
+### Horizon 1 — Option B Subtractive UI, Pre-Attentive Scanning & Visual Craft (`v30.0.0` — SHIPPED)
 * **Layout & Consolidation (`#866–#985`, `#1126–#1142`):** 1 Unified Hearth Composer on `Porch`; `My House` 3-folder compaction (`75` → `~14` top controls); `5-Min Way to Bless` promoted to `Pitch In`; `Gentle & Honest Talk Prep` moved to `My House` + `Porch → Hard Season` (aliases kept); `Desk` 3-workspace workbench (`Care Team` | `Shepherd & Board` | `Setup & Keys`) with `1–6–Fold` focal pyramid and desktop `>= 1024px` Master–Detail split inspector
 * **Pre-Attentive Scanning & Duotone Icons (`#913`, `#1163` amended, `#1231–#1250`):** 6-family low-similarity vector silhouette grammar, `36px` left anchor lane, dual-coded `appearance: base-select` dropdowns, 3-row tonal micro-chunking, right effort capsules, and `OKLCH` warm-linen / sRGB-clamped palette (`#896`, `#1111`)
 * **Gate & Ledger Expansion (`#663–#665`, `#1209–#1222`):** Update `verify-ledger.mjs` beyond 96 `v20.1` entries, wire `v26-gates` exit-1 into `npm test`, add Pareto Forward-Vector & WebKit/Firefox Playwright checks (`#1255`)

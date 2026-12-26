@@ -2242,7 +2242,7 @@ function buildDeskWorkspaceBar() {
     })
   ));
 
-  return el('section', { class: 'card card-spaced space-desk-bar' }, rows);
+  return el('section', { class: 'card card-spaced space-desk-bar', 'data-desk-role': state.layer === 'l2' ? 'care' : 'pastor' }, rows);
 }
 
 function getTabLabel(layerId, tab) {

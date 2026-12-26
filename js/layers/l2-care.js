@@ -1,57 +1,120 @@
+import { readV29Json, writeV29Json } from '../core/v29-storage.js';
+import { openStandaloneCareOsSheet } from '../core/force-multipliers-v294.js';
+function openStagedDraftReviewSheet({ storageKey, idx, sourceLabel, item, isCoveredClaim = false }) {
+  const title = String(item?.title || (isCoveredClaim ? '2-Tap Claim Covered' : 'Staged Care Draft'));
+  const summary = String(item?.publicSummary || item?.scrubbed || item?.title || 'Practical neighbor support request');
+  const when = String(item?.when || 'This Week');
+
+  const removeFromStorage = () => {
+    const arr = readV29Json(storageKey, []);
+    if (Array.isArray(arr)) {
+      const next = arr.filter((_, i) => i !== idx);
+      writeV29Json(storageKey, next);
+    }
+  };
+
+  const body = el('div', { class: 'data-list' }, [
+    el('p', { class: 'muted', text: `Source: ${sourceLabel} · Scrubbed for household dignity before posting.` }),
+    el('div', { class: 'v30-review-preview' }, [
+      el('div', { class: 'pre-row-detail', text: isCoveredClaim ? 'CONFIRMED COVERED' : 'EXACT PUBLIC CARD PREVIEW' }),
+      el('strong', { text: title }),
+      el('p', { class: 'muted', text: `${when} · ${summary}` })
+    ])
+  ]);
+
+  const dismissBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-neutral',
+    text: isCoveredClaim ? 'Acknowledge & Clear' : 'Dismiss Draft',
+    onClick: () => {
+      removeFromStorage();
+      closeShell(true);
+      notify();
+      showToast(isCoveredClaim ? 'Claim acknowledged on Care Desk.' : 'Staged draft dismissed.');
+    }
+  });
+
+  const footer = [dismissBtn];
+  if (!isCoveredClaim) {
+    footer.push(el('button', {
+      type: 'button',
+      class: 'btn btn-amber',
+      text: 'Approve & Post to Care Queue',
+      onClick: () => {
+        if (Array.isArray(state.careQueue)) {
+          state.careQueue.unshift({
+            id: 'care_v30_' + Date.now(),
+            title,
+            category: String(item?.category || 'practical'),
+            when,
+            status: 'open',
+            source: sourceLabel,
+            summary,
+            createdAt: new Date().toISOString()
+          });
+        }
+        removeFromStorage();
+        closeShell(true);
+        notify();
+        showToast('Draft approved and posted to Care Team Queue.');
+      }
+    }));
+  }
+
+  openSheet({
+    title: isCoveredClaim ? 'Confirm 2-Tap Neighbor Claim' : 'Review Staged Care Draft',
+    subtitle: 'Human Care Lead review before anything posts to the congregation.',
+    bodyNodes: [body],
+    footerNodes: footer
+  });
+}
+
 function getStagedV29CareRows() {
   const rows = [];
-  try {
-    const unfolded = JSON.parse(localStorage.getItem('splice_v292_unfolded_drafts') || '[]');
-    if (Array.isArray(unfolded)) {
-      unfolded.slice(0, 2).forEach(d => rows.push({
-        icon: '✨',
-        title: String(d.title || 'Unfolded Care Draft'),
-        meta: `${d.when || 'This Week'} · Staged from One-Sentence Care`,
-        pill: 'Review',
-        pillClass: 'badge-amber',
-        onClick: () => showToast('Review staged draft: ' + (d.publicSummary || d.title || ''))
-      }));
-    }
-  } catch {}
-  try {
-    const shared = JSON.parse(localStorage.getItem('splice_v290_shared_drafts') || '[]');
-    if (Array.isArray(shared)) {
-      shared.slice(0, 1).forEach(s => rows.push({
-        icon: '📲',
-        title: String(s.title || 'Shared Phone Note'),
-        meta: 'Staged via Share-Sheet · Privacy scrubbed',
-        pill: 'Draft',
-        pillClass: 'badge-harbor',
-        onClick: () => showToast('Shared note ready for Care Lead review.')
-      }));
-    }
-  } catch {}
-  try {
-    const claims = JSON.parse(localStorage.getItem('splice_v290_quick_claims') || '[]');
-    if (Array.isArray(claims)) {
-      claims.slice(0, 1).forEach(c => rows.push({
-        icon: '🤝',
-        title: String(c.title || '2-Tap Claim Covered'),
-        meta: `Covered by ${c.helperName || 'Neighbor'} via group-chat link`,
-        pill: 'Covered',
-        pillClass: 'badge-emerald',
-        onClick: () => showToast('2-Tap claim confirmed on Care Desk.')
-      }));
-    }
-  } catch {}
-  try {
-    const interop = JSON.parse(localStorage.getItem('splice_v293_interop_drafts') || '[]');
-    if (Array.isArray(interop)) {
-      interop.slice(0, 2).forEach(d => rows.push({
-        icon: '🔌',
-        title: String(d.title || 'Connected App Draft'),
-        meta: `${d.sourceLabel || 'App Connection'} · Review before posting`,
-        pill: 'Intake',
-        pillClass: 'badge-harbor',
-        onClick: () => showToast('Connected app draft ready for Care Lead review.')
-      }));
-    }
-  } catch {}
+  const unfolded = readV29Json('splice_v292_unfolded_drafts', []);
+  if (Array.isArray(unfolded)) {
+    unfolded.slice(0, 2).forEach((d, idx) => rows.push({
+      icon: '🌿',
+      title: String(d.title || 'Unfolded Care Draft'),
+      meta: `${d.when || 'This Week'} · Staged from One-Sentence Care`,
+      pill: 'Review',
+      pillClass: 'badge-amber',
+      onClick: () => openStagedDraftReviewSheet({ storageKey: 'splice_v292_unfolded_drafts', idx, sourceLabel: 'One-Sentence Care', item: d })
+    }));
+  }
+  const shared = readV29Json('splice_v290_shared_drafts', []);
+  if (Array.isArray(shared)) {
+    shared.slice(0, 1).forEach((s, idx) => rows.push({
+      icon: '📲',
+      title: String(s.title || 'Shared Phone Note'),
+      meta: 'Staged via Share-Sheet · Privacy scrubbed',
+      pill: 'Draft',
+      pillClass: 'badge-harbor',
+      onClick: () => openStagedDraftReviewSheet({ storageKey: 'splice_v290_shared_drafts', idx, sourceLabel: 'Phone Share-Sheet', item: s })
+    }));
+  }
+  const claims = readV29Json('splice_v290_quick_claims', []);
+  if (Array.isArray(claims)) {
+    claims.slice(0, 1).forEach((c, idx) => rows.push({
+      icon: '🤝',
+      title: String(c.title || '2-Tap Claim Covered'),
+      meta: `Covered by ${c.helperName || 'Neighbor'} via group-chat link`,
+      pill: 'Covered',
+      pillClass: 'badge-emerald',
+      onClick: () => openStagedDraftReviewSheet({ storageKey: 'splice_v290_quick_claims', idx, sourceLabel: '2-Tap Group-Chat Claim', item: c, isCoveredClaim: true })
+    }));
+  }
+  const interop = readV29Json('splice_v293_interop_drafts', []);
+  if (Array.isArray(interop)) {
+    interop.slice(0, 2).forEach((d, idx) => rows.push({
+      icon: '🔌',
+      title: String(d.title || 'Connected App Draft'),
+      meta: `${d.sourceLabel || 'App Connection'} · Review before posting`,
+      pill: 'Intake',
+      pillClass: 'badge-harbor',
+      onClick: () => openStagedDraftReviewSheet({ storageKey: 'splice_v293_interop_drafts', idx, sourceLabel: String(d.sourceLabel || 'App Connection'), item: d })
+    }));
+  }
   return rows;
 }
 
@@ -1566,7 +1629,8 @@ export function renderLayer2(container, tabId) {
       { id: "l2-queue", icon: "📋", title: "Open Care Requests", hint: "Assign or cover today’s neighbor needs", wideView: true, skipAutoTabs: true, info: "Review open care requests, check 8-hour unclaimed backups, and match nearby helpers.", renderSheet: b => renderActiveQueue(b, 'queue') },
       { id: "l2-guest-bridge", aliasIds: ["l2-goodnews-review"], icon: "👋", title: "Newcomers & Good News", hint: "Welcome 90-day guests and praise notes", wideView: true, skipAutoTabs: true, info: "Pair first-90-day visitors with a table sponsor and approve Good News notes for privacy.", renderSheet: b => renderActiveQueue(b, 'newcomers') },
       { id: "l2-valley", aliasIds: ["l2-safety-flags"], icon: "🤝", title: "Peer Intros & Check-Outs", hint: "Warm peer intros and safety flags", wideView: true, skipAutoTabs: true, info: "Review walked-this-road peer introductions, helper continuity cues, and sealed safety flags.", renderSheet: b => renderActiveQueue(b, 'followups') },
-      { id: "l2-tile-phone-stories", icon: "☎️", title: "20-Sec Phone Intake", hint: "Log a front-desk caller in seconds", onOpen: () => openSecretaryPhoneIntakeSheet() },
+      { id: "l2-tile-standalone-lookup", icon: "🏠", title: "Household Area Directory", hint: "Quick lookup for neighborhood areas", info: "Look up household areas and small groups directly from Care Team Desk.", onOpen: () => openStandaloneCareOsSheet() },
+        { id: "l2-tile-phone-stories", icon: "☎️", title: "20-Sec Phone Intake", hint: "Log a front-desk caller in seconds", onOpen: () => openSecretaryPhoneIntakeSheet() },
       { id: "l2-tile-ask-catch", icon: "📸", title: "Lobby Note & Bulletin", hint: "Turn a quick note or photo into care", skipAutoTabs: true, info: "Capture a 10-second hallway note, snap a paper bulletin photo, or search Care Desk in plain words.", renderSheet: b => renderAskCareDeskAndLobbyCatchBar(b) },
       { id: "l2-tile-jump-drift", icon: "🏮", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", wideView: true, skipAutoTabs: true, info: "Spot quiet stepping back early while honoring shift work and rest weeks.", renderSheet: b => renderShepherdsWatch(b) },
       { id: "l2-tile-care-control", icon: "🎛️", title: "Care Routing Dial", hint: "Set which needs route to pastors", skipAutoTabs: true, info: "Choose how each care category routes between pastors and Care Team leads.", renderSheet: b => renderShepherdInvolvementDialCard(b, { isOrdainedPastor: false }) },
