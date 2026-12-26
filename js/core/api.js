@@ -112,7 +112,7 @@ async function requestJson(path, { method = 'GET', body = null, headers = {}, ti
   if (isEmbeddedFrameContext()) {
     reqHeaders['X-Splice-Embed'] = '1';
   }
-  reqHeaders['X-Splice-Client-Ver'] = '29.1.0';
+  reqHeaders['X-Splice-Client-Ver'] = '30.3.1';
   try {
     const d1Bookmark = sessionStorage.getItem('splice_d1_bookmark');
     if (d1Bookmark && !reqHeaders['X-D1-Bookmark']) reqHeaders['X-D1-Bookmark'] = d1Bookmark;

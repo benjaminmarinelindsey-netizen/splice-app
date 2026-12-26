@@ -3142,10 +3142,28 @@ export function updateMemberDNA(patch = {}) {
 export function clearTenantV29Keys(tenantId) {
   const tid = String(tenantId || state.tenantId || 'westbridge').replace(/[^a-z0-9_-]/gi, '') || 'westbridge';
   const families = [
-    'splice_v290_quick_claims', 'splice_v291_passkeys', 'splice_v291_dual_stewards',
-    'splice_v292_unfolded_drafts', 'splice_v293_interop_drafts', 'splice_v294_care_sprints',
-    'splice_v294_sermon_bridge', 'splice_v294_standalone_os', 'splice_v295_moving_pass',
-    'splice_v295_care_circle', 'splice_v295_first_90_days', 'splice_v295_unseen_goal'
+    'splice_v290_quick_claims',
+    'splice_v291_passkeys',
+    'splice_v291_dual_stewards',
+    'splice_v292_unfolded_drafts',
+    'splice_v293_interop_drafts',
+    'splice_v294_care_sprints',
+    'splice_v294_sermon_bridge',
+    'splice_v294_standalone_os',
+    'splice_v295_moving_pass',
+    'splice_v295_care_circle',
+    'splice_v295_first_90_days',
+    'splice_v295_unseen_goal',
+    'splice_v302_care_passes',
+    'splice_v302_hospital_landings',
+    'splice_v302_rescue_bench',
+    'splice_v302_dignity_guards',
+    'splice_v302_landline_households',
+    'splice_v302_concentric_rings',
+    'splice_v303_emergency_popup_porch',
+    'splice_v303_pq_sealed_notes',
+    'splice_v303_sdjwt_screening_vcs',
+    'splice_v303_wallet_passes'
   ];
   for (const k of families) {
     try { localStorage.removeItem(`splice:${tid}:${k}`); } catch {}
