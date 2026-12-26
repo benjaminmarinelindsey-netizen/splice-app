@@ -6538,3 +6538,19 @@ html { scroll-padding-top: 112px; }
     }
   }
 }
+
+
+/* === v30.1 Wave 2B: Mobile Keyboard Pinning & Swipe/Draft Overscroll Guard === */
+@layer components {
+  .chip-row {
+    overscroll-behavior-x: contain;
+  }
+
+  body.shell-open {
+    overscroll-behavior-y: contain;
+  }
+
+  .shell-panel .shell-footer {
+    padding-block-end: calc(var(--space-3) + var(--v30-kb-inset, 0px));
+  }
+}

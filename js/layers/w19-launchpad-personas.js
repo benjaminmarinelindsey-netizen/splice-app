@@ -7,7 +7,7 @@ import { apiCrawlChurchWebsite, apiExtractChurchBulletin } from '../core/api.js'
  * Raw Daylight Server-Record Inspector (#132), Domestic-Safety Quick-Exit & Header 8-Language Picker.
  * Zero innerHTML · Zero inline styles.
  */
-import { el, clear, showToast, nativeShareOrCopy } from '../core/dom.js';
+import { el, clear, showToast, nativeShareOrCopy, isImeComposingEvent } from '../core/dom.js';
 import { state, getTenant, getConfig, saveProfileSilent, pushCareQueueItem, notify, updateTenantConfig, applyImportedChurchProfile, resetTenantConfig, setSpace } from '../core/state.js';
 import { SUPPORTED_LANGUAGES, loadLocaleDictionary, refreshActiveLanguagePhraseMap, applyDocumentLanguageAttributes } from '../core/i18n.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
@@ -398,7 +398,7 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
                   };
                   inp.addEventListener('blur', commit);
                   inp.addEventListener('keydown', ke => {
-                    if (ke.key === 'Enter') { ke.preventDefault(); commit(); }
+                    if (ke.key === 'Enter' && !isImeComposingEvent(ke)) { ke.preventDefault(); commit(); }
                   });
                   titleNode.replaceWith(inp);
                   inp.focus();

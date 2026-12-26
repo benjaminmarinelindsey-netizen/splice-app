@@ -3,7 +3,7 @@
  * Strictly imports from ./core/* only (3-tier acyclic rule).
  */
 
-import { el, clear, showToast } from './dom.js';
+import { el, clear, showToast, isImeComposingEvent } from './dom.js';
 import {
   LAYERS, state, getAuthorizedHats, setLayer, setTab, setTheme, setFontScale, toggleEasyView
 } from './state.js';
@@ -391,7 +391,7 @@ export function openCommandPalette() {
 
   searchIn.addEventListener('input', draw);
   searchIn.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && topHit) {
+    if (e.key === 'Enter' && !isImeComposingEvent(e) && topHit) {
       e.preventDefault();
       closeShell(true);
       topHit.run(searchIn.value.trim());

@@ -881,3 +881,22 @@ export function createAnchoredRow({
     trail
   ].filter(Boolean));
 }
+
+
+// === v30.1 Wave 2B: Safari/WebKit IME Composition Guard (#1254) ===
+let _lastImeCompositionEndMs = 0;
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('compositionend', e => {
+    _lastImeCompositionEndMs = typeof e?.timeStamp === 'number' ? e.timeStamp : performance.now();
+  }, true);
+}
+
+export function isImeComposingEvent(e) {
+  if (!e) return false;
+  if (e.isComposing || e.keyCode === 229 || e.which === 229) return true;
+  if (_lastImeCompositionEndMs > 0) {
+    const ts = typeof e.timeStamp === 'number' ? e.timeStamp : performance.now();
+    if (ts >= _lastImeCompositionEndMs && (ts - _lastImeCompositionEndMs) < 50) return true;
+  }
+  return false;
+}

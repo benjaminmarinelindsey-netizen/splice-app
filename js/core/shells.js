@@ -293,6 +293,27 @@ function armShellCloseGuard() {
     activeState.closeGuard = null;
     if (typeof activeState.onBackStep === 'function' && activeState.onBackStep()) {
       armShellCloseGuard();
+  if (typeof window !== 'undefined' && window.visualViewport) {
+    const syncKbInset = () => {
+      try {
+        const vv = window.visualViewport;
+        const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+        document.documentElement.style.setProperty('--v30-kb-inset', inset > 40 ? inset + 'px' : '0px');
+      } catch {}
+    };
+    window.visualViewport.addEventListener('resize', syncKbInset);
+    window.visualViewport.addEventListener('scroll', syncKbInset);
+    syncKbInset();
+    if (Array.isArray(activeState.cleanupTimers)) {
+      activeState.cleanupTimers.push(() => {
+        try {
+          window.visualViewport?.removeEventListener('resize', syncKbInset);
+          window.visualViewport?.removeEventListener('scroll', syncKbInset);
+          document.documentElement.style.removeProperty('--v30-kb-inset');
+        } catch {}
+      });
+    }
+  }
       return;
     }
     closeShell(false);

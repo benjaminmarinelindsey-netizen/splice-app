@@ -15,7 +15,7 @@ import {
   pushCloseGuard, getDeviceProfile, subscribeDeviceProfile, triggerTactileHaptic,
   initBiologicalTouchPhysics, setSteadyTouchEnabled
 } from './core/device.js';
-import { el, clear, showToast, iconEl, initFocusNotObscuredGuard, runViewTransition, scrollToWorkspaceTop, setMenuScrollLock, setLeaderAppBadge, clearLeaderAppBadge, initTouchRowSwipeAccelerator, recordReversibleAction, getReversibleActions, undoReversibleAction, announce } from './core/dom.js';
+import { el, clear, showToast, iconEl, initFocusNotObscuredGuard, runViewTransition, scrollToWorkspaceTop, setMenuScrollLock, setLeaderAppBadge, clearLeaderAppBadge, initTouchRowSwipeAccelerator, recordReversibleAction, getReversibleActions, undoReversibleAction, announce, isImeComposingEvent } from './core/dom.js';
 import {
   LAYERS, state, initStateAsync, getTenant, getConfig, getTerm, getResponseWindow,
   getAuthorizedHats, setLayer, setTab, setLanguage, setTheme, setFontScale,
@@ -620,7 +620,7 @@ export function openQuickJumpPalette() {
 
   searchIn.addEventListener('input', drawResults);
   searchIn.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && firstVisible) {
+    if (e.key === 'Enter' && !isImeComposingEvent(e) && firstVisible) {
       e.preventDefault();
       closeShell(true);
       firstVisible.run();

@@ -7,7 +7,7 @@ import { exportCommunityLocaleTemplate, applyCommunityLocalePack, clearCommunity
  * 3. Borderless ISO-3166 Country Packs (999/112/000/111/911, Southern Hemisphere, DB_EU GDPR Art. 9, WhatsApp/Signal Zero-PII Share)
  * 4. 1-Tap "Under the Weather — Pass My Stop" Sick-Helper Relief & 48h Symptom-Free Extra-Care Shield
  */
-import { el, clear, showToast, openZeroCostMessengerShare } from '../core/dom.js';
+import { el, clear, showToast, openZeroCostMessengerShare, isImeComposingEvent } from '../core/dom.js';
 import { copyTextReliable, createSafePhotoInput } from '../core/webview-safe-io.js';
 import { state, getTenant, getConfig, updateTenantConfig, pushCareQueueItem, setSpace, notify, US_CONGREGATION_ARCHETYPES, resolveStateSafeguardingCue } from '../core/state.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
@@ -172,7 +172,7 @@ export function renderAskCareDeskAndLobbyCatchBar(container) {
     ]));
   };
 
-  askIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runAsk(); } });
+  askIn.addEventListener('keydown', e => { if (e.key === 'Enter' && !isImeComposingEvent(e)) { e.preventDefault(); runAsk(); } });
 
   container.appendChild(el('section', { class: 'card card-spaced', id: 'l3-ask-desk-and-quick-catch' }, [
     el('div', { class: 'wp-hero-top' }, [

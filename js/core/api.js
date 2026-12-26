@@ -10,6 +10,10 @@ const isSameOriginHost = typeof window !== 'undefined' &&
    window.location.hostname === 'localhost' ||
    window.location.hostname === '127.0.0.1');
 
+let _serverClockSkewMs = 0;
+export function getServerClockSkewMs() { return _serverClockSkewMs; }
+export function getSyncedNowMs() { return Date.now() + _serverClockSkewMs; }
+
 export const API_BASE = isSameOriginHost ? '' : 'https://www.splicetogether.com';
 
 export const FRIENDLY_API_MESSAGES = Object.freeze({
@@ -29,6 +33,7 @@ export const FRIENDLY_API_MESSAGES = Object.freeze({
   care_page_not_found: 'That Family Care Page link was not found or has finished its 45-day recovery season.',
   invalid_encrypted_envelope: 'Could not verify the encrypted backup lock \u2014 please save again.',
   turnstile_failed: 'Please complete the quick human check just above the button before sending.',
+  too_early_retry_required: 'Your connection is still warming up — please tap once more to send.',
   rate_limited: 'Moving a little fast — pause a few seconds and try again.',
   quiet_week_active: 'Your Quiet Week rest shield is active right now. Turn it off anytime in My House if you want to jump in.',
   sabbath_protected: 'Today is your protected weekly rest day. Thank you for honoring a healthy pace.',
@@ -64,6 +69,7 @@ export function friendlyApiError(resOrCode, fallback = 'We saved your progress l
   }
   if (typeof resOrCode === 'object') {
     if (resOrCode.status === 409) return FRIENDLY_API_MESSAGES.version_conflict;
+    if (resOrCode.status === 425) return FRIENDLY_API_MESSAGES.too_early_retry_required;
     if (resOrCode.status === 429) return FRIENDLY_API_MESSAGES.rate_limited;
     if (resOrCode.status === 401 || resOrCode.status === 403) return FRIENDLY_API_MESSAGES.unauthorized;
     if (resOrCode.status === 0) return FRIENDLY_API_MESSAGES.network_error;
@@ -131,6 +137,15 @@ async function requestJson(path, { method = 'GET', body = null, headers = {}, ti
     try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
     try {
       const nextBookmark = resp.headers?.get('X-D1-Bookmark');
+    const serverDateHdr = resp.headers?.get('Date');
+    if (serverDateHdr) {
+      const parsedServerMs = Date.parse(serverDateHdr);
+      if (Number.isFinite(parsedServerMs)) {
+        const delta = parsedServerMs - Date.now();
+        // Smooth out minor network jitter (<2s) while correcting skewed lobby tablet clocks
+        _serverClockSkewMs = Math.abs(delta) > 2000 ? delta : 0;
+      }
+    }
       if (nextBookmark) sessionStorage.setItem('splice_d1_bookmark', nextBookmark);
     } catch {}
     if (resp.status === 401 && data && data.error === 'ROLE_REVOKED') {
