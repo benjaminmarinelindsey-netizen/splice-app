@@ -1944,9 +1944,11 @@ export async function handleCoexistenceV203Routes({
     if (env.DB) {
       const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
       await ensureWave2Tables(dbPrimary);
+      const DB_SIZE_MAP = { chapel_45: 'small', small_95: 'growing', midsize_180: 'midsize', large_420: 'multistaff', larger_850: 'multistaff', regional_1800: 'megaparish', multicampus_900: 'megaparish' };
+      const dbSizeTier = DB_SIZE_MAP[sizeTier] || 'midsize';
       await dbPrimary.prepare(
-        'INSERT INTO tenants (id, name, city, state_code, timezone, size_tier, care_phone, brand_color, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime(\'now\'), datetime(\'now\'))'
-      ).bind(finalSlug, churchName, `${city}, ${stateCode}`, stateCode, timezone, sizeTier, carePhone, brandAccent).run();
+        'INSERT INTO tenants (id, slug, name, city_state, state_code, timezone_iana, size_tier, care_phone, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime(\'now\'), datetime(\'now\'))'
+      ).bind(finalSlug, finalSlug, churchName, `${city}, ${stateCode}`, stateCode, timezone, dbSizeTier, carePhone).run();
       await dbPrimary.prepare(
         'INSERT OR REPLACE INTO tenant_configs (tenant_id, config_json, updated_by, updated_at) VALUES (?, ?, \'self_serve_provisioner\', datetime(\'now\'))'
       ).bind(finalSlug, JSON.stringify(initialConfig)).run();
@@ -1992,13 +1994,13 @@ export async function handleCoexistenceV203Routes({
     if (!slug || !env.DB) return jsonResp({ error: 'tenant_not_found' }, 404, origin);
     const dbPrimary = typeof env.DB.withSession === 'function' ? env.DB.withSession('first-primary') : env.DB;
     await ensureWave2Tables(dbPrimary);
-    const row = await dbPrimary.prepare('SELECT id, name, city, state_code AS stateCode, timezone, size_tier AS sizeTier, care_phone AS carePhone, brand_color AS brandAccent FROM tenants WHERE id = ?').bind(slug).first().catch(() => null);
+    const row = await dbPrimary.prepare('SELECT id, slug, name, city_state AS city, state_code AS stateCode, timezone_iana AS timezone, size_tier AS sizeTier, care_phone AS carePhone FROM tenants WHERE id = ? OR slug = ?').bind(slug, slug).first().catch(() => null);
     if (!row) return jsonResp({ error: 'tenant_not_found' }, 404, origin);
     const cfgRow = await dbPrimary.prepare('SELECT config_json FROM tenant_configs WHERE tenant_id = ?').bind(slug).first().catch(() => null);
     let parsedCfg = { practiceMode: false };
     try { if (cfgRow?.config_json) parsedCfg = { ...JSON.parse(cfgRow.config_json), practiceMode: false }; } catch {}
     delete parsedCfg.inviteCode;
-    return jsonResp({ ok: true, tenant: { ...row, slug: row.id }, config: parsedCfg }, 200, origin);
+    return jsonResp({ ok: true, tenant: { ...row, slug: row.slug || row.id, sizeTier: parsedCfg.pilotScale || row.sizeTier, brandAccent: parsedCfg.brandAccent || 'evergreen' }, config: parsedCfg }, 200, origin);
   }
 
   // 19C. v23.2.0 Pastor & Care Lead Key Unlock (POST /api/auth/pastor-key)
