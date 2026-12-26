@@ -1,3 +1,4 @@
+import { openPaperAndLandlineKitSheet } from '../core/paper-landline-v302.js';
 import { openCareTransitionsHubSheet } from '../core/care-transitions-v302.js';
 import { readV29Json, writeV29Json } from '../core/v29-storage.js';
 import { openStandaloneCareOsSheet } from '../core/force-multipliers-v294.js';
@@ -1599,6 +1600,7 @@ export function renderLayer2(container, tabId) {
         { id: "l2-shuffler", icon: "🗓️", title: "Weekend Team Shifts", hint: "Balance shifts within monthly caps", wideView: true, skipAutoTabs: true, info: "Schedule greeting, meal, and ride teams while respecting every volunteer’s monthly limit and Quiet Week.", renderSheet: b => renderShiftShuffler(b) },
         { id: "l2-tile-audio-huddle", icon: "🎧", title: "12-Min Audio Huddle", hint: "Hands-free brief and huddle timer", skipAutoTabs: true, info: "Listen to a 3-minute audio brief and run a focused 12-minute weekly Care Team huddle.", renderSheet: b => renderHandsFreeAudioBriefAndHuddleBar(b) },
         { id: "l2-huddle", icon: "📋", title: "Staging & Text Stops", hint: "Day-of boards and verbal text opt-outs", wideView: true, skipAutoTabs: true, info: "Launch 10-minute huddle QR packs, day-of outreach boards, school supply bridges, or immediate verbal text opt-outs.", renderSheet: b => renderFieldOpsWorkspace(b, 'huddle') },
+        { id: "l2-tile-paper-landline", icon: "🖨️", title: "Print Kits & Landlines", hint: "Printable care cards for paper households", skipAutoTabs: true, info: "Print Avery 5160 labels, Avery 5371 pocket cards, 6-card tabletop pew sheets, and coordinate TCPA-safe landline households with Reply DONE email verbs.", onOpen: () => openPaperAndLandlineKitSheet() },
         { id: "l2-manual", icon: "📘", title: "Care Field Manual", hint: "10 plain-English 1-page guides", skipAutoTabs: true, info: "Printable 1-page Care Team guides for hospital visits, grief support, allergy safety, and healthy boundaries.", renderSheet: b => renderFieldManualSection(b) },
         { id: "l2-fieldops-screening", icon: "🛡️", title: "Screening Radar", hint: "Upcoming background renewal dates", skipAutoTabs: true, info: "Review upcoming volunteer screening renewals across kids, respite, and driving roles.", renderSheet: b => renderScreeningExpiryRadar(b) }
       ]

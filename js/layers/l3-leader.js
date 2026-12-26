@@ -1,3 +1,4 @@
+import { openPaperAndLandlineKitSheet } from '../core/paper-landline-v302.js';
 import { openCareTransitionsHubSheet } from '../core/care-transitions-v302.js';
 import { readV29Json, removeV29Key } from '../core/v29-storage.js';
 import { openNeighboringCareCircleSheet, openFirst90DaysRhythmSheet, openUnseenNeighborsPulseSheet } from '../core/network-care-v295.js';
@@ -2196,6 +2197,7 @@ export function renderLayer3(container, tabId) {
         shelfTitle: "3. Keys, Facilities & Reset",
         tiles: filterTilesByRole([
           { id: "l3-governance", aliasIds: ["l3-keys"], roles: ["elder", "pastor"], icon: "🔑", title: "Team Keys & Locks", hint: "Manage leader keys and safety locks", wideView: true, skipAutoTabs: true, info: "Rotate Care Team access keys, review 24-hour emergency access rules, and verify privacy retention.", renderSheet: b => renderSetup(b, tenant, cfg, "keys") },
+          { id: "l3-tile-paper-landline", roles: ["pastor", "elder", "office"], icon: "🖨️", title: "Print Kits & Landlines", hint: "Printable care cards for paper households", skipAutoTabs: true, info: "Print Avery 5160 labels, Avery 5371 pocket cards, 6-card tabletop pew sheets, and coordinate TCPA-safe landline households with Reply DONE email verbs.", onOpen: () => openPaperAndLandlineKitSheet() },
           { id: "l3-tile-building-kiosk", roles: ["facilities", "office"], icon: "🔧", title: "Building QRs & Landlines", hint: "Shutoff QR tags and senior landlines", wideView: true, skipAutoTabs: true, info: "Print boiler and water shutoff QR labels for trustees, launch lobby tablet mode, or add non-smartphone senior landlines.", renderSheet: b => renderBuildingVaultKioskAndSundayCommsCard(b) },
           { id: "l3-tile-reset-blank", roles: ["pastor", "elder", "office"], icon: "🧹", title: "Reset / Blank Slate", hint: "Wipe practice clicks or start clean", badge: blank ? "Blank Active" : "Trial Safe", badgeClass: blank ? "badge-emerald" : "badge-amber", info: "Reset Practice Mode back to a fresh demo or clear all sample rows to launch live.", onOpen: () => openResetAndBlankTemplateSheet() }
         ])

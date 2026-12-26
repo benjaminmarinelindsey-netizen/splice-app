@@ -650,6 +650,15 @@ export function getNestedSectionsForLayer(layerId = state.layer) {
     label: 'Deceased-Member Dignity Guard — Silence Automated Birthday & Rota Prompts',
     keywords: 'deceased bereavement dignity guard memorial silence automated reminders tender date',
     action: { type: 'layer', layer: 'l3', tab: 'pastor' }
+  },
+  {
+    id: 'nav_v302_paper_print',
+    ring: 1,
+    path: 'Desk > Setup & Keys > Print Kits & Landlines',
+    displayGroup: 'Desk · Setup',
+    label: 'Print Kits & Landlines — Avery 5160/5371 Labels, 6-Card Pew Snaps & Reply DONE Bridge',
+    keywords: 'avery 5160 5371 print labels pocket cards pew snaps landline flip phone reply done email',
+    action: { type: 'layer', layer: 'l3', tab: 'setup' }
   }
 ];
 }

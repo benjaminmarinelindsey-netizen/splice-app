@@ -1238,6 +1238,18 @@ function exceedsJsonDepth(val, maxDepth = 12, depth = 0) {
   return false;
 }
 
+// === v30.2 Wave 3B: Plain-Email Reply DONE Verb Parser (#1354, TCPA STOP precedence) ===
+export function parseInboundReplyVerb(rawText) {
+  const txt = stripBidiControls(String(rawText || '')).trim().toUpperCase();
+  if (!txt) return null;
+  if (/^(STOP|UNSUBSCRIBE|CANCEL|END|QUIT|OPT OUT)\b/.test(txt)) return 'STOP';
+  if (/^(DONE|FINISHED|COMPLETED)\b/.test(txt)) return 'DONE';
+  if (/^(COVERED|GOT IT)\b/.test(txt)) return 'COVERED';
+  if (/^(NEED BACKUP|BACKUP|CANNOT MAKE IT|CANT MAKE IT)\b/.test(txt)) return 'NEED BACKUP';
+  if (/^(UNABLE|PASS|SKIP)\b/.test(txt)) return 'UNABLE';
+  return null;
+}
+
 export default {
   async fetch(request, env) {
     const _verifiedMbr = await verifySignedMemberToken(env, request.headers.get('X-Member-Token') || '');
