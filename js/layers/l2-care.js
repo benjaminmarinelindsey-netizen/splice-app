@@ -1537,26 +1537,18 @@ function renderFieldOpsWorkspace(container, sectionMode = 'all') {
 export function renderLayer2(container, tabId) {
   const queue = Array.isArray(state.careQueue) ? state.careQueue : [];
   const openQ = queue.filter(q => q.status === "open" || q.status === "triage_hold");
-  renderPinnedSectionStrip(container, {
-    ariaLabel: 'Care Desk sections',
-    activeKey: tabId || 'active',
-    lanes: [
-      { key: 'active', label: 'Open Requests', count: openQ.length },
-      { key: 'drift', label: 'Shepherd’s Watch' },
-      { key: 'carefund', label: 'Care Fund & Safety' }
-    ],
-    onSelect: k => setTab(k)
-  });
-  renderTodayPillIfNeeded(container, { spaceLabel: 'Care Desk' });
-  renderDay1StarterAndMemberEyesBar(container);
+  const isDefaultQueueTab = !tabId || tabId === "active" || tabId === "queue";
 
-  renderStatusPulseStrip(container, [
-    { icon: "🔔", value: openQ.length, label: "Waiting Now", tone: openQ.length ? "amber" : "", onClick: () => setTab("active") },
-    { icon: "🏮", value: "Watch", label: "Shepherd’s Watch", onClick: () => openMountedComponentSheet({ title: "🧭 Shepherd’s Watch — Gentle Rhythm Check-Ins", wideView: true, skipAutoTabs: true, renderFn: b => renderShepherdsWatch(b) }) },
-    { icon: "🤲", value: "Direct", label: "Care Fund", onClick: () => setTab("carefund") },
-    { icon: "🛡️", value: "100%", label: "Screenings", onClick: () => setTab("fieldops") },
-    { icon: iconEl("glasses", { size: 17 }), value: isLargeSimpleViewActive() ? "ON" : "View", label: "Simple View", tone: isLargeSimpleViewActive() ? "emerald" : "", onClick: () => { const on = toggleLargeSimpleView(); showToast(on ? "Simple View active ✓" : "Standard view restored."); } }
-  ]);
+  if (isDefaultQueueTab) {
+    renderStatusPulseStrip(container, [
+      { icon: "🔔", value: openQ.length, label: "Waiting Now", tone: openQ.length ? "amber" : "", onClick: () => setTab("active") },
+      { icon: "🏮", value: "Watch", label: "Shepherd’s Watch", onClick: () => openMountedComponentSheet({ title: "🧭 Shepherd’s Watch — Gentle Rhythm Check-Ins", wideView: true, skipAutoTabs: true, renderFn: b => renderShepherdsWatch(b) }) },
+      { icon: "🤲", value: "Direct", label: "Care Fund", onClick: () => setTab("carefund") },
+      { icon: "🛡️", value: "100%", label: "Screenings", onClick: () => setTab("fieldops") }
+    ]);
+    renderTodayPillIfNeeded(container, { spaceLabel: 'Care Desk' });
+    renderDay1StarterAndMemberEyesBar(container);
+  }
 
   if (tabId === "carefund") {
     renderTwoLinePriorityList(container, {
@@ -1651,14 +1643,106 @@ const DAY1_CHECKLIST_KEY = 'splice_day1_checklist_v1';
 
 function renderDay1StarterAndMemberEyesBar(container) {
   if (!container) return;
+  const dna = getChurchDNA();
+  const churchLabel = dna.churchName || (state.tenant && state.tenant.name) || 'Your Church';
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(DAY1_CHECKLIST_KEY) || '{}') || {}; } catch { saved = {}; }
+
+  const persist = () => {
+    if (saved.words && saved.test_ask && saved.sunday_qr) saved._collapsed = true;
+    try { localStorage.setItem(DAY1_CHECKLIST_KEY, JSON.stringify(saved)); } catch { /* ignore */ }
+  };
+
+  const markStepDone = (id, msg) => {
+    saved[id] = true;
+    persist();
+    if (msg) showToast(msg);
+    setTab('active');
+  };
+
+  const buildInviteUrl = () => {
+    const origin = (typeof window !== 'undefined' && window.location && window.location.origin && /^https?:/i.test(window.location.origin))
+      ? window.location.origin
+      : 'https://www.splicetogether.com';
+    const rawSite = String(dna.websiteUrl || '').replace(new RegExp('^https?://', 'i'), '').replace(new RegExp('/+$'), '');
+    return rawSite ? (origin + '/?church=' + encodeURIComponent(rawSite)) : (origin + '/?for-churches=1');
+  };
+
   const steps = [
-    { id: 'words', label: '1. Confirm your church words & languages (30 sec)' },
-    { id: 'test_ask', label: '2. Send yourself 1 test care request on your phone (1 min)' },
-    { id: 'sunday_qr', label: '3. Print Sunday’s Chair-Back QR or copy your invite link (1 min)' }
+    {
+      id: 'words',
+      title: 'Confirm ' + churchLabel + '’s words & languages',
+      hint: '30 sec · Verify small-group, care-lead, and language labels',
+      actionLabel: 'Review Words →',
+      run: () => {
+        openMountedComponentSheet({
+          title: 'Confirm ' + churchLabel + '’s Words & Languages',
+          orientation: 'These terms automatically shape every Porch, Care Helper, and Care Desk screen.',
+          skipAutoTabs: true,
+          renderFn: body => {
+            body.append(
+              el('div', { class: 'data-list' }, [
+                el('div', { class: 'data-row' }, [el('span', { class: 'muted', text: 'Care Leader Term' }), el('strong', { text: dna.polity?.careLead || 'Care Lead' })]),
+                el('div', { class: 'data-row' }, [el('span', { class: 'muted', text: 'Small Group Term' }), el('strong', { text: dna.polity?.smallGroup || 'Small Group' })]),
+                el('div', { class: 'data-row' }, [el('span', { class: 'muted', text: 'Care Fund Term' }), el('strong', { text: dna.polity?.careFund || 'Care Fund' })]),
+                el('div', { class: 'data-row' }, [el('span', { class: 'muted', text: 'Location & Climate' }), el('strong', { text: [dna.city, dna.stateCode].filter(Boolean).join(', ') || 'Default Region' })])
+              ]),
+              el('div', { class: 'stack-row block-gap-md' }, [
+                el('button', {
+                  type: 'button',
+                  class: 'btn btn-emerald btn-sm',
+                  text: 'Looks Good — Confirm ✓',
+                  onClick: () => {
+                    document.querySelector('[data-close-shell], .sheet-close, .modal-close')?.click();
+                    markStepDone('words', churchLabel + ' words confirmed ✓');
+                  }
+                })
+              ])
+            );
+          }
+        });
+      }
+    },
+    {
+      id: 'test_ask',
+      title: 'Run 1 safe test care request (zero real texts)',
+      hint: '1 min · See how fast a request lands and clears on Care Desk',
+      actionLabel: 'Run Safe Test →',
+      run: () => {
+        if (!Array.isArray(state.careQueue)) state.careQueue = [];
+        if (!state.careQueue.some(q => q.id === 'day1_safe_test')) {
+          state.careQueue.unshift({
+            id: 'day1_safe_test',
+            label: '[Safe Test] Meal or Errand Check-In',
+            category: 'practical',
+            tier: (dna.polity?.careLead || 'Care Team') + ' Sandbox',
+            status: 'open'
+          });
+        }
+        markStepDone('test_ask', 'Safe test request added to Needs Attention Today — zero real texts sent ✓');
+      }
+    },
+    {
+      id: 'sunday_qr',
+      title: 'Copy Sunday’s invite link or print a Chair-Back QR',
+      hint: '1 min · Share calmly without adding work to your staff',
+      actionLabel: 'Copy Link',
+      secondaryLabel: 'Print QR →',
+      run: async () => {
+        const url = buildInviteUrl();
+        try { await navigator.clipboard?.writeText(url); } catch { /* ignore */ }
+        markStepDone('sunday_qr', 'Invite link copied (' + url + ') ✓');
+      },
+      runSecondary: () => {
+        saved.sunday_qr = true;
+        persist();
+        openPaperAndLandlineKitSheet();
+        showToast('Opened printable Chair-Back QR & Pew Sheet kit ✓');
+      }
+    }
   ];
-  const doneCount = steps.filter(s => saved[s.id]).length;
+
+  const doneCount = steps.filter(st => saved[st.id]).length;
   const allDone = doneCount === steps.length;
 
   const box = el('details', {
@@ -1669,35 +1753,66 @@ function renderDay1StarterAndMemberEyesBar(container) {
 
   const summary = el('summary', { class: 'wp-hero-top' }, [
     el('div', {}, [
-      el('span', { class: 'badge badge-emerald', text: allDone ? 'Launch Ready ✓' : 'First-Week Start (' + doneCount + '/3)' }),
-      el('strong', { class: 'block-gap-xs', text: ' Calm Day-1 Pastor Checklist & Member-Eyes Preview' })
+      el('span', { class: 'badge badge-emerald', text: allDone ? 'Ready for Sunday ✓' : '3-Minute Launch (' + doneCount + '/3)' }),
+      el('strong', { class: 'block-gap-xs', text: allDone ? (' ' + churchLabel + ' is Ready for Sunday') : ' First-Week Launch Checklist' })
     ]),
     el('span', { class: 'muted', text: allDone ? 'Expand ▾' : 'Collapse ▾' })
   ]);
 
   const list = el('div', { class: 'data-list block-gap-sm' });
   steps.forEach(step => {
-    const chk = el('input', { type: 'checkbox', checked: saved[step.id] ? '' : undefined });
-    chk.addEventListener('change', () => {
-      saved[step.id] = chk.checked;
-      if (steps.every(s => saved[s.id])) saved._collapsed = true;
-      try { localStorage.setItem(DAY1_CHECKLIST_KEY, JSON.stringify(saved)); } catch { /* ignore */ }
-      showToast(chk.checked ? 'Checked off: ' + step.label + ' ✓' : 'Step unchecked');
+    const isDone = Boolean(saved[step.id]);
+    const toggleBtn = el('button', {
+      type: 'button',
+      class: 'btn btn-neutral btn-sm',
+      'aria-label': (isDone ? 'Mark incomplete: ' : 'Mark complete: ') + step.title,
+      text: isDone ? '✓' : '○',
+      onClick: () => {
+        saved[step.id] = !isDone;
+        persist();
+        showToast(saved[step.id] ? ('Completed: ' + step.title + ' ✓') : 'Step reopened');
+        setTab('active');
+      }
     });
-    list.appendChild(el('label', { class: 'check-tile' }, [chk, el('span', { text: step.label })]));
+    const rowBtns = [
+      el('button', {
+        type: 'button',
+        class: isDone ? 'btn btn-neutral btn-sm' : 'btn btn-emerald btn-sm',
+        text: isDone ? 'Run Again' : step.actionLabel,
+        onClick: step.run
+      })
+    ];
+    if (step.secondaryLabel && step.runSecondary) {
+      rowBtns.push(el('button', {
+        type: 'button',
+        class: 'btn btn-neutral btn-sm',
+        text: step.secondaryLabel,
+        onClick: step.runSecondary
+      }));
+    }
+    list.appendChild(el('div', { class: 'data-row' }, [
+      el('div', { class: 'stack-row' }, [
+        toggleBtn,
+        el('div', {}, [
+          el('strong', { text: step.title }),
+          el('p', { class: 'muted', text: step.hint })
+        ])
+      ]),
+      el('div', { class: 'stack-row' }, rowBtns)
+    ]));
   });
 
   const actions = el('div', { class: 'action-row block-gap-sm' }, [
     el('button', {
       type: 'button',
       class: 'btn btn-harbor btn-sm',
-      text: '👁️ View Through a 75-Year-Old Member’s Eyes',
+      text: '👁️ Preview as a First-Time Member (Large & Clear)',
       onClick: () => {
         document.documentElement.dataset.largeSimple = 'true';
         document.documentElement.dataset.memberEyesPreview = 'true';
         const porchBtn = document.querySelector('[data-space="porch"], button[aria-label="Porch"]');
         if (porchBtn) porchBtn.click();
-        showToast('Member-Eyes Preview ON (Large & Simple Porch) — tap Desk anytime to return ✓');
+        showToast('First-Time Member Preview ON (Large & Clear Porch) — tap Care Desk anytime to return ✓');
       }
     }),
     el('button', {
@@ -1706,7 +1821,7 @@ function renderDay1StarterAndMemberEyesBar(container) {
       text: 'Hide Checklist',
       onClick: () => {
         saved._collapsed = true;
-        try { localStorage.setItem(DAY1_CHECKLIST_KEY, JSON.stringify(saved)); } catch { /* ignore */ }
+        persist();
         box.open = false;
       }
     })
