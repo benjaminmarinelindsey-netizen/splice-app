@@ -235,7 +235,7 @@ export function openSermonToStreetPublisherSheet() {
       try {
         const resp = await fetch('/api/ai/sermon-to-street', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '30.1.0' },
+          headers: { 'Content-Type': 'application/json', 'X-Splice-Client-Ver': '30.2.0' },
           body: JSON.stringify({ sermonTitle: t, themeText: th })
         });
         if (resp.ok) {

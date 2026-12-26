@@ -1,3 +1,4 @@
+import { openConcentricRingsSheet } from '../core/concentric-rings-v302.js';
 import { openPaperAndLandlineKitSheet } from '../core/paper-landline-v302.js';
 import { openCareTransitionsHubSheet } from '../core/care-transitions-v302.js';
 import { readV29Json, removeV29Key } from '../core/v29-storage.js';
@@ -2151,6 +2152,7 @@ export function renderLayer3(container, tabId) {
           { id: "l3-tile-involvement-dial", roles: ["pastor", "elder"], icon: "🎛️", title: "Pastor Care Control", hint: "Choose which needs reach you directly", skipAutoTabs: true, info: "Set your 5-stop involvement level per care category, protect weekday bi-vocational hours, or activate sabbatical handoff.", renderSheet: b => renderShepherdInvolvementDialCard(b, { isOrdainedPastor: true }) },
           { id: "l3-pulse", aliasIds: ["l3-delegation", "l3-staff-rest"], roles: ["pastor", "elder"], icon: "🛡️", title: "On-Call & Staff Rest", hint: "Protect weekly sabbath and on-call shifts", wideView: true, skipAutoTabs: true, info: "Manage on-call pastor rotation, Care Team delegation permissions, and weekly unplugged rest days for staff.", renderSheet: b => renderTodaysPulseAndDelegation(b, tenant, cfg) },
           { id: "l3-tile-team-balance", roles: ["pastor", "elder"], icon: "⚖️", title: "Team Workload Balance", hint: "Compare requests against helper margin", wideView: true, skipAutoTabs: true, info: "Spot overloaded care lanes early and balance requests across neighborhood helpers.", renderSheet: b => renderAcuityCapacityBalancerCard(b) },
+          { id: "l3-tile-concentric-rings", roles: ["pastor", "elder"], icon: "⭕", title: "Neighborhood Care Rings", hint: "Map natural circles of local support", skipAutoTabs: true, info: "Build household care from the inside out across 4 concentric rings so natural family and street circles carry everyday care sustainably.", onOpen: () => openConcentricRingsSheet() },
           { id: "l3-tile-care-circle-4a", roles: ["pastor", "elder"], icon: "🤝", title: "Neighboring Care Circle", hint: "Share overflow favors with trusted local churches", onOpen: () => openNeighboringCareCircleSheet() },
           { id: "l3-tile-care-radar", roles: ["pastor", "elder"], icon: "📡", title: "Care Rhythm Radar", hint: "Weekly care tempo and helper breathers", wideView: true, skipAutoTabs: true, info: "Review weekly neighborhood care tempo and spot stretched lanes before helpers tire.", renderSheet: b => renderShepherdRadar(b, tenant, cfg) }
         ])

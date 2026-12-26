@@ -924,6 +924,27 @@
       "status": "LIVE",
       "file": "js/core/api.js",
       "hook": "getServerClockSkewMs"
+    },
+    {
+      "id": "V3020-CARE-TRANSITIONS",
+      "name": "Closed-Loop CARE-PASS, 48-Hr Hospital Landing Strip, Day-16 Check, T-6 Rescue Bench & Dignity Guard",
+      "status": "LIVE",
+      "file": "js/core/care-transitions-v302.js",
+      "hook": "openCareTransitionsHubSheet"
+    },
+    {
+      "id": "V3020-PAPER-LANDLINE",
+      "name": "Avery 5160/5371 Print Sheets, 6-Card Pew Snaps, GOV.UK Review-Before-Sending & TCPA Landline/Reply DONE Bridge",
+      "status": "LIVE",
+      "file": "js/core/paper-landline-v302.js",
+      "hook": "openPaperAndLandlineKitSheet"
+    },
+    {
+      "id": "V3020-CONCENTRIC-RINGS",
+      "name": "Neighborhood Concentric Care Rings (4-Circle Support Mapping)",
+      "status": "LIVE",
+      "file": "js/core/concentric-rings-v302.js",
+      "hook": "openConcentricRingsSheet"
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { openConcentricRingsSheet } from '../core/concentric-rings-v302.js';
 import { openPaperAndLandlineKitSheet } from '../core/paper-landline-v302.js';
 import { openCareTransitionsHubSheet } from '../core/care-transitions-v302.js';
 import { readV29Json, writeV29Json } from '../core/v29-storage.js';
@@ -1586,6 +1587,7 @@ export function renderLayer2(container, tabId) {
         { id: "l2-drift", aliasIds: ["l2-drift-radar"], icon: "🏮", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", badge: "Rest-Safe", badgeClass: "badge-emerald", wideView: true, skipAutoTabs: true, info: "Notice quiet stepping back from tables or serving early — honors 2-of-5 Sundays, shift work, and Quiet Weeks with zero attendance scoring.", renderSheet: b => renderShepherdsWatch(b) },
         { id: "l2-visit-loops", aliasIds: ["l2-pray-today", "l2-loops"], icon: "💐", title: "Hospital Visit Pairs", hint: "2-person hospital and rehab visits", wideView: true, skipAutoTabs: true, info: "Coordinate paired hospital or rehab visit schedules and today’s household prayer focus.", renderSheet: b => renderDriftWorkspace(b, 'visits') },
         { id: "l2-cues", icon: "🏥", title: "Walk-In Care Stories", hint: "10-second family history before visiting", skipAutoTabs: true, info: "Leader-only household care story timelines so nobody has to repeat a painful update.", renderSheet: b => renderWalkInBriefsOnly(b) },
+        { id: "l2-tile-concentric-rings", icon: "⭕", title: "Neighborhood Care Rings", hint: "Map natural circles of local support", skipAutoTabs: true, info: "Build household care from the inside out across 4 concentric rings: inner circle, street neighbors, church care team, and local community bridges.", onOpen: () => openConcentricRingsSheet() },
         { id: "l2-tile-care-transitions", icon: "🕊️", title: "Hospital & Grief Transitions", hint: "Calm handoffs for hospital return or loss", skipAutoTabs: true, info: "Coordinate closed-loop CARE-PASS handoffs, 48-hour hospital return landing strips, Day-16 second-wind checks, T-6 rescue bench, and the Deceased-Member Dignity Guard.", onOpen: () => openCareTransitionsHubSheet() },
         { id: "l2-tile-shutin-cards", icon: "🕯️", title: "Homebound Card Sheet", hint: "Printable cards for homebound members", skipAutoTabs: true, info: "Coordinate monthly visits and 4-up handwritten cards for nursing-home and deployed members.", renderSheet: b => renderShutInFlockOnly(b) }
       ]

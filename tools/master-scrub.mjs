@@ -766,13 +766,13 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
 {
   const verChecks = [
     ["js/core/state.js", /SPLICE_VERSION = 25\.68;/],
-    ["sw.js", /CACHE_NAME = 'splice-v30\.1\.0';/],
-    ["cloudflare/worker.js", /BUILD_VERSION = 'v30\.1\.0';/],
-    ["js/ops/founder.js", /return '30\.1\.0';/],
-    ["package.json", /"version":\s*"30\.1\.0"/]
+    ["sw.js", /CACHE_NAME = 'splice-v30\.2\.0';/],
+    ["cloudflare/worker.js", /BUILD_VERSION = 'v30\.2\.0';/],
+    ["js/ops/founder.js", /return '30\.2\.0';/],
+    ["package.json", /"version":\s*"30\.2\.0"/]
   ];
   for (const [f, re] of verChecks) {
-    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v30.1.0 lock`);
+    if (!re.test(fs.readFileSync(f, "utf8"))) errors.push(`[GATE 52 · VERSION_DRIFT] ${f} drifted from v30.2.0 lock`);
   }
 }
 
@@ -1006,6 +1006,34 @@ if (fs.existsSync('cloudflare/coexistence-v203.js')) {
   }
 }
 
+
+// GATE 67: v30.2 Horizon 3 Care Transitions, Paper/Landline Bridges & Concentric Rings Lock
+{
+  const h3Files = [
+    ['js/core/care-transitions-v302.js', ['createClosedLoopCarePass', 'createHospitalLandingStrip', 'armDeceasedMemberDignityGuard']],
+    ['js/core/paper-landline-v302.js', ['renderReviewBeforeSendingCard', 'printAvery5160Labels', 'printSixCardPewSheet', 'parseReplyEmailVerb']],
+    ['js/core/concentric-rings-v302.js', ['CONCENTRIC_RING_DEFS', 'openConcentricRingsSheet', 'saveConcentricRingMap']]
+  ];
+  for (const [fp, tokens] of h3Files) {
+    if (!fs.existsSync(fp)) {
+      errors.push(`[GATE 67 · HORIZON3_MODULE] Missing ${fp}.`);
+    } else {
+      const src = fs.readFileSync(fp, 'utf8');
+      for (const t of tokens) {
+        if (!src.includes(t)) errors.push(`[GATE 67 · HORIZON3_HOOK] ${fp} missing ${t}.`);
+      }
+    }
+  }
+  const wkRaw = fs.existsSync('cloudflare/worker.js') ? fs.readFileSync('cloudflare/worker.js', 'utf8') : '';
+  if (!wkRaw.includes('parseInboundReplyVerb')) {
+    errors.push('[GATE 67 · REPLY_VERB_EDGE] cloudflare/worker.js missing parseInboundReplyVerb().');
+  }
+  const cssRaw = fs.existsSync('assets/splice.css') ? fs.readFileSync('assets/splice.css', 'utf8') : '';
+  if (!cssRaw.includes('.v302-avery-5160') || !cssRaw.includes('.v302-pew-6up')) {
+    errors.push('[GATE 67 · PRINT_TEMPLATES] assets/splice.css missing Avery 5160 or 6-up pew card print templates.');
+  }
+}
+
 // Print Summary Report
 console.log(`\nChecked ${jsFiles.length} JS/MJS modules & ${uiFiles.length} UI/Data files.`);
 if (errors.length) {
@@ -1024,7 +1052,7 @@ if (!wave0GateRes.ok) {
   for (const err of wave0GateRes.errors) console.error(err);
   process.exit(1);
 }
-console.log('\n✅ ALL 66 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
+console.log('\n✅ ALL 67 MASTER SCRUB GATES CLEAN AS A WHISTLE (0 ERRORS, 0 WARNINGS)!');
   const v26Strict = process.argv.includes('--v26') || process.env.SPLICE_ENFORCE_V26 === '1';
   const v26Phase = (process.argv.find(a => a.startsWith('--phase=')) || '--phase=0').split('=')[1];
   const v26Res = runV26Gates({ phase: v26Phase });

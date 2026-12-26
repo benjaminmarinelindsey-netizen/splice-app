@@ -659,6 +659,15 @@ export function getNestedSectionsForLayer(layerId = state.layer) {
     label: 'Print Kits & Landlines — Avery 5160/5371 Labels, 6-Card Pew Snaps & Reply DONE Bridge',
     keywords: 'avery 5160 5371 print labels pocket cards pew snaps landline flip phone reply done email',
     action: { type: 'layer', layer: 'l3', tab: 'setup' }
+  },
+  {
+    id: 'nav_v302_concentric_rings',
+    ring: 1,
+    path: 'Desk > Care Team > Neighborhood Care Rings',
+    displayGroup: 'Desk · Care',
+    label: 'Neighborhood Care Rings — 4 Concentric Support Circles (Inner Circle to Community Bridges)',
+    keywords: 'concentric rings buurtzorg neighborhood care circle inner circle street neighbors community bridges',
+    action: { type: 'layer', layer: 'l2', tab: 'drift' }
   }
 ];
 }

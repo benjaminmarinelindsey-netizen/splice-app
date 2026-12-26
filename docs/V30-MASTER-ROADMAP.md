@@ -1,6 +1,6 @@
 # Splice Together™ — v30 Master Optimization & Architecture Roadmap
 
-**Entity:** IHS Ventures LLC (Minnesota Single-Member LLC) · **Live Baseline:** `v30.1.0` · **Total Approved Queue:** **1,390 items** (`17` initial + `#1–#1373`, including amended `#1163`)
+**Entity:** IHS Ventures LLC (Minnesota Single-Member LLC) · **Live Baseline:** `v30.2.0` · **Total Approved Queue:** **1,390 items** (`17` initial + `#1–#1373`, including amended `#1163`)
 **Chosen IA Architecture:** **Option B — Calm Hearth & Focused Workbench** (5-Space Shell preserved: `Porch`, `Pitch In`, `Together`, `My House`, `Desk`)
 **Strategic Defaults Locked:** Q1–Q6 Recommended Defaults (see `docs/design-corrections.json`)
 
@@ -23,7 +23,7 @@
 * 4-chunk route-scoped ESM bundling + RFC 9842 framed compression dictionaries (`Initial #1`, `#644`), Workers Static Assets with shared security-header manifest & `N-1` rolling retention (`#645`), CSS `@layer` cascade migration (`#641`), `Trusted Types` + `Integrity-Policy` (`#77`, `#171`, `#650`)
 * D1 `withSession()` global read replication (`#1`, `#1114`), explicit `placement` hints (`#1251`), `CareRoomDO` zero-wake auto-response & `alarm()` wrap (`#451`, `#1310`, `#1371`), Linear-grade Hot Boot Index + optimistic mutation queue (`#783–#797`), `CloseWatcher` & `visualViewport` keyboard pinning (`#441–#442`)
 
-### Horizon 3 — Care Transitions, Paper/Landline Bridges & Real-World Hospitality (`v30.2`)
+### Horizon 3 — Care Transitions, Paper/Landline Bridges & Real-World Hospitality (`v30.2.0` — SHIPPED)
 * Closed-loop `CARE-PASS` handoffs (`#798`), `GOV.UK` Review-Before-Sending cards (`#799`), Freezer-Capacity Gating & T-6 Rescue Bench (`#13`, `#15`), 48-Hr Hospital Landing Strip + Day-16 Second-Wind Check (`#39`, `#800–#801`), Buurtzorg Concentric Rings (`#807–#810`), Deceased-Member Dignity Guard (`#1361`), Avery `5160`/`5371` print sheets (`#29`), 6-card tabletop pew snaps (`#30`), and TCPA-compliant landline / `Reply DONE` email verbs (`#1223`, `#1354`)
 
 ### Horizon 4 — Cryptographic Trust, Lock-Screen Presence & Frontier Moats (`v30.3+`)
