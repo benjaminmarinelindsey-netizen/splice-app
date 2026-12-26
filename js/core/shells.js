@@ -5,9 +5,7 @@ import { createQrCodeCardBlock } from './qr-svg.js';
  * CloseWatcher Hardware-Back Guard, Predictability Receipts & Safe Quick-Exit Cover
  */
 
-import {
-  el, clear, acquireWakeLock, releaseWakeLock, isWakeLockActive, nativeShareOrCopy, clearAllReversibleActions
-} from './dom.js';
+import { showToast, el, clear, acquireWakeLock, releaseWakeLock, isWakeLockActive, nativeShareOrCopy, clearAllReversibleActions } from './dom.js';
 import {
   getDeviceProfile, pushCloseGuard, triggerTactileHaptic
 } from './device.js';

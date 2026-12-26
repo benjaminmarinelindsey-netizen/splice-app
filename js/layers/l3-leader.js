@@ -34,7 +34,7 @@ import { renderPastorMorningCoffeeBrief } from './w1-signature-cards.js';
 import { el, clear, showToast, compressPorchPhoto, nativeShareOrCopy, iconEl, createAnchoredRow } from '../core/dom.js';
 import { renderSabbaticalBatonCard } from './w28-v285-leader-pack.js';
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded } from '../core/phase0-chrome.js';
-import { AREA_LABELS, RESPONSE_OPTIONS, ACCENT_PRESETS, state, getTenant, getConfig, getTerm, getAreaLabel, getResponseWindow, getActiveCollection, isPlaceholderPhone, updateTenantConfig, resetTenantConfig, setTab, setLayer, setAccentPreset, updateTeamKey, addTeamKey, pushCareQueueItem, addAuditEntry, VOCAB_PRESETS , isLargeSimpleViewActive, toggleLargeSimpleView, getChurchDNA } from '../core/state.js';
+import { notify, AREA_LABELS, RESPONSE_OPTIONS, ACCENT_PRESETS, state, getTenant, getConfig, getTerm, getAreaLabel, getResponseWindow, getActiveCollection, isPlaceholderPhone, updateTenantConfig, resetTenantConfig, setTab, setLayer, setAccentPreset, updateTeamKey, addTeamKey, pushCareQueueItem, addAuditEntry, VOCAB_PRESETS , isLargeSimpleViewActive, toggleLargeSimpleView, getChurchDNA } from '../core/state.js';
 import { loadNeedLadders, loadReachPlaybooks } from '../core/data.js';
 import { SUPPORTED_LANGUAGES } from '../core/i18n.js';
 import { apiSaveConfig, apiPublishSanctuaryCaptions } from '../core/api.js';

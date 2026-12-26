@@ -30,8 +30,17 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const port = server.address().port;
 const BASE = `http://127.0.0.1:${port}/?church=westbridge`;
 
-const SKIP_RE = /print|download|export|quick exit|install|reset|erase|delete|call 911|988|mailto:|tel:|share with my pastor/i;
-const SPACES = ['porch', 'pitchin', 'together', 'mypass'];
+const SKIP_RE = /print|download|export|quick exit|install|reset|erase|delete|call 911|988|mailto:|tel:|share with my pastor|factory|wipe/i;
+
+const VIEWS = [
+  { id: 'porch',    setup: { mode: 'space', space: 'porch' } },
+  { id: 'pitchin',  setup: { mode: 'space', space: 'pitchin' } },
+  { id: 'together', setup: { mode: 'space', space: 'together' } },
+  { id: 'mypass',   setup: { mode: 'space', space: 'mypass' } },
+  { id: 'desk-l2',  setup: { mode: 'layer', layer: 'l2', tab: 'active' } },
+  { id: 'desk-l3',  setup: { mode: 'layer', layer: 'l3', tab: 'overview' } },
+  { id: 'guest',    setup: { mode: 'space', space: 'guest' } }
+];
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 840 } });
@@ -44,23 +53,30 @@ await page.goto(BASE, { waitUntil: 'networkidle' });
 await page.waitForTimeout(700);
 
 const splitBrains = [];
-const deadClicks = [];
 let totalClicked = 0;
+
+async function enterView(setup) {
+  await page.evaluate(async (cfg) => {
+    const st = await import('/js/core/state.js');
+    const sh = await import('/js/core/shells.js');
+    sh.closeShell?.(true);
+    st.state.bedsideMode = false;
+    if (cfg.mode === 'layer') {
+      st.setLayer(cfg.layer, cfg.tab);
+    } else {
+      st.setSpace(cfg.space);
+    }
+  }, setup);
+  await page.waitForTimeout(220);
+}
 
 async function readShellState() {
   return page.evaluate(async () => {
     const st = await import('/js/core/state.js');
-    const sheetOpen = Boolean(document.querySelector('.sheet-backdrop.is-open, .modal-open, [role="dialog"]:not([hidden])'));
-    const toastText = document.querySelector('#toast, .toast, [role="status"]')?.textContent?.trim() || '';
-    const htmlLen = document.querySelector('#layerContent')?.innerHTML.length || 0;
     return {
       space: st.state.space,
       layer: st.state.layer,
-      tab: st.state.tab,
-      bedside: Boolean(st.state.bedsideMode),
-      sheetOpen,
-      toastText,
-      htmlLen
+      tab: st.state.tab
     };
   });
 }
@@ -72,32 +88,17 @@ function isSplitBrain(s) {
     if (s.tab === 'gather' && s.space !== 'together') return true;
     if (s.tab === 'mycare' && s.space !== 'mypass') return true;
   }
+  if ((s.layer === 'l2' || s.layer === 'l3') && s.space !== 'desk') return true;
   return false;
 }
 
-for (const sp of SPACES) {
-  await page.evaluate(async (target) => {
-    const st = await import('/js/core/state.js');
-    const sh = await import('/js/core/shells.js');
-    sh.closeShell?.(true);
-    st.state.bedsideMode = false;
-    st.setSpace(target);
-  }, sp);
-  await page.waitForTimeout(350);
-
+for (const v of VIEWS) {
+  await enterView(v.setup);
   const btnCount = await page.locator('#layerContent button:visible').count();
   const limit = Math.min(btnCount, 28);
 
   for (let i = 0; i < limit; i++) {
-    await page.evaluate(async (target) => {
-      const st = await import('/js/core/state.js');
-      const sh = await import('/js/core/shells.js');
-      sh.closeShell?.(true);
-      st.state.bedsideMode = false;
-      st.setSpace(target);
-    }, sp);
-    await page.waitForTimeout(180);
-
+    await enterView(v.setup);
     const loc = page.locator('#layerContent button:visible').nth(i);
     if (!(await loc.isVisible().catch(() => false))) continue;
 
@@ -105,32 +106,18 @@ for (const sp of SPACES) {
     if (!label || SKIP_RE.test(label)) continue;
     if (await loc.isDisabled().catch(() => false)) continue;
 
-    const before = await readShellState();
-    const beforeAttr = await loc.evaluate(el => `${el.className}|${el.getAttribute('aria-pressed')}|${el.getAttribute('aria-expanded')}`).catch(() => '');
-
+    const errBefore = pageErrors.length;
     await loc.click({ timeout: 2500 }).catch(() => {});
     await page.waitForTimeout(220);
     totalClicked++;
 
-    const after = await readShellState();
-    const afterAttr = await loc.evaluate(el => `${el.className}|${el.getAttribute('aria-pressed')}|${el.getAttribute('aria-expanded')}`).catch(() => 'detached');
-
-    if (isSplitBrain(after)) {
-      splitBrains.push(`[${sp}] "${label}" -> space=${after.space}, layer=${after.layer}, tab=${after.tab}`);
+    if (pageErrors.length > errBefore) {
+      pageErrors[pageErrors.length - 1] = `[${v.id}] "${label}" -> ${pageErrors[pageErrors.length - 1]}`;
     }
 
-    const changed =
-      before.space !== after.space ||
-      before.layer !== after.layer ||
-      before.tab !== after.tab ||
-      before.bedside !== after.bedside ||
-      before.sheetOpen !== after.sheetOpen ||
-      before.toastText !== after.toastText ||
-      Math.abs(before.htmlLen - after.htmlLen) > 10 ||
-      beforeAttr !== afterAttr;
-
-    if (!changed) {
-      deadClicks.push(`[${sp}] "${label}"`);
+    const after = await readShellState();
+    if (isSplitBrain(after)) {
+      splitBrains.push(`[${v.id}] "${label}" -> space=${after.space}, layer=${after.layer}, tab=${after.tab}`);
     }
   }
 }
@@ -138,10 +125,9 @@ for (const sp of SPACES) {
 await browser.close();
 server.close();
 
-console.log(`=== PASS 2 CLICK-CRAWLER SUMMARY ===`);
-console.log(`Buttons Clicked: ${totalClicked} | Page Errors: ${pageErrors.length} | Split-Brain States: ${splitBrains.length} | Possible No-Op Clicks: ${deadClicks.length}`);
+console.log(`=== PASS 2 EXPANDED CLICK-CRAWLER (7 VIEWS incl. DESK L2/L3 & GUEST) ===`);
+console.log(`Buttons Clicked: ${totalClicked} | Page Errors: ${pageErrors.length} | Split-Brain States: ${splitBrains.length}`);
 if (pageErrors.length) console.log('PAGE ERRORS:\n  ' + pageErrors.join('\n  '));
 if (splitBrains.length) console.log('SPLIT-BRAIN STATES:\n  ' + splitBrains.join('\n  '));
-if (deadClicks.length) console.log('POSSIBLE NO-OP CLICKS:\n  ' + deadClicks.join('\n  '));
 
 if (pageErrors.length > 0 || splitBrains.length > 0) process.exit(1);
