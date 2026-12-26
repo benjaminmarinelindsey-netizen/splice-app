@@ -7,7 +7,7 @@
  */
 import { el, clear, showToast, nativeShareOrCopy } from '../core/dom.js';
 import { getDeviceProfile } from '../core/device.js';
-import { state, getTenant, getConfig, getTerm } from '../core/state.js';
+import { state, getTenant, getConfig, getTerm, getChurchDNA, applyImportedChurchProfile } from '../core/state.js';
 import { idbGet, idbSet } from '../core/storage-idb.js';
 import {
   apiSubmitFeedbackSuggestion,
@@ -65,18 +65,130 @@ export function renderColdVisitorDemoStrip(host, { onOpenForPastors = null, onOp
   return bar;
 }
 
-// ===== 2. 1-TAP PASTOR CHAMPION KIT + INTERACTIVE "ASK FIRST" SPLIT PREVIEW =====
+// ===== 2. BEST-IN-CLASS "SHARE WITH MY PASTOR" CHAMPION KIT & PASTOR QUIET PREVIEW =====
+function buildPersonalizedChurchMirrorUrl({ role = 'member', pledge = true } = {}) {
+  const dna = getChurchDNA();
+  const tenant = getTenant();
+  const origin = 'https://www.splicetogether.com';
+  const cfg = getConfig() || {};
+  const rawSite = String(dna.websiteUrl || dna.website || dna.domain || tenant?.websiteUrl || cfg.websiteUrl || cfg.churchWebsite || '')
+    .replace(new RegExp('^https?://', 'i'), '')
+    .replace(new RegExp('^www\.', 'i'), '')
+    .replace(new RegExp('/+$'), '')
+    .trim();
+  const churchName = String(dna.churchName || tenant?.name || '').trim();
+  const fallbackSlug = new RegExp('^[a-z0-9-]+\.[a-z]{2,}$', 'i').test(churchName)
+    ? churchName.toLowerCase()
+    : ((churchName || 'our-church').toLowerCase().replace(new RegExp('[^a-z0-9]+', 'g'), '-').replace(new RegExp('^-|-$', 'g'), '') || 'preview');
+  const q = new URLSearchParams();
+  q.set('church', rawSite || fallbackSlug);
+  if (churchName) q.set('name', churchName);
+  if (dna.city) q.set('city', dna.city);
+  if (dna.stateCode) q.set('st', dna.stateCode);
+  q.set('from', role || 'member');
+  q.set('pledge', pledge ? '1' : '0');
+  return origin + '/?' + q.toString();
+}
+
+function openChurchBoardBriefCard(shareUrl) {
+  const dna = getChurchDNA();
+  const churchName = dna.churchName || getTenant().name || 'Your Church';
+  const leadTerm = dna.polity?.careLead || 'Care Lead';
+  const groupTerm = dna.polity?.smallGroup || 'Small Groups';
+  openQuickCard({
+    title: 'Splice™ for ' + churchName + ' — 1-Page Leadership Brief',
+    subtitle: 'Zero Per-Seat Fees · Keeps Your Current ChMS · Zero Pastoral Data Exposed',
+    printable: true,
+    qrUrl: shareUrl,
+    qrCaption: 'Scan to open ' + churchName + '’s safe, pre-built read-only preview (no signup needed)',
+    sharePayload: { title: 'Splice Leadership Brief — ' + churchName, text: '1-page overview + live sandbox tailored for ' + churchName + ':', url: shareUrl },
+    items: [
+      { label: '1. Takes Practical Logistics Off Staff Plates', detail: 'Coordinates meals, errands, and Month-2 follow-ups across ' + groupTerm + ' without adding another database or replacing Planning Center, Breeze, or Subsplash.' },
+      { label: '2. Built-In Pastoral & Insurance Guardrails', detail: 'Zero-PII neighbor visibility, automatic 7-day address erasure, double-blind Ask-First skill shields, and customizable ' + leadTerm + ' approval rules.' },
+      { label: '3. Simple Flat Covenant Pricing (Zero Per-Member Tax)', detail: '$0/mo Seed tier (<50 active), $19/mo Founding Partner lock, or $25/mo standard flat covenant — with a free 90-day pilot and zero sales calls.' }
+    ]
+  });
+}
+
 export function openPastorChampionKitSheet({ onOpenForPastors = null } = {}) {
-  const overviewUrl = "https://www.splicetogether.com/?for-churches=1";
-  const pastorNameIn = el('input', { class: 'input', placeholder: 'Optional: Pastor or Care Lead first name (e.g., Pastor Joe)' });
-  const msgArea = el('textarea', { class: 'textarea', rows: '4', 'aria-label': 'Note to share with your pastor' });
+  const dna = getChurchDNA();
+  const churchName = dna.churchName || getTenant().name || 'our church';
+  const leadTerm = dna.polity?.careLead || 'Care Lead';
+
+  let activeRole = 'member';
+  let includePledge = true;
+
+  const pastorNameIn = el('input', { class: 'input', placeholder: 'Optional: Pastor or ' + leadTerm + ' first name (e.g., Pastor Joe)' });
+  const msgArea = el('textarea', { class: 'textarea', rows: '4', 'aria-label': 'Editable note to share with your pastor' });
+  const linkPreviewEl = el('p', { class: 'muted block-gap-xs' });
+
+  const ROLES = [
+    { key: 'member', label: 'Church Member / Volunteer' },
+    { key: 'care_lead', label: leadTerm + ' / Small Group Leader' },
+    { key: 'exec', label: 'Exec Pastor / Admin / Board' }
+  ];
+
+  const getCurrentUrl = () => buildPersonalizedChurchMirrorUrl({ role: activeRole, pledge: includePledge });
 
   const buildDraft = () => {
-    const greet = pastorNameIn.value.trim() ? ("Hi " + pastorNameIn.value.trim() + ",") : "Hi Pastor,";
-    return greet + " I came across Splice and immediately thought of our church family. It helps the quiet 80% of a church step into meaningful 20-minute neighbor care, keeps hurting families from being forgotten after the first month, turns Sunday visitors into real weekday friends, and spots quiet drift before families slip out the back door—right inside our current church app so it takes logistics off your plate ($0 under 50 members, or $19/mo starting with a free 90-day pilot): " + overviewUrl;
+    const greet = pastorNameIn.value.trim() ? ('Hi ' + pastorNameIn.value.trim() + ',') : 'Hi Pastor,';
+    const url = getCurrentUrl();
+    const pledgeLine = includePledge
+      ? ' I’m happy to help set this up or serve as a Care Coordinator so it doesn’t land on your desk.'
+      : '';
+    let body = '';
+    if (activeRole === 'member') {
+      body = ' no meeting or reply needed. I plugged ' + churchName + ' into a quiet neighbor-care tool so you could see what it looks like for us. Thought it might take some meal and errand coordination off the staff’s plate.' + pledgeLine + ' ' + url;
+    } else if (activeRole === 'care_lead') {
+      body = ' quick 60-second look whenever you have margin this week. I mocked up how we could coordinate practical care and Month-2 follow-ups for ' + churchName + ' without adding to our church database or putting more on your desk.' + pledgeLine + ' ' + url;
+    } else {
+      body = ' worth a 2-minute glance before our next leadership sync. It’s flat $0/$19 pricing, stays outside our ChMS, and keeps sensitive pastoral notes completely off volunteer screens.' + pledgeLine + ' ' + url;
+    }
+    return greet + body;
   };
-  msgArea.value = buildDraft();
-  pastorNameIn.addEventListener("input", () => { msgArea.value = buildDraft(); });
+
+  const syncDraft = () => {
+    const url = getCurrentUrl();
+    msgArea.value = buildDraft();
+    linkPreviewEl.textContent = 'Live Personalized Link: ' + url;
+  };
+
+  const roleBar = el('div', { class: 'stack-row block-gap-xs', id: 'w7-pastor-role-bar' });
+  const drawRoleBar = () => {
+    clear(roleBar);
+    ROLES.forEach(r => {
+      roleBar.appendChild(el('button', {
+        type: 'button',
+        class: 'chip-btn chip-compact' + (activeRole === r.key ? ' is-active' : ''),
+        'data-role-key': r.key,
+        text: r.label,
+        onClick: () => {
+          activeRole = r.key;
+          drawRoleBar();
+          syncDraft();
+        }
+      }));
+    });
+  };
+  drawRoleBar();
+
+  const pledgeBtn = el('button', {
+    type: 'button',
+    id: 'w7-burden-pledge-btn',
+    class: 'chip-btn chip-compact is-active',
+    text: '✓ Burden-Lifter Pledge ON — “I’ll help set this up so it doesn’t land on your desk”',
+    onClick: () => {
+      includePledge = !includePledge;
+      pledgeBtn.className = 'chip-btn chip-compact' + (includePledge ? ' is-active' : '');
+      pledgeBtn.textContent = includePledge
+        ? '✓ Burden-Lifter Pledge ON — “I’ll help set this up so it doesn’t land on your desk”'
+        : '○ Add Burden-Lifter Pledge (“I’ll help set this up so it doesn’t land on your desk”)';
+      syncDraft();
+    }
+  });
+
+  syncDraft();
+  pastorNameIn.addEventListener('input', syncDraft);
 
   // Interactive 15-Second "Ask First" Day-Job Shield Live Demo
   let demoPinchOnly = true;
@@ -102,7 +214,7 @@ export function openPastorChampionKitSheet({ onOpenForPastors = null } = {}) {
           type: 'button',
           class: 'btn ' + (demoAskSent ? 'btn-emerald' : 'btn-amber') + ' btn-sm',
           text: demoAskSent ? '\u2713 Ask-First Sent (Zero Cold Call!)' : 'Test "Ask First" Check \u2192',
-          onClick: () => { demoAskSent = true; drawSplitPreview(); showToast("Member gets a zero-pressure Yes / No check before their number is ever shared \u2713"); }
+          onClick: () => { demoAskSent = true; drawSplitPreview(); showToast('Member gets a zero-pressure Yes / No check before their number is ever shared \u2713'); }
         })
       ])
     );
@@ -110,55 +222,199 @@ export function openPastorChampionKitSheet({ onOpenForPastors = null } = {}) {
   drawSplitPreview();
 
   openSheet({
-    title: '\u{1F49B} Bring Splice to Your Church',
-    subtitle: 'Everything you need to share a respectful 30-second note or 1-page overview with your Pastor, Deacons, or Care Lead.',
+    title: '\u{1F49B} Share ' + churchName + '’s Preview With Your Pastor',
+    subtitle: 'Sends a calm, read-only mirror already tailored for ' + churchName + ' — zero sales pitch, zero signup wall, zero staff lift.',
     detent: 'full',
     bodyNodes: [
       el('div', { class: 'data-list' }, [
         el('div', { class: 'notice-bar notice-emerald' }, [
-          el('strong', { text: 'Why Pastors Say Yes: ' }),
-          el('span', { text: 'Zero second database to manage, coexists inside Planning Center / Subsplash / Tithe.ly in 2 minutes, eliminates Meal Train ads & tip jars, and protects staff and volunteers from burnout.' })
+          el('strong', { text: 'Built for Busy Pastors: ' }),
+          el('span', { text: 'Opens straight into ' + churchName + '’s live preview with a 10-second “Shepherd’s Stamp” so your pastor can shape leader terms & safety boundaries right away.' })
         ]),
-        el('strong', { text: 'Interactive Preview: Why Skilled Members Finally Share Their Gifts' }),
-        splitBox,
-        el('div', { class: 'field block-gap-sm' }, [el('label', { text: 'Personalize a Quick Note for Your Pastor or Care Coordinator' }), pastorNameIn]),
-        msgArea,
+        el('div', { class: 'field' }, [
+          el('label', { text: '1. Choose Your Voice (2–3 Sentences, Zero Sales Language)' }),
+          roleBar
+        ]),
+        el('div', { class: 'field' }, [
+          el('label', { text: '2. Lift the #1 Pastoral Objection (“Who Will Run This?”)' }),
+          pledgeBtn
+        ]),
+        el('div', { class: 'field' }, [
+          el('label', { text: '3. Personalize & Edit Before Sending' }),
+          pastorNameIn,
+          msgArea,
+          linkPreviewEl
+        ]),
         el('div', { class: 'stack-row' }, [
           el('button', {
             type: 'button',
             class: 'btn btn-amber btn-sm',
-            text: '\u{1F4F1} Text / Share Note With Pastor',
-            onClick: () => nativeShareOrCopy({ title: "Splice \u2014 Ad-Free Church Care Porch", text: msgArea.value, url: overviewUrl })
+            text: '\u{1F4F1} Text / Share Personalized Note',
+            onClick: () => nativeShareOrCopy({ title: 'Splice Preview for ' + churchName, text: msgArea.value, url: getCurrentUrl() })
           }),
           el('button', {
             type: 'button',
             class: 'btn btn-harbor btn-sm',
-            text: '\u{1F5A8}\uFE0F Print 1-Page Pastor & Elder Overview (With QR)',
+            text: '\u{1F5A8}\uFE0F Print 1-Page Board Brief (With QR)',
             onClick: () => {
+              const url = getCurrentUrl();
               closeShell(true);
-              openQuickCard({
-                title: "Splice\u2122 \u2014 Monday-to-Saturday Neighbor Care Inside Your Existing Church App",
-                subtitle: "1-Page Summary for Pastors, Elders & Deacons \u00B7 Zero Per-Seat Fees \u00B7 Zero Giving Touch",
-                printable: true,
-                qrUrl: overviewUrl,
-                qrCaption: "Scan to try the live 60-second Pastor & Member demo at splicetogether.com",
-                sharePayload: { title: "Splice for Churches", text: "2-minute Care Tab overview for Pastors & Elders:", url: overviewUrl },
-                items: [
-                  { label: "1. Replaces Ad-Cluttered Meal Trains & Chaotic Group Texts", detail: "14-Day Family Care Tide ribbons, Top-9 FDA allergen badges, 20-minute anonymous-until-claimed stops, and automatic 7-day address erasure." },
-                  { label: "2. Unlocks Hidden Congregation Skills Without Burnout", detail: "Members share whole-life skills (nursing, trades, veterans, teaching, ASL) with Pinch-Only day-job shields, double-blind Ask-First checks, and automatic rest breathers." },
-                  { label: "3. Drops Into Planning Center, Subsplash or Tithe.ly in 2 Minutes", detail: "Keep your church database, check-in, and giving untouched. $0/mo for Seed churches (<50 active), $19/mo Founding Partner lock ($25/mo standard covenant)." }
-                ]
-              });
+              openChurchBoardBriefCard(url);
             }
           }),
-          typeof onOpenForPastors === "function"
-            ? el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Open Full Pastor Overview \u2192', onClick: () => { closeShell(true); onOpenForPastors(); } })
+          el('button', {
+            type: 'button',
+            class: 'btn btn-neutral btn-sm',
+            text: 'Preview What Pastor Sees \u2192',
+            onClick: () => {
+              const url = getCurrentUrl();
+              closeShell(true);
+              openPastorQuietPreviewSheet({ churchName, fromRole: activeRole, hasPledge: includePledge, shareUrl: url });
+            }
+          }),
+          typeof onOpenForPastors === 'function'
+            ? el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Full Pastor Overview', onClick: () => { closeShell(true); onOpenForPastors(); } })
             : null
+        ].filter(Boolean)),
+        el('details', { class: 'v285-drawer block-gap-sm' }, [
+          el('summary', { class: 'v285-drawer-summary', text: 'Interactive Demo: See How the 15-Sec “Ask First” Day-Job Shield Works ▾' }),
+          splitBox
         ])
       ])
     ],
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Close', onClick: () => closeShell(true) })
+    ]
+  });
+}
+
+export function openPastorQuietPreviewSheet({ churchName = '', fromRole = 'member', hasPledge = false, shareUrl = '' } = {}) {
+  const dna = getChurchDNA();
+  const displayChurch = churchName || dna.churchName || getTenant().name || 'Your Church';
+  const groupTerm = dna.polity?.smallGroup || 'Small Groups';
+  let chosenLead = dna.polity?.careLead || 'Care Lead';
+  let hideRides = Boolean(getConfig().hideVolunteerRides);
+  const resolvedUrl = shareUrl || buildPersonalizedChurchMirrorUrl({ role: fromRole, pledge: hasPledge });
+
+  const stampFeedback = el('p', { class: 'muted', id: 'w7-shepherd-stamp-status', text: 'Tap either preference above to watch ' + displayChurch + '’s workspace adapt live.' });
+  const leadBar = el('div', { class: 'stack-row block-gap-xs', id: 'w7-stamp-lead-bar' });
+  const drawLeadBar = () => {
+    clear(leadBar);
+    ['Care Lead', 'Deacon', 'Elder'].forEach(term => {
+      leadBar.appendChild(el('button', {
+        type: 'button',
+        class: 'chip-btn chip-compact' + (chosenLead === term ? ' is-active' : ''),
+        text: term,
+        onClick: () => {
+          chosenLead = term;
+          try {
+            const cur = getChurchDNA();
+            applyImportedChurchProfile({
+              churchName: cur.churchName || displayChurch,
+              city: cur.city || '',
+              stateCode: cur.stateCode || '',
+              zipCode: cur.zipCode || '',
+              websiteUrl: cur.websiteUrl || '',
+              careLeadTerm: term,
+              polityOverride: term === 'Deacon' ? 'baptist' : (term === 'Elder' ? 'presbyterian' : 'non_denom')
+            }, cur.websiteUrl || '');
+          } catch { /* ignore */ }
+          drawLeadBar();
+          stampFeedback.textContent = '✓ Updated live: ' + displayChurch + ' now uses “' + term + '” across Care Desk & sign-offs.';
+          showToast('Leader label set to ' + term + ' ✓');
+        }
+      }));
+    });
+  };
+  drawLeadBar();
+
+  const shieldBtn = el('button', {
+    type: 'button',
+    id: 'w7-stamp-rides-btn',
+    class: 'chip-btn chip-compact' + (hideRides ? ' is-active' : ''),
+    text: hideRides ? '🛡️ Volunteer Rides: Hidden for Now (Insurance Shield ON)' : '🚗 Volunteer Rides: Allowed (Tap to Hide for Now)',
+    onClick: () => {
+      hideRides = !hideRides;
+      try {
+        state.config = { ...(state.config || {}), hideVolunteerRides: hideRides };
+      } catch { /* ignore */ }
+      shieldBtn.className = 'chip-btn chip-compact' + (hideRides ? ' is-active' : '');
+      shieldBtn.textContent = hideRides
+        ? '🛡️ Volunteer Rides: Hidden for Now (Insurance Shield ON)'
+        : '🚗 Volunteer Rides: Allowed (Tap to Hide for Now)';
+      stampFeedback.textContent = hideRides
+        ? '✓ Insurance Shield saved: volunteer driving requests stay hidden until leadership enables them.'
+        : '✓ Volunteer rides enabled for ' + displayChurch + '’s Porch.';
+      showToast(hideRides ? 'Volunteer rides hidden for now ✓' : 'Volunteer rides allowed ✓');
+    }
+  });
+
+  const senderBadge = fromRole === 'exec'
+    ? 'Shared by a leadership teammate'
+    : (fromRole === 'care_lead' ? 'Shared by a care / group leader' : 'Shared from inside ' + displayChurch);
+
+  openSheet({
+    title: 'Welcome — ' + displayChurch + '’s Quiet Care Preview',
+    subtitle: senderBadge + ' · Safe read-only sandbox · Zero sales calls · Keeps your current ChMS.',
+    detent: 'full',
+    bodyNodes: [
+      el('div', { class: 'data-list', id: 'w7-pastor-quiet-preview' }, [
+        hasPledge
+          ? el('div', { class: 'notice-bar notice-emerald' }, [
+              el('strong', { text: 'Burden-Lifter Offer Included: ' }),
+              el('span', { text: 'The person who shared this offered to help set it up so it does not land on your desk.' })
+            ])
+          : null,
+        el('div', { class: 'card card-harbor' }, [
+          el('span', { class: 'badge badge-harbor', text: '15-Second Picture' }),
+          el('p', {
+            class: 'block-gap-xs',
+            text: 'Imagine a recovering family in ' + displayChurch + '’s ' + groupTerm + ' getting a warm meal and a practical check-in this Thursday — coordinated by three neighbors, without a single phone call hitting your office or a private note leaking onto volunteer screens.'
+          })
+        ]),
+        el('div', { class: 'card card-emerald' }, [
+          el('span', { class: 'badge badge-emerald', text: '10-Second Shepherd’s Stamp (Shape It for ' + displayChurch + ')' }),
+          el('div', { class: 'field block-gap-xs' }, [
+            el('label', { text: '1. Preferred care leadership word:' }),
+            leadBar
+          ]),
+          el('div', { class: 'field block-gap-xs' }, [
+            el('label', { text: '2. Insurance Shield boundary:' }),
+            shieldBtn
+          ]),
+          stampFeedback
+        ]),
+        el('div', { class: 'stack-row block-gap-xs' }, [
+          el('button', {
+            type: 'button',
+            class: 'btn btn-emerald btn-sm',
+            text: 'Explore Safe Sandbox',
+            onClick: () => closeShell(true)
+          }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-amber btn-sm',
+            text: 'Pass to Exec Pastor / ' + chosenLead,
+            onClick: () => nativeShareOrCopy({
+              title: 'Splice Quiet Preview — ' + displayChurch,
+              text: 'Sharing this 60-second read-only care preview tailored for ' + displayChurch + ' (no rush, take a look whenever it fits):',
+              url: resolvedUrl
+            })
+          }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-harbor btn-sm',
+            text: '\u{1F5A8}\uFE0F Print 1-Page Board Brief',
+            onClick: () => {
+              closeShell(true);
+              openChurchBoardBriefCard(resolvedUrl);
+            }
+          })
+        ])
+      ].filter(Boolean))
+    ],
+    footerNodes: [
+      el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Close Preview', onClick: () => closeShell(true) })
     ]
   });
 }

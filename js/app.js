@@ -26,7 +26,7 @@ import {
   canAccessHelperTools, canAccessDesk, getVisibleUnifiedSpaces,
   setSpace, setPilotScale, setPilotPersona, togglePilotLensCollapsed,
   isPlaceholderPhone, pushCareQueueItem,
-  isVigilPacingActive, setVigilOverride, toggleLowOverwhelm, toggleSteadyTouch, setBedsideMode, resetCurrentMemberProfile, getChurchDNA } from './core/state.js';
+  isVigilPacingActive, setVigilOverride, toggleLowOverwhelm, toggleSteadyTouch, setBedsideMode, resetCurrentMemberProfile, getChurchDNA , applyImportedChurchProfile } from './core/state.js';
 import { openPrivatePastorSanctuarySheet } from './layers/w10-wave2-caregiving.js';
 import { renderAlertsAndBoundariesView } from './layers/l1-my-care.js';
 import {
@@ -35,7 +35,7 @@ import {
   openStandaloneCarePageBuilderSheet,
   openStandaloneCarePageByToken,
   openTwoLaneFeedbackSheet
-} from './layers/w7-champion-feedback.js';
+, openPastorQuietPreviewSheet } from './layers/w7-champion-feedback.js';
 import {
   hydrateDynamicTenantFromEdge,
   openSelfServeChurchProvisionerSheet,
@@ -2695,9 +2695,35 @@ function runInitialDeepLink() {
   const mapLng = params.get('lng');
   const sourceParam = params.get('source');
   const forChurches = params.get('for-churches') === '1';
+  const churchMirror = params.get('church');
 
   if (sourceParam) {
     state.entrySource = String(sourceParam).slice(0, 32);
+  }
+
+  if (churchMirror) {
+    const mirrorName = params.get('name') || churchMirror.replace(new RegExp('^https?://', 'i'), '').replace(new RegExp('^www\.', 'i'), '').split('/')[0];
+    const mirrorCity = params.get('city') || '';
+    const mirrorSt = params.get('st') || '';
+    const mirrorFrom = params.get('from') || 'member';
+    const mirrorPledge = params.get('pledge') === '1';
+    const websiteUrl = churchMirror.includes('.') ? (churchMirror.startsWith('http') ? churchMirror : ('https://' + churchMirror)) : '';
+    try {
+      applyImportedChurchProfile({
+        churchName: mirrorName,
+        city: mirrorCity,
+        stateCode: mirrorSt,
+        websiteUrl
+      }, websiteUrl);
+    } catch { /* ignore */ }
+    paintActiveView({ preserveScroll: false });
+    openPastorQuietPreviewSheet({
+      churchName: mirrorName,
+      fromRole: mirrorFrom,
+      hasPledge: mirrorPledge,
+      shareUrl: typeof window !== 'undefined' ? window.location.href : ''
+    });
+    return;
   }
 
   if (forChurches && !isEmbeddedCareTabMode()) {
@@ -3066,7 +3092,7 @@ initOfflineQueueSync();
   await initI18n();
   // Ensure deep-link flags (?invite_role=, ?door=, ?carepage=, ?for-churches=1) bypass Welcome Curtain
   const bootParams = new URLSearchParams(INITIAL_BOOT_SEARCH);
-  if (bootParams.get('invite_role') || bootParams.get('invite') || bootParams.get('care_tide') || bootParams.get('for-churches') === '1' || bootParams.get('claim_favor') || bootParams.get('share_target') === '1' || bootParams.get('shared_text') || bootParams.get('shared_title') || bootParams.get('door') || bootParams.get('carepage') || bootParams.get('welcome_rx') || bootParams.get('kiosk') === '1' || bootParams.get('go')) {
+  if (bootParams.get('church') || bootParams.get('invite_role') || bootParams.get('invite') || bootParams.get('care_tide') || bootParams.get('for-churches') === '1' || bootParams.get('claim_favor') || bootParams.get('share_target') === '1' || bootParams.get('shared_text') || bootParams.get('shared_title') || bootParams.get('door') || bootParams.get('carepage') || bootParams.get('welcome_rx') || bootParams.get('kiosk') === '1' || bootParams.get('go')) {
   state.bypassWelcome = true;
 }
   renderActiveView();
