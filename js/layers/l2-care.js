@@ -147,7 +147,7 @@ import { el, clear, showToast, scheduleUndoableSend, iconEl } from '../core/dom.
 import { renderLeaderExceptionAndHorizonCard, renderVendorDirectBenevolenceCard } from './w28-v285-leader-pack.js';
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded } from '../core/phase0-chrome.js';
 import { apiLogVerbalTcpaOptOut, apiFetchGoodNews, apiModerateGoodNews } from '../core/api.js';
-import { setTab, state, getTenant, getConfig, getTerm, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isDelegatedToCareTeam, getAuthorizedHats, updateCareQueueStatus, updateValleyBridgeStatus, pushCareQueueItem, addAuditEntry, notify, markMemberHomegoing, isLargeSimpleViewActive, toggleLargeSimpleView , getChurchDNA } from '../core/state.js';
+import { setTab, state, getTenant, getConfig, getTerm, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isDelegatedToCareTeam, getAuthorizedHats, updateCareQueueStatus, updateValleyBridgeStatus, pushCareQueueItem, addAuditEntry, notify, markMemberHomegoing, isLargeSimpleViewActive, toggleLargeSimpleView , getChurchDNA, updateTenantConfig, setLanguage } from '../core/state.js';
 import {
   getVouchers, issueBusinessVoucher, getAidPartners, recordAidOutcome,
   getMemberAssetsSummary, getWarmTouchCues
@@ -1643,8 +1643,14 @@ const DAY1_CHECKLIST_KEY = 'splice_day1_checklist_v1';
 
 function renderDay1StarterAndMemberEyesBar(container) {
   if (!container) return;
+  const tenant = getTenant();
+  const cfg = getConfig();
   const dna = getChurchDNA();
-  const churchLabel = dna.churchName || (state.tenant && state.tenant.name) || 'Your Church';
+  const churchLabel = String(tenant?.name || cfg.churchNameOverride || cfg.churchName || dna.churchName || 'Your Church').trim();
+  const rawCity = String(cfg.cityOverride || cfg.city || dna.city || tenant?.city || '').replace(new RegExp(',\\s*[A-Z]{2}$', 'i'), '').trim();
+  const rawState = String(cfg.stateCodeOverride || dna.stateCode || tenant?.stateCode || '').trim().toUpperCase();
+  const rawZip = String(cfg.zipCode || cfg.churchZip || dna.zipCode || tenant?.zipCode || '').trim();
+
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(DAY1_CHECKLIST_KEY) || '{}') || {}; } catch { saved = {}; }
 
@@ -1664,7 +1670,7 @@ function renderDay1StarterAndMemberEyesBar(container) {
     const origin = (typeof window !== 'undefined' && window.location && window.location.origin && /^https?:/i.test(window.location.origin))
       ? window.location.origin
       : 'https://www.splicetogether.com';
-    const rawSite = String(dna.websiteUrl || '').replace(new RegExp('^https?://', 'i'), '').replace(new RegExp('/+$'), '');
+    const rawSite = String(dna.websiteUrl || cfg.churchWebsiteUrl || '').replace(new RegExp('^https?://', 'i'), '').replace(new RegExp('/+$'), '');
     return rawSite ? (origin + '/?church=' + encodeURIComponent(rawSite)) : (origin + '/?for-churches=1');
   };
 
@@ -1672,29 +1678,104 @@ function renderDay1StarterAndMemberEyesBar(container) {
     {
       id: 'words',
       title: 'Confirm ' + churchLabel + '’s words & languages',
-      hint: '30 sec · Verify small-group, care-lead, and language labels',
-      actionLabel: 'Review Words →',
+      hint: '30 sec · Edit care-leader, small-group, care-fund, language & location labels',
+      actionLabel: 'Review & Edit →',
       run: () => {
+        const curLead = getTerm('careLead', dna.polity?.careLead || 'Care Lead');
+        const curGroup = getTerm('smallGroup', dna.polity?.smallGroup || 'Small Group');
+        const curFund = getTerm('careFund', dna.polity?.careFund || 'Care Fund');
+        const curLang = String(state.lang || 'en');
+
+        const leadIn = el('input', { class: 'input', id: 'l2-words-lead-in', maxlength: '32', value: curLead, placeholder: 'e.g., Care Lead, Deacon, Elder' });
+        const groupIn = el('input', { class: 'input', id: 'l2-words-group-in', maxlength: '32', value: curGroup, placeholder: 'e.g., Small Group, Life Group' });
+        const fundIn = el('input', { class: 'input', id: 'l2-words-fund-in', maxlength: '32', value: curFund, placeholder: 'e.g., Care Fund, Benevolence Fund' });
+        const cityIn = el('input', { class: 'input', id: 'l2-words-city-in', maxlength: '48', value: rawCity, placeholder: 'City (e.g., San Jose)' });
+        const stateIn = el('input', { class: 'input', id: 'l2-words-state-in', maxlength: '2', value: rawState, placeholder: 'ST' });
+        const zipIn = el('input', { class: 'input', id: 'l2-words-zip-in', maxlength: '10', value: rawZip, placeholder: 'ZIP / Postal' });
+
+        const LOCALES = [
+          ['en', 'English'],
+          ['es', 'Español (Spanish)'],
+          ['so', 'Soomaali (Somali)'],
+          ['hmn', 'Hmoob (Hmong)'],
+          ['vi', 'Tiếng Việt (Vietnamese)'],
+          ['ar', 'العربية (Arabic)'],
+          ['ru', 'Русский (Russian)'],
+          ['zh', '中文 (Chinese)']
+        ];
+        const langSel = el('select', { class: 'select', id: 'l2-words-lang-sel', 'aria-label': 'Primary church language' },
+          LOCALES.map(([code, lbl]) => el('option', { value: code, text: lbl, selected: code === curLang ? '' : undefined }))
+        );
+
+        const makeChipRow = (inputEl, presets) => el('div', { class: 'stack-row block-gap-xs' },
+          presets.map(p => el('button', {
+            type: 'button',
+            class: 'chip-btn chip-compact',
+            text: p,
+            onClick: () => { inputEl.value = p; }
+          }))
+        );
+
         openMountedComponentSheet({
           title: 'Confirm ' + churchLabel + '’s Words & Languages',
-          orientation: 'These terms automatically shape every Porch, Care Helper, and Care Desk screen.',
+          orientation: 'Edit any word or region below — changes apply live across Porch, Care Helper, and Care Desk.',
           skipAutoTabs: true,
           renderFn: body => {
             body.append(
-              el('div', { class: 'data-list' }, [
-                el('div', { class: 'data-row' }, [el('span', { class: 'muted', text: 'Care Leader Term' }), el('strong', { text: dna.polity?.careLead || 'Care Lead' })]),
-                el('div', { class: 'data-row' }, [el('span', { class: 'muted', text: 'Small Group Term' }), el('strong', { text: dna.polity?.smallGroup || 'Small Group' })]),
-                el('div', { class: 'data-row' }, [el('span', { class: 'muted', text: 'Care Fund Term' }), el('strong', { text: dna.polity?.careFund || 'Care Fund' })]),
-                el('div', { class: 'data-row' }, [el('span', { class: 'muted', text: 'Location & Climate' }), el('strong', { text: [dna.city, dna.stateCode].filter(Boolean).join(', ') || 'Default Region' })])
+              el('div', { class: 'data-list', id: 'l2-words-editor-form' }, [
+                el('div', { class: 'field' }, [
+                  el('label', { text: 'Care Leader Term' }),
+                  leadIn,
+                  makeChipRow(leadIn, ['Care Lead', 'Deacon', 'Elder', 'Shepherd'])
+                ]),
+                el('div', { class: 'field' }, [
+                  el('label', { text: 'Small Group Term' }),
+                  groupIn,
+                  makeChipRow(groupIn, ['Small Group', 'Life Group', 'Community Group', 'Home Group'])
+                ]),
+                el('div', { class: 'field' }, [
+                  el('label', { text: 'Care Fund Term' }),
+                  fundIn,
+                  makeChipRow(fundIn, ['Care Fund', 'Benevolence Fund', 'Deacon Fund', 'Mercy Fund'])
+                ]),
+                el('div', { class: 'field' }, [
+                  el('label', { text: 'Primary Language' }),
+                  langSel
+                ]),
+                el('div', { class: 'field' }, [
+                  el('label', { text: 'Location & Climate (City, State & ZIP)' }),
+                  el('div', { class: 'stack-row' }, [cityIn, stateIn, zipIn])
+                ])
               ]),
               el('div', { class: 'stack-row block-gap-md' }, [
                 el('button', {
                   type: 'button',
+                  id: 'l2-words-save-btn',
                   class: 'btn btn-emerald btn-sm',
-                  text: 'Looks Good — Confirm ✓',
+                  text: 'Save & Confirm ✓',
                   onClick: () => {
+                    const nextLead = leadIn.value.trim() || 'Care Lead';
+                    const nextGroup = groupIn.value.trim() || 'Small Group';
+                    const nextFund = fundIn.value.trim() || 'Care Fund';
+                    const nextCity = cityIn.value.trim();
+                    const nextState = stateIn.value.trim().toUpperCase().slice(0, 2);
+                    const nextZip = zipIn.value.trim();
+                    const nextLang = langSel.value || 'en';
+
+                    updateTenantConfig({
+                      terminologyOverrides: {
+                        ...(getConfig().terminologyOverrides || {}),
+                        careLead: nextLead,
+                        smallGroup: nextGroup,
+                        careFund: nextFund
+                      },
+                      ...(nextCity ? { cityOverride: nextCity } : {}),
+                      ...(nextState ? { stateCodeOverride: nextState } : {}),
+                      ...(nextZip ? { zipCode: nextZip } : {})
+                    });
+                    if (nextLang !== state.lang) setLanguage(nextLang);
                     document.querySelector('[data-close-shell], .sheet-close, .modal-close')?.click();
-                    markStepDone('words', churchLabel + ' words confirmed ✓');
+                    markStepDone('words', churchLabel + ' words & region saved ✓');
                   }
                 })
               ])
