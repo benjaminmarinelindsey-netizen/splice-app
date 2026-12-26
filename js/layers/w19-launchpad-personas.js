@@ -171,8 +171,9 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
 
           const applied = applyImportedChurchProfile(crawled || { websiteUrl: normUrl }, normUrl);
 
+          const hasImportedLoc = Boolean(applied.zipCode || applied.stateCode);
           const regionFit = resolvePostalToRegionAndPlaybooks(applied.zipCode || '', applied.stateCode || '');
-          updateTenantConfig({ climateProfileId: regionFit.climateProfileId });
+          updateTenantConfig({ climateProfileId: hasImportedLoc ? regionFit.climateProfileId : '', climateId: '' });
           const inferredSetting = inferSettingIdForCity(applied.city || '') || (
             ['large_420', 'larger_850', 'regional_1800', 'multicampus_900'].includes(applied.suggestedSizeTier)
               ? 'suburban'
@@ -189,7 +190,9 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
           }
           updateChurchProfile3Axis(axisPatch);
           const settingLabels = { urban: 'Urban Core', suburban: 'Suburban', small_town: 'Small Town / Exurban', rural: 'Rural' };
-          applied.appliedChanges.push(`Local Fit → ${settingLabels[inferredSetting] || inferredSetting} · ${regionFit.climateLabel}`);
+          applied.appliedChanges.push(hasImportedLoc
+            ? `Local Fit → ${settingLabels[inferredSetting] || inferredSetting} · ${regionFit.climateLabel}`
+            : `Local Fit → Neutral Year-Round Care (add ZIP below to tailor local hazards)`);
           if (applied.detectedPlatform) {
             lp.techRhythm = 'existing_app';
           }
@@ -204,6 +207,8 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
           lp.importedWebsiteUrl = normUrl;
           lp.importedChanges = applied.appliedChanges;
           lp.detectedPlatform = applied.detectedPlatform;
+          lp.gapQuestions = Array.isArray(crawled?.gapQuestions) ? crawled.gapQuestions.slice(0, 3) : [];
+          lp.answeredGapIds = [];
           lp.importedZipMissing = !Boolean(crawled?.zipCode && /^\d{5}/.test(String(crawled.zipCode).trim()));
           lp.importedSummary = crawled
             ? `Active across Splice from ${normUrl}: ${applied.appliedChanges.join(' · ')} ✓`
@@ -557,7 +562,19 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
                 const z = zipIn.value.trim();
                 if (!/^\d{5}$/.test(z)) { showToast('Enter a valid 5-digit US ZIP code.'); return; }
                 zipSaveBtn.disabled = true;
-                const patch = { zipCode: z, churchZip: z };
+                const quickRegion = resolvePostalToRegionAndPlaybooks(z, '');
+                const patch = {
+                  zipCode: z,
+                  churchZip: z,
+                  climateProfileId: quickRegion.climateProfileId,
+                  climateId: '',
+                  _dnaProvenance: { ...(liveCfg._dnaProvenance || {}), location: 'pastor_override' },
+                  ...(quickRegion.derivedState ? {
+                    stateCodeOverride: quickRegion.derivedState,
+                    manualStateLock: true,
+                    campusStateCodes: { ...(liveCfg.campusStateCodes || {}), [state.campusId || 'main']: quickRegion.derivedState }
+                  } : {})
+                };
                 try {
                   const r = await fetch(`https://api.zippopotam.us/us/${z}`, { signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(2500) : undefined });
                   if (r?.ok) {
@@ -578,7 +595,11 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
                 updateTenantConfig(patch);
                 lp.importedZipMissing = false;
                 saveLaunchpadState(lp);
-                showToast(`Centered Community Map & local weather on ZIP ${z}.`);
+                lp.importedChanges = [
+                  ...(Array.isArray(lp.importedChanges) ? lp.importedChanges.filter(c => !/^Local Fit|^Location & Safeguards/.test(c)) : []),
+                  `Local Fit → ZIP ${z} · ${quickRegion.climateLabel}`
+                ];
+                showToast(`Tailored Community Map & local care seeds for ZIP ${z} (${quickRegion.climateLabel}).`);
                 repaint();
               });
               return el('div', { class: 'notice-bar notice-amber block-gap-sm' }, [
@@ -595,8 +616,46 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
             ))
           : null;
 
-        const appliedChangesList = (appliedPills || zipPromptBox)
-          ? el('div', {}, [appliedPills, bulletinIntakeBox, deepReviewBox, zipPromptBox].filter(Boolean))
+        const pendingGaps = (Array.isArray(lp.gapQuestions) ? lp.gapQuestions : (Array.isArray(liveCfg.gapQuestions) ? liveCfg.gapQuestions : []))
+          .filter(q => q && !(Array.isArray(lp.answeredGapIds) && lp.answeredGapIds.includes(q.id)));
+
+        const gapFillerBox = liveCfg.churchNameOverride && pendingGaps.length
+          ? el('div', { class: 'notice-bar notice-harbor block-gap-sm' }, [
+              el('strong', { text: `Confirm ${pendingGaps.length} Quick Detail${pendingGaps.length === 1 ? '' : 's'} (Zero Assumptions)` }),
+              el('p', { class: 'muted block-gap-xs', text: 'Your website did not explicitly state these — tap once to lock them in:' }),
+              ...pendingGaps.map(q => el('div', { class: 'block-gap-xs' }, [
+                el('div', { class: 'muted', text: q.prompt }),
+                el('div', { class: 'stack-row block-gap-xs' }, (q.options || []).map(opt =>
+                  el('button', {
+                    type: 'button',
+                    class: 'btn btn-neutral btn-sm',
+                    text: opt.label,
+                    onClick: () => {
+                      const patch = {};
+                      if (q.id === 'venueType') {
+                        patch.venueType = opt.value;
+                        patch._dnaProvenance = { ...(liveCfg._dnaProvenance || {}), venueType: 'pastor_override' };
+                      } else if (q.id === 'governanceModel') {
+                        patch.governanceModel = opt.value;
+                      } else if (q.id === 'insuranceDriving') {
+                        patch.insuranceShield = { ...(liveCfg.insuranceShield || {}), volunteerDriving: opt.value === 'allow' };
+                      } else if (q.id === 'benevolenceSpectrum') {
+                        patch.benevolenceSpectrum = opt.value;
+                      }
+                      updateTenantConfig(patch);
+                      lp.answeredGapIds = Array.from(new Set([...(lp.answeredGapIds || []), q.id]));
+                      saveLaunchpadState(lp);
+                      showToast(`Saved: ${opt.label} ✓`);
+                      repaint();
+                    }
+                  })
+                ))
+              ]))
+            ])
+          : null;
+
+        const appliedChangesList = (appliedPills || zipPromptBox || gapFillerBox)
+          ? el('div', {}, [appliedPills, bulletinIntakeBox, deepReviewBox, zipPromptBox, gapFillerBox].filter(Boolean))
           : null;
 
         const postImportActions = liveCfg.churchNameOverride

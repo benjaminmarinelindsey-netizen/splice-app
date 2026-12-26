@@ -1,3 +1,5 @@
+import { getBespokeDemoSeeds } from '../core/church-dna.js';
+import { getChurchDNA } from '../core/state.js';
 import { el, clear, showToast, recordReversibleAction } from '../core/dom.js';
 import { state, getTenant, getConfig, getTerm, recordCompletedServe, updateCareQueueStatus, pushCareQueueItem, setSpace, notify, resolveLaneInvolvement } from '../core/state.js';
 import { renderMultiSeasonCareTideControls } from './w10-wave2-caregiving.js';
@@ -358,7 +360,7 @@ export function renderPastorMorningCoffeeBrief(container, { onThankQuietHero = n
       ]),
       el('div', { class: 'card' }, [
         el('span', { class: 'badge badge-amber', text: '2 \u00B7 Steady Helper to Thank' }),
-        el('strong', { class: 'block-gap-sm', text: 'Mark D. (3 early snow clearings & clinic ride)' }),
+        el('strong', { class: 'block-gap-sm', text: getBespokeDemoSeeds(getChurchDNA()).quietHeroContribution }),
         el('p', { class: 'muted', text: 'Send a 15-second personal thank-you note \u2014 zero public leaderboards.' }),
         typeof onThankQuietHero === 'function' ? el('button', { type: 'button', class: 'btn btn-amber btn-sm block-gap-sm', text: 'Send 15-Sec Thank-You', onClick: onThankQuietHero }) : null
       ]),

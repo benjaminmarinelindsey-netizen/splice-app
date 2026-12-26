@@ -995,32 +995,37 @@ export function renderErrandRadarAndFreeGear(container) {
     { id: 'er1', runner: 'Rachel M.', store: `${areaLbl} Local Grocery`, window: 'Next 2 Hours', note: 'Glad to pick up 1–2 porch-drop items for a recovering or homebound neighbor.', claimed: false, expiresAt: Date.now() + 3 * 3600000 }
   ]), { idField: 'runner' });
 
-  const freeGear = filterSafePairs(me, idbGet(FREE_GEAR_KEY, [
-    { id: 'fg1', item: 'Solid Oak Dining Table + 4 Chairs', area: areaLbl, note: 'Clean condition — happy to help load into a pickup.', claimed: false },
-    { id: 'fg2', item: getBespokeDemoSeeds(getChurchDNA()).freeGearItem, area: 'Central Area', note: 'Clean, smoke-free home.', claimed: false }
-  ]), { idField: 'item' });
+  const _dnaSeeds = getBespokeDemoSeeds(getChurchDNA());
+  const rawFreeGear = idbGet(FREE_GEAR_KEY, [
+    { id: 'fg1', seedOrigin: 'demo', item: 'Solid Oak Dining Table + 4 Chairs', area: areaLbl, note: 'Clean condition — happy to help load into a pickup.', claimed: false },
+    { id: 'fg2', seedOrigin: 'demo', item: _dnaSeeds.freeGearItem, area: 'Central Area', note: 'Clean, smoke-free home.', claimed: false }
+  ]).map(x => (x && x.id === 'fg2' && !x.claimed) ? { ...x, seedOrigin: 'demo', item: _dnaSeeds.freeGearItem } : x);
+  const freeGear = filterSafePairs(me, rawFreeGear, { idField: 'item' });
 
   const smallWishes = filterSafePairs(me, idbGet(SMALL_WISHES_KEY, [
-    { id: 'sw1', kind: 'Quick Borrow (48h)', item: '2 Folding Banquet Tables for Saturday Graduation Open House', postedBy: 'Hannah T.', area: 'Northside', fulfilled: false },
-    { id: 'sw2', kind: 'Small Wish', item: 'Sturdy Cardboard Moving Boxes (10–15 Medium)', postedBy: 'Marcus D.', area: 'West Corridor', fulfilled: false }
+    { id: 'sw1', seedOrigin: 'demo', kind: 'Quick Borrow (48h)', item: '2 Folding Banquet Tables for Saturday Graduation Open House', postedBy: 'Hannah T.', area: 'Northside', fulfilled: false },
+    { id: 'sw2', seedOrigin: 'demo', kind: 'Small Wish', item: 'Sturdy Cardboard Moving Boxes (10–15 Medium)', postedBy: 'Marcus D.', area: 'West Corridor', fulfilled: false }
   ]), { idField: 'postedBy' });
 
-  const bulkSplits = filterSafePairs(me, idbGet(BULK_COOP_KEY, [
-    { id: 'bc1', item: '50-lb Bag Pet-Safe Sidewalk Ice Melt (4-Way At-Cost Split)', host: 'Thomas W.', shareNote: '~$6 per bucket · Zero markup', spotsLeft: 2, joined: false },
-    { id: 'bc2', item: 'Local Orchard Honeycrisp Apples — Full Bushel Crate (3 Families)', host: 'Claire P.', shareNote: 'Exact farm-stand receipt split', spotsLeft: 1, joined: false }
-  ]), { idField: 'host' });
+  const rawBulkSplits = idbGet(BULK_COOP_KEY, [
+    { id: 'bc1', seedOrigin: 'demo', item: _dnaSeeds.bulkCoopItem, host: 'Thomas W.', shareNote: _dnaSeeds.bulkCoopNote, spotsLeft: 2, joined: false },
+    { id: 'bc2', seedOrigin: 'demo', item: 'Local Orchard Honeycrisp Apples — Full Bushel Crate (3 Families)', host: 'Claire P.', shareNote: 'Exact farm-stand receipt split', spotsLeft: 1, joined: false }
+  ]).map(x => (x && x.id === 'bc1' && !x.joined) ? { ...x, seedOrigin: 'demo', item: _dnaSeeds.bulkCoopItem, shareNote: _dnaSeeds.bulkCoopNote } : x);
+  const bulkSplits = filterSafePairs(me, rawBulkSplits, { idField: 'host' });
 
-  const foodRescues = filterSafePairs(me, getActiveItems(FOOD_RESCUE_KEY, [
+  const rawFoodRescues = getActiveItems(FOOD_RESCUE_KEY, [
     {
       id: 'fr1',
+      seedOrigin: 'demo',
       title: '6 Unopened Foil Pans of Baked Lasagna & Salad Kits (Fellowship Luncheon Surplus)',
-      pickupSpot: 'Church Kitchen Side Door',
-      allergenNote: 'Contains Wheat, Milk · Kept chilled at 37°F',
+      pickupSpot: _dnaSeeds.foodRescuePickupSpot,
+      allergenNote: _dnaSeeds.foodRescueAllergenNote,
       portionsLeft: 4,
       claimedByMe: false,
       expiresAt: Date.now() + 75 * 60000
     }
-  ]), { idField: 'title' });
+  ]).map(x => (x && x.id === 'fr1' && !x.claimedByMe) ? { ...x, seedOrigin: 'demo', pickupSpot: _dnaSeeds.foodRescuePickupSpot, allergenNote: _dnaSeeds.foodRescueAllergenNote } : x);
+  const foodRescues = filterSafePairs(me, rawFoodRescues, { idField: 'title' });
 
   const postErrandSheet = () => {
     const storeIn = el('input', { class: 'input', placeholder: 'e.g., Coborn’s, Pharmacy, or Hardware Store' });

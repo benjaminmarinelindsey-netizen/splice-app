@@ -1198,16 +1198,25 @@ export function getTenant() {
   const overrideZip = String(cfg.zipCode || cfg.churchZip || '').trim();
   const overridePhone = String(cfg.carePhoneOverride || '').trim();
   const overrideInvite = String(cfg.inviteCode || '').trim();
-  const resolvedState = overrideState || base.stateCode;
+  const zipDerivedState = /^\d{5}$/.test(overrideZip) ? deriveStateFromZip(overrideZip) : '';
+  const hasCustomChurch = Boolean(overrideName || cfg.churchWebsiteUrl);
+  const resolvedState = overrideState || zipDerivedState || (hasCustomChurch ? '' : base.stateCode);
+  const resolvedZip = overrideZip || ((!overrideState && !hasCustomChurch) ? base.zipCode : '');
   const resolvedCity = overrideCity
     ? (resolvedState && !overrideCity.toUpperCase().endsWith(', ' + resolvedState) ? `${overrideCity}, ${resolvedState}` : overrideCity)
-    : (overrideState && overrideState !== base.stateCode ? `${overrideState} Community` : base.city);
+    : (resolvedState && resolvedState !== base.stateCode ? `${resolvedState} Community` : (hasCustomChurch ? '' : base.city));
+  const hasCustomCoords = Number.isFinite(Number(cfg.churchLat)) && Number.isFinite(Number(cfg.churchLng)) && Number(cfg.churchLat) !== 0;
+  const resolvedLat = hasCustomCoords ? Number(cfg.churchLat) : ((overrideState || zipDerivedState || hasCustomChurch) ? null : base.lat);
+  const resolvedLng = hasCustomCoords ? Number(cfg.churchLng) : ((overrideState || zipDerivedState || hasCustomChurch) ? null : base.lng);
   return {
     ...base,
     name: overrideName || base.name,
     city: resolvedCity,
     stateCode: resolvedState,
-    zipCode: overrideZip || base.zipCode,
+    zipCode: resolvedZip,
+    lat: resolvedLat,
+    lng: resolvedLng,
+    sizeTier: state.pilotScale || base.sizeTier,
     carePhone: overridePhone || base.carePhone,
     inviteCode: overrideInvite || base.inviteCode
   };
@@ -2706,7 +2715,39 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
   if (resolvedZip) {
     patch.zipCode = resolvedZip;
     patch.churchZip = resolvedZip;
+    patch.climateId = '';
+    patch._dnaProvenance = { ...(cfg._dnaProvenance || {}), location: 'crawl_inferred' };
+  } else if (churchName && !validState) {
+    patch.stateCodeOverride = '';
+    patch.zipCode = '';
+    patch.churchZip = '';
+    patch.cityOverride = city || '';
+    patch.climateId = '';
+    patch.climateProfileId = '';
+    patch._dnaProvenance = { ...(cfg._dnaProvenance || {}), location: 'unknown' };
   }
+  if (ext.countryCode && /^[A-Za-z]{2}$/.test(String(ext.countryCode).trim())) {
+    patch.countryCode = String(ext.countryCode).trim().toUpperCase();
+  }
+  if (ext.venueType && ['owned_building', 'portable_school', 'portable_other', 'shared_roof', 'house_network'].includes(ext.venueType)) {
+    patch.venueType = ext.venueType;
+    patch._dnaProvenance = { ...(patch._dnaProvenance || cfg._dnaProvenance || {}), venueType: 'crawl_verified' };
+    const vLbl = { owned_building: 'Permanent Building', portable_school: 'Portable (School)', portable_other: 'Portable Venue', shared_roof: 'Shared Roof', house_network: 'House Network' }[ext.venueType];
+    if (vLbl) appliedChanges.push(`Venue → ${vLbl}`);
+  }
+  if (ext.multiCampusDetected) patch.multiCampusDetected = true;
+  if (ext.groundedDna && typeof ext.groundedDna === 'object') {
+    patch.groundedDna = ext.groundedDna;
+    const gf = ext.groundedDna.fields || {};
+    if (gf.polityFamily?.verified && gf.polityFamily.value) patch.polityFamily = gf.polityFamily.value;
+    if (gf.smallGroupTerm?.verified && gf.smallGroupTerm.value) {
+      patch.terminologyOverrides = { ...(patch.terminologyOverrides || cfg.terminologyOverrides || {}), smallGroup: String(gf.smallGroupTerm.value).slice(0, 36) };
+    }
+    if (gf.careTeamTerm?.verified && gf.careTeamTerm.value) {
+      patch.terminologyOverrides = { ...(patch.terminologyOverrides || cfg.terminologyOverrides || {}), careTeam: String(gf.careTeamTerm.value).slice(0, 36) };
+    }
+  }
+  if (Array.isArray(ext.gapQuestions)) patch.gapQuestions = ext.gapQuestions.slice(0, 3);
   if (city || validState || explicitZip) {
     const locParts = [city && validState ? `${city}, ${validState}` : (city || validState), explicitZip ? `ZIP ${explicitZip}` : (resolvedZip ? `Region ${resolvedZip}` : '')].filter(Boolean);
     appliedChanges.push(`Location & Safeguards → ${locParts.join(' · ')}`);
@@ -2725,7 +2766,7 @@ export function applyImportedChurchProfile(rawMeta = {}, fallbackUrl = '') {
     const vp = VOCAB_PRESETS[inferredVocab];
     patch.vocabPreset = inferredVocab;
     patch.terminology = { careTeam: vp.careTeam, careLead: vp.careLead, smallGroup: vp.smallGroup, careFund: vp.careFund };
-    patch.terminologyOverrides = { careTeam: vp.careTeam, careLead: vp.careLead, smallGroup: vp.smallGroup, careFund: vp.careFund };
+    patch.terminologyOverrides = { careTeam: vp.careTeam, careLead: vp.careLead, smallGroup: vp.smallGroup, careFund: vp.careFund, ...(patch.terminologyOverrides || {}) };
     appliedChanges.push(`Ministry Terms → ${vp.careLead} / ${vp.careTeam}`);
   }
   if (serviceTimes) {
@@ -3116,20 +3157,84 @@ export function markMemberHomegoing({
 
 
 // ===== v28.7.0 GLOBAL 8-AXIS CHURCHDNA & MEMBERDNA ACCESSORS =====
-export function getChurchDNA() {
+const RESOLVER_TO_DNA_CLIMATE = {
+  northern_winter_frost: 'snow_freeze',
+  western_wildfire_heat: 'wildfire_smoke',
+  desert_extreme_heat: 'extreme_heat',
+  gulf_atlantic_hurricane: 'hurricane_cyclone',
+  plains_tornado_hail: 'tornado_severe',
+  temperate_all_season: 'temperate'
+};
+
+const VOCAB_TO_DNA_POLITY = {
+  care_team: 'non_denom',
+  ministry_life: 'non_denom',
+  deacons_sunday: 'baptist',
+  elders_shepherds: 'reformed'
+};
+
+// Canonical 4-Scope Inheritance Resolver: Platform Neutral -> Org DNA -> Campus DNA -> Member Overlay
+export function getEffectiveDNA(campusId = null, { monthIndex = null } = {}) {
+  const activeCampus = String(campusId || state.campusId || 'main');
   const tenant = getTenant();
   const cfg = getConfig();
-  return resolveChurchDNA(tenant, cfg, {
+  const campusOverride = (cfg.campusLocations && cfg.campusLocations[activeCampus]) ? cfg.campusLocations[activeCampus] : {};
+  const campusState = (cfg.campusStateCodes && cfg.campusStateCodes[activeCampus]) ? String(cfg.campusStateCodes[activeCampus]).toUpperCase() : '';
+  const effectiveTenant = {
+    ...tenant,
+    stateCode: campusOverride.stateCode || (activeCampus !== 'main' && campusState ? campusState : tenant.stateCode),
+    zipCode: campusOverride.zipCode || tenant.zipCode,
+    city: campusOverride.city || tenant.city,
+    lat: campusOverride.lat ?? tenant.lat,
+    lng: campusOverride.lng ?? tenant.lng
+  };
+
+  const hasRealLocation = Boolean(effectiveTenant.stateCode || /^\d{5}$/.test(String(effectiveTenant.zipCode || '')));
+  const isCampusCustomLoc = Boolean(campusOverride.zipCode || campusOverride.stateCode);
+  const mappedClimate = cfg.climateId || (!isCampusCustomLoc && hasRealLocation && cfg.climateProfileId ? (RESOLVER_TO_DNA_CLIMATE[cfg.climateProfileId] || '') : '');
+  const threeAxisSetting = cfg.churchProfile3Axis?.setting || state.churchProfile3Axis?.setting || '';
+  const presetTerms = (cfg.vocabPreset && VOCAB_PRESETS[cfg.vocabPreset]) ? VOCAB_PRESETS[cfg.vocabPreset] : {};
+  const mergedTerms = {
+    ...(presetTerms.pastor ? { pastor: presetTerms.pastor } : {}),
+    ...(presetTerms.careTeam ? { careTeam: presetTerms.careTeam } : {}),
+    ...(presetTerms.careLead ? { careLead: presetTerms.careLead } : {}),
+    ...(presetTerms.smallGroup ? { smallGroup: presetTerms.smallGroup } : {}),
+    ...(presetTerms.careFund ? { careFund: presetTerms.careFund } : {}),
+    ...(cfg.terminology || {}),
+    ...(cfg.terminologyOverrides || {}),
+    ...(cfg.customTerms || {})
+  };
+  const bridgedCfg = {
+    ...cfg,
+    _activeCampusId: activeCampus,
+    climateId: mappedClimate,
+    settlementId: cfg.settlementId || (threeAxisSetting && (cfg.churchNameOverride || cfg.churchWebsiteUrl || cfg.stateCodeOverride || cfg.zipCode) ? threeAxisSetting : ''),
+    polityId: cfg.polityId || VOCAB_TO_DNA_POLITY[cfg.vocabPreset] || '',
+    customTerms: mergedTerms,
+    languages: (Array.isArray(cfg.languages) && cfg.languages.length) ? cfg.languages : (cfg.enabledLanguages || [])
+  };
+  return resolveChurchDNA(effectiveTenant, bridgedCfg, {
     aiCompiled: cfg.churchDnaCompiled || null,
-    pastorOverrides: cfg.churchDnaOverrides || null
+    pastorOverrides: cfg.churchDnaOverrides || null,
+    monthIndex
   });
+}
+
+export function getChurchDNA() {
+  return getEffectiveDNA(state.campusId || 'main');
 }
 
 export function getMemberDNA() {
   const base = getChurchDNA();
   const ov = (state.profile && typeof state.profile.memberDna === 'object' && state.profile.memberDna) ? state.profile.memberDna : {};
   return {
-    deliveryPreference: ov.deliveryPreference || 'church_default',
+    deliveryPreference: ov.deliveryPreference || base.settlement?.deliverySurface || 'church_default',
+    hospitalityStyle: ov.hospitalityStyle || base.culture?.hospitalityStyle || 'quiet_drop',
+    visitModesty: ov.visitModesty || base.culture?.visitModestyDefault || 'any_vetted',
+    preferredAddress: String(ov.preferredAddress || '').trim(),
+    sensoryNoKnockTextFirst: Boolean(ov.sensoryNoKnockTextFirst),
+    warmCookedMealsPreferred: Boolean(ov.warmCookedMealsPreferred),
+    gatedAccessNote: String(ov.gatedAccessNote || '').trim(),
     voiceFirst: typeof ov.voiceFirst === 'boolean' ? ov.voiceFirst : Boolean(base.connectivity?.voiceFirst),
     lowData: typeof ov.lowData === 'boolean' ? ov.lowData : Boolean(base.connectivity?.lowData)
   };

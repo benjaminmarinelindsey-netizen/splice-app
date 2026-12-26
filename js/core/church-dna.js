@@ -145,40 +145,163 @@ const HEAT_US_STATES = new Set(['AZ','NM']);
 const HURRICANE_US_STATES = new Set(['FL','LA','MS','AL','GA','SC','NC','HI','PR','TX']);
 const TORNADO_US_STATES = new Set(['OK','KS','AR','MO','TN','KY','VA','WV','MD','DE','NJ']);
 
-export function inferClimateId({ countryCode = 'US', stateCode = '', city = '', latitude = null } = {}) {
+const GLOBAL_COUNTRY_DEFAULTS = {
+  US: { primaryLanguage: 'en', secondaryLanguages: ['es'], unitSystem: 'imperial', addressModel: 'street_postal', weekStart: 'sun', hourCycle: 'h12', timeOrientation: 'monochronic', worldviewPrimary: 'guilt_innocence', trustStyle: 'task_cognitive', hospitalityStyle: 'quiet_drop', visitModestyDefault: 'any_vetted', postpartumTradition: 'standard', griefMilestones: [7, 30, 365], allergenStandard: 'us_fda_9', privacyRegime: 'us_tcpa', screeningScheme: 'us_tiered', primaryChannel: 'sms_rcs', paymentRail: 'us_ach_check', nameOrder: 'given_first', honorificCulture: 'casual' },
+  CA: { primaryLanguage: 'en', secondaryLanguages: ['fr'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'sun', hourCycle: 'h12', timeOrientation: 'monochronic', worldviewPrimary: 'guilt_innocence', trustStyle: 'task_cognitive', hospitalityStyle: 'quiet_drop', visitModestyDefault: 'any_vetted', postpartumTradition: 'standard', griefMilestones: [7, 30, 365], allergenStandard: 'ca_11', privacyRegime: 'ca_pipeda', screeningScheme: 'ca_vsc', primaryChannel: 'sms_rcs', paymentRail: 'ca_interac', nameOrder: 'given_first', honorificCulture: 'casual' },
+  GB: { primaryLanguage: 'en', secondaryLanguages: [], unitSystem: 'uk_hybrid', addressModel: 'street_postal', weekStart: 'mon', hourCycle: 'h24', timeOrientation: 'monochronic', worldviewPrimary: 'guilt_innocence', trustStyle: 'task_cognitive', hospitalityStyle: 'brief_visit', visitModestyDefault: 'any_vetted', postpartumTradition: 'standard', griefMilestones: [7, 30, 365], allergenStandard: 'eu_uk_14', privacyRegime: 'eu_uk_gdpr', screeningScheme: 'uk_dbs', primaryChannel: 'whatsapp', paymentRail: 'uk_fps', nameOrder: 'given_first', honorificCulture: 'moderate' },
+  AU: { primaryLanguage: 'en', secondaryLanguages: [], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'mon', hourCycle: 'h12', timeOrientation: 'monochronic', worldviewPrimary: 'guilt_innocence', trustStyle: 'task_cognitive', hospitalityStyle: 'quiet_drop', visitModestyDefault: 'any_vetted', postpartumTradition: 'standard', griefMilestones: [7, 30, 365], allergenStandard: 'au_nz_peal', privacyRegime: 'au_privacy', screeningScheme: 'au_wwcc', primaryChannel: 'whatsapp', paymentRail: 'au_npp', nameOrder: 'given_first', honorificCulture: 'casual' },
+  NZ: { primaryLanguage: 'en', secondaryLanguages: ['mi'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'mon', hourCycle: 'h12', timeOrientation: 'monochronic', worldviewPrimary: 'guilt_innocence', trustStyle: 'relational_affective', hospitalityStyle: 'brief_visit', visitModestyDefault: 'any_vetted', postpartumTradition: 'standard', griefMilestones: [7, 30, 365], allergenStandard: 'au_nz_peal', privacyRegime: 'au_privacy', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'nz_bank', nameOrder: 'given_first', honorificCulture: 'casual' },
+  BR: { primaryLanguage: 'pt', secondaryLanguages: ['en', 'es'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'sun', hourCycle: 'h24', timeOrientation: 'polychronic', worldviewPrimary: 'honor_shame', trustStyle: 'relational_affective', hospitalityStyle: 'shared_table', visitModestyDefault: 'any_vetted', postpartumTradition: 'cuarentena_40', griefMilestones: [7, 30, 365], allergenStandard: 'codex', privacyRegime: 'br_lgpd', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'pix', nameOrder: 'given_first', honorificCulture: 'warm_familial' },
+  MX: { primaryLanguage: 'es', secondaryLanguages: ['en'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'sun', hourCycle: 'h12', timeOrientation: 'polychronic', worldviewPrimary: 'honor_shame', trustStyle: 'relational_affective', hospitalityStyle: 'shared_table', visitModestyDefault: 'any_vetted', postpartumTradition: 'cuarentena_40', griefMilestones: [9, 40, 365], allergenStandard: 'codex', privacyRegime: 'global_min', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'spei', nameOrder: 'given_first', honorificCulture: 'warm_familial' },
+  CO: { primaryLanguage: 'es', secondaryLanguages: ['en'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'mon', hourCycle: 'h12', timeOrientation: 'polychronic', worldviewPrimary: 'honor_shame', trustStyle: 'relational_affective', hospitalityStyle: 'shared_table', visitModestyDefault: 'any_vetted', postpartumTradition: 'cuarentena_40', griefMilestones: [9, 40, 365], allergenStandard: 'codex', privacyRegime: 'global_min', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'cash_voucher', nameOrder: 'given_first', honorificCulture: 'warm_familial' },
+  PE: { primaryLanguage: 'es', secondaryLanguages: ['en'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'mon', hourCycle: 'h12', timeOrientation: 'polychronic', worldviewPrimary: 'honor_shame', trustStyle: 'relational_affective', hospitalityStyle: 'shared_table', visitModestyDefault: 'any_vetted', postpartumTradition: 'cuarentena_40', griefMilestones: [9, 40, 365], allergenStandard: 'codex', privacyRegime: 'global_min', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'cash_voucher', nameOrder: 'given_first', honorificCulture: 'warm_familial' },
+  DE: { primaryLanguage: 'de', secondaryLanguages: ['en'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'mon', hourCycle: 'h24', timeOrientation: 'monochronic', worldviewPrimary: 'guilt_innocence', trustStyle: 'task_cognitive', hospitalityStyle: 'quiet_drop', visitModestyDefault: 'any_vetted', postpartumTradition: 'standard', griefMilestones: [7, 30, 365], allergenStandard: 'eu_uk_14', privacyRegime: 'eu_uk_gdpr', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'sepa_inst', nameOrder: 'given_first', honorificCulture: 'formal' },
+  FR: { primaryLanguage: 'fr', secondaryLanguages: ['en'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'mon', hourCycle: 'h24', timeOrientation: 'monochronic', worldviewPrimary: 'guilt_innocence', trustStyle: 'relational_affective', hospitalityStyle: 'brief_visit', visitModestyDefault: 'any_vetted', postpartumTradition: 'standard', griefMilestones: [7, 30, 365], allergenStandard: 'eu_uk_14', privacyRegime: 'eu_uk_gdpr', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'sepa_inst', nameOrder: 'given_first', honorificCulture: 'formal' },
+  ES: { primaryLanguage: 'es', secondaryLanguages: ['en'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'mon', hourCycle: 'h24', timeOrientation: 'polychronic', worldviewPrimary: 'honor_shame', trustStyle: 'relational_affective', hospitalityStyle: 'shared_table', visitModestyDefault: 'any_vetted', postpartumTradition: 'cuarentena_40', griefMilestones: [7, 30, 365], allergenStandard: 'eu_uk_14', privacyRegime: 'eu_uk_gdpr', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'sepa_inst', nameOrder: 'given_first', honorificCulture: 'warm_familial' },
+  JP: { primaryLanguage: 'ja', secondaryLanguages: ['en'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'sun', hourCycle: 'h24', timeOrientation: 'monochronic', worldviewPrimary: 'honor_shame', trustStyle: 'relational_affective', hospitalityStyle: 'brief_visit', visitModestyDefault: 'any_vetted', postpartumTradition: 'standard', griefMilestones: [7, 49, 365], allergenStandard: 'jp_8_20', privacyRegime: 'global_min', screeningScheme: 'local_reference', primaryChannel: 'line', paymentRail: 'jp_bank', nameOrder: 'family_first', honorificCulture: 'high_deference' },
+  KR: { primaryLanguage: 'ko', secondaryLanguages: ['en'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'sun', hourCycle: 'h12', timeOrientation: 'monochronic', worldviewPrimary: 'honor_shame', trustStyle: 'relational_affective', hospitalityStyle: 'brief_visit', visitModestyDefault: 'any_vetted', postpartumTradition: 'zuo_yuezi_30', griefMilestones: [3, 49, 365], allergenStandard: 'codex', privacyRegime: 'global_min', screeningScheme: 'local_reference', primaryChannel: 'kakaotalk', paymentRail: 'kr_bank', nameOrder: 'family_first', honorificCulture: 'high_deference' },
+  VN: { primaryLanguage: 'vi', secondaryLanguages: ['en'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'mon', hourCycle: 'h24', timeOrientation: 'polychronic', worldviewPrimary: 'honor_shame', trustStyle: 'relational_affective', hospitalityStyle: 'shared_table', visitModestyDefault: 'same_gender_preferred', postpartumTradition: 'zuo_yuezi_30', griefMilestones: [49, 100, 365], allergenStandard: 'codex', privacyRegime: 'global_min', screeningScheme: 'local_reference', primaryChannel: 'zalo', paymentRail: 'cash_voucher', nameOrder: 'family_first', honorificCulture: 'high_deference' },
+  PH: { primaryLanguage: 'tl', secondaryLanguages: ['en'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'sun', hourCycle: 'h12', timeOrientation: 'polychronic', worldviewPrimary: 'honor_shame', trustStyle: 'relational_affective', hospitalityStyle: 'shared_table', visitModestyDefault: 'any_vetted', postpartumTradition: 'cuarentena_40', griefMilestones: [9, 40, 365], allergenStandard: 'codex', privacyRegime: 'global_min', screeningScheme: 'local_reference', primaryChannel: 'messenger_viber', paymentRail: 'gcash_instapay', nameOrder: 'given_first', honorificCulture: 'warm_familial' },
+  IN: { primaryLanguage: 'hi', secondaryLanguages: ['en'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'sun', hourCycle: 'h12', timeOrientation: 'polychronic', worldviewPrimary: 'honor_shame', trustStyle: 'relational_affective', hospitalityStyle: 'shared_table', visitModestyDefault: 'same_gender_or_couple', postpartumTradition: 'cuarentena_40', griefMilestones: [13, 30, 365], allergenStandard: 'codex', privacyRegime: 'in_dpdp', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'upi', nameOrder: 'given_first', honorificCulture: 'high_deference' },
+  KE: { primaryLanguage: 'sw', secondaryLanguages: ['en'], unitSystem: 'metric', addressModel: 'landmark_pluscode', weekStart: 'sun', hourCycle: 'h12', timeOrientation: 'polychronic', worldviewPrimary: 'honor_shame', trustStyle: 'relational_affective', hospitalityStyle: 'shared_table', visitModestyDefault: 'same_gender_preferred', postpartumTradition: 'cuarentena_40', griefMilestones: [7, 40, 365], allergenStandard: 'codex', privacyRegime: 'global_min', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'mpesa', nameOrder: 'given_first', honorificCulture: 'high_deference' },
+  NG: { primaryLanguage: 'en', secondaryLanguages: ['ha', 'yo', 'ig'], unitSystem: 'metric', addressModel: 'landmark_pluscode', weekStart: 'mon', hourCycle: 'h12', timeOrientation: 'polychronic', worldviewPrimary: 'power_fear', trustStyle: 'relational_affective', hospitalityStyle: 'shared_table', visitModestyDefault: 'same_gender_preferred', postpartumTradition: 'cuarentena_40', griefMilestones: [7, 40, 365], allergenStandard: 'codex', privacyRegime: 'global_min', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'cash_voucher', nameOrder: 'given_first', honorificCulture: 'high_deference' },
+  ZA: { primaryLanguage: 'en', secondaryLanguages: ['zu', 'xh', 'af'], unitSystem: 'metric', addressModel: 'street_postal', weekStart: 'sun', hourCycle: 'h24', timeOrientation: 'polychronic', worldviewPrimary: 'honor_shame', trustStyle: 'relational_affective', hospitalityStyle: 'brief_visit', visitModestyDefault: 'any_vetted', postpartumTradition: 'standard', griefMilestones: [7, 30, 365], allergenStandard: 'codex', privacyRegime: 'za_popia', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'za_eft', nameOrder: 'given_first', honorificCulture: 'moderate' },
+  AE: { primaryLanguage: 'ar', secondaryLanguages: ['en'], unitSystem: 'metric', addressModel: 'po_box', weekStart: 'mon', hourCycle: 'h12', timeOrientation: 'polychronic', worldviewPrimary: 'honor_shame', trustStyle: 'relational_affective', hospitalityStyle: 'shared_table', visitModestyDefault: 'same_gender_or_couple', postpartumTradition: 'cuarentena_40', griefMilestones: [3, 40, 365], allergenStandard: 'codex', privacyRegime: 'global_min', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'cash_voucher', nameOrder: 'single_display', honorificCulture: 'high_deference' },
+  UG: { primaryLanguage: 'en', secondaryLanguages: ['sw'], unitSystem: 'metric', addressModel: 'landmark_pluscode', weekStart: 'mon', hourCycle: 'h12', timeOrientation: 'polychronic', worldviewPrimary: 'power_fear', trustStyle: 'relational_affective', hospitalityStyle: 'shared_table', visitModestyDefault: 'same_gender_preferred', postpartumTradition: 'cuarentena_40', griefMilestones: [7, 40, 365], allergenStandard: 'codex', privacyRegime: 'global_min', screeningScheme: 'local_reference', primaryChannel: 'whatsapp', paymentRail: 'mpesa', nameOrder: 'given_first', honorificCulture: 'high_deference' }
+};
+
+const SOUTHERN_HEMISPHERE_COUNTRIES = new Set(['AU','NZ','ZA','BR','AR','CL','PE','UY','PY','BO','BW','NA','ZW','MZ','MG','ID','PG','FJ','EC','TZ','ZM','MW','AO']);
+const NO_POSTAL_COUNTRIES = new Set(['AE','HK','UG','AO','JM','BS','BO','QA','GH','ZW','FJ','GY','SR','TZ','RW','BI']);
+const RTL_LANGS = new Set(['ar','he','fa','ur']);
+
+export function getSeasonForHemisphere(monthIndex = new Date().getMonth(), hemisphere = 'N') {
+  const m = ((Number(monthIndex) % 12) + 12) % 12;
+  const northSeason = (m === 11 || m <= 1) ? 'winter' : (m <= 4 ? 'spring' : (m <= 7 ? 'summer' : 'autumn'));
+  if (hemisphere !== 'S') return northSeason;
+  const flip = { winter: 'summer', spring: 'autumn', summer: 'winter', autumn: 'spring' };
+  return flip[northSeason];
+}
+
+export function inferHazards({ countryCode = 'US', stateCode = '', postalCode = '', city = '', latitude = null } = {}) {
   const cc = String(countryCode || 'US').toUpperCase();
   const st = String(stateCode || '').toUpperCase();
+  const z3 = /^\d{3}/.test(String(postalCode || '').trim()) ? Number(String(postalCode).trim().slice(0, 3)) : null;
   const cLower = String(city || '').toLowerCase();
 
   if (cc === 'US') {
-    if (WILDFIRE_US_STATES.has(st)) return 'wildfire_smoke';
-    if (HEAT_US_STATES.has(st)) return 'extreme_heat';
-    if (HURRICANE_US_STATES.has(st)) return 'hurricane_cyclone';
-    if (TORNADO_US_STATES.has(st)) return 'tornado_severe';
-    if (st === 'WA' || st === 'OR') {
-      return /seattle|tacoma|portland|eugene|olympia/.test(cLower) ? 'temperate' : 'snow_freeze';
+    // Intra-state US 3-digit ZIP microclimate overrides
+    if (st === 'CA' || (z3 !== null && z3 >= 900 && z3 <= 961)) {
+      if (z3 === 961 || z3 === 957 || /tahoe|truckee|mammoth|big bear|soda springs|quincy|susanville/.test(cLower)) {
+        return ['snow_freeze', 'wildfire_smoke', 'earthquake_tsunami', 'power_outage'];
+      }
+      if (z3 === 922 || /palm springs|indio|el centro|blythe|coachella/.test(cLower)) {
+        return ['extreme_heat', 'earthquake_tsunami', 'power_outage'];
+      }
+      return ['wildfire_smoke', 'extreme_heat', 'earthquake_tsunami', 'power_outage'];
     }
-    if (SNOW_US_STATES.has(st)) return 'snow_freeze';
-    return 'temperate';
+    if (st === 'TX' || (z3 !== null && z3 >= 750 && z3 <= 799)) {
+      if ((z3 !== null && ((z3 >= 770 && z3 <= 779) || (z3 >= 783 && z3 <= 785))) || /houston|galveston|beaumont|corpus christi|brownsville/.test(cLower)) {
+        return ['hurricane_cyclone', 'extreme_heat', 'flood_monsoon', 'power_outage'];
+      }
+      if ((z3 !== null && z3 >= 797 && z3 <= 799) || /el paso|midland|odessa/.test(cLower)) {
+        return ['extreme_heat', 'power_outage'];
+      }
+      return ['tornado_severe', 'extreme_heat', 'power_outage'];
+    }
+    if (st === 'HI' || (z3 !== null && z3 >= 967 && z3 <= 969)) {
+      return ['hurricane_cyclone', 'earthquake_tsunami', 'temperate'];
+    }
+    if (st === 'AK' || (z3 !== null && z3 >= 995 && z3 <= 999)) {
+      return ['snow_freeze', 'earthquake_tsunami'];
+    }
+    if (st === 'WA' || st === 'OR') {
+      if ((z3 !== null && ((z3 >= 980 && z3 <= 986) || (z3 >= 970 && z3 <= 974))) || /seattle|tacoma|portland|eugene|olympia|bellingham|salem/.test(cLower)) {
+        return ['temperate', 'earthquake_tsunami', 'wildfire_smoke'];
+      }
+      return ['wildfire_smoke', 'snow_freeze'];
+    }
+    if (st === 'AZ' || st === 'NV') {
+      if (z3 === 860 || (z3 !== null && z3 >= 894 && z3 <= 898) || /flagstaff|reno|carson|tahoe/.test(cLower)) {
+        return ['snow_freeze', 'wildfire_smoke'];
+      }
+      return ['extreme_heat', 'power_outage'];
+    }
+    if (WILDFIRE_US_STATES.has(st)) return ['wildfire_smoke', 'extreme_heat', 'power_outage'];
+    if (HEAT_US_STATES.has(st)) return ['extreme_heat', 'power_outage'];
+    if (HURRICANE_US_STATES.has(st)) return ['hurricane_cyclone', 'flood_monsoon', 'extreme_heat'];
+    if (TORNADO_US_STATES.has(st)) return ['tornado_severe', 'extreme_heat'];
+    if (SNOW_US_STATES.has(st)) return ['snow_freeze', 'tornado_severe'];
+    if (!st && z3 === null) return ['temperate'];
+    return ['temperate'];
   }
-  if (['CA','NO','SE','FI','IS','RU','PL'].includes(cc)) return 'snow_freeze';
-  if (['PH','TW','JP','BS','JM','CU'].includes(cc)) return 'hurricane_cyclone';
-  if (['AE','SA','EG','QA','KW','OM'].includes(cc)) return 'extreme_heat';
-  if (['AU'].includes(cc)) return 'wildfire_smoke';
-  if (['KE','NG','UG','TZ','GH','BR','IN','CO','PE','ZA'].includes(cc)) return 'temperate';
-  if (typeof latitude === 'number' && Math.abs(latitude) >= 43) return 'snow_freeze';
-  return 'temperate';
+  if (['CA','NO','SE','FI','IS','RU','PL'].includes(cc)) return ['snow_freeze'];
+  if (['JP','TW','PH'].includes(cc)) return ['hurricane_cyclone', 'earthquake_tsunami', 'flood_monsoon'];
+  if (['BS','JM','CU'].includes(cc)) return ['hurricane_cyclone', 'flood_monsoon'];
+  if (['AE','SA','EG','QA','KW','OM'].includes(cc)) return ['extreme_heat'];
+  if (cc === 'AU') return ['wildfire_smoke', 'extreme_heat', 'flood_monsoon'];
+  if (['NZ','CL','ID','TR','PE'].includes(cc)) return ['temperate', 'earthquake_tsunami'];
+  if (cc === 'ZA') return ['temperate', 'power_outage'];
+  if (['GB','IE','FR','DE','NL','BE'].includes(cc)) return ['temperate', 'flood_monsoon'];
+  if (['KE','NG','UG','TZ','GH','BR','IN','CO'].includes(cc)) return ['temperate', 'flood_monsoon'];
+  if (typeof latitude === 'number' && latitude >= 43) return ['snow_freeze'];
+  return ['temperate'];
+}
+
+// 4D Chrono-Climate Resolver (Location x Hemisphere x Current Month)
+export function resolveChronoClimate({ countryCode = 'US', stateCode = '', postalCode = '', city = '', latitude = null, monthIndex = new Date().getMonth(), overrideClimateId = '' } = {}) {
+  const cc = String(countryCode || 'US').toUpperCase();
+  const lat = Number.isFinite(Number(latitude)) ? Number(latitude) : null;
+  const hemisphere = (lat !== null && lat < 0) || SOUTHERN_HEMISPHERE_COUNTRIES.has(cc) ? 'S' : 'N';
+  const activeSeason = getSeasonForHemisphere(monthIndex, hemisphere);
+  const hazards = inferHazards({ countryCode: cc, stateCode, postalCode, city, latitude: lat });
+  const basePrimary = (overrideClimateId && CLIMATE_PROFILES[overrideClimateId])
+    ? overrideClimateId
+    : (hazards.find(h => CLIMATE_PROFILES[h]) || 'temperate');
+
+  // Shift active seasonal gear/seeds out of winter-only snow during warm summer months
+  let activeSeasonalFocus = basePrimary;
+  if (basePrimary === 'snow_freeze' && activeSeason === 'summer') {
+    activeSeasonalFocus = hazards.includes('wildfire_smoke')
+      ? 'wildfire_smoke'
+      : (hazards.includes('tornado_severe') ? 'tornado_severe' : 'temperate');
+  }
+  return {
+    hemisphere,
+    monthIndex: ((Number(monthIndex) % 12) + 12) % 12,
+    activeSeason,
+    primaryHazard: basePrimary,
+    activeSeasonalFocus,
+    hazards: Array.from(new Set([basePrimary, ...hazards]))
+  };
+}
+
+export function inferClimateId({ countryCode = 'US', stateCode = '', postalCode = '', city = '', latitude = null } = {}) {
+  const hazards = inferHazards({ countryCode, stateCode, postalCode, city, latitude });
+  const primary = hazards.find(h => CLIMATE_PROFILES[h]);
+  return primary || 'temperate';
 }
 
 export function inferSettlementId({ countryCode = 'US', city = '', sizeTier = '', settlementHint = '' } = {}) {
-  if (settlementHint && SETTLEMENT_PROFILES[settlementHint]) return settlementHint;
+  const hintMap = {
+    urban: 'dense_urban',
+    dense_urban: 'dense_urban',
+    suburban: 'suburban_town',
+    small_town: 'suburban_town',
+    suburban_town: 'suburban_town',
+    rural: 'rural_township',
+    rural_township: 'rural_township',
+    house_or_distributed: 'house_or_distributed',
+    informal_or_global_south: 'informal_or_global_south'
+  };
+  const mappedHint = hintMap[String(settlementHint || '').toLowerCase()];
+  if (mappedHint && SETTLEMENT_PROFILES[mappedHint]) return mappedHint;
   const c = String(city || '').toLowerCase();
   const cc = String(countryCode || 'US').toUpperCase();
-  if (/new york|manhattan|brooklyn|chicago|san francisco|boston|seattle|london|seoul|tokyo|singapore|hong kong|paris|toronto/.test(c)) {
+  if (/new york|manhattan|brooklyn|queens|bronx|chicago|san francisco|san jose|oakland|los angeles|san diego|sacramento|boston|seattle|portland|houston|dallas|austin|san antonio|fort worth|phoenix|miami|atlanta|denver|minneapolis|saint paul|st\. paul|philadelphia|washington|baltimore|detroit|charlotte|nashville|london|seoul|tokyo|singapore|hong kong|paris|toronto|sydney|melbourne|s[aã]o paulo|mexico city|nairobi|lagos|manila/.test(c)) {
     return 'dense_urban';
   }
   if (['KE','NG','IN','PH','BR','UG','TZ'].includes(cc)) return 'informal_or_global_south';
-  if (sizeTier === 'micro_under_40') return 'house_or_distributed';
+  if (sizeTier === 'micro_under_40' || sizeTier === 'micro_25') return 'house_or_distributed';
   return 'suburban_town';
 }
 
@@ -186,22 +309,118 @@ export function inferSettlementId({ countryCode = 'US', city = '', sizeTier = ''
  * Deterministically compiles a complete 8-Axis ChurchDNA Manifest (0ms, 100% offline-safe).
  * Optional `aiCompiled` and `pastorOverrides` merge cleanly on top before Firewall validation.
  */
-export function resolveChurchDNA(tenant = {}, cfg = {}, { aiCompiled = null, pastorOverrides = null } = {}) {
-  const countryCode = String(tenant.countryCode || cfg.countryCode || 'US').toUpperCase();
-  const stateCode = String(tenant.stateCode || cfg.stateCode || '').toUpperCase();
+export function resolveChurchDNA(tenant = {}, cfg = {}, { aiCompiled = null, pastorOverrides = null, monthIndex = null } = {}) {
+  const countryCode = String(cfg.countryCode || tenant.countryCode || 'US').toUpperCase();
+  const stateCode = String(tenant.stateCode || cfg.stateCodeOverride || cfg.stateCode || '').toUpperCase();
+  const postalCode = String(tenant.zipCode || cfg.zipCode || cfg.churchZip || '').trim();
   const city = String(tenant.city || '');
+  const lat = Number.isFinite(Number(tenant.lat)) ? Number(tenant.lat) : null;
+  const lng = Number.isFinite(Number(tenant.lng)) ? Number(tenant.lng) : null;
   const posture = ['open', 'sensitive', 'stealth'].includes(cfg.securityPosture || tenant.securityPosture)
     ? (cfg.securityPosture || tenant.securityPosture)
     : 'open';
 
-  const climateId = cfg.climateId || inferClimateId({ countryCode, stateCode, city, latitude: tenant.lat });
-  const settlementId = cfg.settlementId || inferSettlementId({ countryCode, city, sizeTier: tenant.sizeTier, settlementHint: cfg.settlementId });
+  const effectiveMonth = (typeof monthIndex === 'number' && Number.isFinite(monthIndex))
+    ? monthIndex
+    : (typeof cfg._monthOverride === 'number' ? cfg._monthOverride : new Date().getMonth());
+
+  // Zone 1 Deterministic 4D Chrono-Climate (never overridden by unverified AI)
+  const chrono = resolveChronoClimate({
+    countryCode,
+    stateCode,
+    postalCode,
+    city,
+    latitude: lat,
+    monthIndex: effectiveMonth,
+    overrideClimateId: cfg.climateId || ''
+  });
+  const climateId = chrono.primaryHazard;
+  const hazards = chrono.hazards;
+
+  const settlementId = inferSettlementId({
+    countryCode,
+    city,
+    sizeTier: tenant.sizeTier || cfg.sizeTier || '',
+    settlementHint: cfg.settlementId || ''
+  });
   const polityId = POLITY_PROFILES[cfg.polityId] ? cfg.polityId : 'non_denom';
 
   const civic = COUNTRY_SAFETY_REGISTRY[countryCode] || COUNTRY_SAFETY_REGISTRY.DEFAULT;
+  const countryMeta = GLOBAL_COUNTRY_DEFAULTS[countryCode] || {
+    primaryLanguage: 'en',
+    secondaryLanguages: [],
+    unitSystem: countryCode === 'US' ? 'imperial' : 'metric',
+    addressModel: NO_POSTAL_COUNTRIES.has(countryCode) ? 'landmark_pluscode' : 'street_postal',
+    weekStart: 'mon',
+    hourCycle: 'h24',
+    timeOrientation: 'monochronic',
+    worldviewPrimary: 'guilt_innocence',
+    trustStyle: 'relational_affective',
+    hospitalityStyle: 'brief_visit',
+    visitModestyDefault: 'any_vetted',
+    postpartumTradition: 'standard',
+    griefMilestones: [7, 30, 365],
+    allergenStandard: 'codex',
+    privacyRegime: 'global_min',
+    screeningScheme: 'local_reference',
+    primaryChannel: 'whatsapp',
+    paymentRail: 'cash_voucher',
+    nameOrder: 'given_first',
+    honorificCulture: 'moderate'
+  };
   const climate = CLIMATE_PROFILES[climateId] || CLIMATE_PROFILES.temperate;
   const settlement = SETTLEMENT_PROFILES[settlementId] || SETTLEMENT_PROFILES.suburban_town;
   const polity = POLITY_PROFILES[polityId];
+
+  const density = settlementId === 'dense_urban'
+    ? 'dense_urban'
+    : (settlementId === 'rural_township' ? 'rural' : 'suburban');
+  const deliverySurface = settlementId === 'dense_urban'
+    ? 'lobby_curbside'
+    : (settlementId === 'informal_or_global_south' ? 'hand_to_hand' : 'front_porch');
+  const mobility = settlementId === 'dense_urban' ? 'transit_walk' : 'car';
+
+  const polityFamilyMap = {
+    anglican: 'episcopal',
+    catholic: 'episcopal',
+    orthodox: 'episcopal',
+    episcopal: 'episcopal',
+    methodist: 'connexional',
+    lutheran: 'connexional',
+    reformed: 'presbyterian',
+    presbyterian: 'presbyterian',
+    baptist: 'congregational',
+    pentecostal: 'pentecostal',
+    house_church: 'house',
+    non_denom: 'non_denom'
+  };
+  const rawPolityKey = String(cfg.polityId || '').toLowerCase();
+  const polityFamily = cfg.polityFamily || polityFamilyMap[rawPolityKey] || polityFamilyMap[polityId] || 'non_denom';
+  const sacramentalCare = Boolean(cfg.sacramentalCare || cfg.liturgicalHomeboundCommunion || polityFamily === 'episcopal');
+
+  const primaryLanguage = String(cfg.primaryLanguage || countryMeta.primaryLanguage || 'en').toLowerCase();
+  const baseLangs = Array.isArray(cfg.languages) && cfg.languages.length
+    ? cfg.languages
+    : Array.from(new Set([primaryLanguage, ...countryMeta.secondaryLanguages, 'en']));
+  const secondaryLanguages = baseLangs.filter(l => l !== primaryLanguage);
+
+  const sizeTier = tenant.sizeTier || cfg.sizeTier || 'mid_200';
+  const topology = cfg.topology || (cfg.multiCampusDetected || sizeTier === 'multicampus_900'
+    ? 'multi_campus'
+    : (settlementId === 'house_or_distributed' ? 'house_network' : 'single_site'));
+  const staffBench = cfg.staffBench || (['micro_25', 'micro_under_40', 'small_45', 'chapel_45'].includes(sizeTier) ? 'solo_bivoc' : 'multi_staff');
+  const venueType = cfg.venueType || (topology === 'house_network' ? 'house_network' : 'owned_building');
+  const lifecycleStage = cfg.lifecycleStage || 'established';
+  const worldviewPrimary = cfg.worldviewPrimary || countryMeta.worldviewPrimary || 'guilt_innocence';
+  const helpSeekingMode = cfg.helpSeekingMode || (worldviewPrimary === 'honor_shame' ? 'reverse_offer_first' : 'direct_self_serve');
+  const insuranceShield = {
+    volunteerDriving: cfg.insuranceShield?.volunteerDriving !== false,
+    laddersAndPowerTools: Boolean(cfg.insuranceShield?.laddersAndPowerTools),
+    inHomeChildcare: Boolean(cfg.insuranceShield?.inHomeChildcare),
+    homeCookedMeals: cfg.insuranceShield?.homeCookedMeals !== false,
+    layMentoring: cfg.insuranceShield?.layMentoring !== false
+  };
+  const benevolenceSpectrum = cfg.benevolenceSpectrum || 'guided_stewardship';
 
   const isStealth = posture === 'stealth';
   const voice = isStealth
@@ -224,25 +443,97 @@ export function resolveChurchDNA(tenant = {}, cfg = {}, { aiCompiled = null, pas
         hospitalityWord: countryCode === 'US' || countryCode === 'CA' ? 'a warm drink or quick hello' : 'tea or a warm visit'
       };
 
+  const geo = {
+    countryCode,
+    admin1: stateCode,
+    postalCode,
+    city,
+    lat,
+    lng,
+    hemisphere: chrono.hemisphere,
+    unitSystem: cfg.unitSystem || countryMeta.unitSystem,
+    addressModel: cfg.addressModel || countryMeta.addressModel
+  };
+  const time = {
+    timezone: tenant.timezone || cfg.timezone || 'UTC',
+    weekStart: cfg.weekStart || countryMeta.weekStart,
+    hourCycle: cfg.hourCycle || countryMeta.hourCycle,
+    timeOrientation: cfg.timeOrientation || countryMeta.timeOrientation,
+    gatheringDay: cfg.gatheringDay || civic.gatheringDay,
+    liturgicalCalendar: cfg.liturgicalCalendar || (polityId === 'orthodox' ? 'orthodox' : (polityFamily === 'episcopal' ? 'western' : 'standard'))
+  };
+  const organization = {
+    sizeBand: sizeTier,
+    topology,
+    governanceModel: cfg.governanceModel || (topology === 'multi_campus' ? 'hub_and_spoke' : 'single'),
+    venueType,
+    lifecycleStage,
+    staffBench,
+    rhythmArchetype: cfg.rhythmArchetype || 'standard',
+    copyRegister: cfg.copyRegister || 'neighborly_practical',
+    chmsStack: cfg.detectedPlatform?.id || null
+  };
+  const culture = {
+    framing: cfg.culturalFraming || (worldviewPrimary === 'honor_shame' ? 'honor_shame_indirect' : 'direct_self_serve'),
+    worldviewPrimary,
+    helpSeekingMode,
+    trustStyle: cfg.trustStyle || countryMeta.trustStyle,
+    hospitalityStyle: cfg.hospitalityStyle || countryMeta.hospitalityStyle,
+    visitModestyDefault: cfg.visitModestyDefault || countryMeta.visitModestyDefault,
+    postpartumTradition: cfg.postpartumTradition || countryMeta.postpartumTradition,
+    griefMilestones: Array.isArray(cfg.griefMilestones) && cfg.griefMilestones.length ? cfg.griefMilestones : countryMeta.griefMilestones,
+    gatheringDay: cfg.gatheringDay || civic.gatheringDay,
+    careUnit: cfg.careUnit || (['KE','NG','IN','PH','MX','BR','CO','PE','AE'].includes(countryCode) ? 'extended_multigen' : 'nuclear'),
+    allergenStandard: cfg.allergenStandard || countryMeta.allergenStandard,
+    dietaryBaseline: cfg.dietaryBaseline || (countryCode === 'IN' ? 'veg_aware' : (countryCode === 'AE' ? 'pork_free_aware' : 'standard')),
+    primaryLanguage,
+    secondaryLanguages,
+    autoSelectHostLocale: cfg.autoSelectHostLocale !== false,
+    communicationModality: cfg.communicationModality || (cfg.voiceFirst ? 'oral_first' : 'literate_text'),
+    nameOrder: cfg.nameOrder || countryMeta.nameOrder,
+    honorificCulture: cfg.honorificCulture || countryMeta.honorificCulture,
+    dir: RTL_LANGS.has(primaryLanguage) ? 'rtl' : 'ltr',
+    languages: baseLangs
+  };
+  const compliance = {
+    privacyRegime: cfg.privacyRegime || countryMeta.privacyRegime,
+    screeningScheme: cfg.screeningScheme || countryMeta.screeningScheme,
+    mandatoryReportingJurisdiction: countryCode === 'US' && stateCode ? `US-${stateCode}` : countryCode,
+    sharedDeviceMode: Boolean(cfg.sharedDeviceMode),
+    insuranceShield,
+    benevolenceSpectrum
+  };
+  const messaging = {
+    primaryChannel: cfg.primaryChannel || countryMeta.primaryChannel,
+    fallbackChannel: countryCode === 'US' ? 'email' : 'sms_rcs'
+  };
+
   const base = {
     schemaVersion: '1.0',
+    dnaVersion: '2.0',
     tenantId: tenant.id || 'default',
+    campusId: cfg._activeCampusId || 'main',
     countryCode,
     stateCode,
     city,
     posture,
-    settlement: { ...settlement },
-    climate: { ...climate },
-    culture: {
-      framing: cfg.culturalFraming || (['KE','NG','IN','JP','KR','AE','PH'].includes(countryCode) ? 'honor_shame_indirect' : 'direct_self_serve'),
-      gatheringDay: cfg.gatheringDay || civic.gatheringDay,
-      languages: Array.isArray(cfg.languages) && cfg.languages.length ? cfg.languages : ['en']
-    },
-    polity: { id: polityId, ...voice },
+    geo,
+    time,
+    chrono,
+    hazards,
+    settlement: { ...settlement, density, deliverySurface, mobility },
+    climate: { ...climate, primaryHazard: hazards[0], activeSeasonalFocus: chrono.activeSeasonalFocus, hazards },
+    organization,
+    culture,
+    polity: { id: polityId, family: polityFamily, sacramentalCare, ...voice },
+    compliance,
+    messaging,
     economics: {
       rail: cfg.benevolenceRail || civic.rail,
+      paymentRail: cfg.paymentRail || countryMeta.paymentRail,
       currency: civic.currency,
       taxRegime: civic.taxRegime,
+      benevolenceSpectrum,
       showUsIrsRules: countryCode === 'US'
     },
     connectivity: {
@@ -251,6 +542,18 @@ export function resolveChurchDNA(tenant = {}, cfg = {}, { aiCompiled = null, pas
       lowData: Boolean(cfg.lowData)
     },
     civic: { ...civic },
+    pillars: {
+      place: { geo, time, chrono, hazards, settlement: { density, deliverySurface, mobility } },
+      church: { ...organization, polity: { id: polityId, family: polityFamily, sacramentalCare } },
+      people: { ...culture },
+      guardrails: { posture, ...compliance, civic: { ...civic }, overflowCovenantEnabled: Boolean(cfg.overflowCovenantEnabled) }
+    },
+    provenance: {
+      location: cfg.stateCodeOverride || cfg.zipCode ? (cfg._dnaProvenance?.location || 'override') : (stateCode ? 'default' : 'unknown'),
+      climate: cfg.climateId ? 'pastor_override' : (stateCode || postalCode ? 'geo_inferred' : 'default'),
+      polity: cfg.polityId || cfg.vocabPreset ? 'inferred_or_override' : 'default',
+      venueType: cfg._dnaProvenance?.venueType || (cfg.venueType ? 'override' : 'default')
+    },
     verifiedAt: new Date().toISOString()
   };
 
@@ -371,7 +674,8 @@ export function filterPlaybooksForDNA(playbooks = [], dna = null) {
  */
 export function getBespokeDemoSeeds(dna = null) {
   const d = dna || resolveChurchDNA();
-  const cid = d.climate?.id || 'temperate';
+  // 4D Chrono-Climate drives seasonal seeds so MN does not show snow shovels in July
+  const cid = d.chrono?.activeSeasonalFocus || d.climate?.activeSeasonalFocus || d.climate?.id || 'temperate';
   const sid = d.settlement?.id || 'suburban_town';
   const isStealth = d.posture === 'stealth';
   const homeLbl = d.polity?.homeSpaceLabel || 'Home';
@@ -465,45 +769,73 @@ export function getBespokeDemoSeeds(dna = null) {
       need2Title: 'A senior household in West Area needs porch & walkway clearing',
       need2Reveal: 'Porch & Walkway Clearing — Mrs. Lindqvist',
       freeGearItem: 'Kids Winter Coat & Snow Boots (Size 8)',
-      youthCrewTitle: 'Saturday Leaf & Snow Crew (Grades 7–12)'
+      youthCrewTitle: 'Saturday Leaf & Snow Crew (Grades 7–12)',
+      bulkCoopItem: '50-lb Bag Pet-Safe Sidewalk Ice Melt (4-Way At-Cost Split)',
+      bulkCoopNote: '~$6 per bucket · Zero markup',
+      quietHeroContribution: 'Mark D. (3 early snow clearings & clinic ride)'
     },
     wildfire_smoke: {
       need2Title: 'A senior household in West Area needs a HEPA air-filter setup & shade check',
       need2Reveal: 'Clean-Air Filter & Fan Setup — Mrs. Morales',
       freeGearItem: 'Tabletop HEPA Air Purifier & Kids Rain Shell (Size 8)',
-      youthCrewTitle: 'Saturday Brush-Clearing & Clean-Air Kit Crew (Grades 7–12)'
+      youthCrewTitle: 'Saturday Brush-Clearing & Clean-Air Kit Crew (Grades 7–12)',
+      bulkCoopItem: '4-Pack MERV-13 Clean-Air Filters & N95 Masks (4-Way At-Cost Split)',
+      bulkCoopNote: '~$9 per household · Hardware case split at cost',
+      quietHeroContribution: 'Mark D. (3 senior HEPA clean-air setups & clinic ride)'
     },
     extreme_heat: {
       need2Title: 'A senior household in West Area needs cooling fan setup & hydration drop',
       need2Reveal: 'Cooling Fan & Water Drop — Mrs. Morales',
       freeGearItem: 'Kids Sun Hat, Sneakers (Size 8) & Desk Cooling Fan',
-      youthCrewTitle: 'Early-Morning Shade & Hydration Crew (Grades 7–12)'
+      youthCrewTitle: 'Early-Morning Shade & Hydration Crew (Grades 7–12)',
+      bulkCoopItem: 'Electrolyte Hydration Cases & Shade Tarps (4-Way At-Cost Split)',
+      bulkCoopNote: '~$7 per household · Wholesale receipt split at cost',
+      quietHeroContribution: 'Mark D. (3 senior AC & hydration checks & clinic ride)'
     },
     hurricane_cyclone: {
       need2Title: 'A senior household in West Area needs storm-prep & ground-level yard check',
       need2Reveal: 'Storm Prep & Supply Check — Mrs. Alvarez',
       freeGearItem: 'Kids Rain Boots (Size 8) & Weatherproof Backpack',
-      youthCrewTitle: 'Saturday Storm-Prep & Yard Crew (Grades 7–12)'
+      youthCrewTitle: 'Saturday Storm-Prep & Yard Crew (Grades 7–12)',
+      bulkCoopItem: 'Heavy Storm Tarps & Lantern Battery Case (4-Way At-Cost Split)',
+      bulkCoopNote: '~$8 per household · Bulk supply split at cost',
+      quietHeroContribution: 'Mark D. (3 senior storm-prep porch checks & clinic ride)'
     },
     tornado_severe: {
       need2Title: 'A senior household in West Area needs ground-level branch pickup',
       need2Reveal: 'Ground-Level Yard Cleanup — Mrs. Carter',
       freeGearItem: 'Kids Rain Jacket (Size 8) & Rechargeable Lantern',
-      youthCrewTitle: 'Saturday Storm-Cleanup & Yard Crew (Grades 7–12)'
+      youthCrewTitle: 'Saturday Storm-Cleanup & Yard Crew (Grades 7–12)',
+      bulkCoopItem: 'Weather-Radio Battery Brick & Heavy Work Tarps (4-Way At-Cost Split)',
+      bulkCoopNote: '~$7 per household · Bulk case split at cost',
+      quietHeroContribution: 'Mark D. (3 post-storm senior yard checks & clinic ride)'
     },
     temperate: {
       need2Title: 'A senior household in West Area needs quick yard & outdoor help',
       need2Reveal: 'Outdoor & Errand Help — Mrs. Lin',
       freeGearItem: 'Kids Rain Jacket & Waterproof Sneakers (Size 8)',
-      youthCrewTitle: 'Saturday Neighborhood Yard & Errand Crew (Grades 7–12)'
+      youthCrewTitle: 'Saturday Neighborhood Yard & Errand Crew (Grades 7–12)',
+      bulkCoopItem: 'Pantry Broth, Soup & Paper-Goods Case (4-Way At-Cost Split)',
+      bulkCoopNote: '~$8 per household · Exact wholesale receipt split',
+      quietHeroContribution: 'Mark D. (3 early senior porch drops & clinic ride)'
     }
   };
   const cx = climateExtras[cid] || climateExtras.temperate;
+  const isPortableVenue = ['portable_school', 'portable_other', 'house_network'].includes(d.organization?.venueType);
+  const foodRescuePickupSpot = isPortableVenue ? 'Host Household Cooler Pickup' : 'Church Kitchen Side Door';
+  const foodRescueAllergenNote = d.geo?.unitSystem === 'metric' || d.geo?.unitSystem === 'uk_hybrid'
+    ? 'Contains Wheat, Milk · Kept chilled at 3°C'
+    : 'Contains Wheat, Milk · Kept chilled at 37°F';
 
   return {
     surplusPoolTitle: sPack.title,
     freeGearItem: cx.freeGearItem,
     youthCrewTitle: cx.youthCrewTitle,
+    bulkCoopItem: cx.bulkCoopItem,
+    bulkCoopNote: cx.bulkCoopNote,
+    quietHeroContribution: cx.quietHeroContribution,
+    foodRescuePickupSpot,
+    foodRescueAllergenNote,
     openNeedPatches: {
       n1: {
         title: 'A household in Northside needs a warm dinner drop',

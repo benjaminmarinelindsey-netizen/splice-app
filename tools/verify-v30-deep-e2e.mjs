@@ -307,7 +307,7 @@ async function runLiveWorkerContracts() {
   // 1. /api/__health
   const rHealth = await fetch(`${api}/api/__health`, { headers: { 'Cache-Control': 'no-cache' } });
   const buildVer = rHealth.headers.get('x-splice-build');
-  record('[LIVE WORKER] GET /api/__health', rHealth.status === 204 && buildVer === 'v30.3.3', `status=${rHealth.status}, X-Splice-Build=${buildVer}`);
+  record('[LIVE WORKER] GET /api/__health', rHealth.status === 204 && buildVer === 'v30.3.4', `status=${rHealth.status}, X-Splice-Build=${buildVer}`);
 
   // 2. /api/og/card
   const rOg = await fetch(`${api}/api/og/card?church=Grace%20Church&title=Supper%20%26%20Care`);

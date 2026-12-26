@@ -208,9 +208,9 @@ export function renderSeasonalSurplusPoolCard(container) {
 
   const loadSurplusItems = () => {
     const saved = idbGet(SURPLUS_LOCAL_KEY, null);
-    if (!Array.isArray(saved) || !saved.length) return seeds.surplusOffers;
-    const onlyLegacySeeds = saved.every(x => x && (x.entryId === 'sp_1' || x.entryId === 'sp_2'));
-    return onlyLegacySeeds ? seeds.surplusOffers : saved;
+    if (!Array.isArray(saved) || !saved.length) return seeds.surplusOffers.map(o => ({ ...o, seedOrigin: 'demo' }));
+    const seedById = new Map(seeds.surplusOffers.map(o => [o.entryId, o]));
+    return saved.map(x => (x && seedById.has(x.entryId)) ? { ...x, ...seedById.get(x.entryId), seedOrigin: 'demo' } : x);
   };
 
   const card = el('section', { class: 'card card-amber card-spaced', id: 'l1-seasonal-surplus-pool' });

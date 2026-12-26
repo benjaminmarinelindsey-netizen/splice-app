@@ -1582,6 +1582,250 @@ function isUpcomingOrRecurringEvent(dateText = '') {
   return parsed >= (Date.now() - 7 * 86400000);
 }
 
+const DNA_EVIDENCE_FIELD_SCHEMA = (valueSchema) => ({
+  type: 'object',
+  properties: {
+    value: valueSchema,
+    status: { type: 'string', enum: ['found', 'not_present', 'ambiguous', 'conflicting'] },
+    source_span: { type: ['string', 'null'] },
+    source_url: { type: ['string', 'null'] }
+  },
+  required: ['value', 'status', 'source_span', 'source_url']
+});
+
+const GROUNDED_DNA_JSON_SCHEMA = {
+  type: 'object',
+  properties: {
+    venueType: DNA_EVIDENCE_FIELD_SCHEMA({
+      type: ['string', 'null'],
+      enum: ['owned_building', 'portable_school', 'portable_other', 'shared_roof', 'house_network', null]
+    }),
+    polityFamily: DNA_EVIDENCE_FIELD_SCHEMA({
+      type: ['string', 'null'],
+      enum: ['non_denom', 'congregational', 'presbyterian', 'episcopal', 'connexional', 'pentecostal', 'house', null]
+    }),
+    smallGroupTerm: DNA_EVIDENCE_FIELD_SCHEMA({ type: ['string', 'null'] }),
+    careTeamTerm: DNA_EVIDENCE_FIELD_SCHEMA({ type: ['string', 'null'] }),
+    multiCampus: DNA_EVIDENCE_FIELD_SCHEMA({ type: ['boolean', 'null'] }),
+    worshipLanguages: DNA_EVIDENCE_FIELD_SCHEMA({ type: ['array', 'null'], items: { type: 'string' } }),
+    benevolenceMentioned: DNA_EVIDENCE_FIELD_SCHEMA({ type: ['boolean', 'null'] })
+  },
+  required: ['venueType', 'polityFamily', 'smallGroupTerm', 'careTeamTerm', 'multiCampus', 'worshipLanguages', 'benevolenceMentioned']
+};
+
+function normalizeSpanText(raw) {
+  return String(raw || '')
+    .replace(/ /gi, ' ')
+    .replace(/&/gi, '&')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[^a-z0-9\s&'/-]+/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+export function verifyVerbatimSpanAgainstPages(span, sourceUrl, scannedPages = []) {
+  const normSpan = normalizeSpanText(span);
+  if (normSpan.length < 6) return { verified: false, matchedUrl: null };
+  const ordered = [...scannedPages].sort((a, b) => (a?.url === sourceUrl ? -1 : (b?.url === sourceUrl ? 1 : 0)));
+  for (const p of ordered) {
+    const plain = normalizeSpanText(stripHtmlToPlainText(p?.html || '', 24000));
+    if (plain.includes(normSpan)) {
+      return { verified: true, matchedUrl: p.url || sourceUrl || null };
+    }
+  }
+  return { verified: false, matchedUrl: null };
+}
+
+export function extractDeterministicOperationalCues(scannedPages = []) {
+  const allHtml = scannedPages.map(p => String(p?.html || '')).join('\n');
+  const allText = scannedPages.map(p => stripHtmlToPlainText(p?.html || '', 8000)).join('\n');
+  const cues = {
+    venueType: null,
+    venueSpan: null,
+    internationalPlatform: null,
+    detectedLanguages: [],
+    multiCampusDetected: false,
+    safeguardingMentioned: false
+  };
+
+  if (/churchsuite\.com|login\.churchsuite/i.test(allHtml)) {
+    cues.internationalPlatform = { id: 'churchsuite', label: 'ChurchSuite', guideUrl: '/guides/' };
+  } else if (/elvanto\.com|elvanto\.net/i.test(allHtml)) {
+    cues.internationalPlatform = { id: 'elvanto', label: 'Elvanto', guideUrl: '/guides/' };
+  }
+
+  const portableSchoolMatch = allText.match(/(?:meets?\s+(?:at|in)|gathering\s+at|located\s+at|worship\s+at)[^.\n]{0,70}\b(?:high school|middle school|elementary school|school auditorium|school gym|academy)\b[^.\n]{0,40}/i);
+  const portableOtherMatch = allText.match(/(?:meets?\s+(?:at|in)|gathering\s+at)[^.\n]{0,70}\b(?:theater|theatre|cinema|hotel ballroom|community center|ymca|civic center)\b[^.\n]{0,40}/i);
+  if (portableSchoolMatch) {
+    cues.venueType = 'portable_school';
+    cues.venueSpan = portableSchoolMatch[0].trim().slice(0, 140);
+  } else if (portableOtherMatch) {
+    cues.venueType = 'portable_other';
+    cues.venueSpan = portableOtherMatch[0].trim().slice(0, 140);
+  }
+
+  const langs = new Set(['en']);
+  if (/\b(?:en espa[nñ]ol|servicio en espa[nñ]ol|iglesia en espa[nñ]ol|spanish service)\b/i.test(allText)) langs.add('es');
+  if (/\b(?:mandarin|cantonese|chinese ministry|中文)\b/i.test(allText)) langs.add('zh');
+  if (/\b(?:vietnamese|tiếng việt)\b/i.test(allText)) langs.add('vi');
+  if (/\b(?:korean ministry|한국어)\b/i.test(allText)) langs.add('ko');
+  if (/\b(?:portugu[eê]s|brazilian ministry)\b/i.test(allText)) langs.add('pt');
+  if (/\b(?:arabic ministry|العربية)\b/i.test(allText)) langs.add('ar');
+  cues.detectedLanguages = Array.from(langs);
+
+  if (/\b(?:our campuses|all campuses|multiple locations|find a campus|choose a location|north san jose.*south san jose)\b/i.test(allText)) {
+    cues.multiCampusDetected = true;
+  }
+  if (/\b(?:safeguarding|child protection|background check|dbs check|working with children)\b/i.test(allText)) {
+    cues.safeguardingMentioned = true;
+  }
+  return cues;
+}
+
+export async function compileGroundedChurchDnaWithAi(env, churchName, scannedPages = []) {
+  if (!env?.AI || typeof env.AI.run !== 'function') {
+    return { status: 'ai_unbound', fields: {}, verifiedCount: 0, rejectedCount: 0 };
+  }
+  const pageText = scannedPages
+    .slice(0, 4)
+    .map(p => `[URL: ${p.url}]\n${stripHtmlToPlainText(p.html || '', 2600)}`)
+    .join('\n\n');
+  if (!pageText.trim()) return { status: 'empty_text', fields: {}, verifiedCount: 0, rejectedCount: 0 };
+
+  let rawOut = null;
+  try {
+    const resp = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
+      messages: [
+        {
+          role: 'system',
+          content: 'You are a strict evidence extraction engine for church onboarding. ONLY return values explicitly stated in the provided text. For EVERY field: if explicitly stated, set status="found", value=<extracted>, and source_span=<exact verbatim quote copied character-for-character from the provided text, 8-140 chars>. If not explicitly stated, set status="not_present", value=null, source_span=null, source_url=null. NEVER guess or infer from general knowledge.'
+        },
+        {
+          role: 'user',
+          content: `Church: ${churchName || 'Unknown'}\n\nExtract grounded attributes strictly from these crawled pages:\n\n${pageText.slice(0, 9500)}`
+        }
+      ],
+      response_format: { type: 'json_schema', json_schema: GROUNDED_DNA_JSON_SCHEMA },
+      temperature: 0,
+      max_tokens: 750
+    });
+    const body = resp?.response ?? resp;
+    if (body && typeof body === 'object') {
+      rawOut = body;
+    } else if (typeof body === 'string') {
+      const m = body.match(/\{[\s\S]*\}/);
+      if (m) rawOut = JSON.parse(m[0]);
+    }
+  } catch {
+    return { status: 'ai_error', fields: {}, verifiedCount: 0, rejectedCount: 0 };
+  }
+
+  if (!rawOut || typeof rawOut !== 'object') {
+    return { status: 'ai_empty', fields: {}, verifiedCount: 0, rejectedCount: 0 };
+  }
+
+  // Firewall A + B + C: Keep ONLY Zone 2/3 allow-listed keys (Zone 1 lifelines/laws/hazards are AI-forbidden)
+  const ALLOWED_KEYS = ['venueType', 'polityFamily', 'smallGroupTerm', 'careTeamTerm', 'multiCampus', 'worshipLanguages', 'benevolenceMentioned'];
+  const fields = {};
+  let verifiedCount = 0;
+  let rejectedCount = 0;
+
+  for (const key of ALLOWED_KEYS) {
+    const entry = rawOut[key];
+    if (!entry || typeof entry !== 'object') {
+      fields[key] = { value: null, status: 'not_present', verified: false, source_span: null, source_url: null };
+      continue;
+    }
+    const status = ['found', 'not_present', 'ambiguous', 'conflicting'].includes(entry.status) ? entry.status : 'not_present';
+    if (status !== 'found' || entry.value === null || entry.value === undefined || entry.value === '') {
+      fields[key] = { value: null, status: status === 'found' ? 'not_present' : status, verified: false, source_span: null, source_url: null };
+      continue;
+    }
+    const check = verifyVerbatimSpanAgainstPages(entry.source_span, entry.source_url, scannedPages);
+    if (!check.verified) {
+      rejectedCount++;
+      fields[key] = {
+        value: null,
+        status: 'rejected_ungrounded',
+        verified: false,
+        source_span: null,
+        source_url: null
+      };
+    } else {
+      verifiedCount++;
+      fields[key] = {
+        value: entry.value,
+        status: 'found',
+        verified: true,
+        source_span: String(entry.source_span).trim().slice(0, 140),
+        source_url: check.matchedUrl || entry.source_url || null
+      };
+    }
+  }
+
+  return { status: 'ok', fields, verifiedCount, rejectedCount };
+}
+
+export function buildDynamicGapQuestions(groundedDna = {}, data = {}) {
+  const qs = [];
+  const f = groundedDna?.fields || {};
+
+  if (!data.venueType && !f.venueType?.verified) {
+    qs.push({
+      id: 'venueType',
+      zone: 2,
+      prompt: 'Where does your church normally gather?',
+      options: [
+        { value: 'owned_building', label: 'Own / Permanent Building' },
+        { value: 'portable_school', label: 'Portable (School / Rental)' },
+        { value: 'shared_roof', label: 'Shared Roof w/ Partner Church' },
+        { value: 'house_network', label: 'Home / House Network' }
+      ]
+    });
+  }
+
+  if (data.multiCampusDetected || f.multiCampus?.value === true) {
+    qs.push({
+      id: 'governanceModel',
+      zone: 3,
+      prompt: 'How do your campuses coordinate neighbor care?',
+      options: [
+        { value: 'hub_and_spoke', label: 'Central Care Team Across Campuses' },
+        { value: 'hybrid', label: 'Shared Tools + Local Campus Teams' },
+        { value: 'affiliate', label: 'Independent Campus Care Teams' }
+      ]
+    });
+  }
+
+  qs.push({
+    id: 'insuranceDriving',
+    zone: 3,
+    prompt: 'Insurance Shield: Allow volunteers to offer clinic/appointment rides?',
+    options: [
+      { value: 'allow', label: 'Yes — Rides Active on Porch' },
+      { value: 'restrict', label: 'No — Hide Rides (Meals/Errands Only)' }
+    ]
+  });
+
+  if (qs.length < 3) {
+    qs.push({
+      id: 'benevolenceSpectrum',
+      zone: 3,
+      prompt: 'Care Fund Approach: How do you prefer to handle financial help?',
+      options: [
+        { value: 'guided_stewardship', label: 'Guided Stewardship (Vendor-Direct)' },
+        { value: 'immediate_mercy', label: 'Immediate Mercy (Low Friction)' },
+        { value: 'developmental', label: 'Developmental (Coaching + Relief)' }
+      ]
+    });
+  }
+
+  return qs.slice(0, 3);
+}
+
 export async function crawlPublicChurchWebsite(rawUrl, {
   env = null,
   ip = "anon",
@@ -1593,7 +1837,7 @@ export async function crawlPublicChurchWebsite(rawUrl, {
 
   // 10-minute KV cache for repeat lookups (skips rate-limit & AI cost; bypassed for unit-test mock fetchImpl)
   const useKvCache = (fetchImpl === globalThis.fetch) && env?.SPLICE_KV && typeof env.SPLICE_KV.get === "function";
-  const cacheKey = `crawl_cache:v278:${target.origin}${target.pathname}`.slice(0, 220);
+  const cacheKey = `crawl_cache:v3034:${target.origin}${target.pathname}`.slice(0, 220);
   if (useKvCache) {
     const cached = await env.SPLICE_KV.get(cacheKey, "json").catch(() => null);
     if (cached && typeof cached === "object" && cached.deepImport) {
@@ -1642,39 +1886,59 @@ export async function crawlPublicChurchWebsite(rawUrl, {
   const html = (await pageResp.text()).slice(0, 240000);
   const data = extractPublicChurchMetadataFromHtml(html, pageResp.url || target.href);
 
-  // Fallback: if homepage omitted ZIP/city/state, check a linked /contact, /visit, or /locations page on the same domain
+  // Fallback: if homepage omitted ZIP/city/state, prioritize /locations, /campuses, /visit, /contact ahead of /about
+  const locationSubpages = [];
   if (!data.zipCode || !data.city || !data.stateCode) {
-    let subUrl = '';
+    const seenSub = new Set();
+    const scoredSubs = [];
+    const scoreHref = (pathname) => {
+      if (/(?:locations?|campuses|campus|where-we-gather)/i.test(pathname)) return 40;
+      if (/(?:visit|plan-your-visit|directions|find-us|new-here|sundays?)/i.test(pathname)) return 30;
+      if (/(?:contact|connect|get-in-touch)/i.test(pathname)) return 20;
+      if (/(?:about|who-we-are|beliefs)/i.test(pathname)) return 10;
+      return 0;
+    };
     const linkMatches = html.matchAll(/href=["']([^"'#?\s>]+)["']/gi);
     for (const m of linkMatches) {
       const href = String(m[1] || '').trim();
-      if (!/(?:contact|visit|location|directions|find-us|about)/i.test(href)) continue;
       try {
         const resolved = new URL(href, pageResp.url || target.href);
-        if (resolved.origin === target.origin && resolved.pathname !== target.pathname && isSafePublicHttpsChurchUrl(resolved.href)) {
-          subUrl = resolved.href;
-          break;
-        }
+        if (resolved.origin !== target.origin || resolved.pathname === target.pathname) continue;
+        const sc = scoreHref(resolved.pathname);
+        if (sc <= 0 || seenSub.has(resolved.href) || !isSafePublicHttpsChurchUrl(resolved.href)) continue;
+        seenSub.add(resolved.href);
+        scoredSubs.push({ url: resolved.href, score: sc });
       } catch { /* ignore malformed href */ }
     }
-    if (!subUrl) subUrl = `${target.origin}/contact`;
-    try {
-      const subResp = await fetchImpl(subUrl, {
-        headers: { 'User-Agent': ua, Accept: 'text/html,application/xhtml+xml' },
-        redirect: 'follow',
-        signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(3500) : undefined
-      });
-      if (subResp?.ok && (!subResp.url || isSafePublicHttpsChurchUrl(subResp.url))) {
-        const subHtml = (await subResp.text()).slice(0, 240000);
-        const subData = extractPublicChurchMetadataFromHtml(subHtml, subResp.url || subUrl);
-        if (!data.city && subData.city) data.city = subData.city;
-        if (!data.stateCode && subData.stateCode) data.stateCode = subData.stateCode;
-        if (!data.zipCode && subData.zipCode) data.zipCode = subData.zipCode;
-        if (!data.phone && subData.phone) data.phone = subData.phone;
-        if (!data.publicEmail && subData.publicEmail) data.publicEmail = subData.publicEmail;
-        if (!data.serviceTimes && subData.serviceTimes) data.serviceTimes = subData.serviceTimes;
+    scoredSubs.sort((a, b) => b.score - a.score);
+    for (const fallbackPath of ['/locations', '/contact', '/visit']) {
+      const cand = `${target.origin}${fallbackPath}`;
+      if (!seenSub.has(cand)) {
+        seenSub.add(cand);
+        scoredSubs.push({ url: cand, score: 5 });
       }
-    } catch { /* ignore unreachable secondary page */ }
+    }
+    for (const cand of scoredSubs.slice(0, 3)) {
+      if (data.zipCode && data.city && data.stateCode) break;
+      try {
+        const subResp = await fetchImpl(cand.url, {
+          headers: { 'User-Agent': ua, Accept: 'text/html,application/xhtml+xml' },
+          redirect: 'follow',
+          signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(3500) : undefined
+        });
+        if (subResp?.ok && (!subResp.url || isSafePublicHttpsChurchUrl(subResp.url))) {
+          const subHtml = (await subResp.text()).slice(0, 240000);
+          locationSubpages.push({ key: 'locations', url: subResp.url || cand.url, html: subHtml });
+          const subData = extractPublicChurchMetadataFromHtml(subHtml, subResp.url || cand.url);
+          if (!data.city && subData.city) data.city = subData.city;
+          if (!data.stateCode && subData.stateCode) data.stateCode = subData.stateCode;
+          if (!data.zipCode && subData.zipCode) data.zipCode = subData.zipCode;
+          if (!data.phone && subData.phone) data.phone = subData.phone;
+          if (!data.publicEmail && subData.publicEmail) data.publicEmail = subData.publicEmail;
+          if (!data.serviceTimes && subData.serviceTimes) data.serviceTimes = subData.serviceTimes;
+        }
+      } catch { /* ignore unreachable secondary page */ }
+    }
   }
 
   // Resolve 5-digit US ZIP to town-level coordinates for Community Map centering
@@ -1737,11 +2001,49 @@ export async function crawlPublicChurchWebsite(rawUrl, {
     fetchChurchPodcastFeed(data.churchName || '', data.city || '', fetchImpl)
   ]);
 
+  for (const lp of locationSubpages) {
+    if (!scannedPages.some(sp => sp.url === lp.url)) scannedPages.push(lp);
+  }
+  const opCues = extractDeterministicOperationalCues(scannedPages);
+  if (!data.detectedPlatform && opCues.internationalPlatform) data.detectedPlatform = opCues.internationalPlatform;
+  if (opCues.venueType) data.venueType = opCues.venueType;
+  if (opCues.detectedLanguages.length > 1) {
+    data.detectedLanguages = Array.from(new Set([...(Array.isArray(data.detectedLanguages) ? data.detectedLanguages : []), ...opCues.detectedLanguages]));
+  }
+  if (opCues.multiCampusDetected) data.multiCampusDetected = true;
+
   const combinedText = scannedPages
     .map(p => `[${p.key.toUpperCase()} · ${p.url}]\n${stripHtmlToPlainText(p.html, 1800)}`)
     .join('\n\n');
-  const aiResult = await enrichChurchWithWorkersAi(env, data.churchName || '', combinedText);
+  const [aiResult, groundedDna] = await Promise.all([
+    enrichChurchWithWorkersAi(env, data.churchName || '', combinedText),
+    compileGroundedChurchDnaWithAi(env, data.churchName || '', scannedPages)
+  ]);
   const aiExtracted = aiResult?.data || null;
+
+  // Apply Zone 2 Verbatim-Span-Verified AI findings only (never touching Zone 1 lifelines/laws/hazards)
+  const gf = groundedDna?.fields || {};
+  if (!data.venueType && gf.venueType?.verified && gf.venueType.value) data.venueType = gf.venueType.value;
+  if (gf.multiCampus?.verified && gf.multiCampus.value === true) data.multiCampusDetected = true;
+  if (gf.worshipLanguages?.verified && Array.isArray(gf.worshipLanguages.value)) {
+    const cleanLangs = gf.worshipLanguages.value.map(x => String(x || '').trim().toLowerCase().slice(0, 5)).filter(Boolean);
+    if (cleanLangs.length) {
+      data.detectedLanguages = Array.from(new Set([...(Array.isArray(data.detectedLanguages) ? data.detectedLanguages : []), ...cleanLangs]));
+    }
+  }
+  data.groundedDna = {
+    status: groundedDna.status,
+    verifiedCount: groundedDna.verifiedCount || 0,
+    rejectedCount: groundedDna.rejectedCount || 0,
+    fields: gf,
+    deterministicCues: {
+      venueType: opCues.venueType,
+      venueSpan: opCues.venueSpan,
+      internationalPlatform: opCues.internationalPlatform?.label || null,
+      safeguardingMentioned: opCues.safeguardingMentioned
+    }
+  };
+  data.gapQuestions = buildDynamicGapQuestions(groundedDna, data);
 
   const mergeBy = (arr, keyFn, cap) => {
     const seen = new Set();

@@ -114,7 +114,7 @@ const MAP_STEWARD_SKILL = 'Map & Community Steward (15-Min Monthly Hub Checkup)'
 
 function getBespokeShedCall() {
   const dna = getChurchDNA();
-  const cid = dna.climate?.id || 'temperate';
+  const cid = dna.chrono?.activeSeasonalFocus || dna.climate?.activeSeasonalFocus || dna.climate?.id || 'temperate';
   const universal = { id: 'sc3', season: 'Year-Round Recovery', item: 'Portable Wheelchair Ramp (6–8 ft) & Shower Bench', need: '1 extra for hospital discharge weeks' };
   if (cid === 'snow_freeze') {
     return [
@@ -150,7 +150,7 @@ function getBespokeShedCall() {
     universal
   ];
 }
-const SEASONAL_SHED_CALL = (() => { try { return getBespokeShedCall(); } catch { return []; } })();
+const SEASONAL_SHED_CALL = () => getBespokeShedCall(); // v30.3.4 dynamic hook (ledger F-036)
 
 const CUSTOM_CHURCH_GROUPS = [
   { id: 'cg1', name: 'Wednesday Men’s Early Coffee & Scripture', schedule: 'Wed · 6:00 AM · Church Commons', area: 'All Areas', joined: false },
