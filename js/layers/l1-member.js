@@ -26,7 +26,7 @@ import {
 import { renderPinnedSectionStrip, renderTodayPillIfNeeded, syncActiveStopBar } from '../core/phase0-chrome.js';
 import { apiUpsertCarePage, apiSubmitCarePageShadowHold } from '../core/api.js';
 import { botanicalDivider, spotArt } from '../core/art.js';
-import { state, getTenant, getConfig, getTerm, getAreaLabel, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isIosNonStandalone, isEmbeddedAppMode, setHorizonDays, saveProfile, saveProfileSilent, recordAndEvaluatePeerHelpAsk, pushMyCareTracker, pushCareQueueItem, cancelCareQueueItem, pushValleyBridgeRequest, notify, getSpeechRate, isLargeSimpleViewActive, toggleLargeSimpleView, rememberSessionEntry, recallSessionEntry, getChurchDNA, getMemberDNA, updateMemberDNA } from '../core/state.js';
+import { state, setSpace, getTenant, getConfig, getTerm, getAreaLabel, getActiveStateCode, getResponseWindow, isPlaceholderPhone, isIosNonStandalone, isEmbeddedAppMode, setHorizonDays, saveProfile, saveProfileSilent, recordAndEvaluatePeerHelpAsk, pushMyCareTracker, pushCareQueueItem, cancelCareQueueItem, pushValleyBridgeRequest, notify, getSpeechRate, isLargeSimpleViewActive, toggleLargeSimpleView, rememberSessionEntry, recallSessionEntry, getChurchDNA, getMemberDNA, updateMemberDNA } from '../core/state.js';
 import {
   loadQuotes, loadNeedLadders, loadSafeHarbor,
   loadCrisisChecklists, loadCircles, getValleysCatalog,
@@ -2186,7 +2186,65 @@ function renderHome(container, tenant) {
   renderActiveTempoBannerIfNeeded(container);
   renderTodayPillIfNeeded(container, { spaceLabel: 'Porch' });
   syncActiveStopBar();
-  renderPorchSlotA(container, { onOpenMyHouse: () => { state.tab = 'mycare'; notify(); } });
+  renderPorchSlotA(container, {
+    onOpenCommitment: (item) => {
+      const titleText = item?.title || item?.label || 'Scheduled Care Stop';
+      const isPeterson = /peterson/i.test(titleText);
+      const isTable = item?.type === 'table';
+      const areaLine = item?.area || (isPeterson ? 'Northside Area' : getAreaLabel());
+      const allergyLine = item?.allergies || (isPeterson ? 'Nut-free · Mild spice' : '');
+      const porchLine = item?.porchNotes || item?.notes || (
+        isPeterson
+          ? 'Leave in blue cooler by side garage door. Resting 2–4 PM — no need to knock.'
+          : isTable
+            ? 'Phone-free shared table. Bring yourself — no fancy prep needed.'
+            : 'Check allergies & quiet hours before knocking. Need backup? Let your Care Team know anytime.'
+      );
+
+      const detailsCard = el('div', { class: 'card card-emerald' }, [
+        el('p', { class: 'eyebrow', text: isTable ? 'SHARED TABLE COMMITMENT' : 'UPCOMING CARE STOP' }),
+        el('h3', { text: titleText }),
+        el('p', { class: 'muted', text: (item?.when || 'Scheduled this week') + ' · ' + areaLine }),
+        allergyLine ? el('p', { class: 'block-gap-sm', text: 'Dietary / Allergies: ' + allergyLine }) : null,
+        el('p', { class: 'block-gap-sm', text: 'Porch & Arrival Note: ' + porchLine })
+      ].filter(Boolean));
+
+      openSheet({
+        title: titleText,
+        subtitle: item?.when || 'Upcoming Commitment',
+        bodyNodes: [detailsCard],
+        footerNodes: [
+          el('button', {
+            type: 'button',
+            class: 'btn btn-emerald',
+            text: 'Mark Done ✓',
+            onClick: () => {
+              if (item) item.status = 'done';
+              closeShell();
+              showToast('Marked complete — thank you for showing up! ✓');
+              notify();
+            }
+          }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-neutral',
+            text: 'Open My House →',
+            onClick: () => {
+              closeShell();
+              setSpace('mypass');
+            }
+          }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-neutral',
+            text: 'Close',
+            onClick: () => closeShell()
+          })
+        ]
+      });
+    },
+    onOpenMyHouse: () => { setSpace('mypass'); }
+  });
 
   const quoteText = el('p', {
     text: cfg.welcomeLine || 'Carry each other’s burdens, and in this way you will fulfill the law of Christ.'

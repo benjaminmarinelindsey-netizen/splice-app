@@ -90,7 +90,7 @@ function formatExpiryLabel(expiresAt) {
   return 'Expires in ~' + days + 'd';
 }
 
-export function renderPorchSlotA(container, { onOpenMyHouse } = {}) {
+export function renderPorchSlotA(container, { onOpenMyHouse, onOpenCommitment } = {}) {
   if (!container) return;
   const active = getActiveSpotlights();
   const safety = active.find(x => x.tier === 'safety');
@@ -127,7 +127,8 @@ export function renderPorchSlotA(container, { onOpenMyHouse } = {}) {
     const btn = mk('button', 'btn btn-neutral btn-sm', 'Details →');
     btn.type = 'button';
     btn.addEventListener('click', () => {
-      if (typeof onOpenMyHouse === 'function') onOpenMyHouse();
+      if (typeof onOpenCommitment === 'function') onOpenCommitment(upcoming);
+      else if (typeof onOpenMyHouse === 'function') onOpenMyHouse(upcoming);
     });
     bar.appendChild(btn);
     container.appendChild(bar);
