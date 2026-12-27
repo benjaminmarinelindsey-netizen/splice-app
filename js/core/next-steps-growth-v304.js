@@ -1,11 +1,12 @@
 /**
  * Splice™ v30.4.2 — Porch Next Steps & Growth, 4 Branching/Chaining Tracks,
- * 32-Road Care Shelf (3-Horizon Slider), 3-State Oscillation Engine (Active / Co-Walking / Shelter + Heavy Wave),
+ * 40-Road Care Shelf (3-Horizon Slider), 3-State Oscillation Engine (Active / Co-Walking / Shelter + Heavy Wave),
  * Tender Dates & Holiday Soft Landing, and Pastor-Only AI Shepherd's Shelf + Sunday-to-Monday Sermon Bridge.
  * Zero inline styles (strict CSP), zero member-facing AI counseling, 100% device-local crisis browsing.
  */
 import { el, clear, showToast } from './dom.js';
 import { getTenant, getConfig, getChurchDNA } from './state.js';
+import { EXTRA_CRISIS_PLAYBOOKS_8, SIX_RECOVERY_PHASES, renderPlaybookWaveBEnhancements } from './playbooks-resilience-wave-b-v3051.js';
 
 const GROWTH_STATE_KEY = 'splice_v3042_growth_state_v1';
 const SHEPHERD_SHELF_KEY = 'splice_v3042_shepherd_shelf_v1';
@@ -20,7 +21,7 @@ export const CRISIS_CLUSTERS = [
   { id: 'service', label: '5. Responders, Military, Recovery & Storms' }
 ];
 
-const SENSITIVE_CRISIS_IDS = new Set(['dv', 'marriage', 'youth_sh', 'addiction_family', 'legal_wrongful_storm']);
+const SENSITIVE_CRISIS_IDS = new Set(['dv', 'marriage', 'youth_sh', 'addiction_family', 'legal_wrongful_storm', 'sports_betting_ruin', 'leader_moral_failure', 'suicide_postvention', 'breadwinner_detention']);
 
 const CRISIS_ALIASES = {
   death_widow: 'widowhood',
@@ -70,8 +71,10 @@ export const CRISIS_PLAYBOOKS_32 = [
   { id: 'combat_moral_injury', cluster: 'service', label: 'Combat Trauma, Moral Injury & Veteran Transition', ref: 'Psalm 147:3', resources: [{ title: 'REBOOT Combat Recovery (Faith-Based)', url: 'https://rebootrecovery.com/military', kind: 'Faith Course' }, { title: 'Mighty Oaks Foundation', url: 'https://www.mightyoaksprograms.org', kind: 'Ministry' }, { title: 'VA Vet Centers (Confidential Counseling)', url: 'https://www.vetcenter.va.gov', kind: 'Support' }] },
   { id: 'deployment_reintegration', cluster: 'service', label: 'Military Deployment, Reintegration & VA Navigation', ref: 'Joshua 1:9', resources: [{ title: 'Military OneSource (24/7 Family Support)', url: 'https://www.militaryonesource.mil', kind: 'Family' }, { title: 'Cru Military Family Resources', url: 'https://www.crumilitary.org', kind: 'Ministry' }, { title: 'VA Accredited VSO Finder', url: 'https://www.va.gov/get-help-from-accredited-representative', kind: 'Benefits' }] },
   { id: 'addiction_family', cluster: 'service', label: 'Addiction Recovery or Loving Someone in Addiction', ref: 'Psalm 40:1-2', resources: [{ title: 'Celebrate Recovery (Christ-Centered Groups)', url: 'https://www.celebraterecovery.com', kind: 'Group' }, { title: 'SAMHSA National Helpline (800-662-4357)', url: 'https://www.samhsa.gov', kind: '24/7 Line' }, { title: 'Al-Anon / Families Anonymous Support', url: 'https://al-anon.org', kind: 'Family' }] },
-  { id: 'storm', cluster: 'service', label: 'Severe Storm / Power or Heat Outage', ref: 'Psalm 46:1-3', resources: [{ title: 'Samaritan’s Purse U.S. Disaster Relief', url: 'https://www.samaritanspurse.org', kind: 'Relief' }, { title: 'Ready.gov Power & Storm Recovery', url: 'https://www.ready.gov', kind: 'Checklist' }, { title: '211 Emergency Shelter & Cooling/Warming Centers', url: 'https://www.211.org', kind: 'Local Aid' }] }
+  { id: 'storm', cluster: 'service', label: 'Severe Storm / Power or Heat Outage', ref: 'Psalm 46:1-3', resources: [{ title: 'Samaritan’s Purse U.S. Disaster Relief', url: 'https://www.samaritanspurse.org', kind: 'Relief' }, { title: 'Ready.gov Power & Storm Recovery', url: 'https://www.ready.gov', kind: 'Checklist' }, { title: '211 Emergency Shelter & Cooling/Warming Centers', url: 'https://www.211.org', kind: 'Local Aid' }] },
+  ...EXTRA_CRISIS_PLAYBOOKS_8
 ];
+export const CRISIS_PLAYBOOKS_40 = CRISIS_PLAYBOOKS_32;
 
 const GROWTH_BRANCHES = [
   { id: 'first_steps', label: '1. First Steps', subtitle: 'New to faith, returning, or exploring', chainTo: 'daily_walk', chainLabel: 'Ready for a Daily Walk rhythm? →' },
@@ -181,8 +184,8 @@ export function renderPorchGrowthDoor(container, { onOpenHub } = {}) {
         : el('span', { class: 'badge badge-emerald', text: 'Monday–Saturday Walk' });
 
   const trackChips = isShelter
-    ? ['Sanctuary View', '32-Road Care Shelf', 'Biblical Lament', 'Zero Lost Progress']
-    : ['First Steps', 'Daily Walk', 'Prayer Watch', '32-Road Care Shelf'];
+    ? ['Sanctuary View', '40-Road Care Shelf', 'Biblical Lament', 'Zero Lost Progress']
+    : ['First Steps', 'Daily Walk', 'Prayer Watch', '40-Road Care Shelf'];
 
   const card = el('section', {
     class: 'card card-spaced v3042-growth-door' + (isShelter ? ' v3042-sanctuary-card' : ''),
@@ -198,8 +201,8 @@ export function renderPorchGrowthDoor(container, { onOpenHub } = {}) {
           el('p', {
             class: 'muted',
             text: isShelter
-              ? 'Your growth track is safely paused with zero lost progress. Open your calm 32-Road Care Shelf whenever you have bandwidth.'
-              : 'Four unhurried Monday–Saturday tracks, Honest Questions for your pastor, and a private 32-Road Care Shelf when life hits hard.'
+              ? 'Your growth track is safely paused with zero lost progress. Open your calm 40-Road Care Shelf whenever you have bandwidth.'
+              : 'Four unhurried Monday–Saturday tracks, Honest Questions for your pastor, and a private 40-Road Care Shelf when life hits hard.'
           }),
           el('div', { class: 'v3043-track-chips' }, trackChips.map(lbl => el('span', { class: 'v3043-track-chip', text: lbl })))
         ])
@@ -304,12 +307,8 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
         ].filter(Boolean))
       ]),
 
-      // 3-Horizon Slider
-      el('div', { class: 'v3042-horizon-bar block-gap-sm', id: 'v3042-horizon-slider' }, [
-        { k: 'just_hit', l: 'Just Hit (0–72 Hrs)' },
-        { k: 'valley', l: 'In the Valley (Wks 2–12)' },
-        { k: 'footing', l: 'Finding Footing (Mos 3+)' }
-      ].map(h => el('button', {
+      // 6-Phase Recovery Cliff Slider
+      el('div', { class: 'v3042-horizon-bar block-gap-sm', id: 'v3042-horizon-slider' }, SIX_RECOVERY_PHASES.map(h => el('button', {
         type: 'button',
         'data-horizon': h.k,
         class: gs.horizon === h.k ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
@@ -321,6 +320,7 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
         el('strong', { text: horizonCopy.title + ': ' }),
         el('span', { text: horizonCopy.prompt })
       ]),
+      (() => { const mSlot = el('div', { id: 'v3051-matrix-host' }); renderPlaybookWaveBEnhancements(mSlot, crisis); return mSlot; })(),
 
       el('ul', { class: 'data-list block-gap-xs' }, horizonCopy.steps.map(st => el('li', { class: 'muted', text: '• ' + st }))),
 
@@ -455,7 +455,7 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
         type: 'button',
         id: 'v3042-tab-heal',
         class: activeView === 'heal' ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
-        text: '🕊️ Catch Your Breath & Heal (32 Roads)',
+        text: '🕊️ Catch Your Breath & Heal (40 Roads)',
         onClick: () => { activeView = 'heal'; draw(); }
       }),
       el('button', {
@@ -539,7 +539,7 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
       const activeCrisis = resolveCrisisPlaybook(gs.activeCrisisId);
       host.append(
         el('div', { class: 'card' }, [
-          el('strong', { text: '32-Road Care Shelf (Private, Calm, Self-Paced)' }),
+          el('strong', { text: '40-Road Care Shelf (Private, Calm, Self-Paced)' }),
           el('div', { class: 'block-gap-xs' }, [searchIn]),
           clusterBar,
           gridHost

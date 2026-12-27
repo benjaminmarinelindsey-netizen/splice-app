@@ -6946,3 +6946,19 @@ html { scroll-padding-top: 112px; }
   color: var(--muted);
   margin-top: 4px;
 }
+
+
+/* === v30.5.1 WAVE B BEDSIDE & PLAYBOOK MATRIX === */
+.v3051-bedside-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.v3051-bedside-tile {
+  min-height: 58px;
+  font-size: 1.02rem;
+  font-weight: 700;
+  justify-content: flex-start;
+  text-align: start;
+  padding: 12px 14px;
+}

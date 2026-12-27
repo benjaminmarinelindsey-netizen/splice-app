@@ -1,0 +1,941 @@
+/**
+ * Splice™ v30.5.1 (Wave B) — 40 Bespoke Global Playbooks (4-Lens x 6-Phase Operational Matrix),
+ * 90-Day Admin Fog Choreography, Global Helplines & Local Aid Resolver, Cultural/Urban Care Topologies,
+ * 5 Polity Presets & Forkable Playbook Studio, Closed-Loop 6-Char Warm-Welcome Slips,
+ * Meal-Train Failure Guardrails, ICU Visitor Traffic Light & Offline Bedside Tap-Board,
+ * and 6-Mode Macro Resilience Hub.
+ * Strict CSP (no inline styles, no innerHTML), Scripture references only, plain-English copy.
+ */
+import { el, clear, showToast } from './dom.js';
+import { getSavedMyHousePorchProfile } from './clean-fit-wave-a-v305.js';
+
+const STUDIO_KEY = 'splice_v3051_waveb_studio_v1';
+const MEAL_GUARD_KEY = 'splice_v3051_meal_guardrails_v1';
+const ICU_BOARD_KEY = 'splice_v3051_icu_bedside_v1';
+const WARM_SLIPS_KEY = 'splice_v3051_warm_slips_v1';
+const RESILIENCE_KEY = 'splice_v3051_macro_resilience_v1';
+const STAGED_PACKAGES_KEY = 'splice_v3051_staged_packages_v1';
+
+function readJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* ignore */ }
+}
+
+// === 1. EIGHT NEW REAL-WORLD CRISIS ROADS (EXPANDING 32 -> 40) ===
+export const EXTRA_CRISIS_PLAYBOOKS_8 = [
+  {
+    id: 'hospice_funeral_watch',
+    cluster: 'loss',
+    label: 'Final-72-Hours Hospice Vigil & Funeral Home Watch',
+    ref: 'Psalm 116:15',
+    resources: [
+      { title: 'Hospice Foundation Family Caregiving Guide', url: 'https://hospicefoundation.org', kind: 'Guide' },
+      { title: 'Funeral Consumers Alliance Itemized Price Checklist', url: 'https://funerals.org', kind: 'Checklist' },
+      { title: 'GriefShare Surviving the First Week', url: 'https://www.griefshare.org', kind: 'Support' }
+    ]
+  },
+  {
+    id: 'suicide_postvention',
+    cluster: 'loss',
+    label: 'Suicide Aftermath & Safe Community Care Guide',
+    ref: 'Psalm 34:18',
+    resources: [
+      { title: '988 Suicide & Crisis Lifeline After-Loss Resources', url: 'https://988lifeline.org', kind: '24/7 Support' },
+      { title: 'Alliance of Hope for Suicide Loss Survivors', url: 'https://allianceofhope.org', kind: 'Peer Care' },
+      { title: 'TAPS Suicide Postvention Model', url: 'https://www.taps.org', kind: 'Guide' }
+    ]
+  },
+  {
+    id: 'nicu_living_loss',
+    cluster: 'health',
+    label: 'NICU Stay, Traumatic Birth or Long-Term Brain Injury',
+    ref: 'Isaiah 40:11',
+    resources: [
+      { title: 'Hand to Hold NICU Family Support', url: 'https://handtohold.org', kind: 'Peer Care' },
+      { title: 'Brain Injury Association Family Helpline', url: 'https://www.biausa.org', kind: 'Helpline' },
+      { title: 'Postpartum Support International NICU Directory', url: 'https://www.postpartum.net', kind: 'Support' }
+    ]
+  },
+  {
+    id: 'disability_aging_out',
+    cluster: 'health',
+    label: 'Special-Needs Aging-Out (18–21) & Future Care Planning',
+    ref: 'Psalm 138:8',
+    resources: [
+      { title: 'Joni and Friends Disability Ministry & Family Planning', url: 'https://www.joniandfriends.org', kind: 'Ministry' },
+      { title: 'The Arc Center for Future Planning', url: 'https://futureplanning.thearc.org', kind: 'Planner' },
+      { title: 'Key Ministry Respite & Adult Transition Guides', url: 'https://www.keyministry.org', kind: 'Guide' }
+    ]
+  },
+  {
+    id: 'leader_moral_failure',
+    cluster: 'family',
+    label: 'Church Leader Betrayal or Moral Failure Recovery',
+    ref: 'Psalm 145:14',
+    resources: [
+      { title: 'GRACE (Godly Response to Abuse in the Christian Environment)', url: 'https://www.netgrace.org', kind: 'Independent Care' },
+      { title: 'RAINN 24/7 Confidential Support Hotline', url: 'https://www.rainn.org', kind: '24/7 Line' },
+      { title: 'ECFA Governance & Leader Accountability Standards', url: 'https://www.ecfa.org', kind: 'Governance' }
+    ]
+  },
+  {
+    id: 'breadwinner_detention',
+    cluster: 'family',
+    label: 'Sudden Family Separation or Breadwinner Detention',
+    ref: 'Psalm 146:7-9',
+    resources: [
+      { title: 'World Relief Local Church Family Support', url: 'https://worldrelief.org', kind: 'Ministry' },
+      { title: 'LawHelp Accredited Non-Profit Legal Aid Finder', url: 'https://www.lawhelp.org', kind: 'Legal Aid' },
+      { title: '211 Emergency Rent & Pantry Stabilization', url: 'https://www.211.org', kind: 'Local Aid' }
+    ]
+  },
+  {
+    id: 'sports_betting_ruin',
+    cluster: 'work',
+    label: 'Online Betting, Gambling or Day-Trading Financial Crisis',
+    ref: '1 John 1:7',
+    resources: [
+      { title: 'National Problem Gambling Helpline (1-800-522-4700)', url: 'https://www.ncpgambling.org/help-treatment', kind: '24/7 Line' },
+      { title: 'Gam-Anon Spouse & Family Financial Protection', url: 'https://www.gam-anon.org', kind: 'Family' },
+      { title: 'NFCC Nonprofit Debt & Credit Restructuring', url: 'https://www.nfcc.org', kind: 'Counseling' }
+    ]
+  },
+  {
+    id: 'housing_cliff_72h',
+    cluster: 'work',
+    label: '72-Hour Eviction, Foreclosure or House Fire Displacement',
+    ref: 'Psalm 46:1',
+    resources: [
+      { title: 'American Red Cross 24/7 Home Fire & Disaster Aid', url: 'https://www.redcross.org', kind: 'Emergency' },
+      { title: '211 Emergency Shelter & Utility Hardship Directory', url: 'https://www.211.org', kind: 'Local Aid' },
+      { title: 'HUD Approved Housing & Foreclosure Counselors', url: 'https://www.hud.gov/counseling', kind: 'Housing' }
+    ]
+  }
+];
+
+export const SIX_RECOVERY_PHASES = [
+  { k: 'just_hit', l: '0–72 Hrs (Just Hit)' },
+  { k: 'valley', l: 'Wks 2–3 (After Meals Slow)' },
+  { k: 'week6_crash', l: 'Wks 6–8 (Second Wave)' },
+  { k: 'footing', l: 'Mos 3–6 (Rebuilding)' },
+  { k: 'anniversary_wall', l: 'Mos 11–12 (First Year)' },
+  { k: 'year2_endurance', l: 'Year 2+ (Long Walk)' }
+];
+
+export const FOUR_PLAYBOOK_LENSES = [
+  { k: 'walking', l: '1. Walking This Road' },
+  { k: 'helper', l: '2. Neighbor / Helper' },
+  { k: 'care_lead', l: '3. Care Lead Package' },
+  { k: 'pastor', l: '4. Pastor & Elder' }
+];
+
+// === 2. GLOBAL HELPLINES, SAFEGUARDING & POLITY PRESETS ===
+export const REGIONAL_HELPLINE_PROFILES = {
+  US: { label: 'United States', emergency: '911', crisis: 'Call or Text 988', dv: '1-800-799-7233', localAid: 'Call 211 (Verified Community Aid)', safeguarding: 'State Mandatory Reporting & Background Check' },
+  CA: { label: 'Canada', emergency: '911', crisis: 'Call or Text 988', dv: 'ShelterSafe.ca / 1-855-242-3310', localAid: 'Call 211 Canada (211.ca)', safeguarding: 'Provincial Child Protection & Vulnerable Sector Check' },
+  GB: { label: 'United Kingdom', emergency: '999 / 112', crisis: '111 NHS / Samaritans 116 123', dv: '0808 2000 247 (National DA Helpline)', localAid: 'Citizens Advice & Local Council Welfare', safeguarding: 'UK DBS Check & Thirtyone:eight Safeguarding' },
+  AU: { label: 'Australia', emergency: '000', crisis: 'Lifeline 13 11 14', dv: '1800RESPECT (1800 737 732)', localAid: 'Ask Izzy (askizzy.org.au)', safeguarding: 'Working With Children Check (WWCC) & Safe Ministry' },
+  NZ: { label: 'New Zealand', emergency: '111', crisis: 'Need to Talk 1737', dv: '0800 456 450', localAid: 'Citizens Advice Bureau (0800 367 222)', safeguarding: 'NZ Police Vetting & Vulnerable Persons Policy' },
+  PH: { label: 'Philippines', emergency: '911', crisis: 'NCMH Crisis 1553 / 0917-899-8727', dv: 'PNP Women & Children Desk 911', localAid: 'DSWD / Barangay Assistance Desk', safeguarding: 'Child Protection Policy & Two-Leader Pairing' },
+  KE: { label: 'Kenya', emergency: '999 / 112', crisis: 'Befrienders Kenya +254 722 178 177', dv: '1195 National GBV Helpline', localAid: 'Red Cross Kenya (1199) & Parish Relief', safeguarding: 'Children Act Duty of Care & Elder Accountability' },
+  NG: { label: 'Nigeria', emergency: '112', crisis: 'SURPIN 0908 021 7555', dv: '0800 033 3333 (DSVRT)', localAid: 'NEMA & Local Parish Diaconate', safeguarding: 'Child Rights Safeguarding & Two-Adult Rule' },
+  ZA: { label: 'South Africa', emergency: '10111 / 112', crisis: 'SADAG 0800 567 567', dv: '0800 428 428 (GBV Command)', localAid: 'SASSA & Faith Welfare Networks', safeguarding: 'Children’s Act Form 30 Clearance' },
+  IN: { label: 'India', emergency: '112', crisis: 'Tele-MANAS 14416 / 1800-891-4416', dv: '181 Women Helpline / 1098 Childline', localAid: 'District Relief & Church Diaconate', safeguarding: 'POCSO Mandatory Child Reporting Compliance' },
+  MX: { label: 'Mexico', emergency: '911', crisis: 'Línea de la Vida 800 911 2000', dv: '911 / Red Nacional de Refugios', localAid: 'DIF Municipal & Cáritas / Local Aid', safeguarding: 'Protección de Menores & Two-Adult Rule' },
+  BR: { label: 'Brazil', emergency: '190 / 192', crisis: 'CVV 188 (24h)', dv: 'Ligue 180', localAid: 'CRAS Municipal Assistance', safeguarding: 'ECA Child & Adolescent Protection Duty' }
+};
+
+export const POLITY_PRESETS = {
+  elder_led: { label: 'Elder-Led Congregation', visitRule: 'Two screened adults or married couple on home/hospital visits', fundRule: 'Dual elder/deacon sign-off above $250', responseWindow: 'Within 4 hours', ordinances: 'Elder prayer & anointing visit available' },
+  deacon_care: { label: 'Deacon-Care Model', visitRule: 'Assigned Neighborhood Deacon pair leads practical & hospital check-ins', fundRule: 'Deacon Benevolence Team dual review', responseWindow: 'Within 4 hours', ordinances: 'Deacon care visit + Pastor prayer handoff' },
+  bivocational: { label: 'Bi-Vocational / Solo Pastor', visitRule: 'Lay Care Lead covers weekday daytime triage; Pastor covers acute evening/weekend calls', fundRule: 'Treasurer + Lay Care Lead co-approval', responseWindow: 'Same-day evening callback on weekdays', ordinances: 'Scheduled pastoral home visit' },
+  liturgical: { label: 'Liturgical / Parish Model', visitRule: 'Trained Lay Eucharistic / Parish Visitor pair', fundRule: 'Rector/Pastor Discretionary Fund + Vestry audit', responseWindow: 'Within 4 hours', ordinances: 'Homebound Communion & Anointing of the Sick' },
+  house_network: { label: 'House-Church / Micro-Network', visitRule: 'House-shepherd co-leaders respond as a pair', fundRule: 'Shared network mercy pool with 2-shepherd witness', responseWindow: 'Within 2 hours via local circle', ordinances: 'Shared table prayer & elder blessing' }
+};
+
+export function getWaveBStudioConfig() {
+  const defaults = {
+    regionCode: 'US',
+    polityKey: 'elder_led',
+    careTopology: 'quiet_cooler', // 'quiet_cooler' | 'kinship_vigil' | 'spokesperson_gate'
+    housingMode: 'porch_driveway', // 'porch_driveway' | 'apartment_buzzer' | 'gated_transit'
+    dietaryPreset: 'Standard Household',
+    corridors: ['North Corridor', 'Central / Near Church', 'South Corridor', 'East / Rural'],
+    forkedPlaybooks: {} // { [crisisId]: { localNote, pinnedResourceTitle, pinnedResourceUrl } }
+  };
+  return { ...defaults, ...(readJson(STUDIO_KEY, {}) || {}) };
+}
+
+export function saveWaveBStudioConfig(patch) {
+  const next = { ...getWaveBStudioConfig(), ...patch };
+  writeJson(STUDIO_KEY, next);
+  return next;
+}
+
+export function resolveRegionalHelplines(regionCode) {
+  const code = regionCode || getWaveBStudioConfig().regionCode || 'US';
+  return REGIONAL_HELPLINE_PROFILES[code] || REGIONAL_HELPLINE_PROFILES.US;
+}
+
+// === 3. 90-DAY ADMIN FOG CHOREOGRAPHY & 4-LENS X 6-PHASE ENGINE ===
+const ADMIN_FOG_CRISIS_IDS = new Set([
+  'grief', 'widowhood', 'gold_star', 'hospice_funeral_watch', 'suicide_postvention',
+  'disability_aging_out', 'career_ending_injury', 'housing_cliff_72h', 'sports_betting_ruin', 'breadwinner_detention'
+]);
+
+export function getAdminFogChecklist(crisisId) {
+  if (crisisId === 'sports_betting_ruin' || crisisId === 'housing_cliff_72h') {
+    return {
+      signatureTasks: [
+        'Ringfence household checking/payroll into a separate single-signer account for rent and groceries.',
+        'Place immediate credit freezes at major bureaus and file state self-exclusion if gambling is involved.',
+        'Contact utility hardship desks and mortgage/landlord offices in writing before shutoff dates.'
+      ],
+      delegableTasks: [
+        'Gather a clean 1-page list of monthly fixed bills and due dates with a trusted Budget Navigator.',
+        'Coordinate temporary garage storage, truck help, or short-term pet care if relocating.',
+        'Pick up pantry staples or kids school items quietly without placing family details on public boards.'
+      ]
+    };
+  }
+  return {
+    signatureTasks: [
+      'Request 10–15 certified copies of official certificates needed for banks, pensions, and title transfers.',
+      'Keep joint checking and homeowner/auto insurance active while freezing individual-only credit cards.',
+      'Check survivor, burial, Social Security, VA, or 60-day dependent health-coverage continuation windows.'
+    ],
+    delegableTasks: [
+      'Ask a trusted helper to collect itemized funeral/vendor price lists before signing under grief pressure.',
+      'Delegate mail holds, returning cable/medical equipment boxes, and checking winter thermostats or lawn care.',
+      'Assign one calm family spokesperson to post updates and guard occupied house-sitting during services.'
+    ]
+  };
+}
+
+function getWhatToSkipSaying(crisis) {
+  const id = crisis.id;
+  if (id === 'dv' || id === 'leader_moral_failure') {
+    return 'Skip suggesting joint couples counseling, asking why they did not speak up sooner, or confronting an abuser directly (which spikes retaliation danger). Prioritize immediate physical safety and independent advocacy.';
+  }
+  if (id === 'child_miscarriage_loss' || id === 'nicu_living_loss') {
+    return 'Skip phrases like "Everything happens for a reason," "At least you can try again," or unsolicited medical advice. Use the baby’s name if shared, drop sealed meals quietly, and remember siblings.';
+  }
+  if (id === 'sports_betting_ruin' || id === 'addiction_family') {
+    return 'Skip lecturing, shaming, or handing uncontrolled cash directly into active compulsion. Offer calm honesty, ringfence household rent/groceries first, and connect peer recovery.';
+  }
+  if (crisis.cluster === 'loss') {
+    return 'Skip saying "Call me if you need anything" (grieving people rarely have energy to assign chores). Offer one specific, zero-pressure favor like "I am leaving soup and paper plates in your cooler at 5 PM—no need to answer the door."';
+  }
+  if (crisis.cluster === 'health') {
+    return 'Skip unannounced hospital pop-ins, strong perfumes/lilies, or dishes that require washing and returning. For chemo or NICU families, bring sealed grocery or restaurant items only.';
+  }
+  return 'Skip probing for private backstory details or offering quick fixes. Show up reliably, keep strict neighbor confidence, and let them set the pace.';
+}
+
+function getTailoredCarePackage(crisis, studio) {
+  const sealed = crisis.id === 'cancer_chronic' || crisis.id === 'nicu_living_loss';
+  const vigil = studio.careTopology === 'kinship_vigil';
+  const apt = studio.housingMode === 'apartment_buzzer' ? ' (Lobby/Buzzer drop note enabled)' : '';
+  if (crisis.id === 'icu' || crisis.id === 'nicu_living_loss') {
+    return {
+      title: 'Hospital & Waiting-Room Relief Package' + apt,
+      items: ['Dog walking / pet feeding & yard check while family is at hospital', 'Sibling school carpool + hospital parking/cafeteria relief', sealed ? 'Sealed grocery/restaurant drop only (infection-safe)' : ' Disposable-pan cooler meal when family returns home']
+    };
+  }
+  if (crisis.id === 'hospice_funeral_watch' || crisis.cluster === 'loss') {
+    return {
+      title: (vigil ? 'Multi-Night Vigil Hospitality & ' : 'Quiet Bereavement & ') + 'Funeral-Week Package' + apt,
+      items: [vigil ? 'Evening coffee/tea/food hosting shift for visiting extended family' : '14-Day disposable-pan cooler train + paper goods (plates, cups, paper towels)', 'Occupied house-sitting watch during public visitation & funeral service hours', 'Day-16 & Week-6 quiet check-in + 90-Day Paperwork Navigator offer']
+    };
+  }
+  if (crisis.id === 'housing_cliff_72h') {
+    return {
+      title: '72-Hour Housing Stabilization Crew',
+      items: ['Quorum Crew: 1 Pickup/Trailer + 2 Lifters + dry garage/pod storage', 'Temporary 14-day pet foster home if emergency lodging restricts animals', 'Care Fund direct landlord/utility verification (2-channel callback checked)']
+    };
+  }
+  return {
+    title: crisis.label + ' Practical Relief Package' + apt,
+    items: ['3 disposable-pan dinners or grocery drop matched to household allergies', '1 practical chore stop (lawn, snow, pharmacy pickup, or clinic ride)', 'Day-16 follow-up note so support does not vanish after Week 2']
+  };
+}
+
+export function getPlaybookLensAndPhaseContent(crisis, phaseKey = 'valley', lensKey = 'walking') {
+  const studio = getWaveBStudioConfig();
+  const reg = resolveRegionalHelplines(studio.regionCode);
+  const polity = POLITY_PRESETS[studio.polityKey] || POLITY_PRESETS.elder_led;
+  const fork = studio.forkedPlaybooks?.[crisis.id] || null;
+  const pkg = getTailoredCarePackage(crisis, studio);
+
+  const phaseTitles = {
+    just_hit: 'Hours 0–72 — Shock, Safety & Immediate Triage',
+    valley: 'Weeks 2–3 — After Initial Helpers Quiet Down',
+    week6_crash: 'Weeks 6–8 — Secondary Exhaustion Wave',
+    footing: 'Months 3–6 — Paperwork & Routine Rebuild',
+    anniversary_wall: 'Months 11–12 — First Anniversary & Holiday Wall',
+    year2_endurance: 'Year 2+ — Steady Long-Haul Endurance'
+  };
+
+  let steps = [];
+  if (lensKey === 'walking') {
+    const byPhase = {
+      just_hit: [
+        'Safety & breath first: for immediate danger call ' + reg.emergency + '; for acute emotional distress reach ' + reg.crisis + '.',
+        'Shrink decisions to the next 24 hours—eat one simple meal, rest, and let one trusted person handle updates.',
+        'Lean on ' + crisis.ref + ' in plain, unfiltered honesty—one sentence prayers are enough today.'
+      ],
+      valley: [
+        'The adrenaline dip around Week 2–3 is normal right as cards and meals slow down.',
+        'Accept disposable-pan meals, rides, or errand help without feeling pressure to host or entertain.',
+        'Bring raw fatigue or lament honestly into prayer (' + crisis.ref + ').'
+      ],
+      week6_crash: [
+        'Weeks 6–8 often hit harder than Week 1 because the outside world expects "back to normal."',
+        'Tap "Heavy Wave Today" anytime you need quiet backing without losing your place.',
+        'Consider one steady peer group or vetted counselor from the shelf below.'
+      ],
+      footing: [
+        'Pace administrative paperwork—tackle at most one phone call or form per day.',
+        'Rebuild one gentle weekly rhythm (a short walk, Sunday worship, or quiet coffee with one safe friend).',
+        'Review local community aid (' + reg.localAid + ') if household margins feel tight.'
+      ],
+      anniversary_wall: [
+        'The weeks leading up to the 1-year mark, birthdays, or holidays often stir physical grief before the calendar date arrives.',
+        'Add upcoming Tender Dates on this device so you can keep that week light and unhurried.',
+        'Plan a low-pressure Option A and a quiet Option B exit for family gatherings.'
+      ],
+      year2_endurance: [
+        'Year 2 carries quieter, real weight after most people stop asking how you are holding up.',
+        'Notice small pockets of steadiness without rushing grief or caregiving seasons.',
+        'When bandwidth returns naturally, co-walking alongside someone new on this road can bring quiet purpose.'
+      ]
+    };
+    steps = byPhase[phaseKey] || byPhase.valley;
+  } else if (lensKey === 'helper') {
+    steps = [
+      studio.careTopology === 'kinship_vigil'
+        ? 'Communal Vigil Rhythm: Ask the family spokesperson which evening hospitality shift, tea/coffee tray, or cleanup slot helps most.'
+        : 'Quiet Drop Rhythm: Use disposable pans labeled with ingredients and reheating notes; leave in the cooler and text quietly rather than knocking.',
+      studio.housingMode === 'apartment_buzzer'
+        ? 'Urban/Apartment Handoff: Confirm lobby desk or 15-minute buzzer window ahead of arrival so the household is not startled.'
+        : 'Practical Margin: Glance at the yard, trash cans, snow, or errands you can handle in 15 minutes while dropping off.',
+      'Put a reminder on your phone for Week 3 and Week 7—send a two-line "Still praying for you today—no need to reply" text.'
+    ];
+  } else if (lensKey === 'care_lead') {
+    steps = pkg.items;
+  } else {
+    steps = [
+      'Pastoral Presence (' + polity.label + '): ' + polity.visitRule + ' · ' + polity.ordinances + ' · Scripture anchor: ' + crisis.ref + '.',
+      '5-Step Mandatory Safety Protocol (' + reg.safeguarding + '): (1) Never promise secrecy that violates child/vulnerable-adult protection; (2) Listen calmly & note exact words; (3) Report directly to civil authorities/hotlines without waiting for an internal board vote; (4) Never tip off or confront an alleged abuser first; (5) Connect independent clinical/trauma care.',
+      'Clinical & Long-Haul Guard: Refer to licensed counseling or medical care early rather than trying to carry clinical trauma solo; schedule Day-30, Day-90, and 1-Year Care Desk check-ins.'
+    ];
+  }
+
+  return {
+    phaseTitle: phaseTitles[phaseKey] || phaseTitles.valley,
+    steps,
+    skipSaying: getWhatToSkipSaying(crisis),
+    carePackage: pkg,
+    regional: reg,
+    polity,
+    fork,
+    hasAdminFog: ADMIN_FOG_CRISIS_IDS.has(crisis.id)
+  };
+}
+
+export function renderPlaybookWaveBEnhancements(container, crisis) {
+  if (!container || !crisis) return;
+  let activeLens = 'walking';
+  let showAdminFog = ADMIN_FOG_CRISIS_IDS.has(crisis.id);
+
+  const host = el('div', { class: 'data-list block-gap-sm', id: 'v3051-playbook-matrix' });
+
+  const draw = () => {
+    clear(host);
+    const gs = readJson('splice_v3042_growth_state_v1', { horizon: 'valley' });
+    const phaseKey = gs.horizon || 'valley';
+    const info = getPlaybookLensAndPhaseContent(crisis, phaseKey, activeLens);
+    const fog = getAdminFogChecklist(crisis.id);
+
+    const lensBar = el('div', { class: 'stack-row', id: 'v3051-lens-bar' },
+      FOUR_PLAYBOOK_LENSES.map(ln => el('button', {
+        type: 'button',
+        'data-lens': ln.k,
+        class: activeLens === ln.k ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
+        text: ln.l,
+        onClick: () => { activeLens = ln.k; draw(); }
+      }))
+    );
+
+    const forkBanner = info.fork && (info.fork.localNote || info.fork.pinnedResourceTitle)
+      ? el('div', { class: 'notice-bar notice-emerald', id: 'v3051-forked-local-banner' }, [
+          el('strong', { text: '📌 From Your Local Church Care Team: ' }),
+          el('span', { text: info.fork.localNote || '' }),
+          info.fork.pinnedResourceTitle && /^https:\/\//i.test(info.fork.pinnedResourceUrl || '')
+            ? el('a', { class: 'btn btn-emerald btn-sm', href: info.fork.pinnedResourceUrl, target: '_blank', rel: 'noopener noreferrer', text: info.fork.pinnedResourceTitle + ' ↗' })
+            : null
+        ].filter(Boolean))
+      : null;
+
+    const regionalStrip = el('div', { class: 'notice-bar', id: 'v3051-regional-helplines' }, [
+      el('strong', { text: info.regional.label + ' Lifelines: ' }),
+      el('span', { text: `Emergency ${info.regional.emergency} · Crisis ${info.regional.crisis} · Safety ${info.regional.dv} · ${info.regional.localAid}` })
+    ]);
+
+    const lensCard = el('div', { class: 'card', id: 'v3051-lens-detail-card' }, [
+      el('span', { class: 'badge badge-harbor', text: info.phaseTitle }),
+      el('div', { class: 'data-list block-gap-xs' }, info.steps.map((st, idx) =>
+        el('div', { class: 'data-row' }, [el('span', { text: (idx + 1) + '. ' + st })])
+      )),
+      activeLens === 'helper'
+        ? el('div', { class: 'notice-bar notice-amber block-gap-sm', id: 'v3051-skip-saying-guard' }, [
+            el('strong', { text: 'What to Skip Saying / Doing: ' }),
+            el('span', { text: info.skipSaying })
+          ])
+        : null,
+      activeLens === 'care_lead'
+        ? el('div', { class: 'stack-row block-gap-sm' }, [
+            el('button', {
+              type: 'button',
+              id: 'v3051-stage-package-btn',
+              class: 'btn btn-emerald btn-sm',
+              text: 'Stage "' + info.carePackage.title + '" Draft ✓',
+              onClick: () => {
+                const cur = readJson(STAGED_PACKAGES_KEY, []);
+                cur.unshift({ id: 'pkg_' + Date.now(), crisisId: crisis.id, title: info.carePackage.title, items: info.carePackage.items, createdAt: Date.now() });
+                writeJson(STAGED_PACKAGES_KEY, cur.slice(0, 20));
+                showToast('Staged tailored Care Package draft on Care Desk ✓');
+              }
+            })
+          ])
+        : null
+    ].filter(Boolean));
+
+    const adminFogNode = showAdminFog
+      ? el('div', { class: 'card', id: 'v3051-admin-fog-card' }, [
+          el('span', { class: 'badge badge-amber', text: '90-Day Paperwork & Practical Triage' }),
+          el('h4', { class: 'block-gap-xs', text: 'Splitting Household-Signature Tasks From Delegable Helper Tasks' }),
+          el('strong', { class: 'block-gap-xs', text: 'Requires Household Signature:' }),
+          el('div', { class: 'data-list block-gap-xs' }, fog.signatureTasks.map(t => el('div', { class: 'data-row' }, [el('span', { text: '• ' + t })]))),
+          el('strong', { class: 'block-gap-sm', text: 'Can Be Delegated to a Trusted Helper / Navigator:' }),
+          el('div', { class: 'data-list block-gap-xs' }, fog.delegableTasks.map(t => el('div', { class: 'data-row' }, [el('span', { text: '✓ ' + t })])))
+        ])
+      : el('button', {
+          type: 'button',
+          class: 'chip-btn chip-compact',
+          text: '+ Show 90-Day Paperwork & Delegation Checklist',
+          onClick: () => { showAdminFog = true; draw(); }
+        });
+
+    host.append(...[regionalStrip, forkBanner, lensBar, lensCard, adminFogNode].filter(Boolean));
+  };
+
+  draw();
+  container.appendChild(host);
+}
+
+// === 4. CARE DESK: POLITY, PLAYBOOK & REGION CUSTOMIZATION STUDIO ===
+export function renderPolityAndPlaybookStudioSheet(container, playbooksList = []) {
+  if (!container) return;
+  const host = el('div', { class: 'data-list', id: 'v3051-polity-studio-sheet' });
+  let selectedPlaybookId = playbooksList[0]?.id || 'widowhood';
+
+  const draw = () => {
+    clear(host);
+    const st = getWaveBStudioConfig();
+    const reg = resolveRegionalHelplines(st.regionCode);
+    const pol = POLITY_PRESETS[st.polityKey] || POLITY_PRESETS.elder_led;
+    const fork = st.forkedPlaybooks?.[selectedPlaybookId] || { localNote: '', pinnedResourceTitle: '', pinnedResourceUrl: '' };
+
+    const regSel = el('select', { class: 'select', id: 'v3051-region-select' },
+      Object.entries(REGIONAL_HELPLINE_PROFILES).map(([code, info]) =>
+        el('option', { value: code, text: `${info.label} (${info.emergency} / ${info.crisis})`, selected: st.regionCode === code ? '' : undefined })
+      )
+    );
+    regSel.addEventListener('change', () => {
+      saveWaveBStudioConfig({ regionCode: regSel.value });
+      showToast('Updated regional crisis & local aid lines ✓');
+      draw();
+    });
+
+    const polSel = el('select', { class: 'select', id: 'v3051-polity-select' },
+      Object.entries(POLITY_PRESETS).map(([k, p]) =>
+        el('option', { value: k, text: p.label, selected: st.polityKey === k ? '' : undefined })
+      )
+    );
+    polSel.addEventListener('change', () => {
+      saveWaveBStudioConfig({ polityKey: polSel.value });
+      showToast('Applied ' + POLITY_PRESETS[polSel.value].label + ' preset ✓');
+      draw();
+    });
+
+    const topoSel = el('select', { class: 'select', id: 'v3051-topology-select' }, [
+      el('option', { value: 'quiet_cooler', text: 'Quiet Front-Porch Cooler Drop', selected: st.careTopology === 'quiet_cooler' ? '' : undefined }),
+      el('option', { value: 'kinship_vigil', text: 'Multi-Night Communal Vigil & Extended-Family Hosting', selected: st.careTopology === 'kinship_vigil' ? '' : undefined }),
+      el('option', { value: 'spokesperson_gate', text: 'Single Family Spokesperson Gatekeeper', selected: st.careTopology === 'spokesperson_gate' ? '' : undefined })
+    ]);
+    topoSel.addEventListener('change', () => { saveWaveBStudioConfig({ careTopology: topoSel.value }); draw(); });
+
+    const houseSel = el('select', { class: 'select', id: 'v3051-housing-select' }, [
+      el('option', { value: 'porch_driveway', text: 'Single-Family Porch / Driveway', selected: st.housingMode === 'porch_driveway' ? '' : undefined }),
+      el('option', { value: 'apartment_buzzer', text: 'Urban Apartment Buzzer / Concierge Desk', selected: st.housingMode === 'apartment_buzzer' ? '' : undefined }),
+      el('option', { value: 'gated_transit', text: 'Gated Compound / Transit-Stop Handoff', selected: st.housingMode === 'gated_transit' ? '' : undefined })
+    ]);
+    houseSel.addEventListener('change', () => { saveWaveBStudioConfig({ housingMode: houseSel.value }); draw(); });
+
+    const corridorIn = el('input', {
+      class: 'input',
+      id: 'v3051-corridors-input',
+      value: (st.corridors || []).join(', '),
+      placeholder: 'North Area, Central, South Area, Rural West'
+    });
+
+    const pbSel = el('select', { class: 'select', id: 'v3051-fork-pb-select' },
+      playbooksList.map(p => el('option', { value: p.id, text: p.label, selected: p.id === selectedPlaybookId ? '' : undefined }))
+    );
+    pbSel.addEventListener('change', () => { selectedPlaybookId = pbSel.value; draw(); });
+
+    const noteIn = el('input', { class: 'input', id: 'v3051-fork-note', value: fork.localNote || '', placeholder: 'Local church pastoral note, County VSO, or food shelf hours...' });
+    const pinTitleIn = el('input', { class: 'input', id: 'v3051-fork-pin-title', value: fork.pinnedResourceTitle || '', placeholder: 'Pinned local partner name (e.g., County Veteran Services)' });
+    const pinUrlIn = el('input', { class: 'input', id: 'v3051-fork-pin-url', value: fork.pinnedResourceUrl || '', placeholder: 'https://...' });
+
+    host.append(
+      el('div', { class: 'card' }, [
+        el('h3', { text: '1. Country / Region Lifelines & Safeguarding Pack' }),
+        regSel,
+        el('p', { class: 'muted block-gap-xs', text: `Active: ${reg.emergency} · ${reg.crisis} · ${reg.localAid} · ${reg.safeguarding}` })
+      ]),
+      el('div', { class: 'card' }, [
+        el('h3', { text: '2. Polity Governance Preset & Cultural/Urban Care Topology' }),
+        el('div', { class: 'stack-row block-gap-xs' }, [polSel]),
+        el('p', { class: 'muted block-gap-xs', text: `${pol.visitRule} · ${pol.fundRule} · ${pol.responseWindow}` }),
+        el('div', { class: 'stack-row block-gap-xs' }, [topoSel, houseSel]),
+        el('div', { class: 'stack-row block-gap-xs' }, [
+          corridorIn,
+          el('button', {
+            type: 'button',
+            class: 'btn btn-harbor btn-sm',
+            text: 'Save Corridors',
+            onClick: () => {
+              const list = corridorIn.value.split(',').map(x => x.trim()).filter(Boolean).slice(0, 8);
+              saveWaveBStudioConfig({ corridors: list.length ? list : ['North Corridor', 'South Corridor'] });
+              showToast('Saved local neighborhood corridors ✓');
+            }
+          })
+        ])
+      ]),
+      el('div', { class: 'card' }, [
+        el('h3', { text: '3. Customize & Localize Any of the 40 Crisis Playbooks' }),
+        pbSel,
+        el('div', { class: 'block-gap-xs' }, [noteIn]),
+        el('div', { class: 'stack-row block-gap-xs' }, [pinTitleIn, pinUrlIn]),
+        el('button', {
+          type: 'button',
+          id: 'v3051-save-fork-btn',
+          class: 'btn btn-emerald btn-sm block-gap-xs',
+          text: 'Save Local Playbook Customization ✓',
+          onClick: () => {
+            const cur = getWaveBStudioConfig();
+            const nextForks = {
+              ...(cur.forkedPlaybooks || {}),
+              [selectedPlaybookId]: {
+                localNote: noteIn.value.trim(),
+                pinnedResourceTitle: pinTitleIn.value.trim(),
+                pinnedResourceUrl: pinUrlIn.value.trim()
+              }
+            };
+            saveWaveBStudioConfig({ forkedPlaybooks: nextForks });
+            showToast('Localized playbook saved for your congregation ✓');
+            draw();
+          }
+        })
+      ])
+    );
+  };
+
+  draw();
+  container.appendChild(host);
+}
+
+// === 5. SIX-MODE MACRO RESILIENCE HUB & 6-CHAR CHAPLAIN/VSO WARM-WELCOME SLIPS ===
+export const MACRO_RESILIENCE_MODES = [
+  {
+    id: 'black_sky',
+    label: '⚡ 5–21 Day Power & Cell Outage',
+    summary: 'Pre-cached Go-Bag mode, church/member generator & solar charging hours, insulin cold-storage check, potable well-water hosts, and local-router gym check-in + FRS/GMRS radio schedule (Ch 3 at 8 AM / 12 PM / 6 PM).'
+  },
+  {
+    id: 'economic_winter',
+    label: '🌾 Economic Winter & Cashless Co-Op',
+    summary: 'Zero-dollar resilience: bulk rice/produce co-op splits, kids coat & boot swap, commuter carpool matching, Saturday DIY auto/home maintenance clinic, and 30-Day Layoff Triage.'
+  },
+  {
+    id: 'quarantine',
+    label: '🧤 Contagion Surge & Zero-Contact Care',
+    summary: 'Switches meal and pharmacy runs to strict contactless cooler drops, tracks sanitized pulse-oximeter/thermometer loaners, runs 48-hour solo-senior voice check trees, and opens hospital-worker childcare relief.'
+  },
+  {
+    id: 'water_boil',
+    label: '💧 Water Advisory & Infant-Formula Sprint',
+    summary: 'Prioritizes sealed bottled water drops to homebound seniors, dialysis households, and families with formula-fed infants, plus tested private-well refill windows.'
+  },
+  {
+    id: 'clean_air',
+    label: '🌫️ Wildfire Smoke / Clean-Air Filter Sprint',
+    summary: 'Coordinates DIY MERV-13 box-fan clean-air filter deliveries to asthma/COPD households and opens HEPA-filtered clean-air rooms at the church building.'
+  },
+  {
+    id: 'evac_harbor',
+    label: '🛟 Evacuation & Livestock Harbor (Care-Desk Matched)',
+    summary: 'Care-Desk-matched emergency hosting for displaced households: spare rooms, RV pads, fenced dog yards, and rural pasture/trailer stalls for livestock (never a public browseable directory of bedrooms).'
+  }
+];
+
+export function getWarmSlips() {
+  return readJson(WARM_SLIPS_KEY, []);
+}
+
+export function mintWarmWelcomeSlip({ partnerLabel = 'Hospital Chaplain / Veteran Rep', needLane = '14-Day Meals & Clinic Rides' } = {}) {
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let suffix = '';
+  for (let i = 0; i < 4; i++) suffix += alphabet[Math.floor(Math.random() * alphabet.length)];
+  const code = 'CARE-' + suffix;
+  const slip = {
+    code,
+    partnerLabel: String(partnerLabel || 'Community Chaplain').slice(0, 60),
+    needLane: String(needLane || '14-Day Practical Support').slice(0, 60),
+    status: 'issued', // 'issued' | 'scheduled' | 'completed'
+    createdAt: Date.now()
+  };
+  const cur = getWarmSlips();
+  writeJson(WARM_SLIPS_KEY, [slip, ...cur].slice(0, 40));
+  return slip;
+}
+
+export function advanceWarmSlipStatus(code, nextStatus) {
+  const cur = getWarmSlips();
+  const idx = cur.findIndex(s => s.code === code);
+  if (idx >= 0) {
+    cur[idx] = { ...cur[idx], status: nextStatus, updatedAt: Date.now() };
+    writeJson(WARM_SLIPS_KEY, cur);
+  }
+  return cur;
+}
+
+export function renderMacroResilienceAndWarmSlipSheet(container) {
+  if (!container) return;
+  const host = el('div', { class: 'data-list', id: 'v3051-resilience-hub-sheet' });
+
+  const draw = () => {
+    clear(host);
+    const saved = readJson(RESILIENCE_KEY, { activeMode: 'black_sky', staged: false });
+    const active = MACRO_RESILIENCE_MODES.find(m => m.id === saved.activeMode) || MACRO_RESILIENCE_MODES[0];
+    const slips = getWarmSlips();
+
+    const modeTabs = el('div', { class: 'stack-row', id: 'v3051-resilience-mode-bar' },
+      MACRO_RESILIENCE_MODES.map(m => el('button', {
+        type: 'button',
+        'data-resilience-mode': m.id,
+        class: m.id === active.id ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
+        text: m.label,
+        onClick: () => {
+          writeJson(RESILIENCE_KEY, { ...saved, activeMode: m.id });
+          draw();
+        }
+      }))
+    );
+
+    const partnerIn = el('input', { class: 'input', id: 'v3051-slip-partner', placeholder: 'Partner source (e.g., North Memorial Chaplain or County Veteran Office)' });
+
+    host.append(
+      el('div', { class: 'card', id: 'v3051-active-resilience-card' }, [
+        el('span', { class: saved.staged ? 'badge badge-amber' : 'badge badge-emerald', text: saved.staged ? 'Resilience Hub Staged · Ready on Porch' : 'Peacetime Readiness · 6 Realistic Scenarios' }),
+        el('h3', { class: 'block-gap-xs', text: '1. Macro Resilience & External Crisis Hub' }),
+        modeTabs,
+        el('div', { class: 'notice-bar notice-emerald block-gap-sm' }, [
+          el('strong', { text: active.label + ': ' }),
+          el('span', { text: active.summary })
+        ]),
+        el('div', { class: 'stack-row block-gap-xs' }, [
+          el('button', {
+            type: 'button',
+            id: 'v3051-toggle-resilience-btn',
+            class: saved.staged ? 'btn btn-neutral btn-sm' : 'btn btn-amber btn-sm',
+            text: saved.staged ? 'Return to Standard Peacetime Porch' : ('Stage ' + active.label + ' Plan →'),
+            onClick: () => {
+              const nextStaged = !saved.staged;
+              writeJson(RESILIENCE_KEY, { activeMode: active.id, staged: nextStaged });
+              showToast(nextStaged ? 'Staged macro resilience plan for Care Team review ✓' : 'Returned to standard peacetime mode ✓');
+              draw();
+            }
+          })
+        ])
+      ]),
+      el('div', { class: 'card', id: 'v3051-warm-slips-card' }, [
+        el('span', { class: 'badge badge-harbor', text: 'No Medical Diagnoses Stored · Closed-Loop Timestamps Only' }),
+        el('h3', { class: 'block-gap-xs', text: '2. Hospital Chaplain, Clinic & Veteran Rep Warm-Welcome Slips' }),
+        el('p', { class: 'muted', text: 'Mint a 6-character code a hospital chaplain or veteran rep can hand an opting-in household for 14 days of meals or follow-up rides.' }),
+        el('div', { class: 'stack-row block-gap-xs' }, [
+          partnerIn,
+          el('button', {
+            type: 'button',
+            id: 'v3051-mint-slip-btn',
+            class: 'btn btn-emerald btn-sm',
+            text: '+ Mint Warm-Welcome Slip',
+            onClick: () => {
+              const slip = mintWarmWelcomeSlip({ partnerLabel: partnerIn.value.trim() || 'Hospital Chaplain' });
+              showToast('Minted ' + slip.code + ' ✓');
+              draw();
+            }
+          })
+        ]),
+        el('div', { class: 'data-list block-gap-xs' }, slips.slice(0, 5).map(sl => el('div', { class: 'data-row' }, [
+          el('div', {}, [
+            el('strong', { text: sl.code + ' · ' + sl.partnerLabel }),
+            el('p', { class: 'muted', text: sl.needLane + ' · Status: ' + sl.status.toUpperCase() })
+          ]),
+          el('div', { class: 'stack-row' }, [
+            sl.status === 'issued'
+              ? el('button', { type: 'button', class: 'btn btn-harbor btn-sm', 'data-slip-schedule': sl.code, text: 'Mark Scheduled', onClick: () => { advanceWarmSlipStatus(sl.code, 'scheduled'); draw(); } })
+              : null,
+            sl.status !== 'completed'
+              ? el('button', { type: 'button', class: 'btn btn-emerald btn-sm', 'data-slip-complete': sl.code, text: 'Mark 14-Day Complete ✓', onClick: () => { advanceWarmSlipStatus(sl.code, 'completed'); draw(); } })
+              : el('span', { class: 'badge badge-emerald', text: 'Closed-Loop Complete ✓' })
+          ].filter(Boolean))
+        ])))
+      ])
+    );
+  };
+
+  draw();
+  container.appendChild(host);
+}
+
+// === 6. MEAL-TRAIN FAILURE GUARDRAILS (DISPOSABLE PANS, VARIETY, 2-PHASE DIET, SEALED SAFE) ===
+export function getMealGuardrailsState() {
+  const defaults = {
+    disposableOnly: true,
+    sealedImmunocompromised: false,
+    postOpTwoPhase: false,
+    freezerFullSwitch: false,
+    allergiesNote: '',
+    porchDropRule: '',
+    recentMenuTypes: ['Baked Pasta']
+  };
+  return { ...defaults, ...(readJson(MEAL_GUARD_KEY, {}) || {}) };
+}
+
+export function saveMealGuardrailsState(patch) {
+  const next = { ...getMealGuardrailsState(), ...patch };
+  writeJson(MEAL_GUARD_KEY, next);
+  return next;
+}
+
+export function renderMealTrainGuardrailsCard(container) {
+  if (!container) return;
+  const host = el('div', { class: 'card block-gap-sm', id: 'v3051-meal-guardrails-card' });
+
+  const draw = () => {
+    clear(host);
+    const mg = getMealGuardrailsState();
+    const studio = getWaveBStudioConfig();
+
+    host.append(
+      el('div', { class: 'wp-hero-top' }, [
+        el('div', {}, [
+          el('span', { class: 'badge badge-emerald', text: mg.disposableOnly ? 'Disposable Pans Default · Zero Dish Return' : 'Standard Containers' }),
+          el('h3', { class: 'block-gap-xs', text: '🍲 Meal-Train Comfort & Allergy Guardrails' }),
+          el('p', { class: 'muted', text: 'Every meal drop labels ingredients, prep date, and reheating instructions—preventing five pasta nights in a row or dish-return stress.' })
+        ]),
+        el('button', {
+          type: 'button',
+          id: 'v3051-prefill-myhouse-btn',
+          class: 'btn btn-harbor btn-sm',
+          text: 'Pull Saved My House Allergies',
+          onClick: () => {
+            const prof = getSavedMyHousePorchProfile();
+            saveMealGuardrailsState({ allergiesNote: prof.allergies, porchDropRule: prof.porchNote });
+            showToast('Pre-filled saved My House allergies & drop rules ✓');
+            draw();
+          }
+        })
+      ]),
+      el('div', { class: 'stack-row block-gap-xs' }, [
+        el('button', {
+          type: 'button',
+          id: 'v3051-toggle-disposable',
+          class: mg.disposableOnly ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
+          text: '🥡 Disposable Pans Only',
+          onClick: () => { saveMealGuardrailsState({ disposableOnly: !mg.disposableOnly }); draw(); }
+        }),
+        el('button', {
+          type: 'button',
+          id: 'v3051-toggle-two-phase',
+          class: mg.postOpTwoPhase ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
+          text: '🥣 2-Phase Post-Op Diet (Days 1–3 Broth/Soft)',
+          onClick: () => { saveMealGuardrailsState({ postOpTwoPhase: !mg.postOpTwoPhase }); draw(); }
+        }),
+        el('button', {
+          type: 'button',
+          id: 'v3051-toggle-sealed',
+          class: mg.sealedImmunocompromised ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
+          text: '🛡️ Sealed Grocery/Restaurant Only (Chemo/NICU)',
+          onClick: () => { saveMealGuardrailsState({ sealedImmunocompromised: !mg.sealedImmunocompromised }); draw(); }
+        }),
+        el('button', {
+          type: 'button',
+          id: 'v3051-toggle-freezer-full',
+          class: mg.freezerFullSwitch ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
+          text: '🥗 Freezer Full — Fresh Fruit / Paper Goods Needed',
+          onClick: () => { saveMealGuardrailsState({ freezerFullSwitch: !mg.freezerFullSwitch }); draw(); }
+        })
+      ]),
+      el('p', {
+        class: 'muted block-gap-xs',
+        id: 'v3051-meal-guard-summary',
+        text: `Active Delivery Mode: ${studio.careTopology === 'kinship_vigil' ? 'Communal Vigil Hosting' : 'Quiet Cooler Drop'} (${studio.housingMode === 'apartment_buzzer' ? 'Apartment Buzzer' : 'Front Porch'})${mg.allergiesNote ? (' · Allergies: ' + mg.allergiesNote) : ''}${mg.freezerFullSwitch ? ' · Variety Nudge: Please skip heavy casseroles this week' : ''}`
+      })
+    );
+  };
+
+  draw();
+  container.appendChild(host);
+}
+
+// === 7. ICU SPOKESPERSON VISITOR TRAFFIC LIGHT & OFFLINE BEDSIDE TAP-BOARD ===
+const BEDSIDE_TAP_CARDS = [
+  { id: 'ice', icon: '🧊', label: 'Ice Chips / Sip of Water', speech: 'Could I please have ice chips or a small sip of water?' },
+  { id: 'pain', icon: '🩺', label: 'Pain or Nurse Check', speech: 'I am having discomfort and need a nurse check please.' },
+  { id: 'warmth', icon: '🧣', label: 'Cold / Adjust Blanket', speech: 'I feel cold. Could you adjust my blanket please?' },
+  { id: 'quiet', icon: '🌙', label: 'Dim Lights & Quiet Rest', speech: 'I need the lights dimmed and quiet rest right now.' },
+  { id: 'hand', icon: '🤝', label: 'Hold My Hand & Pray', speech: 'Please hold my hand and pray a short quiet prayer with me.' },
+  { id: 'psalm', icon: '📖', label: 'Calm Shepherd Comfort (Psalm 23 Ref)', speech: 'Lord, You are my steady Shepherd beside quiet waters. Even in a dark valley You stay close and restore my breath.' }
+];
+
+export function getIcuBoardState() {
+  return {
+    light: 'red', // 'red' | 'yellow' | 'green'
+    updateLine: 'Resting after procedure today — prayers appreciated, family spokesperson will update at 6 PM.',
+    lastTapped: '',
+    ...(readJson(ICU_BOARD_KEY, {}) || {})
+  };
+}
+
+export function saveIcuBoardState(patch) {
+  const next = { ...getIcuBoardState(), ...patch };
+  writeJson(ICU_BOARD_KEY, next);
+  return next;
+}
+
+export function renderIcuTrafficLightAndBedsideSheet(container) {
+  if (!container) return;
+  const host = el('div', { class: 'data-list', id: 'v3051-icu-bedside-sheet' });
+
+  const speakCalm = txt => {
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(txt);
+        u.rate = 0.9;
+        window.speechSynthesis.speak(u);
+      }
+    } catch { /* ignore */ }
+  };
+
+  const draw = () => {
+    clear(host);
+    const st = getIcuBoardState();
+    const updIn = el('input', { class: 'input', id: 'v3051-spokesperson-input', value: st.updateLine || '', maxlength: '160' });
+
+    host.append(
+      el('div', { class: 'card' }, [
+        el('h3', { text: '1. 1-Tap Hospital Visitor Traffic Light & Spokesperson Line' }),
+        el('div', { class: 'stack-row block-gap-xs' }, [
+          { k: 'red', l: '🔴 Resting — No Visitors Today' },
+          { k: 'yellow', l: '🟡 Brief 10-Min Visits (2–4 PM)' },
+          { k: 'green', l: '🟢 Home & Recovering Quietly' }
+        ].map(opt => el('button', {
+          type: 'button',
+          'data-traffic-light': opt.k,
+          class: st.light === opt.k ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
+          text: opt.l,
+          onClick: () => { saveIcuBoardState({ light: opt.k }); showToast('Visitor status updated ✓'); draw(); }
+        }))),
+        el('div', { class: 'stack-row block-gap-xs' }, [
+          updIn,
+          el('button', {
+            type: 'button',
+            class: 'btn btn-emerald btn-sm',
+            text: 'Save Update',
+            onClick: () => { saveIcuBoardState({ updateLine: updIn.value.trim() }); showToast('Spokesperson update saved ✓'); draw(); }
+          })
+        ])
+      ]),
+      el('div', { class: 'card' }, [
+        el('span', { class: 'badge badge-harbor', text: 'Works Offline · High-Contrast Tap Cards for Voice Loss / ICU' }),
+        el('h3', { class: 'block-gap-xs', text: '2. Bedside Non-Verbal Communication Board' }),
+        st.lastTapped ? el('div', { class: 'notice-bar notice-emerald block-gap-xs', id: 'v3051-bedside-active-banner' }, [el('strong', { text: st.lastTapped })]) : null,
+        el('div', { class: 'v3051-bedside-grid block-gap-sm', id: 'v3051-bedside-grid' },
+          BEDSIDE_TAP_CARDS.map(c => el('button', {
+            type: 'button',
+            class: 'btn btn-neutral v3051-bedside-tile',
+            'data-bedside-card': c.id,
+            text: c.icon + ' ' + c.label,
+            onClick: () => {
+              saveIcuBoardState({ lastTapped: c.icon + ' ' + c.speech });
+              speakCalm(c.speech);
+              draw();
+            }
+          }))
+        )
+      ].filter(Boolean))
+    );
+  };
+
+  draw();
+  container.appendChild(host);
+}
+
+// === 8. STRUCTURED PRIVATE PASTOR TALK TOPIC & URGENCY TRIAGE BAR ===
+export function mountPastorTalkTriageBar() {
+  if (typeof document === 'undefined') return;
+  setTimeout(() => {
+    const body = document.querySelector('#modalBody, #sheetBody, .sheet-body, .modal-body');
+    if (!body || body.querySelector('#v3051-pastor-triage-bar')) return;
+    let selectedTopic = 'Grief or Hospital';
+    let selectedUrgency = 'Office Hours';
+    const bar = el('div', { class: 'card block-gap-sm', id: 'v3051-pastor-triage-bar' }, [
+      el('strong', { text: 'Optional 1-Tap Context (Helps Your Pastor Prepare):' }),
+      el('div', { class: 'stack-row block-gap-xs' },
+        ['Grief or Hospital', 'Marriage or Family', 'Doubt or Baptism', 'Work or Housing', 'Confession or Recovery', 'Anointing / Prayer Visit'].map(tp =>
+          el('button', {
+            type: 'button',
+            class: 'chip-btn chip-compact',
+            text: tp,
+            onClick: e => {
+              selectedTopic = tp;
+              [...bar.querySelectorAll('[data-pt-topic]')].forEach(b => b.classList.remove('is-active'));
+              e.currentTarget.classList.add('is-active');
+              showToast('Topic noted: ' + selectedTopic + ' (' + selectedUrgency + ')');
+            },
+            'data-pt-topic': tp
+          })
+        )
+      ),
+      el('div', { class: 'stack-row block-gap-xs' }, [
+        el('button', { type: 'button', class: 'chip-btn chip-compact is-active', text: '🕰️ Can Wait for Office Hours', onClick: () => { selectedUrgency = 'Office Hours'; showToast('Marked for regular pastoral office hours ✓'); } }),
+        el('button', { type: 'button', class: 'chip-btn chip-compact', text: '🕯️ Heavy Tonight — Soonest Callback', onClick: () => { selectedUrgency = 'Heavy Tonight'; showToast('Flagged heavy tonight — for immediate danger call 988 or 911.'); } })
+      ])
+    ]);
+    if (body.firstChild && typeof body.insertBefore === 'function') body.insertBefore(bar, body.firstChild);
+    else body.appendChild(bar);
+  }, 60);
+}

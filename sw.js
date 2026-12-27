@@ -1,7 +1,7 @@
 /**
  * Splice™ v22.1.3 — Offline-Resilient Service Worker (Immediate Activate + Network-First Assets With Offline Fallback)
  */
-const CACHE_NAME = 'splice-v30.5.0';
+const CACHE_NAME = 'splice-v30.5.1';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -40,6 +40,7 @@ const PRECACHE_URLS = [
   '/js/core/whole-life-myhouse-v304.js',
   '/js/core/next-steps-growth-v304.js',
   '/js/core/clean-fit-wave-a-v305.js',
+  '/js/core/playbooks-resilience-wave-b-v3051.js',
   '/js/core/crypto-trust-v303.js',
   '/js/core/wallet-pass-v303.js',
   '/js/services/shepherd-analytics.js',

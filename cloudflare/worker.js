@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v30.5.0';
+const BUILD_VERSION = 'v30.5.1';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1380,7 +1380,7 @@ export default {
       });
     }
 
-    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.5.0 Wave 4C, Initial #7)
+    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.5.1 Wave 4C, Initial #7)
     if (url.pathname === '/api/wallet/care-pass' && (request.method === 'GET' || request.method === 'HEAD')) {
       const slug = String(url.searchParams.get('church') || 'westbridge').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'westbridge';
       const label = String(url.searchParams.get('label') || 'Care Porch Member').trim().slice(0, 48);
@@ -1650,7 +1650,7 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', steps: fallback }, 200);
     }
 
-    // 0H-2. v30.5.0 Pastor-Only AI Shepherd's Shelf Resource Scout (Zero PII, Mandatory Approval Gate)
+    // 0H-2. v30.5.1 Pastor-Only AI Shepherd's Shelf Resource Scout (Zero PII, Mandatory Approval Gate)
     if (url.pathname === '/api/ai/shepherd-shelf' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1681,7 +1681,7 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', requiresPastorApproval: true, resources: fallback }, 200);
     }
 
-    // 0H-3. v30.5.0 SSRF-Guarded Public Calendar (.ics) Live Mirror
+    // 0H-3. v30.5.1 SSRF-Guarded Public Calendar (.ics) Live Mirror
     if (url.pathname === '/api/ics/mirror' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1740,7 +1740,7 @@ export default {
       }
     }
 
-    // 0H-4. v30.5.0 Pastor-Only Unified "+ Quick Unpack" (Bulletin / SMS / Ephemeral Photo OCR, Zero Storage)
+    // 0H-4. v30.5.1 Pastor-Only Unified "+ Quick Unpack" (Bulletin / SMS / Ephemeral Photo OCR, Zero Storage)
     if (url.pathname === '/api/ai/quick-unpack' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
