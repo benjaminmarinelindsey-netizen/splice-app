@@ -1332,11 +1332,24 @@ function resolveTabId(layerDef, tabId) {
 
 export function setLayer(layerId, tabId) {
   if (!LAYERS[layerId]) return;
-  state.layer = layerId;
-  state.tab = tabId ? resolveTabId(LAYERS[layerId], tabId) : LAYERS[layerId].tabs[0].id;
-  syncUnifiedSpaceFromLayerTab();
-  applyDocumentFlags();
-  notify();
+  const run = () => {
+    state.layer = layerId;
+    state.tab = tabId ? resolveTabId(LAYERS[layerId], tabId) : LAYERS[layerId].tabs[0].id;
+    syncUnifiedSpaceFromLayerTab();
+    applyDocumentFlags();
+    notify();
+  };
+  const reduced = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (typeof document !== 'undefined' && typeof document.startViewTransition === 'function' && !reduced) {
+    try {
+      const vt = document.startViewTransition(run);
+      vt?.ready?.catch?.(() => {});
+      vt?.updateCallbackDone?.catch?.(() => {});
+      vt?.finished?.catch?.(() => {});
+      return;
+    } catch { /* sync fallback */ }
+  }
+  run();
 }
 
 export function setTab(tabId) {
@@ -1771,6 +1784,11 @@ export const LEGACY_ROUTE_MAP = Object.freeze({
   'my-house': { space: 'mypass', layer: 'l1', tab: 'mycare' },
   myhouse: { space: 'mypass', layer: 'l1', tab: 'mycare' },
   porch: { space: 'porch', layer: 'l1', tab: 'home' },
+  peek: { space: 'guest', layer: 'guest', tab: 'welcome' },
+  connect: { space: 'together', layer: 'l1', tab: 'gather', sub: 'sunday' },
+  'senior-fridge': { space: 'porch', layer: 'l1', tab: 'home' },
+  'cooler-return': { space: 'pitchin', layer: 'l1', tab: 'serve' },
+  'friend-offer': { space: 'together', layer: 'l1', tab: 'gather', sub: 'tides' },
   home: { space: 'porch', layer: 'l1', tab: 'home' },
   pitchin: { space: 'pitchin', layer: 'l1', tab: 'serve' },
   'pitch-in': { space: 'pitchin', layer: 'l1', tab: 'serve' },
@@ -1956,7 +1974,11 @@ export function getVisibleUnifiedSpaces() {
 }
 
 export function resolveUnifiedRoute(rawSlug) {
-  const key = String(rawSlug || '').trim().toLowerCase();
+  let input = rawSlug;
+  if (!input && typeof window !== 'undefined' && window.location?.search) {
+    try { input = new URLSearchParams(window.location.search).get('visit') || ''; } catch { /* ignore */ }
+  }
+  const key = String(input || '').trim().toLowerCase();
   return LEGACY_ROUTE_MAP[key] || null;
 }
 

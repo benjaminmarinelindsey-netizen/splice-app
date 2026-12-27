@@ -6962,3 +6962,31 @@ html { scroll-padding-top: 112px; }
   text-align: start;
   padding: 12px 14px;
 }
+
+
+/* === v30.5.2 WAVE C PHYSICS, CALM FOCUS & STEADY-TOUCH === */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+body.v3052-calm-focus .badge:not(.badge-rose):not(.badge-amber),
+body.v3052-calm-focus .v3043-track-chips {
+  opacity: 0.25;
+}
+body.v3052-steady-touch .btn,
+body.v3052-steady-touch .chip-btn {
+  min-height: 48px;
+  margin: 4px;
+}
+body.v3052-compact-headers .v3050-seal-hint {
+  display: none;
+}
+@media (max-width: 640px) {
+  .sheet-footer,
+  .modal-footer {
+    position: sticky;
+    bottom: 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    background: var(--surface);
+  }
+}

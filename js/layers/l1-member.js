@@ -1,3 +1,4 @@
+import { renderPitchInWaveCZone, renderProxyCareAndQualityBar, renderHouseholdCadenceAndPactCard, renderRestorativeAndAccessSheet, applyAccessPhysicsPrefs, recordSpaceVisitForReduction } from '../core/outreach-physics-wave-c-v3052.js';
 import { renderMealTrainGuardrailsCard, renderIcuTrafficLightAndBedsideSheet, mountPastorTalkTriageBar } from '../core/playbooks-resilience-wave-b-v3051.js';
 import { renderPorchSealAndCircadianStrip, renderTogetherCleanFitBlocks, renderPewConnectCardSheet } from '../core/clean-fit-wave-a-v305.js';
 import { renderPorchGrowthDoor, renderNextStepsGrowthHub } from '../core/next-steps-growth-v304.js';
@@ -2535,6 +2536,7 @@ function renderServe(container) {
   syncActiveStopBar();
   if (activeServeSub === 'needs') {
     renderPitchInSignatureZone(container, { openNeeds: l1Local.openNeeds, onDownloadIcs: downloadIcsFile, onChanged: () => notify() });
+    renderPitchInWaveCZone(container, { onChanged: () => notify() });
   }
 
   if (activeServeSub === 'services') {
@@ -3069,6 +3071,7 @@ function renderGather(container) {
     onOpenBlindTable: () => openMountedComponentSheet({ title: "Shared Meal & Table Builder", renderFn: b => renderGoodSamaritanMealShareCard(b) }),
     renderCareTidesFn: box => {
       renderMealTrainGuardrailsCard(box);
+      renderProxyCareAndQualityBar(box);
       renderTogetherCareTideZone(box, { onOpenFullCarePage: tok => openCarePageByToken(tok) });
   // Option B (v30 Wave 1B): Gentle & Honest Talk Prep moved to My House Private Folder (window.spliceOpenGentleTalkPrep alias preserved)
       renderGuiTileShelf(box, {
@@ -3150,6 +3153,7 @@ function renderMyCare(container) {
       onOpenBlockKit: () => openMountedComponentSheet({ title: "5 Closest Homes — Street & Church Neighbors", skipAutoTabs: true, renderFn: b => renderDualFiveClosestHomesSheet(b) })
     });
     renderMyHouseV285Stack(container, { onUpdated: () => notify(), hideEnergyDrawer: true });
+    renderHouseholdCadenceAndPactCard(container);
     renderMyHouseContinuityCard(container);
   }
 
@@ -3162,6 +3166,7 @@ function renderMyCare(container) {
         { id: 'l1-tile-emergency-binder', icon: '🗂️', title: 'Emergency Binder', hint: 'Device-locked family medical notes', info: 'Private device-locked family emergency binder saved on your phone for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
         { id: 'l1-tile-pass-doctor-cal', icon: '🪪', title: 'Helper Pass & Calendar', hint: 'Sync claimed stops to your phone', info: 'Sync your commitments to Apple or Google Calendar and view your Verified Helper badge.', renderSheet: box => renderMyPassCalendarBadgeAndDoctorCard(box) },
       { id: 'l1-tile-doctor-prep', icon: '\u{1FA7A}', title: 'Doctor Visit Prep', hint: 'Jot 3 questions before a visit', info: 'Write down up to three private questions on this device before your next clinic or doctor appointment.', renderSheet: box => renderDoctorVisitPrepCard(box) },
+        { id: 'l1-tile-calm-focus-access', icon: '🧘', title: 'Calm Focus, Live Calendar & Repair', hint: 'Enable steady touch or sync calendar', info: 'Turn on Calm Focus View or Steady-Touch tremor stabilization, subscribe to your auto-updating webcal calendar, or use the 3-step restorative team script.', wideView: true, skipAutoTabs: true, renderSheet: box => renderRestorativeAndAccessSheet(box) },
         { id: 'l1-tile-icu-tapboard', icon: '🚦', title: 'Hospital Visitor Light & Bedside Board', hint: 'Set visitor hours or tap bedside needs', info: 'Share a 1-tap hospital visitor traffic light with your care circle or use high-contrast offline bedside tap cards during voice loss.', wideView: true, skipAutoTabs: true, renderSheet: box => renderIcuTrafficLightAndBedsideSheet(box) },
         { id: 'l1-tile-talk-prep', icon: '💬', title: 'Gentle & Honest Talk Prep', hint: 'Private screen-only conversation scratchpad', info: 'Draft hard conversations privately on your screen — nothing is saved or sent.', onOpen: () => openGentleTalkPrepSheet() },
         { id: 'l1-tile-peace-anon-repair', icon: '💚', title: 'Family Peace Link', hint: 'Share an I-am-okay link with family', info: 'Share a read-only green morning status link with out-of-state family, mint an anonymous member proof, or run a 1-tap app health check.', renderSheet: box => { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(box); const d = box.querySelector('details'); if (d) d.open = true; } },
@@ -3372,6 +3377,8 @@ export function setLayer1SubView(tab, sub, { silent = false, forceNotify = false
 
 export function renderLayer1(container, tabId) {
   const tenant = getTenant();
+  applyAccessPhysicsPrefs();
+  recordSpaceVisitForReduction();
   const stopBarEl = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('activeStopBar') : null;
   if (stopBarEl && tabId !== 'home') stopBarEl.classList.remove('v3050-dedup-hidden');
   if (tabId === 'home') {

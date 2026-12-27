@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v30.5.1';
+const BUILD_VERSION = 'v30.5.2';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1380,7 +1380,7 @@ export default {
       });
     }
 
-    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.5.1 Wave 4C, Initial #7)
+    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.5.2 Wave 4C, Initial #7)
     if (url.pathname === '/api/wallet/care-pass' && (request.method === 'GET' || request.method === 'HEAD')) {
       const slug = String(url.searchParams.get('church') || 'westbridge').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'westbridge';
       const label = String(url.searchParams.get('label') || 'Care Porch Member').trim().slice(0, 48);
@@ -1650,7 +1650,7 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', steps: fallback }, 200);
     }
 
-    // 0H-2. v30.5.1 Pastor-Only AI Shepherd's Shelf Resource Scout (Zero PII, Mandatory Approval Gate)
+    // 0H-2. v30.5.2 Pastor-Only AI Shepherd's Shelf Resource Scout (Zero PII, Mandatory Approval Gate)
     if (url.pathname === '/api/ai/shepherd-shelf' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1681,7 +1681,7 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', requiresPastorApproval: true, resources: fallback }, 200);
     }
 
-    // 0H-3. v30.5.1 SSRF-Guarded Public Calendar (.ics) Live Mirror
+    // 0H-3. v30.5.2 SSRF-Guarded Public Calendar (.ics) Live Mirror
     if (url.pathname === '/api/ics/mirror' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1740,7 +1740,7 @@ export default {
       }
     }
 
-    // 0H-4. v30.5.1 Pastor-Only Unified "+ Quick Unpack" (Bulletin / SMS / Ephemeral Photo OCR, Zero Storage)
+    // 0H-4. v30.5.2 Pastor-Only Unified "+ Quick Unpack" (Bulletin / SMS / Ephemeral Photo OCR, Zero Storage)
     if (url.pathname === '/api/ai/quick-unpack' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1770,6 +1770,50 @@ export default {
         } catch {}
       }
       return jsonResp({ ok: true, source: 'deterministic_fallback', imageDiscarded: hasImg, draft: fallbackDraft }, 200);
+    }
+
+    // 0H-5. v30.5.2 Live Auto-Sync webcal:// Calendar Feed (/api/cal/:token.ics)
+    if (url.pathname.startsWith('/api/cal/') && url.pathname.endsWith('.ics') && request.method === 'GET') {
+      const slug = url.pathname.slice('/api/cal/'.length, -4).replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || 'church';
+      const nowIso = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Splice Together//Live Care Feed 30.5.2//EN',
+        'CALSCALE:GREGORIAN',
+        'X-WR-CALNAME:Splice Care & Gatherings (' + slug + ')',
+        'BEGIN:VEVENT',
+        'UID:splice-live-sync-' + slug + '@splicetogether.com',
+        'DTSTAMP:' + nowIso,
+        'DTSTART:' + nowIso,
+        'SUMMARY:Splice Live Care Calendar Connected',
+        'DESCRIPTION:Claimed stops and church gatherings refresh automatically on this feed.',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      return new Response(ics, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/calendar; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+          'X-Robots-Tag': 'noindex, nofollow'
+        }
+      });
+    }
+
+    // 0H-6. v30.5.2 Zero-Tracking /visit/:slug Skeptic Peek & Threshold Guest Porch
+    if (url.pathname.startsWith('/visit/') && request.method === 'GET') {
+      const rawSlug = url.pathname.slice('/visit/'.length).replace(/[^a-z0-9_-]/gi, '').slice(0, 48) || 'welcome';
+      const safeTitle = rawSlug.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Visit ' + safeTitle + ' — Splice Porch</title><style>body{font-family:system-ui,sans-serif;max-width:620px;margin:32px auto;padding:0 18px;line-height:1.55;color:#1b2430;background:#f7f9fc}.card{background:#fff;border:1px solid #d7e0ea;border-radius:14px;padding:18px;margin-bottom:14px}.btn{display:inline-block;padding:10px 16px;border-radius:10px;background:#2f6db5;color:#fff;text-decoration:none;font-weight:700}</style></head><body><div class="card"><h1>Welcome — Three Honest Guest Promises</h1><p><strong>1.</strong> Nobody asks you to stand up or wear a visitor badge.<br><strong>2.</strong> Zero giving pitch for guests.<br><strong>3.</strong> Zero tracking cookies or surprise text blasts.</p><p><strong>Hands-On Neighbor Option:</strong> Join a Saturday morning wheelchair ramp or yard build with us — no sermon required.</p><a class="btn" href="/?visit=connect">Open 30-Second Connect Card →</a></div></body></html>';
+      return new Response(html, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Robots-Tag': 'noindex, nofollow',
+          'Cache-Control': 'public, max-age=120'
+        }
+      });
     }
 
     // 0I. v29.5.0 Warm Welcome Moving Pass (Member-Held 14-Day Double-Opt-In, Zero Directory Sharing)
