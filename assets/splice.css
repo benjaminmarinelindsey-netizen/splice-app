@@ -6839,3 +6839,77 @@ html { scroll-padding-top: 112px; }
     transition: none;
   }
 }
+
+
+/* === v30.4.3 PORCH GROWTH HUB VISUAL DISTINCTION === */
+.v3042-growth-door {
+  background: linear-gradient(135deg, rgba(84, 126, 206, 0.14) 0%, rgba(56, 168, 157, 0.10) 100%), var(--surface-2, var(--surface));
+  border: 1px solid rgba(108, 152, 224, 0.42);
+  border-inline-start: 4px solid #5F97E8;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+}
+:root[data-theme="daylight"] .v3042-growth-door,
+:root[data-theme="light"] .v3042-growth-door {
+  background: linear-gradient(135deg, rgba(64, 108, 194, 0.08) 0%, rgba(36, 146, 134, 0.06) 100%), var(--surface);
+  border-color: rgba(64, 108, 194, 0.36);
+  border-inline-start-color: #3668B8;
+}
+.v3043-growth-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.v3043-growth-lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.v3043-growth-icon-well {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  font-size: 1.32rem;
+  background: rgba(95, 151, 232, 0.18);
+  border: 1.5px solid rgba(122, 172, 240, 0.55);
+}
+.v3043-track-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.v3043-track-chip {
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(122, 172, 240, 0.34);
+  color: var(--text);
+}
+:root[data-theme="daylight"] .v3043-track-chip,
+:root[data-theme="light"] .v3043-track-chip {
+  background: rgba(54, 104, 184, 0.08);
+  border-color: rgba(54, 104, 184, 0.28);
+}
+.v3043-growth-cta {
+  background: #3E78C9;
+  border-color: #5F97E8;
+  color: #FFFFFF;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.v3043-growth-cta:hover,
+.v3043-growth-cta:focus-visible {
+  background: #3266B0;
+  border-color: #82B2F2;
+  color: #FFFFFF;
+}

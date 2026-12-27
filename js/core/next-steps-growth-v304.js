@@ -180,27 +180,35 @@ export function renderPorchGrowthDoor(container, { onOpenHub } = {}) {
         ? el('span', { class: 'badge badge-harbor', text: 'Co-Walking · Growth + Care Side-by-Side' })
         : el('span', { class: 'badge badge-emerald', text: 'Monday–Saturday Walk' });
 
+  const trackChips = isShelter
+    ? ['Sanctuary View', '32-Road Care Shelf', 'Biblical Lament', 'Zero Lost Progress']
+    : ['First Steps', 'Daily Walk', 'Prayer Watch', '32-Road Care Shelf'];
+
   const card = el('section', {
     class: 'card card-spaced v3042-growth-door' + (isShelter ? ' v3042-sanctuary-card' : ''),
     id: 'l1-porch-growth',
     'aria-label': doorLabel
   }, [
-    el('div', { class: 'wp-hero-top' }, [
-      el('div', {}, [
-        statusBadge,
-        el('h2', { class: 'block-gap-xs', text: isShelter ? 'Catch Your Breath & Heal' : doorLabel }),
-        el('p', {
-          class: 'muted',
-          text: isShelter
-            ? 'Your growth track is safely paused with zero lost progress. Open your calm 32-Road Care Shelf whenever you have bandwidth.'
-            : 'Four unhurried tracks from First Steps to Prayer Watch & 21-Day Mentoring—plus a private 32-Road Care Shelf when life hits hard.'
-        })
+    el('div', { class: 'v3043-growth-head' }, [
+      el('div', { class: 'v3043-growth-lead' }, [
+        el('span', { class: 'v3043-growth-icon-well', 'aria-hidden': 'true', text: isShelter ? '🕊️' : '🧭' }),
+        el('div', {}, [
+          statusBadge,
+          el('h2', { class: 'block-gap-xs', text: isShelter ? 'Catch Your Breath & Heal' : doorLabel }),
+          el('p', {
+            class: 'muted',
+            text: isShelter
+              ? 'Your growth track is safely paused with zero lost progress. Open your calm 32-Road Care Shelf whenever you have bandwidth.'
+              : 'Four unhurried Monday–Saturday tracks, Honest Questions for your pastor, and a private 32-Road Care Shelf when life hits hard.'
+          }),
+          el('div', { class: 'v3043-track-chips' }, trackChips.map(lbl => el('span', { class: 'v3043-track-chip', text: lbl })))
+        ])
       ]),
       el('div', { class: 'stack-row' }, [
         el('button', {
           type: 'button',
           id: 'v3042-open-growth-btn',
-          class: isShelter ? 'btn btn-amber btn-sm' : 'btn btn-emerald btn-sm',
+          class: isShelter ? 'btn btn-amber btn-sm' : 'btn v3043-growth-cta btn-sm',
           text: isShelter ? 'Open Sanctuary →' : ('Open ' + doorLabel + ' →'),
           onClick: () => { if (typeof onOpenHub === 'function') onOpenHub(); }
         })
@@ -208,7 +216,17 @@ export function renderPorchGrowthDoor(container, { onOpenHub } = {}) {
     ])
   ]);
 
-  container.appendChild(card);
+  // Lift Next Steps & Growth directly above the collapsed "More in Porch" drawer
+  const moreSummary = [...container.querySelectorAll('summary')].find(sm => /More in Porch/i.test(sm.textContent || ''));
+  const moreDetails = moreSummary ? moreSummary.closest('details') : null;
+  if (moreDetails && moreDetails.parentNode) {
+    const targetNode = (moreDetails.parentNode.classList?.contains('card') && moreDetails.parentNode.parentNode === container)
+      ? moreDetails.parentNode
+      : moreDetails;
+    targetNode.parentNode.insertBefore(card, targetNode);
+  } else {
+    container.appendChild(card);
+  }
 }
 
 export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, onOpenSayThanks = null, onOpenWalkingPartner = null, onOpenPastorTalk = null } = {}) {
@@ -440,6 +458,13 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
         text: '🕊️ Catch Your Breath & Heal (32 Roads)',
         onClick: () => { activeView = 'heal'; draw(); }
       }),
+      el('button', {
+        type: 'button',
+        id: 'v3043-tab-questions',
+        class: activeView === 'questions' ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
+        text: '❓ Honest Questions',
+        onClick: () => { activeView = 'questions'; draw(); }
+      }),
       waveActive ? el('button', {
         type: 'button',
         id: 'v3042-tab-wave',
@@ -449,6 +474,11 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
       }) : null
     ].filter(Boolean));
     host.appendChild(viewTabs);
+
+    if (activeView === 'questions') {
+      renderHonestQuestionsMemberPanel(host, { onOpenPastorTalk, redraw: draw });
+      return;
+    }
 
     if (activeView === 'wave') {
       const waveText = 'You are not going backward. Grief and heavy days come in waves. Take three slow breaths, read Psalm 34:18, and let serving wait for 48 hours.';
@@ -846,6 +876,340 @@ export function renderCareDeskShepherdsShelfSheet(container) {
         ])
       ])
     );
+  };
+
+  draw();
+  container.appendChild(host);
+}
+
+
+// === v30.4.3: HONEST QUESTIONS BOX (PASTOR FAQ + CRISIS TRIPWIRE) & SHEPHERD'S SHIELD (ECFA 2027 LEADER CARE) ===
+const HONEST_Q_KEY = 'splice_v3043_honest_questions_v1';
+const SHEPHERD_SHIELD_KEY = 'splice_v3043_shepherd_shield_v1';
+
+const CRISIS_TRIPWIRE_PATTERNS = [
+  'kill myself', 'end my life', 'suicide', 'suicidal', 'hurt myself', 'self-harm',
+  'self harm', 'overdose', 'hitting me', 'beats me', 'domestic abuse', 'unsafe at home',
+  'going to die', 'want to die'
+];
+
+export function detectHonestQuestionCrisis(text) {
+  const low = String(text || '').toLowerCase();
+  return CRISIS_TRIPWIRE_PATTERNS.some(p => low.includes(p));
+}
+
+export function getHonestQuestionsStore() {
+  return readJson(HONEST_Q_KEY, {
+    pending: [
+      {
+        id: 'hq_seed_1',
+        question: 'How do I honor a difficult boss on Monday when they ask me to cut corners?',
+        anonymous: true,
+        senderName: '',
+        createdAt: Date.now() - 86400000
+      }
+    ],
+    publishedFaq: [
+      {
+        id: 'faq_seed_1',
+        question: 'Is it okay to feel angry or numb toward God during grief?',
+        answer: 'Yes. Over a third of the Psalms are honest laments—God invites our unfiltered sorrow rather than polished church answers (Psalm 34:18, Psalm 62:8).',
+        publishedAt: Date.now() - 172800000
+      }
+    ]
+  });
+}
+
+export function saveHonestQuestionsStore(next) {
+  writeJson(HONEST_Q_KEY, next);
+  return next;
+}
+
+export function getShepherdShieldStore() {
+  return readJson(SHEPHERD_SHIELD_KEY, {
+    leaderName: 'Lead Pastor',
+    reviewQuarter: 'Q1 2027',
+    lastVacation: '',
+    nextPlannedRest: '',
+    lifeGiving: '',
+    draining: '',
+    outsidePeers: '',
+    offPlate: '',
+    delegations: [
+      { task: 'Weekly hospital & homebound visit coordination', owner: 'Care Lead', targetDate: '' },
+      { task: 'Meal train & practical favor scheduling', owner: 'Deacon / Helper Lead', targetDate: '' },
+      { task: 'First-time guest 6-week coffee follow-up', owner: 'Hospitality Lead', targetDate: '' }
+    ],
+    boardApprovedDate: ''
+  });
+}
+
+export function saveShepherdShieldStore(next) {
+  writeJson(SHEPHERD_SHIELD_KEY, next);
+  return next;
+}
+
+function renderHonestQuestionsMemberPanel(host, { onOpenPastorTalk = null, redraw = null } = {}) {
+  const store = getHonestQuestionsStore();
+  const qInput = el('textarea', {
+    class: 'input',
+    id: 'v3043-hq-input',
+    rows: '3',
+    maxlength: '420',
+    placeholder: 'Ask an honest Bible, sermon, or Monday-workplace question...'
+  });
+  const nameInput = el('input', {
+    class: 'input',
+    id: 'v3043-hq-name',
+    maxlength: '50',
+    placeholder: 'Optional first name (leave blank to stay 100% anonymous)'
+  });
+  const tripwireSlot = el('div', { id: 'v3043-hq-tripwire' });
+
+  const submitBtn = el('button', {
+    type: 'button',
+    id: 'v3043-hq-submit-btn',
+    class: 'btn btn-emerald btn-sm',
+    text: 'Send to Pastor Box ✓',
+    onClick: () => {
+      clear(tripwireSlot);
+      const q = qInput.value.trim();
+      if (!q) { showToast('Write your question first.'); return; }
+      if (detectHonestQuestionCrisis(q)) {
+        tripwireSlot.appendChild(el('div', { class: 'notice-bar notice-rose block-gap-sm', id: 'v3043-crisis-tripwire-alert' }, [
+          el('strong', { text: 'Immediate Support First (988 / 911): ' }),
+          el('span', { text: 'It sounds like you or someone you love may be in urgent danger or deep distress. Please call or text 988 (or 911 for immediate danger) right now—do not wait in an anonymous Q&A queue.' }),
+          el('div', { class: 'stack-row block-gap-xs' }, [
+            el('button', {
+              type: 'button',
+              class: 'btn btn-amber btn-sm',
+              text: 'Open Private Pastor Talk →',
+              onClick: () => { if (typeof onOpenPastorTalk === 'function') onOpenPastorTalk(); }
+            })
+          ])
+        ]));
+        return;
+      }
+      const sender = nameInput.value.trim();
+      const cur = getHonestQuestionsStore();
+      cur.pending = [{
+        id: 'hq_' + Date.now(),
+        question: q,
+        anonymous: !sender,
+        senderName: sender,
+        createdAt: Date.now()
+      }, ...(cur.pending || [])];
+      saveHonestQuestionsStore(cur);
+      qInput.value = '';
+      nameInput.value = '';
+      showToast(sender ? 'Sent privately to your pastor ✓' : 'Sent anonymously to your pastor ✓');
+      if (typeof redraw === 'function') redraw();
+    }
+  });
+
+  host.append(
+    el('div', { class: 'card', id: 'v3043-honest-questions-panel' }, [
+      el('span', { class: 'badge badge-harbor', text: 'Zero-Shame Q&A · Human Pastor Only (Zero AI Doctrine)' }),
+      el('h3', { class: 'block-gap-xs', text: '❓ Honest Questions Box' }),
+      el('p', { class: 'muted', text: 'Ask about Sunday’s message, a tough Scripture passage, or a Monday workplace dilemma—anonymously or privately 1-on-1.' }),
+      el('div', { class: 'block-gap-sm' }, [qInput]),
+      el('div', { class: 'stack-row block-gap-xs' }, [nameInput, submitBtn]),
+      tripwireSlot
+    ]),
+    el('div', { class: 'card', id: 'v3043-church-faq-shelf' }, [
+      el('h3', { text: '📖 Pastor-Answered Church Q&A Shelf' }),
+      el('div', { class: 'data-list block-gap-xs' },
+        (store.publishedFaq || []).length
+          ? store.publishedFaq.map(item => el('div', { class: 'data-row' }, [
+              el('div', {}, [
+                el('strong', { text: 'Q: ' + item.question }),
+                el('p', { class: 'muted block-gap-xs', text: 'Pastor Answer: ' + item.answer })
+              ])
+            ]))
+          : [el('p', { class: 'muted', text: 'Published pastor answers will appear here.' })]
+      )
+    ])
+  );
+}
+
+export function renderCareDeskHonestQuestionsSheet(container) {
+  if (!container) return;
+  const host = el('div', { class: 'data-list', id: 'v3043-desk-hq' });
+
+  const draw = () => {
+    clear(host);
+    const store = getHonestQuestionsStore();
+
+    const pendingCards = (store.pending || []).length
+      ? store.pending.map(q => {
+          const ansIn = el('textarea', {
+            class: 'input',
+            rows: '2',
+            'data-hq-answer-for': q.id,
+            placeholder: 'Write a calm, pastoral answer in your own voice...'
+          });
+          return el('div', { class: 'card' }, [
+            el('span', { class: 'badge badge-amber', text: q.anonymous ? 'Anonymous Question' : ('Private from ' + q.senderName) }),
+            el('strong', { class: 'block-gap-xs', text: ' ' + q.question }),
+            el('div', { class: 'block-gap-xs' }, [ansIn]),
+            el('div', { class: 'stack-row block-gap-xs' }, [
+              el('button', {
+                type: 'button',
+                class: 'btn btn-emerald btn-sm',
+                'data-hq-publish-btn': q.id,
+                text: 'Publish Anonymously to Church FAQ ✓',
+                onClick: () => {
+                  const ans = ansIn.value.trim();
+                  if (!ans) { showToast('Write your answer first.'); return; }
+                  const cur = getHonestQuestionsStore();
+                  cur.publishedFaq = [{ id: 'faq_' + Date.now(), question: q.question, answer: ans, publishedAt: Date.now() }, ...(cur.publishedFaq || [])];
+                  cur.pending = (cur.pending || []).filter(x => x.id !== q.id);
+                  saveHonestQuestionsStore(cur);
+                  showToast('Published anonymously to Church Q&A Shelf ✓');
+                  draw();
+                }
+              }),
+              el('button', {
+                type: 'button',
+                class: 'btn btn-neutral btn-sm',
+                text: 'Mark Replied Privately',
+                onClick: () => {
+                  const cur = getHonestQuestionsStore();
+                  cur.pending = (cur.pending || []).filter(x => x.id !== q.id);
+                  saveHonestQuestionsStore(cur);
+                  showToast('Marked replied privately ✓');
+                  draw();
+                }
+              })
+            ])
+          ]);
+        })
+      : [el('p', { class: 'muted', text: 'No unanswered member questions in the queue right now.' })];
+
+    host.append(
+      el('div', { class: 'notice-bar notice-emerald' }, [
+        el('strong', { text: 'Pastor Voice Only: ' }),
+        el('span', { text: 'Members get answers in your church’s real pastoral voice rather than an AI chatbot. Publishing strips all sender names automatically.' })
+      ]),
+      el('h3', { text: 'Incoming Honest Questions (' + (store.pending || []).length + ')' }),
+      ...pendingCards,
+      el('div', { class: 'card' }, [
+        el('h3', { text: 'Published Church FAQ (' + (store.publishedFaq || []).length + ')' }),
+        el('div', { class: 'data-list block-gap-xs' }, (store.publishedFaq || []).map(f => el('div', { class: 'data-row' }, [
+          el('div', {}, [el('strong', { text: f.question }), el('p', { class: 'muted', text: f.answer })])
+        ])))
+      ])
+    );
+  };
+
+  draw();
+  container.appendChild(host);
+}
+
+export function renderShepherdsShieldSheet(container) {
+  if (!container) return;
+  const tenant = getTenant();
+  const churchName = tenant?.name || getChurchDNA().churchName || 'Our Church';
+  const host = el('div', { class: 'data-list', id: 'v3043-shepherds-shield' });
+
+  const draw = () => {
+    clear(host);
+    const data = getShepherdShieldStore();
+
+    const mkField = (id, label, val, placeholder) => {
+      const inp = el('input', { class: 'input', id, value: val || '', placeholder });
+      return {
+        node: el('div', { class: 'block-gap-xs' }, [el('label', { class: 'muted', for: id, text: label }), inp]),
+        inp
+      };
+    };
+
+    const fLeader = mkField('v3043-ss-leader', 'Senior Leader / Pastor Name', data.leaderName, 'e.g., Pastor Eli');
+    const fLife = mkField('v3043-ss-life', '1. Where are you finding life and joy in ministry right now?', data.lifeGiving, 'Teaching, discipling leaders, family rhythms...');
+    const fDrain = mkField('v3043-ss-drain', '2. Where are you feeling drained or stretched thin?', data.draining, 'Admin bottlenecks, evening crises, unshared load...');
+    const fRest = mkField('v3043-ss-rest', '3. Last real vacation & next protected week off / sabbatical target', data.nextPlannedRest, 'e.g., Last off: Oct 2026 · Next protected week: Mar 2027');
+    const fPeers = mkField('v3043-ss-peers', '4. Who are your trusted peer pastors / mentors outside this church?', data.outsidePeers, 'Names or cohort for confidential peer accountability');
+    const fOff = mkField('v3043-ss-off', '5. What needs to come off your plate this quarter?', data.offPlate, '3 recurring tasks or meetings to hand off');
+
+    const delInputs = (data.delegations || []).slice(0, 3).map((d, idx) => {
+      const tIn = el('input', { class: 'input', value: d.task || '', placeholder: 'Recurring task #' + (idx + 1) });
+      const oIn = el('input', { class: 'input', value: d.owner || '', placeholder: 'Delegated to (Care Lead / Deacon)' });
+      return { tIn, oIn, row: el('div', { class: 'stack-row block-gap-xs' }, [tIn, oIn]) };
+    });
+
+    const minutesPreview = el('div', { id: 'v3043-ss-minutes-slot' });
+
+    const saveAll = (markApproved = false) => {
+      const next = {
+        ...data,
+        leaderName: fLeader.inp.value.trim() || 'Lead Pastor',
+        lifeGiving: fLife.inp.value.trim(),
+        draining: fDrain.inp.value.trim(),
+        nextPlannedRest: fRest.inp.value.trim(),
+        outsidePeers: fPeers.inp.value.trim(),
+        offPlate: fOff.inp.value.trim(),
+        delegations: delInputs.map(d => ({ task: d.tIn.value.trim(), owner: d.oIn.value.trim(), targetDate: '' })),
+        boardApprovedDate: markApproved ? new Date().toLocaleDateString() : data.boardApprovedDate
+      };
+      saveShepherdShieldStore(next);
+      return next;
+    };
+
+    const renderMinutesCard = saved => {
+      clear(minutesPreview);
+      const delLines = (saved.delegations || []).filter(d => d.task).map(d => d.task + ' → ' + (d.owner || 'Care Team')).join(' | ');
+      minutesPreview.appendChild(el('div', { class: 'card block-gap-sm', id: 'v3043-ecfa-minutes-card' }, [
+        el('span', { class: 'badge badge-emerald', text: 'ECFA Standard 3 (Jan 1, 2027) · Board-Minutes Ready' }),
+        el('h3', { class: 'block-gap-xs', text: churchName + ' — Annual Leader Care Plan Resolution' }),
+        el('p', { class: 'muted', text: 'Leader: ' + saved.leaderName + ' · Review Date: ' + (saved.boardApprovedDate || new Date().toLocaleDateString()) }),
+        el('p', { class: 'block-gap-xs', text: 'Protected Rest Rhythm: ' + (saved.nextPlannedRest || 'Scheduled with board approval') }),
+        el('p', { class: 'block-gap-xs', text: 'Outside Peer Support: ' + (saved.outsidePeers || 'Confidential peer mentor designated') }),
+        el('p', { class: 'block-gap-xs', text: '30-Day Bottleneck Delegations: ' + (delLines || '3 recurring tasks assigned to lay leaders') }),
+        el('div', { class: 'stack-row block-gap-xs' }, [
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '🖨️ Print for Board Minutes', onClick: () => { try { window.print(); } catch { /* ignore */ } } })
+        ])
+      ]));
+    };
+
+    host.append(
+      el('div', { class: 'notice-bar notice-emerald' }, [
+        el('strong', { text: 'ECFA Standard 3 (Excellence in Leader Care — Effective Jan 1, 2027): ' }),
+        el('span', { text: 'Co-create a holistic Leader Care Plan with your board, review it quarterly, and record annual approval in board minutes.' })
+      ]),
+      el('div', { class: 'card' }, [
+        el('h3', { text: '1. Quarterly 5-Question Elder / Board Check-In' }),
+        fLeader.node,
+        fLife.node,
+        fDrain.node,
+        fRest.node,
+        fPeers.node,
+        fOff.node
+      ]),
+      el('div', { class: 'card' }, [
+        el('h3', { text: '2. 30-Day Bottleneck Delegation Audit (Hand Off 3 Tasks)' }),
+        el('p', { class: 'muted', text: 'Name three recurring care or admin tasks to delegate to Care Leads or Deacons this month.' }),
+        ...delInputs.map(d => d.row)
+      ]),
+      el('div', { class: 'stack-row' }, [
+        el('button', {
+          type: 'button',
+          id: 'v3043-ss-save-btn',
+          class: 'btn btn-harbor btn-sm',
+          text: 'Save Leader Care Plan ✓',
+          onClick: () => { saveAll(false); showToast('Leader Care Plan saved on this device ✓'); }
+        }),
+        el('button', {
+          type: 'button',
+          id: 'v3043-ss-minutes-btn',
+          class: 'btn btn-emerald btn-sm',
+          text: 'Generate Board-Minutes Summary (ECFA 2027)',
+          onClick: () => { const saved = saveAll(true); renderMinutesCard(saved); showToast('Board-Minutes Leader Care Summary ready ✓'); }
+        })
+      ]),
+      minutesPreview
+    );
+
+    if (data.boardApprovedDate) renderMinutesCard(data);
   };
 
   draw();
