@@ -6803,3 +6803,39 @@ html { scroll-padding-top: 112px; }
   justify-content: center;
   margin-top: 10px;
 }
+
+
+/* === v30.4.2 NEXT STEPS, SANCTUARY MORPH & 32-ROAD SHELF === */
+.v3042-sanctuary-card {
+  padding: 20px;
+  border-color: rgba(217, 163, 74, 0.45);
+  background: var(--surface-2, var(--surface));
+}
+.v3042-sanctuary-card h2,
+.v3042-sanctuary-card h3 {
+  font-size: 1.24rem;
+  line-height: 1.35;
+}
+.v3042-sanctuary-card p {
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.v3042-horizon-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.v3042-crisis-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-block: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v3042-sanctuary-card,
+  .v3042-growth-door {
+    transition: none;
+  }
+}

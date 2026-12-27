@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v30.4.1';
+const BUILD_VERSION = 'v30.4.2';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1380,7 +1380,7 @@ export default {
       });
     }
 
-    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.4.1 Wave 4C, Initial #7)
+    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.4.2 Wave 4C, Initial #7)
     if (url.pathname === '/api/wallet/care-pass' && (request.method === 'GET' || request.method === 'HEAD')) {
       const slug = String(url.searchParams.get('church') || 'westbridge').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'westbridge';
       const label = String(url.searchParams.get('label') || 'Care Porch Member').trim().slice(0, 48);
@@ -1648,6 +1648,37 @@ export default {
         } catch {}
       }
       return jsonResp({ ok: true, source: 'deterministic_fallback', steps: fallback }, 200);
+    }
+
+    // 0H-2. v30.4.2 Pastor-Only AI Shepherd's Shelf Resource Scout (Zero PII, Mandatory Approval Gate)
+    if (url.pathname === '/api/ai/shepherd-shelf' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const crisisLabel = String(body.crisisLabel || 'Hard Season').slice(0, 90).replace(/(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/g, '[hidden]').trim();
+      const polity = String(body.polity || 'local church').slice(0, 50).trim();
+      const fallback = [
+        { title: 'AACC Christian Counselor Directory — ' + crisisLabel, url: 'https://www.aacc.net', kind: 'Counseling Directory' },
+        { title: '211 Local Practical Support & Crisis Relief', url: 'https://www.211.org', kind: 'Local Aid' }
+      ];
+      if (env.AI && typeof env.AI.run === 'function') {
+        try {
+          const prompt = 'You are a church care resource librarian. Suggest 2 trusted, real, Christian or reputable nonprofit external resources (books or ministries) for pastors curating a support shelf for "' + crisisLabel + '" (' + polity + '). Return ONLY a valid JSON array of objects with keys "title", "url" (must start with https://), and "kind". Never give counseling advice.';
+          const aiOut = await env.AI.run('@cf/google/gemma-4-26b-a4b-it', { prompt, max_tokens: 280 });
+          const rawTxt = String(aiOut?.response || '').trim();
+          const m = rawTxt.match(/\[[\s\S]*\]/);
+          if (m) {
+            const parsed = JSON.parse(m[0]);
+            const clean = (Array.isArray(parsed) ? parsed : [])
+              .filter(r => r && typeof r.title === 'string' && /^https:\/\//i.test(String(r.url || '')))
+              .slice(0, 3)
+              .map(r => ({ title: String(r.title).slice(0, 90), url: String(r.url).slice(0, 160), kind: String(r.kind || 'Vetted Resource').slice(0, 36) }));
+            if (clean.length) {
+              return jsonResp({ ok: true, source: 'workers_ai_edge', requiresPastorApproval: true, resources: clean }, 200);
+            }
+          }
+        } catch {}
+      }
+      return jsonResp({ ok: true, source: 'deterministic_fallback', requiresPastorApproval: true, resources: fallback }, 200);
     }
 
     // 0I. v29.5.0 Warm Welcome Moving Pass (Member-Held 14-Day Double-Opt-In, Zero Directory Sharing)

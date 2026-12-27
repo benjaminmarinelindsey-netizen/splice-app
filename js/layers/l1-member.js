@@ -1,3 +1,4 @@
+import { renderPorchGrowthDoor, renderNextStepsGrowthHub } from '../core/next-steps-growth-v304.js';
 import { renderPorchMyHouseNudgeRibbon, renderWholeLifeStepperDeck, renderDualFiveClosestHomesSheet } from '../core/whole-life-myhouse-v304.js';
 import { renderMyHouseContinuityCard, renderTogetherTalkPrepButton, renderPitchInFiveMinBlessingRow, openGentleTalkPrepSheet } from '../core/network-care-v295.js';
 import { renderCareSprintsStrip, renderSermonToStreetStripIfActive } from '../core/force-multipliers-v294.js';
@@ -3098,11 +3099,40 @@ function renderMyCare(container) {
     ? 'card'
     : (l1Local.mycareSub === 'shelf' || l1Local.mycareSub === 'grow' ? 'growth' : l1Local.mycareSub);
 
+  const activeMyCareTab = normalizedSub === 'boundaries' ? 'boundaries' : 'card';
   container.appendChild(buildSubBar([
     { key: 'card', label: '💛 Pace, Gifts & Churches' },
-    { key: 'boundaries', label: '🛡️ Readiness, Pass & Privacy' },
-    { key: 'growth', label: '🌱 Faith & Weekly Walk' }
-  ], normalizedSub, k => { l1Local.mycareSub = k; notify(); }));
+    { key: 'boundaries', label: '🛡️ Readiness, Pass & Privacy' }
+  ], activeMyCareTab, k => { l1Local.mycareSub = k; notify(); }));
+
+  if (normalizedSub === 'growth') {
+    container.appendChild(el('div', { id: 'l1-mycare-growth', class: 'card card-spaced' }, [
+      el('div', { class: 'wp-hero-top' }, [
+        el('div', {}, [
+          el('strong', { text: '🌱 Next Steps & Growth Now Lives on Your Porch' }),
+          el('p', { class: 'muted', text: '7-Step Walk, Say Thanks, 21-Day Walking Partners, and the 32-Road Care Shelf are right on Porch.' })
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'btn btn-emerald btn-sm',
+          text: 'Open Next Steps & Growth →',
+          onClick: () => openMountedComponentSheet({
+            title: getConfig().terminologyOverrides?.growthDoor || 'Next Steps & Growth',
+            wideView: true,
+            skipAutoTabs: true,
+            hideDefaultDone: true,
+            renderFn: b => renderNextStepsGrowthHub(b, {
+              onOpen7StepWalk: () => openMountedComponentSheet({ title: '7-Step Walk & Strengths', wideView: true, skipAutoTabs: true, renderFn: box => renderDiscipleshipAndShape(box) }),
+              onOpenSayThanks: () => openSayThanksSheet(),
+              onOpenWalkingPartner: () => { l1Local.gatherSub = 'circles'; setSpace('together'); },
+              onOpenPastorTalk: () => openCoreDoor('pastor')
+            })
+          })
+        })
+      ])
+    ]));
+    return;
+  }
 
   if (normalizedSub === 'card') {
     renderWholeLifeStepperDeck(container, {
@@ -3332,6 +3362,20 @@ export function renderLayer1(container, tabId) {
   const tenant = getTenant();
   if (tabId === 'home') {
     renderHome(container, tenant);
+    renderPorchGrowthDoor(container, {
+      onOpenHub: () => openMountedComponentSheet({
+        title: getConfig().terminologyOverrides?.growthDoor || 'Next Steps & Growth',
+        wideView: true,
+        skipAutoTabs: true,
+        hideDefaultDone: true,
+        renderFn: b => renderNextStepsGrowthHub(b, {
+          onOpen7StepWalk: () => openMountedComponentSheet({ title: '7-Step Walk & Strengths', wideView: true, skipAutoTabs: true, renderFn: box => renderDiscipleshipAndShape(box) }),
+          onOpenSayThanks: () => openSayThanksSheet(),
+          onOpenWalkingPartner: () => { l1Local.gatherSub = 'circles'; setSpace('together'); },
+          onOpenPastorTalk: () => openCoreDoor('pastor')
+        })
+      })
+    });
     renderPorchMyHouseNudgeRibbon(container, { onOpenMyHouse: () => setTab('mycare') });
   }
   else if (tabId === 'serve') renderServe(container);

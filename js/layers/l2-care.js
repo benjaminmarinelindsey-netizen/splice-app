@@ -1,3 +1,4 @@
+import { renderCareDeskShepherdsShelfSheet } from '../core/next-steps-growth-v304.js';
 import { openFrontierPresenceHubSheet } from '../core/frontier-presence-v303.js';
 import { openConcentricRingsSheet } from '../core/concentric-rings-v302.js';
 import { openPaperAndLandlineKitSheet } from '../core/paper-landline-v302.js';
@@ -1543,6 +1544,7 @@ export function renderLayer2(container, tabId) {
     renderStatusPulseStrip(container, [
       { icon: "🔔", value: openQ.length, label: "Waiting Now", tone: openQ.length ? "amber" : "", onClick: () => setTab("active") },
       { icon: "🏮", value: "Watch", label: "Shepherd’s Watch", onClick: () => openMountedComponentSheet({ title: "🧭 Shepherd’s Watch — Gentle Rhythm Check-Ins", wideView: true, skipAutoTabs: true, renderFn: b => renderShepherdsWatch(b) }) },
+      { icon: "📖", value: "32 Roads", label: "Shepherd’s Shelf", onClick: () => openMountedComponentSheet({ title: "📖 Shepherd’s Shelf (32 Crises) & Sermon Bridge", wideView: true, skipAutoTabs: true, hideDefaultDone: true, renderFn: b => renderCareDeskShepherdsShelfSheet(b) }) },
       { icon: "🤲", value: "Direct", label: "Care Fund", onClick: () => setTab("carefund") },
       { icon: "🛡️", value: "100%", label: "Screenings", onClick: () => setTab("fieldops") }
     ]);
@@ -1577,6 +1579,7 @@ export function renderLayer2(container, tabId) {
     renderGuiTileShelf(container, {
       shelfTitle: "Shepherd’s Watch, Hospital Visits & Homebound Care",
       tiles: [
+        { id: "l2-tile-shepherds-shelf", icon: "📖", tone: "emerald", shape: "circle", badge: "32 Roads · AI Drafts", badgeClass: "badge-emerald", title: "Shepherd’s Shelf & Sermon Bridge", hint: "Curate 32 crisis playbooks for your church", wideView: true, skipAutoTabs: true, info: "Review AI-drafted resources for all 32 crisis roads (nothing publishes without pastor approval) and publish Sunday-to-Monday steps.", renderSheet: b => renderCareDeskShepherdsShelfSheet(b) },
         { id: "l2-drift", aliasIds: ["l2-drift-radar"], icon: "🏮", title: "Shepherd’s Watch", hint: "Warm check-ins when someone steps back", badge: "Rest-Safe", badgeClass: "badge-emerald", wideView: true, skipAutoTabs: true, info: "Notice quiet stepping back from tables or serving early — honors 2-of-5 Sundays, shift work, and Quiet Weeks with zero attendance scoring.", renderSheet: b => renderShepherdsWatch(b) },
         { id: "l2-visit-loops", aliasIds: ["l2-pray-today", "l2-loops"], icon: "💐", title: "Hospital Visit Pairs", hint: "2-person hospital and rehab visits", wideView: true, skipAutoTabs: true, info: "Coordinate paired hospital or rehab visit schedules and today’s household prayer focus.", renderSheet: b => renderDriftWorkspace(b, 'visits') },
         { id: "l2-cues", icon: "🏥", title: "Walk-In Care Stories", hint: "10-second family history before visiting", skipAutoTabs: true, info: "Leader-only household care story timelines so nobody has to repeat a painful update.", renderSheet: b => renderWalkInBriefsOnly(b) },
