@@ -282,6 +282,8 @@ const l1Local = {
   fromHomeOnly: false,
   kidFriendlyOnly: false,
   sandwichGenOnly: false,
+  matchedMyHouseOnly: false,
+  showAllNeeds: false,
   openNeeds: [
     { id: 'n1', title: 'A household in Northside needs a warm dinner drop', revealTitle: 'Porch Meal Drop — Peterson Family (Blue cooler by side garage)', anonymousUntilClaimed: true, squadPriority: true, window_label: 'Thu 5:00–6:00 PM', dayTag: 'thu', quick15: true, fromHome: false, kidFriendly: true, sandwichGen: false, tier: 'Porch Drop (No Entry Needed)', category: 'meals', outdoor: false, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: false },
     { id: 'n2', title: 'A senior household in West Area needs porch & walkway clearing', revealTitle: 'Porch & Walkway Clearing — Mrs. Lindqvist', anonymousUntilClaimed: true, squadPriority: true, corridor: 'Northside', area: 'Northside', window_label: 'Sat 9:30–11:30 AM', dayTag: 'tomorrow', quick15: false, fromHome: false, kidFriendly: false, sandwichGen: true, tier: 'Outdoor Helper', category: 'yard', outdoor: true, hazardous: false, shadowSpot: true, shadowTaken: false, status: 'open', simulateConflict: true },
@@ -2165,10 +2167,42 @@ function openHeavyWeekMealSheet() {
 
 
 function syncBespokeOpenNeeds() {
-  const patches = getBespokeDemoSeeds(getChurchDNA()).openNeedPatches || {};
+  const dna = getChurchDNA();
+  const tenant = getTenant();
+  const seeds = getBespokeDemoSeeds(dna) || {};
+  const patches = seeds.openNeedPatches || {};
+  const rawCity = String(tenant?.city || dna.city || '').split(',')[0].trim();
+  const localArea = rawCity && !/st\.?\s*michael/i.test(rawCity) ? (rawCity + ' Area') : (getAreaLabel() || 'Local Area');
+  const warmClimate = /sun|warm|coastal|desert|humid|tropical|mild/i.test(String(dna.climate?.zone || dna.climate?.label || seeds.climateBand || ''));
+
   for (const nd of l1Local.openNeeds) {
     const p = patches[nd.id];
     if (p) { nd.title = p.title; nd.revealTitle = p.revealTitle; }
+    if (nd.id === 'n1' && rawCity && /Northside/i.test(nd.title)) {
+      nd.title = 'A household in ' + localArea + ' needs a warm dinner drop';
+    }
+    if (nd.id === 'n2' && warmClimate && /walkway clearing|snow/i.test(nd.title)) {
+      nd.title = 'A senior household in ' + localArea + ' needs quick yard & porch help';
+      nd.revealTitle = 'Quick Yard & Porch Help — Mrs. Lindqvist';
+    } else if (nd.id === 'n2' && rawCity && /West Area/i.test(nd.title)) {
+      nd.title = nd.title.replace(/West Area/i, localArea);
+    }
+    if (nd.id === 'n3' && rawCity && /Central Area/i.test(nd.title)) {
+      nd.title = nd.title.replace(/Central Area/i, localArea);
+    }
+    if (nd.id === 'n4' && /Rogers/i.test(nd.title)) {
+      nd.title = 'A neighbor in ' + localArea + ' needs a clinic ride';
+    }
+    if (rawCity && (!nd.area || /^(Northside|West Area|Central Area)$/i.test(nd.area))) {
+      nd.area = localArea;
+      nd.corridor = localArea;
+    }
+  }
+  for (const tb of DEFAULT_TABLES) {
+    if (rawCity) tb.area = localArea;
+    if (tb.id === 't2' && tenant?.name && !tb.title.includes(tenant.name)) {
+      tb.title = 'Post-Service Table · ' + tenant.name;
+    }
   }
 }
 
@@ -2495,7 +2529,9 @@ function renderServe(container) {
   });
   renderTodayPillIfNeeded(container, { spaceLabel: 'Pitch In' });
   syncActiveStopBar();
-  renderPitchInSignatureZone(container, { openNeeds: l1Local.openNeeds, onDownloadIcs: downloadIcsFile, onChanged: () => notify() });
+  if (activeServeSub === 'needs') {
+    renderPitchInSignatureZone(container, { openNeeds: l1Local.openNeeds, onDownloadIcs: downloadIcsFile, onChanged: () => notify() });
+  }
 
   if (activeServeSub === 'services') {
     renderGuiTileShelf(container, {
@@ -2796,7 +2832,13 @@ function renderServe(container) {
     if (l1Local.fromHomeOnly && !item.fromHome) return false;
     if (l1Local.kidFriendlyOnly && !item.kidFriendly) return false;
     if (l1Local.sandwichGenOnly && !item.sandwichGen) return false;
-    if (l1Local.soloFriendlyOnly && !/porch|drop|errand|pray|yard|snow|tool|note|solo|meal|grocer/i.test(`${n.title || ''} ${n.category || ''} ${n.window_label || ''}`)) return false;
+    if (l1Local.soloFriendlyOnly && !/porch|drop|errand|pray|yard|snow|tool|note|solo|meal|grocer/i.test(`${item.title || ''} ${item.category || ''} ${item.window_label || ''}`)) return false;
+    if (l1Local.matchedMyHouseOnly) {
+      let energyMap = {};
+      try { energyMap = JSON.parse(localStorage.getItem('splice_v285_energy_v1') || '{}') || {}; } catch { energyMap = {}; }
+      const laneKey = item.category === 'meals' ? 'meals' : (item.category === 'rides' ? 'rides' : (item.category === 'yard' ? 'yard' : (item.category === 'fixes' ? 'visits' : item.category)));
+      if (energyMap[laneKey]?.state === 'wears_down') return false;
+    }
     if (l1Local.serveDayFilter !== 'all') {
       if (l1Local.serveDayFilter === 'flexible') return item.dayTag === 'flexible';
       if (item.dayTag !== l1Local.serveDayFilter && item.dayTag !== 'flexible') return false;
@@ -2872,27 +2914,29 @@ function renderServe(container) {
     }
   };
 
+  const displayNeeds = l1Local.showAllNeeds ? visibleNeeds : visibleNeeds.slice(0, 4);
   const needsList = el('div', { class: 'data-list' },
-    visibleNeeds.length
-      ? visibleNeeds.map(item => {
+    displayNeeds.length
+      ? displayNeeds.map(item => {
           const tierMeta = getTierBadgeMeta(item);
           const displayTitle = (item.status === 'claimed' && item.revealTitle) ? item.revealTitle : item.title;
-          return el('div', { class: 'data-row' }, [
+          const metaParts = [
+            item.window_label,
+            item.quick15 ? '15 min' : null,
+            item.fromHome ? 'From Home' : tierMeta.text,
+            item.kidFriendly ? 'Kid-Friendly' : null
+          ].filter(Boolean);
+          const polityParts = [
+            item.squadPriority ? (groupTerm + ' First') : null,
+            item.anonymousUntilClaimed && item.status === 'open' ? 'Anonymous until claimed' : null,
+            item.carePageId ? 'Synced Care Page' : null
+          ].filter(Boolean);
+          return el('div', { class: 'data-row pitch-need-row' }, [
             el('div', {}, [
               el('strong', { text: displayTitle }),
-              el('div', { class: 'row-meta-pills' }, [
-                item.squadPriority ? el('span', { class: 'badge badge-emerald', text: `${groupTerm} / Squad First` }) : null,
-                item.anonymousUntilClaimed && item.status === 'open'
-                  ? el('span', { class: 'badge badge-harbor', text: 'Anonymous Until Claimed' })
-                  : null,
-                item.carePageId ? el('span', { class: 'badge badge-amber', text: 'Synced Care Page' }) : null,
-                el('span', { class: tierMeta.cls, text: tierMeta.text }),
-                el('span', { class: 'badge', text: item.window_label }),
-                item.quick15 ? el('span', { class: 'badge', text: '15-Min' }) : null,
-                item.fromHome ? el('span', { class: 'badge badge-emerald', text: 'From Home' }) : null,
-                item.kidFriendly ? el('span', { class: 'badge', text: 'Kid-Friendly' }) : null
-              ].filter(Boolean))
-            ]),
+              el('div', { class: 'pitch-need-meta', text: metaParts.join(' · ') }),
+              polityParts.length ? el('div', { class: 'pitch-need-polity', text: polityParts.join(' · ') }) : null
+            ].filter(Boolean)),
             el('div', { class: 'stack-row' }, [
               item.shadowSpot && !item.hazardous
                 ? el('button', {
@@ -2958,18 +3002,39 @@ function renderServe(container) {
         ]
   );
 
+  const showMoreBar = visibleNeeds.length > 4
+    ? el('div', { class: 'pitch-show-more-bar' }, [
+        el('button', {
+          type: 'button',
+          id: 'l1-pitch-show-all-btn',
+          class: 'btn btn-neutral btn-sm',
+          text: l1Local.showAllNeeds ? 'Show Fewer Needs ▴' : ('Show All ' + visibleNeeds.length + ' Open Needs ▾'),
+          onClick: () => { l1Local.showAllNeeds = !l1Local.showAllNeeds; notify(); }
+        })
+      ])
+    : null;
+
   container.appendChild(el('div', { id: 'l1-serve-needs', class: 'card' }, [
     el('div', { class: 'card-head' }, [
       el('h2', { text: t('open_needs_title', 'Open Neighbor Needs') }),
       el('div', { class: 'stack-row' }, [
-        el('span', { class: 'badge badge-harbor', text: `${areaLbl} & Squad First` }),
+        el('button', {
+          type: 'button',
+          id: 'l1-pitch-matched-toggle',
+          class: l1Local.matchedMyHouseOnly ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
+          'aria-pressed': String(l1Local.matchedMyHouseOnly),
+          text: l1Local.matchedMyHouseOnly ? '✨ Matched to My House ✓' : '✨ Matched to My House',
+          onClick: () => { l1Local.matchedMyHouseOnly = !l1Local.matchedMyHouseOnly; notify(); }
+        }),
+        el('span', { class: 'badge badge-harbor', text: `${groupTerm} · ${areaLbl}` }),
         makeInfoPinBtn('door_help', 'Privacy rules for neighbor needs')
       ])
     ]),
     null,
     filterBar,
-    needsList
-  ]));
+    needsList,
+    showMoreBar
+  ].filter(Boolean)));
 }
 
 // ===== PEOPLE & GROUPS TAB =====
@@ -3051,8 +3116,8 @@ function renderMyCare(container) {
     renderGuiTileShelf(container, {
       shelfTitle: 'Household Readiness, Pass & Privacy Controls',
       tiles: [
-        { id: 'l1-mycare-boundaries', icon: '🔔', title: 'Quiet Hours & Texts', hint: 'Protect your sleep and rest hours', info: 'Control how often Splice messages you and set night or Sabbath quiet hours.', renderSheet: box => renderAlertsAndBoundariesView(box) },
-      { id: 'l1-mycare-privacy-exit', icon: '\u{1F512}', title: 'Privacy, Backup & Exit', hint: 'Export or clear your data', info: 'Save a backup copy of your info, review account safety, or leave cleanly anytime.', renderSheet: box => renderAccountSafetyAndExitView(box) },
+        { id: 'l1-mycare-boundaries', icon: '🔔', tone: 'amber', shape: 'square', badge: state.quietWeek ? 'Quiet Week ON' : 'Protected', badgeClass: 'badge-amber', title: 'Quiet Hours & Texts', hint: 'Protect your sleep and rest hours', info: 'Control how often Splice messages you and set night or Sabbath quiet hours.', renderSheet: box => renderAlertsAndBoundariesView(box) },
+      { id: 'l1-mycare-privacy-exit', icon: '\u{1F512}', tone: 'slate', shape: 'shield', badge: 'Zero-PII', badgeClass: 'badge-emerald', title: 'Privacy, Backup & Exit', hint: 'Export or clear your data', info: 'Save a backup copy of your info, review account safety, or leave cleanly anytime.', renderSheet: box => renderAccountSafetyAndExitView(box) },
         { id: 'l1-tile-emergency-binder', icon: '🗂️', title: 'Emergency Binder', hint: 'Device-locked family medical notes', info: 'Private device-locked family emergency binder saved on your phone for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
         { id: 'l1-tile-pass-doctor-cal', icon: '🪪', title: 'Helper Pass & Calendar', hint: 'Sync claimed stops to your phone', info: 'Sync your commitments to Apple or Google Calendar and view your Verified Helper badge.', renderSheet: box => renderMyPassCalendarBadgeAndDoctorCard(box) },
       { id: 'l1-tile-doctor-prep', icon: '\u{1FA7A}', title: 'Doctor Visit Prep', hint: 'Jot 3 questions before a visit', info: 'Write down up to three private questions on this device before your next clinic or doctor appointment.', renderSheet: box => renderDoctorVisitPrepCard(box) },

@@ -6703,3 +6703,103 @@ html { scroll-padding-top: 112px; }
   white-space: nowrap;
   flex-shrink: 0;
 }
+
+
+/* === v30.4.1 DISTINCTIVE STACKED MENUS & COMPACT PITCH IN === */
+.gui-tile-grid.is-duo-slim {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 639px) {
+  .gui-tile-grid.is-duo-slim { grid-template-columns: 1fr; }
+}
+.gui-tile-grid.is-duo-slim .gui-tile-cell.is-slim-row {
+  grid-column: 1 / -1;
+}
+.gui-tile-cell.is-slim-row .gui-tile-btn {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 54px;
+  padding: 10px 40px 10px 12px;
+  gap: 12px;
+  border-radius: 13px;
+}
+.gui-tile-cell.is-slim-row .gui-tile-top {
+  width: auto;
+  flex-shrink: 0;
+}
+.gui-tile-cell.is-slim-row .gui-tile-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 2px;
+}
+.gui-tile-chevron {
+  margin-inline-start: auto;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--muted);
+  opacity: 0.85;
+}
+.gui-tile-glyph-well {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  font-size: 1.08rem;
+  line-height: 1;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2, rgba(255, 255, 255, 0.04));
+}
+.gui-tile-glyph-well[data-tile-shape="square"] { border-radius: 10px; }
+.gui-tile-glyph-well[data-tile-shape="circle"] { border-radius: 999px; }
+.gui-tile-glyph-well[data-tile-shape="shield"] { border-radius: 10px 10px 16px 16px; }
+
+.gui-tile-glyph-well[data-tile-tone="amber"] {
+  border-color: rgba(217, 163, 74, 0.58);
+  background: rgba(217, 163, 74, 0.14);
+}
+.gui-tile-glyph-well[data-tile-tone="emerald"] {
+  border-color: rgba(58, 173, 128, 0.58);
+  background: rgba(58, 173, 128, 0.14);
+}
+.gui-tile-glyph-well[data-tile-tone="harbor"] {
+  border-color: rgba(86, 152, 212, 0.58);
+  background: rgba(86, 152, 212, 0.14);
+}
+.gui-tile-glyph-well[data-tile-tone="slate"] {
+  border-color: rgba(154, 168, 184, 0.52);
+  background: rgba(154, 168, 184, 0.12);
+}
+
+.gui-tile-cell.is-featured-tile .gui-tile-btn {
+  background: var(--surface-2, var(--surface));
+  border-color: rgba(58, 173, 128, 0.34);
+}
+
+/* Compact 3-line Pitch In rows */
+.pitch-need-row {
+  padding-block: 11px;
+  gap: 10px;
+}
+.pitch-need-meta {
+  font-size: 0.84rem;
+  color: var(--text);
+  opacity: 0.88;
+  margin-top: 3px;
+}
+.pitch-need-polity {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.pitch-show-more-bar {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}

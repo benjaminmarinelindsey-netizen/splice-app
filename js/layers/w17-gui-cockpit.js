@@ -183,14 +183,37 @@ export function openMountedComponentSheet({ title, orientation = '', renderFn, d
   }
 }
 
-export function renderGuiTileShelf(container, { shelfTitle = 'Tools & Workflows', tiles = [] } = {}) {
+function inferTileVisualMeta(tile) {
+  const txt = ((tile.title || '') + ' ' + (tile.hint || '') + ' ' + (tile.icon || '')).toLowerCase();
+  let tone = tile.tone || '';
+  let shape = tile.shape || '';
+  if (!tone) {
+    if (/quiet|alert|pass|calendar|reminder|timer|hour|bell|🔔|🪪/.test(txt)) tone = 'amber';
+    else if (/walk|thanks|mentor|peace|faith|prayer|meal|neighbor|table|group|🌿|💌|💚|🤝|☕/.test(txt)) tone = 'emerald';
+    else if (/storm|doctor|access|fridge|ride|route|shield|check|care|🔦|♿|🩺/.test(txt)) tone = 'harbor';
+    else tone = 'slate';
+  }
+  if (!shape) {
+    if (/privacy|exit|binder|storm|safety|lock|guard|shield|🔒|🗂|🔦|🛡/.test(txt)) shape = 'shield';
+    else if (/walk|thanks|mentor|peace|faith|prayer|neighbor|group|🌿|💌|💚|🤝|☕/.test(txt)) shape = 'circle';
+    else shape = 'square';
+  }
+  return { tone, shape };
+}
+
+export function renderGuiTileShelf(container, { shelfTitle = 'Tools & Workflows', tiles = [], layout = 'auto' } = {}) {
   if (!container || !Array.isArray(tiles) || !tiles.length) return;
   const compact = isCompactTilesEnabled();
+  const useDuoSlim = layout === 'duo-slim' || (layout === 'auto' && !compact && tiles.length >= 5);
   const section = el('div', { class: `gui-tile-section${compact ? ' is-compact' : ''}` });
   section.appendChild(el('h2', { class: 'gui-shelf-title', text: shelfTitle }));
 
-  const grid = el('div', { class: 'gui-tile-grid' });
-  for (const tile of tiles) {
+  const grid = el('div', { class: useDuoSlim ? 'gui-tile-grid is-duo-slim' : 'gui-tile-grid' });
+  for (let tileIdx = 0; tileIdx < tiles.length; tileIdx++) {
+    const tile = tiles[tileIdx];
+    const isFeatured = useDuoSlim && tileIdx < 2;
+    const isSlimRow = useDuoSlim && tileIdx >= 2;
+    const { tone, shape } = inferTileVisualMeta(tile);
     const popId = `gui_pop_${++_popoverSeq}`;
     const triggerOpen = () => {
       if (typeof tile.onOpen === 'function') {
@@ -211,18 +234,39 @@ export function renderGuiTileShelf(container, { shelfTitle = 'Tools & Workflows'
       for (const aid of tile.aliasIds) _tileOpenerById.set(aid, triggerOpen);
     }
 
+    const glyphWell = tile.icon
+      ? el('span', {
+          class: 'gui-tile-glyph-well',
+          'data-tile-tone': tone,
+          'data-tile-shape': shape,
+          'aria-hidden': 'true',
+          text: String(tile.icon)
+        })
+      : renderPreAttentiveBadge(tile.icon, { title: tile.title, className: 'gui-tile-icon' });
+
     const mainBtn = el('button', {
       type: 'button',
       class: 'gui-tile-btn',
       onClick: triggerOpen
-    }, [
-      el('div', { class: 'gui-tile-top' }, [
-        renderPreAttentiveBadge(tile.icon, { title: tile.title, className: 'gui-tile-icon' }),
-        tile.badge ? el('span', { class: `badge ${tile.badgeClass || 'badge-harbor'}`, text: tile.badge }) : null
-      ]),
-      el('strong', { class: 'gui-tile-title', text: tile.title }),
-      !compact && tile.hint ? el('span', { class: 'gui-tile-hint', text: tile.hint }) : null
-    ]);
+    }, isSlimRow
+      ? [
+          el('div', { class: 'gui-tile-top' }, [glyphWell]),
+          el('div', { class: 'gui-tile-copy' }, [
+            el('strong', { class: 'gui-tile-title', text: tile.title }),
+            !compact && tile.hint ? el('span', { class: 'gui-tile-hint', text: tile.hint }) : null
+          ]),
+          tile.badge ? el('span', { class: `badge ${tile.badgeClass || 'badge-harbor'}`, text: tile.badge }) : null,
+          el('span', { class: 'gui-tile-chevron', 'aria-hidden': 'true', text: '›' })
+        ]
+      : [
+          el('div', { class: 'gui-tile-top' }, [
+            glyphWell,
+            tile.badge ? el('span', { class: `badge ${tile.badgeClass || 'badge-harbor'}`, text: tile.badge }) : null
+          ]),
+          el('strong', { class: 'gui-tile-title', text: tile.title }),
+          !compact && tile.hint ? el('span', { class: 'gui-tile-hint', text: tile.hint }) : null
+        ]
+    );
 
     const infoText = tile.info || tile.hint || tile.title;
     const popEl = el('div', {
@@ -254,7 +298,7 @@ export function renderGuiTileShelf(container, { shelfTitle = 'Tools & Workflows'
     });
 
     const cell = el('div', {
-      class: 'gui-tile-cell',
+      class: 'gui-tile-cell' + (isFeatured ? ' is-featured-tile' : (isSlimRow ? ' is-slim-row' : '')),
       id: tile.id || null,
       dataset: { guiTile: 'true' }
     }, [
