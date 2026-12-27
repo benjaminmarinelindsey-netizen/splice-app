@@ -614,9 +614,9 @@ export function renderVisualTogetherFourTabs(container, {
 
   const tabBar = el('nav', { class: 'sub-bar sticky-sub-bar', 'aria-label': 'Together views' }, [
     { key: 'tables', icon: '☕', label: 'Tables' },
-    { key: 'tides', icon: '🍲', label: 'Care Tides' },
+    { key: 'tides', icon: '🍲', label: 'Meal & Care Trains' },
     { key: 'sunday', icon: '⛪', label: 'This Sunday' },
-    { key: 'circles', icon: '🤝', label: 'Circles & Mentoring' }
+    { key: 'circles', icon: '🤝', label: '1-on-1 & Neighbors' }
   ].map(tb => el('button', {
     type: 'button',
     class: 'sub-pill' + (norm === tb.key ? ' active is-active' : ''),

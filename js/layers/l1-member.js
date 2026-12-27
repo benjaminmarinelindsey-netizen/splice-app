@@ -1,3 +1,4 @@
+import { renderPorchSealAndCircadianStrip, renderTogetherCleanFitBlocks, renderPewConnectCardSheet } from '../core/clean-fit-wave-a-v305.js';
 import { renderPorchGrowthDoor, renderNextStepsGrowthHub } from '../core/next-steps-growth-v304.js';
 import { renderPorchMyHouseNudgeRibbon, renderWholeLifeStepperDeck, renderDualFiveClosestHomesSheet } from '../core/whole-life-myhouse-v304.js';
 import { renderMyHouseContinuityCard, renderTogetherTalkPrepButton, renderPitchInFiveMinBlessingRow, openGentleTalkPrepSheet } from '../core/network-care-v295.js';
@@ -3031,7 +3032,7 @@ function renderServe(container) {
         makeInfoPinBtn('door_help', 'Privacy rules for neighbor needs')
       ])
     ]),
-    null,
+    el('p', { class: 'v3050-consequence-line', text: 'Claiming a favor unlocks the drop-off note privately — your phone number stays hidden and you can pass the baton anytime.' }),
     filterBar,
     needsList,
     showMoreBar
@@ -3088,6 +3089,13 @@ function renderGather(container) {
     onOpenPastorTalk: () => openCoreDoor("pastor"),
     onOpenGoodNews: () => openCoreDoor("prayer")
   });
+
+
+  renderTogetherCleanFitBlocks(container, {
+    activeSub: l1Local.gatherSub || 'tables',
+    onOpenConnect: () => openMountedComponentSheet({ title: '30-Second Pew Connect Card', skipAutoTabs: true, hideDefaultDone: true, renderFn: b => renderPewConnectCardSheet(b, { onDone: () => closeShell() }) }),
+    onChanged: () => notify()
+  });
 }
 
 // ===== MY CARE & READINESS TAB =====
@@ -3101,8 +3109,8 @@ function renderMyCare(container) {
 
   const activeMyCareTab = normalizedSub === 'boundaries' ? 'boundaries' : 'card';
   container.appendChild(buildSubBar([
-    { key: 'card', label: '💛 Pace, Gifts & Churches' },
-    { key: 'boundaries', label: '🛡️ Readiness, Pass & Privacy' }
+    { key: 'card', label: '💛 My Pace & How I Help' },
+    { key: 'boundaries', label: '🛡️ Privacy, Alerts & Readiness' }
   ], activeMyCareTab, k => { l1Local.mycareSub = k; notify(); }));
 
   if (normalizedSub === 'growth') {
@@ -3360,8 +3368,14 @@ export function setLayer1SubView(tab, sub, { silent = false, forceNotify = false
 
 export function renderLayer1(container, tabId) {
   const tenant = getTenant();
+  const stopBarEl = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('activeStopBar') : null;
+  if (stopBarEl && tabId !== 'home') stopBarEl.classList.remove('v3050-dedup-hidden');
   if (tabId === 'home') {
     renderHome(container, tenant);
+    renderPorchSealAndCircadianStrip(container, {
+      onOpenConnect: () => openMountedComponentSheet({ title: '30-Second Pew Connect Card', skipAutoTabs: true, hideDefaultDone: true, renderFn: b => renderPewConnectCardSheet(b, { onDone: () => closeShell() }) }),
+      onOpenSunday: () => { l1Local.gatherSub = 'sunday'; setSpace('together'); }
+    });
     renderPorchGrowthDoor(container, {
       onOpenHub: () => openMountedComponentSheet({
         title: getConfig().terminologyOverrides?.growthDoor || 'Next Steps & Growth',

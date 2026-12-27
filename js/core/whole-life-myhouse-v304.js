@@ -177,9 +177,9 @@ export function renderPorchMyHouseNudgeRibbon(container, { onOpenMyHouse } = {})
   }, [
     el('div', { class: 'wp-hero-top' }, [
       el('div', {}, [
-        el('span', { class: 'badge badge-emerald', text: 'My House (' + sum.doneCount + '/5)' }),
+        el('span', { class: 'badge badge-emerald', text: 'My House (' + sum.doneCount + '/5) · ~90 Sec' }),
         el('strong', { class: 'block-gap-xs', text: ' Next: ' + sum.nextCardLabel }),
-        el('p', { class: 'muted', text: 'Share how you’re wired and how to care for you well (~1 min · stays behind your Ask-First shield).' })
+        el('p', { class: 'muted', text: 'Protect your quiet hours, allergies & favorite ways to pitch in.' })
       ]),
       el('div', { class: 'stack-row' }, [
         el('button', {

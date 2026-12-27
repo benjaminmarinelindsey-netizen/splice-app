@@ -30,19 +30,19 @@ export const L1_SUB_PILLS = {
   ],
   gather: [
     { id: 'tables', label: 'Tables', purpose: 'Pull up a chair for coffee, a walking group, or a casual supper.' },
-    { id: 'tides', label: 'Care Tides', purpose: '14-day meal and practical recovery calendars for church families.' },
+    { id: 'tides', label: 'Meal & Care Trains', purpose: '14-day meal and practical recovery calendars for church families.' },
     { id: 'sunday', label: 'This Sunday', purpose: 'Meet a friendly host at the door, share a ride, or find quiet seating.' },
-    { id: 'circles', label: 'Circles & Mentoring', purpose: '1-on-1 mentoring, parent bridges, block kits, and answered prayer.' }
+    { id: 'circles', label: '1-on-1 & Neighbors', purpose: '1-on-1 mentoring, parent bridges, block kits, and answered prayer.' }
   ],
   mycare: [
     {
       id: 'card',
-      label: 'Pace, Gifts & Churches',
+      label: 'My Pace & How I Help',
       purpose: 'Share how your household enjoys helping—and how neighbors can best support you when a heavy week hits.'
     },
     {
       id: 'boundaries',
-      label: 'Readiness, Pass & Privacy',
+      label: 'Privacy, Alerts & Readiness',
       purpose: 'Choose how often we message you, protect your rest day and sleep hours, manage privacy shields, or export your data.'
     },
     {
@@ -77,9 +77,9 @@ export const NESTED_RAIL_SECTIONS = {
       label: 'Together',
       anchors: [
         { id: 'l1-gather-weekend', sub: 'tables', label: 'Tables' },
-        { id: 'l1-gather-groups', sub: 'tides', label: 'Care Tides' },
+        { id: 'l1-gather-groups', sub: 'tides', label: 'Meal & Care Trains' },
         { id: 'l1-gather-sunday', sub: 'sunday', label: 'This Sunday' },
-        { id: 'l1-gather-bridges', sub: 'circles', label: 'Circles & Mentoring' }
+        { id: 'l1-gather-bridges', sub: 'circles', label: '1-on-1 & Neighbors' }
       ]
     },
     {
@@ -87,8 +87,8 @@ export const NESTED_RAIL_SECTIONS = {
       icon: '💛',
       label: 'My House',
       anchors: [
-        { id: 'l1-mycare-card', sub: 'card', label: 'Pace, Gifts & Churches' },
-        { id: 'l1-mycare-boundaries', sub: 'boundaries', label: 'Readiness, Pass & Privacy' },
+        { id: 'l1-mycare-card', sub: 'card', label: 'My Pace & How I Help' },
+        { id: 'l1-mycare-boundaries', sub: 'boundaries', label: 'Privacy, Alerts & Readiness' },
         { id: 'l1-mycare-growth', sub: 'growth', label: 'Faith & Weekly Walk' }
       ]
     }

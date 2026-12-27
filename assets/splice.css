@@ -6913,3 +6913,36 @@ html { scroll-padding-top: 112px; }
   border-color: #82B2F2;
   color: #FFFFFF;
 }
+
+
+/* === v30.5.0 WAVE A CLEAN-FIT & TRUST STRIP === */
+#activeStopBar.v3050-dedup-hidden,
+.v3050-dedup-hidden {
+  display: none;
+}
+.v3050-porch-trust-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--surface-2, var(--surface));
+  border: 1px solid var(--border);
+}
+.v3050-seal-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.v3050-seal-hint {
+  font-size: 0.78rem;
+}
+.v3050-consequence-line {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 4px;
+}

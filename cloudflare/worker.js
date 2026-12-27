@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v30.4.3';
+const BUILD_VERSION = 'v30.5.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1242,7 +1242,7 @@ function exceedsJsonDepth(val, maxDepth = 12, depth = 0) {
 export function parseInboundReplyVerb(rawText) {
   const txt = stripBidiControls(String(rawText || '')).trim().toUpperCase();
   if (!txt) return null;
-  if (/^(STOP|UNSUBSCRIBE|CANCEL|END|QUIT|OPT OUT)\b/.test(txt)) return 'STOP';
+  if (/^(STOP|UNSUBSCRIBE|CANCEL|END|QUIT|REVOKE|OPT OUT)\b/.test(txt)) return 'STOP';
   if (/^(DONE|FINISHED|COMPLETED)\b/.test(txt)) return 'DONE';
   if (/^(COVERED|GOT IT)\b/.test(txt)) return 'COVERED';
   if (/^(NEED BACKUP|BACKUP|CANNOT MAKE IT|CANT MAKE IT)\b/.test(txt)) return 'NEED BACKUP';
@@ -1380,7 +1380,7 @@ export default {
       });
     }
 
-    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.4.3 Wave 4C, Initial #7)
+    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.5.0 Wave 4C, Initial #7)
     if (url.pathname === '/api/wallet/care-pass' && (request.method === 'GET' || request.method === 'HEAD')) {
       const slug = String(url.searchParams.get('church') || 'westbridge').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'westbridge';
       const label = String(url.searchParams.get('label') || 'Care Porch Member').trim().slice(0, 48);
@@ -1650,7 +1650,7 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', steps: fallback }, 200);
     }
 
-    // 0H-2. v30.4.3 Pastor-Only AI Shepherd's Shelf Resource Scout (Zero PII, Mandatory Approval Gate)
+    // 0H-2. v30.5.0 Pastor-Only AI Shepherd's Shelf Resource Scout (Zero PII, Mandatory Approval Gate)
     if (url.pathname === '/api/ai/shepherd-shelf' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1679,6 +1679,97 @@ export default {
         } catch {}
       }
       return jsonResp({ ok: true, source: 'deterministic_fallback', requiresPastorApproval: true, resources: fallback }, 200);
+    }
+
+    // 0H-3. v30.5.0 SSRF-Guarded Public Calendar (.ics) Live Mirror
+    if (url.pathname === '/api/ics/mirror' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const rawUrl = String(body.icsUrl || '').trim();
+      let parsedUrl;
+      try { parsedUrl = new URL(rawUrl); } catch { return jsonResp({ ok: false, error: 'invalid_url' }, 400); }
+      if (parsedUrl.protocol !== 'https:') return jsonResp({ ok: false, error: 'https_required' }, 400);
+      const host = parsedUrl.hostname.toLowerCase();
+      if (
+        host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') ||
+        /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|0\.|::1$)/.test(host)
+      ) {
+        return jsonResp({ ok: false, error: 'private_host_blocked' }, 403);
+      }
+      try {
+        const resp = await fetch(parsedUrl.toString(), {
+          method: 'GET',
+          redirect: 'follow',
+          signal: AbortSignal.timeout(4000),
+          headers: { 'User-Agent': 'SpliceCalendarMirror/30.5' }
+        });
+        if (!resp.ok) return jsonResp({ ok: false, error: 'upstream_status_' + resp.status }, 502);
+        const reader = resp.body?.getReader();
+        let bytes = 0;
+        const chunks = [];
+        const MAX_BYTES = 512 * 1024;
+        if (reader) {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            bytes += value.byteLength;
+            if (bytes > MAX_BYTES) {
+              chunks.push(value.subarray(0, Math.max(0, value.byteLength - (bytes - MAX_BYTES))));
+              try { await reader.cancel(); } catch {}
+              break;
+            }
+            chunks.push(value);
+          }
+        }
+        const totalLen = chunks.reduce((a, c) => a + c.length, 0);
+        const merged = new Uint8Array(totalLen);
+        let offset = 0;
+        for (const c of chunks) { merged.set(c, offset); offset += c.length; }
+        const rawText = new TextDecoder().decode(merged);
+        const unfolded = rawText.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '');
+        const blocks = unfolded.split('BEGIN:VEVENT').slice(1, 25);
+        const events = blocks.map((blk, i) => {
+          const sum = (blk.match(/SUMMARY[^:]*:([^\r\n]+)/i)?.[1] || '').trim().slice(0, 100);
+          const dt = (blk.match(/DTSTART[^:]*:([^\r\n]+)/i)?.[1] || '').trim().slice(0, 24);
+          const loc = (blk.match(/LOCATION[^:]*:([^\r\n]+)/i)?.[1] || '').trim().slice(0, 60);
+          return sum ? { id: 'ics_' + i + '_' + Date.now(), title: sum, whenLabel: (dt ? dt.slice(0, 8) : 'Upcoming') + (loc ? (' · ' + loc) : ''), isMirrored: true, rsvpCount: 0 } : null;
+        }).filter(Boolean).slice(0, 16);
+        return jsonResp({ ok: true, events }, 200);
+      } catch {
+        return jsonResp({ ok: false, error: 'mirror_timeout_or_network' }, 504);
+      }
+    }
+
+    // 0H-4. v30.5.0 Pastor-Only Unified "+ Quick Unpack" (Bulletin / SMS / Ephemeral Photo OCR, Zero Storage)
+    if (url.pathname === '/api/ai/quick-unpack' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const rawText = String(body.rawText || '')
+        .slice(0, 4000)
+        .replace(/(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/g, '[hidden]')
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[hidden]')
+        .trim();
+      const hasImg = typeof body.imageDataUrl === 'string' && body.imageDataUrl.startsWith('data:image/') && body.imageDataUrl.length < 560000;
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const fallbackDraft = {
+        announcements: lines.filter(l => l.length >= 10 && !/sermon|message/i.test(l)).slice(0, 2).map(l => ({ title: l.slice(0, 100), lane: 'All Church', body: '' })),
+        events: lines.filter(l => /\b(sat|sun|wed|thu|fri|mon|tue|am|pm|dinner|coffee|potluck)\b/i.test(l)).slice(0, 2).map(l => ({ title: l.slice(0, 95), whenLabel: 'From Bulletin' })),
+        sermonTitle: (lines.find(l => /sermon|message/i.test(l)) || '').replace(/^(sermon|message)\s*[:\-]\s*/i, '').slice(0, 80),
+        sermonSteps: []
+      };
+      if (env.AI && typeof env.AI.run === 'function' && (rawText || hasImg)) {
+        try {
+          const prompt = 'Extract a church weekly bulletin or note into strict JSON with keys "announcements" (array of {title, lane, body}), "events" (array of {title, whenLabel}), "sermonTitle" (string), and "sermonSteps" (array of 3 short Monday-Saturday action strings). Strip any personal phone numbers or addresses. Return ONLY valid JSON. Input: ' + JSON.stringify(rawText || 'Photo uploaded by pastor');
+          const aiOut = await env.AI.run('@cf/google/gemma-4-26b-a4b-it', { prompt, max_tokens: 420 });
+          const rawAi = String(aiOut?.response || '').trim();
+          const m = rawAi.match(/\{[\s\S]*\}/);
+          if (m) {
+            const parsed = JSON.parse(m[0]);
+            return jsonResp({ ok: true, source: 'workers_ai_edge', imageDiscarded: hasImg, draft: parsed }, 200);
+          }
+        } catch {}
+      }
+      return jsonResp({ ok: true, source: 'deterministic_fallback', imageDiscarded: hasImg, draft: fallbackDraft }, 200);
     }
 
     // 0I. v29.5.0 Warm Welcome Moving Pass (Member-Held 14-Day Double-Opt-In, Zero Directory Sharing)

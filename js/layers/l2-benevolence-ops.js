@@ -650,6 +650,16 @@ function openRecordBenevolenceSheet(onSaved) {
     const j = getJurisdictionSync(payeeStateSel.value);
     const tInfo = j.tax1099 || {};
     stateRuleBanner.textContent = `Payee State (${j.code}): 2026 Federal 1099-NEC/MISC threshold is $2,000 (W-9 heads-up at $1,500 YTD) · ${j.code} state threshold $${tInfo.stateThreshold || 2000}${tInfo.directFile ? ' · Direct state filing may apply' : ''}. ${tInfo.note || ''}`;
+
+  if (stateRuleBanner && !stateRuleBanner.parentNode?.querySelector('#v3050-two-channel-gate')) {
+    const gateCb = document.createElement('input');
+    gateCb.type = 'checkbox';
+    gateCb.id = 'v3050-two-channel-gate';
+    const gateLbl = document.createElement('label');
+    gateLbl.className = 'notice-bar notice-amber block-gap-xs';
+    gateLbl.append(gateCb, document.createTextNode(' Two-Channel Fraud Check: Confirmed vendor or landlord payment details by direct callback (never solely by email or text).'));
+    stateRuleBanner.insertAdjacentElement('afterend', gateLbl);
+  }
     propMgrRow.hidden = typeSel.value !== 'landlord_rent';
     if (typeSel.value !== 'landlord_rent') propMgrCb.checked = false;
     box6GuardBanner.hidden = typeSel.value !== 'medical_provider';
