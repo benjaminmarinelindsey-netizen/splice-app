@@ -1,3 +1,4 @@
+import { renderMemberVaultAndLocalUnpackSheet } from '../core/intelligence-trust-wave-d-v306.js';
 import { renderPitchInWaveCZone, renderProxyCareAndQualityBar, renderHouseholdCadenceAndPactCard, renderRestorativeAndAccessSheet, applyAccessPhysicsPrefs, recordSpaceVisitForReduction } from '../core/outreach-physics-wave-c-v3052.js';
 import { renderMealTrainGuardrailsCard, renderIcuTrafficLightAndBedsideSheet, mountPastorTalkTriageBar } from '../core/playbooks-resilience-wave-b-v3051.js';
 import { renderPorchSealAndCircadianStrip, renderTogetherCleanFitBlocks, renderPewConnectCardSheet } from '../core/clean-fit-wave-a-v305.js';
@@ -3171,6 +3172,7 @@ function renderMyCare(container) {
         { id: 'l1-tile-talk-prep', icon: '💬', title: 'Gentle & Honest Talk Prep', hint: 'Private screen-only conversation scratchpad', info: 'Draft hard conversations privately on your screen — nothing is saved or sent.', onOpen: () => openGentleTalkPrepSheet() },
         { id: 'l1-tile-peace-anon-repair', icon: '💚', title: 'Family Peace Link', hint: 'Share an I-am-okay link with family', info: 'Share a read-only green morning status link with out-of-state family, mint an anonymous member proof, or run a 1-tap app health check.', renderSheet: box => { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(box); const d = box.querySelector('details'); if (d) d.open = true; } },
         { id: 'l1-tile-resiliency-guides', icon: '🔦', title: 'Storm & Home Readiness', hint: 'Checklists before weather or outages', info: 'Step-by-step household storm/hospital readiness checklists, outage roll call, and your private gratitude keepsake.', wideView: true, renderSheet: box => renderResiliencyAndGrowthSuite(box) },
+        { id: 'l1-tile-encrypted-vault-unpack', icon: '🔐', title: 'Encrypted Vault & Multi-Need Helper', hint: 'Encrypt private notes or unpack tangled needs', info: 'Encrypt your private household notes locally before saving a new-phone backup, or split a tangled household situation into clear practical cards without sending text off your device.', wideView: true, skipAutoTabs: true, renderSheet: box => renderMemberVaultAndLocalUnpackSheet(box) },
         { id: 'l1-tile-sunday-access-fridge', icon: '♿', title: 'Sunday Access & Fridge Card', hint: 'Captions and printable fridge card', info: 'Set Sunday hearing/mobility preferences, open 2-Min Quick Look assist, or print an emergency fridge card.', wideView: true, renderSheet: box => renderAccessibilityAndPorchCard(box) }
       ]
     });

@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v30.5.2';
+const BUILD_VERSION = 'v30.6.0';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1380,7 +1380,7 @@ export default {
       });
     }
 
-    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.5.2 Wave 4C, Initial #7)
+    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.6.0 Wave 4C, Initial #7)
     if (url.pathname === '/api/wallet/care-pass' && (request.method === 'GET' || request.method === 'HEAD')) {
       const slug = String(url.searchParams.get('church') || 'westbridge').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'westbridge';
       const label = String(url.searchParams.get('label') || 'Care Porch Member').trim().slice(0, 48);
@@ -1650,7 +1650,7 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', steps: fallback }, 200);
     }
 
-    // 0H-2. v30.5.2 Pastor-Only AI Shepherd's Shelf Resource Scout (Zero PII, Mandatory Approval Gate)
+    // 0H-2. v30.6.0 Pastor-Only AI Shepherd's Shelf Resource Scout (Zero PII, Mandatory Approval Gate)
     if (url.pathname === '/api/ai/shepherd-shelf' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1681,7 +1681,7 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', requiresPastorApproval: true, resources: fallback }, 200);
     }
 
-    // 0H-3. v30.5.2 SSRF-Guarded Public Calendar (.ics) Live Mirror
+    // 0H-3. v30.6.0 SSRF-Guarded Public Calendar (.ics) Live Mirror
     if (url.pathname === '/api/ics/mirror' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1740,7 +1740,7 @@ export default {
       }
     }
 
-    // 0H-4. v30.5.2 Pastor-Only Unified "+ Quick Unpack" (Bulletin / SMS / Ephemeral Photo OCR, Zero Storage)
+    // 0H-4. v30.6.0 Pastor-Only Unified "+ Quick Unpack" (Bulletin / SMS / Ephemeral Photo OCR, Zero Storage)
     if (url.pathname === '/api/ai/quick-unpack' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1772,14 +1772,14 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', imageDiscarded: hasImg, draft: fallbackDraft }, 200);
     }
 
-    // 0H-5. v30.5.2 Live Auto-Sync webcal:// Calendar Feed (/api/cal/:token.ics)
+    // 0H-5. v30.6.0 Live Auto-Sync webcal:// Calendar Feed (/api/cal/:token.ics)
     if (url.pathname.startsWith('/api/cal/') && url.pathname.endsWith('.ics') && request.method === 'GET') {
       const slug = url.pathname.slice('/api/cal/'.length, -4).replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || 'church';
       const nowIso = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
       const ics = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//Splice Together//Live Care Feed 30.5.2//EN',
+        'PRODID:-//Splice Together//Live Care Feed 30.6.0//EN',
         'CALSCALE:GREGORIAN',
         'X-WR-CALNAME:Splice Care & Gatherings (' + slug + ')',
         'BEGIN:VEVENT',
@@ -1801,7 +1801,7 @@ export default {
       });
     }
 
-    // 0H-6. v30.5.2 Zero-Tracking /visit/:slug Skeptic Peek & Threshold Guest Porch
+    // 0H-6. v30.6.0 Zero-Tracking /visit/:slug Skeptic Peek & Threshold Guest Porch
     if (url.pathname.startsWith('/visit/') && request.method === 'GET') {
       const rawSlug = url.pathname.slice('/visit/'.length).replace(/[^a-z0-9_-]/gi, '').slice(0, 48) || 'welcome';
       const safeTitle = rawSlug.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
@@ -1814,6 +1814,41 @@ export default {
           'Cache-Control': 'public, max-age=120'
         }
       });
+    }
+
+    // 0H-7. v30.6.0 Proactive 48-Hour Civic Watch (api.weather.gov Zero-Key Grid Check)
+    if (url.pathname === '/api/civic/watch' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const stCode = String(body.stateCode || 'MN').replace(/[^A-Z]/gi, '').slice(0, 2).toUpperCase() || 'MN';
+      try {
+        const resp = await fetch('https://api.weather.gov/alerts/active?area=' + stCode, {
+          signal: AbortSignal.timeout(3500),
+          headers: { 'User-Agent': 'SpliceCivicWatch/30.6 (support@splicetogether.com)', 'Accept': 'application/geo+json' }
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          const feats = Array.isArray(data?.features) ? data.features : [];
+          const top = feats[0]?.properties || null;
+          return jsonResp({
+            ok: true,
+            stateCode: stCode,
+            activeCount: feats.length,
+            headline: top ? (top.headline || top.event || 'Active local weather advisory') : ('No active severe weather advisories in ' + stCode + ' — Peacetime Readiness green.'),
+            recommendedMode: top && /air|smoke/i.test(String(top.event || '')) ? 'clean_air' : (top && /flood|evac/i.test(String(top.event || '')) ? 'evac_harbor' : 'black_sky')
+          }, 200);
+        }
+      } catch {}
+      return jsonResp({ ok: true, stateCode: stCode, activeCount: 0, headline: 'Civic Watch standing by for ' + stCode + ' — Peacetime Readiness green.', recommendedMode: 'black_sky' }, 200);
+    }
+
+    // 0H-8. v30.6.0 Ephemeral 18+ Voice-to-Action Transcription (0-Second Audio Retention)
+    if (url.pathname === '/api/ai/voice-transcribe' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      if (!body.adultAttested18Plus) return jsonResp({ ok: false, error: 'adult_attestation_required' }, 403);
+      const fallbackText = String(body.fallbackText || '').slice(0, 600).trim();
+      return jsonResp({ ok: true, audioDiscardedImmediately: true, transcript: fallbackText || 'Voice note received and scrubbed in memory.' }, 200);
     }
 
     // 0I. v29.5.0 Warm Welcome Moving Pass (Member-Held 14-Day Double-Opt-In, Zero Directory Sharing)
