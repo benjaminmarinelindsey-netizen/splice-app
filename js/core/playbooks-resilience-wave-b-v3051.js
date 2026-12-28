@@ -9,6 +9,7 @@
 import { el, clear, showToast } from './dom.js';
 import { getSavedMyHousePorchProfile } from './clean-fit-wave-a-v305.js';
 import { readScopedJson, writeScopedJson, submitGuestRecordToEdge } from './audit-hardening-v3061.js';
+import { GRANDFAMILIES_PLAYBOOK, renderPlaybookFrontierKits, renderFemaSneakernetAndInsuranceCard } from './frontier-care-kits-v3062.js';
 
 const STUDIO_KEY = 'splice_v3051_waveb_studio_v1';
 const MEAL_GUARD_KEY = 'splice_v3051_meal_guardrails_v1';
@@ -114,7 +115,8 @@ export const EXTRA_CRISIS_PLAYBOOKS_8 = [
       { title: '211 Emergency Shelter & Utility Hardship Directory', url: 'https://www.211.org', kind: 'Local Aid' },
       { title: 'HUD Approved Housing & Foreclosure Counselors', url: 'https://www.hud.gov/counseling', kind: 'Housing' }
     ]
-  }
+  },
+  ...([GRANDFAMILIES_PLAYBOOK])
 ];
 
 export const SIX_RECOVERY_PHASES = [
@@ -432,6 +434,7 @@ export function renderPlaybookWaveBEnhancements(container, crisis) {
         });
 
     host.append(...[regionalStrip, forkBanner, lensBar, lensCard, adminFogNode].filter(Boolean));
+    renderPlaybookFrontierKits(host, crisis);
   };
 
   draw();
@@ -713,6 +716,7 @@ export function renderMacroResilienceAndWarmSlipSheet(container) {
   };
 
   draw();
+  renderFemaSneakernetAndInsuranceCard(host);
   container.appendChild(host);
 }
 

@@ -1,4 +1,4 @@
-// v30.6.1: Capture ?visit= before any boot URL scrubbing
+// v30.6.2: Capture ?visit= before any boot URL scrubbing
 if (typeof window !== 'undefined' && window.location?.search) {
   try {
     const v = (new URLSearchParams(window.location.search).get('visit') || '').trim().toLowerCase();
@@ -1796,6 +1796,7 @@ export const LEGACY_ROUTE_MAP = Object.freeze({
   'senior-fridge': { space: 'porch', layer: 'l1', tab: 'home' },
   'cooler-return': { space: 'pitchin', layer: 'l1', tab: 'serve' },
   'friend-offer': { space: 'together', layer: 'l1', tab: 'gather', sub: 'tides' },
+  'group-ring': { space: 'together', layer: 'l1', tab: 'gather', sub: 'tides' },
   home: { space: 'porch', layer: 'l1', tab: 'home' },
   pitchin: { space: 'pitchin', layer: 'l1', tab: 'serve' },
   'pitch-in': { space: 'pitchin', layer: 'l1', tab: 'serve' },

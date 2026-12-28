@@ -72,6 +72,7 @@ import {
 } from './core/tours.js';
 import { initOfflineQueueSync } from './core/offline-queue.js';
 import { initWaveDOutboxAndContinuity, renderFriendOfferAcceptanceSheet } from './core/audit-hardening-v3061.js';
+import { registerReadOnlyWebMcpTools } from './core/frontier-care-kits-v3062.js';
 import { renderPewConnectCardSheet } from './core/clean-fit-wave-a-v305.js';
 
 let deferredInstallPrompt = (typeof window !== 'undefined' && window.__spliceDeferredInstall) || null;
@@ -1689,6 +1690,7 @@ function renderGuestPorch(container) {
     if (typeof window !== 'undefined') window._v3061PendingVisit = visitBoot;
   }
   initWaveDOutboxAndContinuity({ visitBoot, renderConnectSheet: renderPewConnectCardSheet });
+  registerReadOnlyWebMcpTools();
   if (visitBoot === 'senior-fridge') {
     state.textScale = 'large';
     if (typeof document !== 'undefined' && document.documentElement?.dataset) document.documentElement.dataset.textScale = 'large';

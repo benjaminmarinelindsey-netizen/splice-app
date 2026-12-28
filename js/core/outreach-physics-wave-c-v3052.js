@@ -9,6 +9,7 @@
 import { el, clear, showToast } from './dom.js';
 import { getTenant, getChurchDNA } from './state.js';
 import { readScopedJson, writeScopedJson, submitGuestRecordToEdge } from './audit-hardening-v3061.js';
+import { renderFromAfarAndGroupRingCard, renderRecurringSeriesAndMileageCard } from './frontier-care-kits-v3062.js';
 
 const CADENCE_KEY = 'splice_v3052_household_cadence_v1';
 const PROXY_TIDES_KEY = 'splice_v3052_proxy_tides_v1';
@@ -342,6 +343,7 @@ export function renderPitchInWaveCZone(container, { onChanged = null, hasClaimed
 
     host.append(...crewCards);
     if (hasClaimedStops) host.append(habitCard);
+    renderRecurringSeriesAndMileageCard(host);
   };
 
   draw();
@@ -412,6 +414,7 @@ export function renderProxyCareAndQualityBar(container) {
   };
 
   draw();
+  renderFromAfarAndGroupRingCard(host);
   container.appendChild(host);
 }
 

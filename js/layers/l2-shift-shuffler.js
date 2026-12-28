@@ -1,3 +1,4 @@
+import { renderHomeboundAndEncouragementCard } from '../core/frontier-care-kits-v3062.js';
 import { isHouseholdShieldedFromShifts } from '../core/clean-fit-wave-a-v305.js';
 import { renderLiveSquadBalancerStrip } from './w5-desk-safeguards.js';
 /**
@@ -527,6 +528,7 @@ export function renderShiftShuffler(container) {
   }
   renderLiveSquadBalancerStrip(container);
   renderNeighborhoodSquadsSection(container);
+  renderHomeboundAndEncouragementCard(container);
 
   const card = el('div', { id: 'l2-shuffler', class: 'card card-harbor card-spaced' });
   container.appendChild(card);

@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v30.6.1';
+const BUILD_VERSION = 'v30.6.2';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1380,7 +1380,7 @@ export default {
       });
     }
 
-    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.6.1 Wave 4C, Initial #7)
+    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.6.2 Wave 4C, Initial #7)
     if (url.pathname === '/api/wallet/care-pass' && (request.method === 'GET' || request.method === 'HEAD')) {
       const slug = String(url.searchParams.get('church') || 'westbridge').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'westbridge';
       const label = String(url.searchParams.get('label') || 'Care Porch Member').trim().slice(0, 48);
@@ -1650,7 +1650,7 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', steps: fallback }, 200);
     }
 
-    // 0H-2. v30.6.1 Pastor-Only AI Shepherd's Shelf Resource Scout (Zero PII, Mandatory Approval Gate)
+    // 0H-2. v30.6.2 Pastor-Only AI Shepherd's Shelf Resource Scout (Zero PII, Mandatory Approval Gate)
     if (url.pathname === '/api/ai/shepherd-shelf' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1681,7 +1681,7 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', requiresPastorApproval: true, resources: fallback }, 200);
     }
 
-    // 0H-3. v30.6.1 SSRF-Guarded Public Calendar (.ics) Live Mirror
+    // 0H-3. v30.6.2 SSRF-Guarded Public Calendar (.ics) Live Mirror
     if (url.pathname === '/api/ics/mirror' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1740,7 +1740,7 @@ export default {
       }
     }
 
-    // 0H-4. v30.6.1 Pastor-Only Unified "+ Quick Unpack" (Bulletin / SMS / Ephemeral Photo OCR, Zero Storage)
+    // 0H-4. v30.6.2 Pastor-Only Unified "+ Quick Unpack" (Bulletin / SMS / Ephemeral Photo OCR, Zero Storage)
     if (url.pathname === '/api/ai/quick-unpack' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1772,14 +1772,14 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', imageDiscarded: hasImg, draft: fallbackDraft }, 200);
     }
 
-    // 0H-5. v30.6.1 Live Auto-Sync webcal:// Calendar Feed (/api/cal/:token.ics)
+    // 0H-5. v30.6.2 Live Auto-Sync webcal:// Calendar Feed (/api/cal/:token.ics)
     if (url.pathname.startsWith('/api/cal/') && url.pathname.endsWith('.ics') && request.method === 'GET') {
       const slug = url.pathname.slice('/api/cal/'.length, -4).replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || 'church';
       const nowIso = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
       const ics = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//Splice Together//Live Care Feed 30.6.1//EN',
+        'PRODID:-//Splice Together//Live Care Feed 30.6.2//EN',
         'CALSCALE:GREGORIAN',
         'X-WR-CALNAME:Splice Care & Gatherings (' + slug + ')',
         'BEGIN:VEVENT',
@@ -1801,7 +1801,7 @@ export default {
       });
     }
 
-    // 0H-6. v30.6.1 Zero-Tracking /visit/:slug Skeptic Peek & Threshold Guest Porch
+    // 0H-6. v30.6.2 Zero-Tracking /visit/:slug Skeptic Peek & Threshold Guest Porch
     if (url.pathname.startsWith('/visit/') && request.method === 'GET') {
       const rawSlug = url.pathname.slice('/visit/'.length).replace(/[^a-z0-9_-]/gi, '').slice(0, 48) || 'welcome';
       const safeTitle = rawSlug.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
@@ -1816,7 +1816,7 @@ export default {
       });
     }
 
-    // 0H-7. v30.6.1 Proactive 48-Hour Civic Watch (api.weather.gov Zero-Key Grid Check)
+    // 0H-7. v30.6.2 Proactive 48-Hour Civic Watch (api.weather.gov Zero-Key Grid Check)
     if (url.pathname === '/api/civic/watch' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1842,7 +1842,7 @@ export default {
       return jsonResp({ ok: true, stateCode: stCode, activeCount: 0, headline: 'Civic Watch standing by for ' + stCode + ' — Peacetime Readiness green.', recommendedMode: 'black_sky' }, 200);
     }
 
-    // 0H-8. v30.6.1 Ephemeral 18+ Voice-to-Action Transcription (0-Second Audio Retention)
+    // 0H-8. v30.6.2 Ephemeral 18+ Voice-to-Action Transcription (0-Second Audio Retention)
     if (url.pathname === '/api/ai/voice-transcribe' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1851,7 +1851,7 @@ export default {
       return jsonResp({ ok: true, audioDiscardedImmediately: true, transcript: fallbackText || 'Voice note received and scrubbed in memory.' }, 200);
     }
 
-    // 0H-9. v30.6.1 Cross-Device SPLICE_KV Guest Bridge (1 immutable key per submission + metadata list, 90d TTL)
+    // 0H-9. v30.6.2 Cross-Device SPLICE_KV Guest Bridge (1 immutable key per submission + metadata list, 90d TTL)
     if (url.pathname === '/api/guest/submit' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1905,6 +1905,21 @@ export default {
 
     if (url.pathname === '/api/screening/pubkey' && request.method === 'GET') {
       return jsonResp({ ok: true, issuer: 'splice-care-api', alg: 'ECDSA-P256-SHA256', pinned: true }, 200);
+    }
+
+    // 0H-10. v30.6.2 Zero-Hardware Lobby TV Signage Mode (GET /kiosk/:slug — Dark-Harbor Burn-In Safe, Zero Raw User Text)
+    if (url.pathname.startsWith('/kiosk/') && request.method === 'GET') {
+      const rawSlug = url.pathname.slice('/kiosk/'.length).replace(/[^a-z0-9_-]/gi, '').slice(0, 48) || 'church';
+      const safeName = rawSlug.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' + safeName + ' — Splice Lobby Display</title><style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#f1f5f9;margin:0;padding:36px;display:grid;gap:24px}h1{margin:0;font-size:2.4rem;color:#93c5fd}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}.panel{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:24px}.tag{display:inline-block;padding:6px 12px;border-radius:999px;background:#065f46;color:#ecfdf5;font-weight:700;font-size:0.95rem}</style></head><body><div><span class="tag">Official Church Care Board · Private by Design</span><h1>' + safeName + ' — Practical Neighbor Care</h1></div><div class="grid"><div class="panel"><h2>Three Guest Promises</h2><p>1. Nobody asks you to stand up.<br>2. Zero giving pitch for guests.<br>3. Zero tracking or surprise text blasts.</p></div><div class="panel"><h2>Pitch In This Week</h2><p>Scan on your phone to claim a quiet front-porch meal drop, a clinic ride, or a Saturday handyman stop — zero sign-up pressure.</p></div><div class="panel"><h2>Storm & Outage Readiness</h2><p>If severe weather or power outages hit our town, this screen automatically switches to church shelter, charging, and potable water hours.</p></div></div></body></html>';
+      return new Response(html, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Robots-Tag': 'noindex, nofollow',
+          'Cache-Control': 'public, max-age=120'
+        }
+      });
     }
 
     // 0I. v29.5.0 Warm Welcome Moving Pass (Member-Held 14-Day Double-Opt-In, Zero Directory Sharing)
