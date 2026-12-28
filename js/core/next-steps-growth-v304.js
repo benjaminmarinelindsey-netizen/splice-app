@@ -1,12 +1,13 @@
 /**
  * Splice™ v30.4.2 — Porch Next Steps & Growth, 4 Branching/Chaining Tracks,
- * 40-Road Care Shelf (3-Horizon Slider), 3-State Oscillation Engine (Active / Co-Walking / Shelter + Heavy Wave),
- * Tender Dates & Holiday Soft Landing, and Pastor-Only AI Shepherd's Shelf + Sunday-to-Monday Sermon Bridge.
+ * Crisis Resource Library (3-Horizon Slider), 3-State Oscillation Engine (Active / Co-Walking / Shelter + Heavy Wave),
+ * Tender Dates & Holiday Soft Landing, and Pastor-Only AI Crisis Resource Library + Sunday-to-Monday Sermon Bridge.
  * Zero inline styles (strict CSP), zero member-facing AI counseling, 100% device-local crisis browsing.
  */
 import { el, clear, showToast } from './dom.js';
 import { getTenant, getConfig, getChurchDNA } from './state.js';
 import { EXTRA_CRISIS_PLAYBOOKS_8, SIX_RECOVERY_PHASES, renderPlaybookWaveBEnhancements } from './playbooks-resilience-wave-b-v3051.js';
+import { findExistingFaqMatch } from './intelligence-trust-wave-d-v306.js';
 
 const GROWTH_STATE_KEY = 'splice_v3042_growth_state_v1';
 const SHEPHERD_SHELF_KEY = 'splice_v3042_shepherd_shelf_v1';
@@ -184,8 +185,8 @@ export function renderPorchGrowthDoor(container, { onOpenHub } = {}) {
         : el('span', { class: 'badge badge-emerald', text: 'Monday–Saturday Walk' });
 
   const trackChips = isShelter
-    ? ['Sanctuary View', '40-Road Care Shelf', 'Biblical Lament', 'Zero Lost Progress']
-    : ['First Steps', 'Daily Walk', 'Prayer Watch', '40-Road Care Shelf'];
+    ? ['Sanctuary View', 'Crisis Resource Library', 'Biblical Lament', 'Zero Lost Progress']
+    : ['First Steps', 'Daily Walk', 'Prayer Watch', 'Crisis Resource Library'];
 
   const card = el('section', {
     class: 'card card-spaced v3042-growth-door' + (isShelter ? ' v3042-sanctuary-card' : ''),
@@ -201,8 +202,8 @@ export function renderPorchGrowthDoor(container, { onOpenHub } = {}) {
           el('p', {
             class: 'muted',
             text: isShelter
-              ? 'Your growth track is safely paused with zero lost progress. Open your calm 40-Road Care Shelf whenever you have bandwidth.'
-              : 'Four unhurried Monday–Saturday tracks, Honest Questions for your pastor, and a private 40-Road Care Shelf when life hits hard.'
+              ? 'Your growth track is safely paused with zero lost progress. Open your calm Crisis Resource Library whenever you have bandwidth.'
+              : 'Four unhurried Monday–Saturday tracks, Honest Questions for your pastor, and a private Crisis Resource Library when life hits hard.'
           }),
           el('div', { class: 'v3043-track-chips' }, trackChips.map(lbl => el('span', { class: 'v3043-track-chip', text: lbl })))
         ])
@@ -487,7 +488,7 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
         el('p', { class: 'block-gap-xs', text: waveText }),
         el('div', { class: 'stack-row block-gap-sm' }, [
           el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: '🔊 Read Aloud Calmly', onClick: () => speakTextCalmly(waveText) }),
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Open My 32-Road Playbook →', onClick: () => { activeView = 'heal'; draw(); } }),
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Open My Crisis Guide →', onClick: () => { activeView = 'heal'; draw(); } }),
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Back to Growth Rhythm', onClick: () => { activeView = 'growth'; draw(); } })
         ])
       ]));
@@ -539,7 +540,7 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
       const activeCrisis = resolveCrisisPlaybook(gs.activeCrisisId);
       host.append(
         el('div', { class: 'card' }, [
-          el('strong', { text: '40-Road Care Shelf (Private, Calm, Self-Paced)' }),
+          el('strong', { text: 'Crisis Resource Library (Private, Calm, Self-Paced)' }),
           el('div', { class: 'block-gap-xs' }, [searchIn]),
           clusterBar,
           gridHost
@@ -853,7 +854,7 @@ export function renderCareDeskShepherdsShelfSheet(container) {
         el('span', { text: 'Splice AI assists pastors with resource scouting and sermon bridges—never member-facing counseling. Zero PII is sent to the model, and nothing publishes without your Approve tap.' })
       ]),
       el('div', { class: 'card' }, [
-        el('h3', { text: '1. Shepherd’s Shelf (All 32 Crisis Playbooks)' }),
+        el('h3', { text: '1. Crisis Resource Library' }),
         el('div', { class: 'stack-row block-gap-xs' }, [crisisSel, scoutBtn]),
         el('div', { class: 'data-list block-gap-sm' }, pendingNodes)
       ]),
@@ -1213,5 +1214,22 @@ export function renderShepherdsShieldSheet(container) {
   };
 
   draw();
+  
+  host.appendChild(el('div', { class: 'card block-gap-sm', id: 'v3061-ecfa-board-card' }, [
+    el('span', { class: 'badge badge-emerald', text: 'ECFA 2027 Leader Care Standard · Annual Board Approval' }),
+    el('h3', { class: 'block-gap-xs', text: 'Board Minutes Resolution & 5-Point Annual Check' }),
+    el('p', { class: 'muted', text: 'Covers collaborative care plan, healthy rhythms, external peer support outside the church, sabbatical schedule, and annual board review recorded in minutes.' }),
+    el('button', {
+      type: 'button',
+      id: 'v3061-ecfa-minutes-btn',
+      class: 'btn btn-emerald btn-sm block-gap-xs',
+      text: 'Copy Board Minutes Approval Resolution ✓',
+      onClick: async () => {
+        const txt = 'RESOLVED: The Board reviewed and approved the annual Pastor & Leader Care Plan (including scheduled rest, external peer support, and family sustainability rhythms) for ' + new Date().getFullYear() + ', in alignment with ECFA Excellence in Leader Care standards.';
+        try { await navigator.clipboard.writeText(txt); } catch {}
+        showToast('Board minutes resolution copied ✓');
+      }
+    })
+  ]));
   container.appendChild(host);
 }

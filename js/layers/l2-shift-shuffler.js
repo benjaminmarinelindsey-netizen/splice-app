@@ -1,3 +1,4 @@
+import { isHouseholdShieldedFromShifts } from '../core/clean-fit-wave-a-v305.js';
 import { renderLiveSquadBalancerStrip } from './w5-desk-safeguards.js';
 /**
  * Splice™ v20.2 — 12-Household Neighborhood Care Teams + Weekend & Team Coverage (Step 2C-4)
@@ -521,6 +522,9 @@ function openSwapOrNoteSheet(shift, allShifts, onUpdated) {
 
 // ===== 3. MAIN EXPORT: 12-HOME CARE SQUADS + WEEKEND & TEAM COVERAGE =====
 export function renderShiftShuffler(container) {
+  if (isHouseholdShieldedFromShifts()) {
+    container.appendChild(el('div', { class: 'notice-bar notice-amber block-gap-sm', id: 'v3061-shift-shield-banner', text: 'Rest Shield Active: Households currently in Shelter Mode, Quiet Week, or an active Meal & Care Train are automatically protected from new shift drafts.' }));
+  }
   renderLiveSquadBalancerStrip(container);
   renderNeighborhoodSquadsSection(container);
 

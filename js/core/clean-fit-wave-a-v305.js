@@ -7,6 +7,7 @@
  */
 import { el, clear, showToast } from './dom.js';
 import { getTenant, getConfig, getChurchDNA, state } from './state.js';
+import { readScopedJson, writeScopedJson, submitGuestRecordToEdge } from './audit-hardening-v3061.js';
 
 const CLEAN_FIT_KEY = 'splice_v3050_clean_fit_v1';
 const ANNOUNCEMENTS_KEY = 'splice_v3050_announcements_v1';
@@ -22,16 +23,11 @@ const SEAL_WORDS = [
 ];
 
 function readJson(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
+  return readScopedJson(key, fallback);
 }
 
 function writeJson(key, val) {
-  try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* ignore */ }
+  writeScopedJson(key, val);
 }
 
 // === 1. UNIFIED CROSS-SPACE REACTIVE EVENT GRAPH ===
@@ -242,6 +238,7 @@ export function submitConnectCard({ firstName, contactPreference = 'In-person Su
   writeJson(CONNECT_CARDS_KEY, [card, ...cur]);
   markLaneDissolved('connect');
   emitWaveAEvent('connect_card_submitted', card);
+  submitGuestRecordToEdge('connect_card', card).catch(() => {});
   return card;
 }
 
@@ -298,7 +295,7 @@ export function renderTogetherCleanFitBlocks(container, { activeSub = 'tables', 
   const host = el('div', { class: 'data-list block-gap-sm', id: 'v3050-together-clean-fit' });
 
   // A. Targeted Church Announcements (on 'sunday' or 'tables')
-  if ((activeSub === 'sunday' || activeSub === 'tables') && cf.announcements !== 'hide') {
+  if (activeSub === 'sunday' && cf.announcements !== 'hide') {
     if (cf.announcements === 'link' && /^https:\/\//i.test(cf.announcementsUrl || '')) {
       host.appendChild(el('div', { class: 'card', id: 'v3050-ann-link-card' }, [
         el('div', { class: 'wp-hero-top' }, [
@@ -524,7 +521,7 @@ export function renderYourCurrentToolsSheet(container) {
     host.append(
       el('div', { class: 'notice-bar notice-emerald' }, [
         el('strong', { text: 'Clean-Fit Companion (' + detected.name + '): ' }),
-        el('span', { text: 'Core neighbor care, Meal & Care Trains, and the 32-Road Care Shelf stay always-on. Choose below whether Splice runs or tucks away everyday church notices.' })
+        el('span', { text: 'Core neighbor care, Meal & Care Trains, and the Crisis Resource Library stay always-on. Choose below whether Splice runs or tucks away everyday church notices.' })
       ]),
       mkModeRow('announcements', '1. Targeted Church Announcements', 'announcementsUrl'),
       mkModeRow('events', '2. Church Events & 1-Tap RSVP', 'eventsUrl'),

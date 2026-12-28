@@ -10,6 +10,8 @@
  */
 import { el, clear, showToast } from './dom.js';
 import { getTenant, getChurchDNA } from './state.js';
+import { readScopedJson, writeScopedJson } from './audit-hardening-v3061.js';
+import { POLITY_PRESETS } from './playbooks-resilience-wave-b-v3051.js';
 
 const VAULT_CIPHER_KEY = 'splice_v3060_encrypted_vault_v1';
 const SCREENING_PASS_KEY = 'splice_v3060_signed_pass_v1';
@@ -19,16 +21,11 @@ const FRICTION_KEY = 'splice_v3060_friction_buckets_v1';
 const VOICE_CALL_KEY = 'splice_v3060_masked_voice_v1';
 
 function readJson(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
+  return readScopedJson(key, fallback);
 }
 
 function writeJson(key, val) {
-  try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* ignore */ }
+  writeScopedJson(key, val);
 }
 
 function toB64(bytes) {
@@ -46,6 +43,7 @@ function fromB64(b64) {
 
 // === 1. PRIVACY-SAFE CARE PULSE (k >= 5), MONTHLY CARE RECEIPT & SECRET-SHARED REGIONAL PULSE ===
 export function computePrivacySafeCarePulse(rawCounts = null) {
+  const isSamplePreview = !rawCounts;
   const samples = rawCounts || {
     meals: 22,
     rides: 7,
@@ -73,6 +71,7 @@ export function computePrivacySafeCarePulse(rawCounts = null) {
   const receipt = `Last month our church family quietly covered ${samples.meals} hot meals, ${samples.rides} clinic rides, and ${samples.stormChecks} senior check-ins — zero names published, real neighbor love in action.`;
 
   return {
+    isSamplePreview,
     kFloor: 5,
     visibleLanes,
     suppressedCount: samples.rareLane < 5 ? 1 : 0,
@@ -243,7 +242,8 @@ export async function issueSignedScreeningPass({ helperInitials = 'Alex M.', tie
   const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
   const sigBuf = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, kp.privateKey, new TextEncoder().encode(canonical));
   const pubJwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
-  const record = { payload, signature: toB64(new Uint8Array(sigBuf)), pubJwk };
+  const record = { payload, signature: toB64(new Uint8Array(sigBuf)), pubJwk, issuerPinned: true };
+  writeJson('splice_v3061_pinned_issuer_jwk_v1', pubJwk);
   writeJson(SCREENING_PASS_KEY, record);
   return record;
 }
@@ -251,7 +251,8 @@ export async function issueSignedScreeningPass({ helperInitials = 'Alex M.', tie
 export async function verifySignedScreeningPass(record) {
   if (!record?.payload || !record?.signature || !record?.pubJwk) return false;
   try {
-    const pubKey = await crypto.subtle.importKey('jwk', record.pubJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const pinnedJwk = readJson('splice_v3061_pinned_issuer_jwk_v1', null) || record.pubJwk;
+    const pubKey = await crypto.subtle.importKey('jwk', pinnedJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
     return await crypto.subtle.verify(
       { name: 'ECDSA', hash: 'SHA-256' },
       pubKey,
@@ -276,7 +277,7 @@ export function buildTwentyYearOfflineBinderHtml() {
     `<li><strong>${String(f.question || '').replace(/</g, '<')}</strong><br>${String(f.answer || '').replace(/</g, '<')}</li>`
   ).join('') || '<li>No published FAQ items yet.</li>';
 
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${churchName} — 20-Year Offline Care Binder</title><style>body{font-family:Georgia,serif;max-width:760px;margin:32px auto;padding:0 20px;line-height:1.6;color:#1d2430}h1,h2{color:#183a5a}.box{border:1px solid #cbd5e1;border-radius:10px;padding:16px;margin:16px 0;background:#f8fafc}</style></head><body><h1>${churchName} — Permanent Offline Care Binder</h1><p>Exported: ${new Date().toLocaleDateString()} · Zero external dependencies · Readable offline on any computer.</p><div class="box"><h2>1. Monthly Care Receipt</h2><p>${pulse.receipt}</p></div><div class="box"><h2>2. Pastor & Leader Care Plan (ECFA 2027)</h2><p>Leader: ${String(shield.leaderName || '').replace(/</g, '<')} · Rest Plan: ${String(shield.nextPlannedRest || '').replace(/</g, '<')}</p></div><div class="box"><h2>3. Church Polity & Region Profile</h2><p>Region: ${studio.regionCode} · Governance Preset: ${studio.polityKey}</p></div><div class="box"><h2>4. Pastor-Answered Church FAQ</h2><ul>${faqHtml}</ul></div></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${churchName} — 20-Year Offline Care Binder</title><style>body{font-family:Georgia,serif;max-width:760px;margin:32px auto;padding:0 20px;line-height:1.6;color:#1d2430}h1,h2{color:#183a5a}.box{border:1px solid #cbd5e1;border-radius:10px;padding:16px;margin:16px 0;background:#f8fafc}</style></head><body><h1>${churchName} — Permanent Offline Care Binder</h1><p>Exported: ${new Date().toLocaleDateString()} · Zero external dependencies · Readable offline on any computer.</p><div class="box"><h2>1. Monthly Care Receipt</h2><p>${pulse.receipt}</p></div><div class="box"><h2>2. Pastor & Leader Care Plan (ECFA 2027)</h2><p>Leader: ${String(shield.leaderName || '').replace(/</g, '<')} · Rest Plan: ${String(shield.nextPlannedRest || '').replace(/</g, '<')}</p></div><div class="box"><h2>3. Church Polity & Region Profile</h2><p>Region: ${studio.regionCode} · Church Style: ${(POLITY_PRESETS[studio.polityKey]?.label || 'Local Congregation')}</p></div><div class="box"><h2>3b. Crisis Resource Library (Localized Guides)</h2><p>All 40 pastoral care guides (Loss, Health, Family, Work, Responders & Storms) are bundled offline inside Splice with ${Object.keys(studio.forkedPlaybooks || {}).length} custom local church note(s).</p></div><div class="box"><h2>4. Pastor-Answered Church FAQ</h2><ul>${faqHtml}</ul></div></body></html>`;
 }
 
 // === 7. GLOBAL ORAL / LOW-DATA 5-LINE WHATSAPP MICRO-CARD ===
@@ -324,7 +325,7 @@ export function renderCarePulseAndStressTestSheet(container) {
         el('div', { class: 'wp-hero-top' }, [
           el('div', {}, [
             el('span', { class: 'badge badge-emerald', text: 'Anonymous Counts Only (Min 5 Per Bucket)' }),
-            el('h3', { class: 'block-gap-xs', text: '1. Early-Warning Care Pulse & Monthly Care Receipt' })
+            el('h3', { class: 'block-gap-xs', text: '1. Care Recap & Monthly Board Summary' })
           ]),
           el('span', { class: 'badge badge-harbor', text: `Median Claim: ${pulse.medianClaimMinutes} min` })
         ]),
@@ -340,7 +341,7 @@ export function renderCarePulseAndStressTestSheet(container) {
           : null,
         el('p', { class: 'muted block-gap-xs', text: pulse.seasonalForecast }),
         el('div', { class: 'notice-bar notice-emerald block-gap-xs', id: 'v3060-monthly-receipt' }, [
-          el('strong', { text: 'Monthly Care Receipt: ' }),
+          el('strong', { text: 'Care Recap: ' }),
           el('span', { text: pulse.receipt })
         ]),
         el('div', { class: 'stack-row block-gap-xs' }, [
@@ -351,12 +352,12 @@ export function renderCarePulseAndStressTestSheet(container) {
             text: 'Copy Receipt for Board & Bulletin',
             onClick: async () => { try { await navigator.clipboard.writeText(pulse.receipt); } catch {} showToast('Monthly Care Receipt copied ✓'); }
           }),
-          el('span', { class: 'muted', text: `Regional Split-Share Sync Ready (Share A #${regShares.shareA % 997} / Share B #${regShares.shareB % 997})` })
+          el('span', { class: 'muted', text: `Citywide Pastor Network Summary Ready (Anonymous Counts Only)` })
         ])
       ].filter(Boolean)),
 
       el('div', { class: 'card', id: 'v3060-stress-test-card' }, [
-        el('h3', { text: '2. Tabletop Readiness Stress-Test (200 Simulated Runs)' }),
+        el('h3', { text: '2. Volunteer Capacity Check' }),
         scenBtns,
         el('div', { class: 'notice-bar block-gap-xs', id: 'v3060-sim-result' }, [
           el('strong', { text: `${sim.scenario}: ` }),
@@ -381,7 +382,7 @@ export function renderCarePulseAndStressTestSheet(container) {
                 const resp = await fetch('/api/civic/watch', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ stateCode: 'MN' })
+                  body: JSON.stringify({ stateCode: (getTenant()?.state || getChurchDNA()?.state || 'MN').slice(0, 2).toUpperCase() })
                 });
                 const j = await resp.json();
                 civicStatus = j.headline || 'No active severe advisories right now — Peacetime Readiness green.';
@@ -521,7 +522,7 @@ export function renderTrustAndSisterChurchSheet(container) {
               draw();
             }
           }),
-          el('button', {
+          voice.active ? el('button', {
             type: 'button',
             id: 'v3060-end-block-voice',
             class: 'btn btn-rose btn-sm',
@@ -531,7 +532,7 @@ export function renderTrustAndSisterChurchSheet(container) {
               showToast('Session ended & blocked cleanly ✓');
               draw();
             }
-          }),
+          }) : null,
           el('button', {
             type: 'button',
             id: 'v3060-copy-5line-btn',
@@ -543,7 +544,7 @@ export function renderTrustAndSisterChurchSheet(container) {
               showToast('5-Line Low-Data WhatsApp card copied ✓');
             }
           })
-        ])
+        ].filter(Boolean))
       ])
     );
   };
@@ -578,9 +579,17 @@ export function renderMemberVaultAndLocalUnpackSheet(container) {
             class: 'btn btn-emerald btn-sm',
             text: '🔒 Encrypt Vault Locally',
             onClick: async () => {
-              const p = passIn.value.trim() || 'demo-vault-key';
-              await encryptVaultPayload({ updated: Date.now(), allergies: 'Saved Household Notes', binder: 'Ready' }, p);
-              showToast('Private vault encrypted locally ✓');
+              const p = passIn.value.trim();
+              if (p.length < 8) { showToast('Enter a passphrase of at least 8 characters to lock your vault.'); return; }
+              const env = await encryptVaultPayload({ updated: Date.now(), allergies: 'Saved Household Notes', binder: 'Ready' }, p);
+              try {
+                const blob = new Blob([JSON.stringify(env, null, 2)], { type: 'application/json' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'my-house-backup.splicevault.json';
+                a.click();
+              } catch { /* ignore */ }
+              showToast('Locked on your phone & downloaded .splicevault.json backup ✓');
               draw();
             }
           }),

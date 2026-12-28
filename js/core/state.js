@@ -1,3 +1,10 @@
+// v30.6.1: Capture ?visit= before any boot URL scrubbing
+if (typeof window !== 'undefined' && window.location?.search) {
+  try {
+    const v = (new URLSearchParams(window.location.search).get('visit') || '').trim().toLowerCase();
+    if (v) window._v3061CapturedVisit = v;
+  } catch { /* ignore */ }
+}
 import { resolveChurchDNA, getBespokeDemoSeeds } from './church-dna.js';
 import { initStorageIdb, setStorageScope, idbGet, idbSet, idbClearScope, wipeTenantClientCaches } from './storage-idb.js';
 

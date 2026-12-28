@@ -6990,3 +6990,44 @@ body.v3052-compact-headers .v3050-seal-hint {
     background: var(--surface);
   }
 }
+
+
+/* === v30.6.1 AUDIT VISUAL DISTINCTION & SENIOR FLOOR === */
+.v3050-seal-hint,
+.v3050-consequence-line {
+  font-size: 0.94rem;
+  line-height: 1.45;
+}
+#v3051-lens-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--surface-2, var(--surface));
+  border: 1px solid var(--border);
+}
+#v3051-lens-bar .chip-btn {
+  min-height: 44px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+#v3042-horizon-slider {
+  border-left: 3px solid var(--harbor, #2f6db5);
+  padding-left: 10px;
+}
+#v3042-horizon-slider .chip-btn {
+  min-height: 40px;
+}
+.v3061-porch-unpack-strip {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2, var(--surface));
+  border: 1px dashed var(--border);
+}
+.v3061-bedside-big-banner {
+  font-size: 1.35rem;
+  line-height: 1.35;
+  padding: 16px;
+}

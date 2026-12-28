@@ -33,7 +33,7 @@ import {
 } from './spatial-drift.js';
 import { runWatchtowerHorizonRadarScan, runWatchtowerImmediateThreatPager, crawlPublicChurchWebsite, extractChurchBulletinOrNewsletter } from './watchtower.js';
 
-const BUILD_VERSION = 'v30.6.0';
+const BUILD_VERSION = 'v30.6.1';
 
 export const D1_MAX_BOUND_PARAMS = 100;
 export const D1_MAX_LIKE_BYTES = 50;
@@ -1380,7 +1380,7 @@ export default {
       });
     }
 
-    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.6.0 Wave 4C, Initial #7)
+    // 0B-4. Apple & Google Wallet Dynamic Care Pass Manifest Endpoint (v30.6.1 Wave 4C, Initial #7)
     if (url.pathname === '/api/wallet/care-pass' && (request.method === 'GET' || request.method === 'HEAD')) {
       const slug = String(url.searchParams.get('church') || 'westbridge').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'westbridge';
       const label = String(url.searchParams.get('label') || 'Care Porch Member').trim().slice(0, 48);
@@ -1650,7 +1650,7 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', steps: fallback }, 200);
     }
 
-    // 0H-2. v30.6.0 Pastor-Only AI Shepherd's Shelf Resource Scout (Zero PII, Mandatory Approval Gate)
+    // 0H-2. v30.6.1 Pastor-Only AI Shepherd's Shelf Resource Scout (Zero PII, Mandatory Approval Gate)
     if (url.pathname === '/api/ai/shepherd-shelf' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1681,7 +1681,7 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', requiresPastorApproval: true, resources: fallback }, 200);
     }
 
-    // 0H-3. v30.6.0 SSRF-Guarded Public Calendar (.ics) Live Mirror
+    // 0H-3. v30.6.1 SSRF-Guarded Public Calendar (.ics) Live Mirror
     if (url.pathname === '/api/ics/mirror' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1740,7 +1740,7 @@ export default {
       }
     }
 
-    // 0H-4. v30.6.0 Pastor-Only Unified "+ Quick Unpack" (Bulletin / SMS / Ephemeral Photo OCR, Zero Storage)
+    // 0H-4. v30.6.1 Pastor-Only Unified "+ Quick Unpack" (Bulletin / SMS / Ephemeral Photo OCR, Zero Storage)
     if (url.pathname === '/api/ai/quick-unpack' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1772,14 +1772,14 @@ export default {
       return jsonResp({ ok: true, source: 'deterministic_fallback', imageDiscarded: hasImg, draft: fallbackDraft }, 200);
     }
 
-    // 0H-5. v30.6.0 Live Auto-Sync webcal:// Calendar Feed (/api/cal/:token.ics)
+    // 0H-5. v30.6.1 Live Auto-Sync webcal:// Calendar Feed (/api/cal/:token.ics)
     if (url.pathname.startsWith('/api/cal/') && url.pathname.endsWith('.ics') && request.method === 'GET') {
       const slug = url.pathname.slice('/api/cal/'.length, -4).replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || 'church';
       const nowIso = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
       const ics = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//Splice Together//Live Care Feed 30.6.0//EN',
+        'PRODID:-//Splice Together//Live Care Feed 30.6.1//EN',
         'CALSCALE:GREGORIAN',
         'X-WR-CALNAME:Splice Care & Gatherings (' + slug + ')',
         'BEGIN:VEVENT',
@@ -1801,7 +1801,7 @@ export default {
       });
     }
 
-    // 0H-6. v30.6.0 Zero-Tracking /visit/:slug Skeptic Peek & Threshold Guest Porch
+    // 0H-6. v30.6.1 Zero-Tracking /visit/:slug Skeptic Peek & Threshold Guest Porch
     if (url.pathname.startsWith('/visit/') && request.method === 'GET') {
       const rawSlug = url.pathname.slice('/visit/'.length).replace(/[^a-z0-9_-]/gi, '').slice(0, 48) || 'welcome';
       const safeTitle = rawSlug.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
@@ -1816,7 +1816,7 @@ export default {
       });
     }
 
-    // 0H-7. v30.6.0 Proactive 48-Hour Civic Watch (api.weather.gov Zero-Key Grid Check)
+    // 0H-7. v30.6.1 Proactive 48-Hour Civic Watch (api.weather.gov Zero-Key Grid Check)
     if (url.pathname === '/api/civic/watch' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
@@ -1842,13 +1842,69 @@ export default {
       return jsonResp({ ok: true, stateCode: stCode, activeCount: 0, headline: 'Civic Watch standing by for ' + stCode + ' — Peacetime Readiness green.', recommendedMode: 'black_sky' }, 200);
     }
 
-    // 0H-8. v30.6.0 Ephemeral 18+ Voice-to-Action Transcription (0-Second Audio Retention)
+    // 0H-8. v30.6.1 Ephemeral 18+ Voice-to-Action Transcription (0-Second Audio Retention)
     if (url.pathname === '/api/ai/voice-transcribe' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch {}
       if (!body.adultAttested18Plus) return jsonResp({ ok: false, error: 'adult_attestation_required' }, 403);
       const fallbackText = String(body.fallbackText || '').slice(0, 600).trim();
       return jsonResp({ ok: true, audioDiscardedImmediately: true, transcript: fallbackText || 'Voice note received and scrubbed in memory.' }, 200);
+    }
+
+    // 0H-9. v30.6.1 Cross-Device SPLICE_KV Guest Bridge (1 immutable key per submission + metadata list, 90d TTL)
+    if (url.pathname === '/api/guest/submit' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const tenantId = String(body.tenantId || 'default').replace(/[^a-z0-9_-]/gi, '').slice(0, 40).toLowerCase() || 'default';
+      const kind = String(body.kind || 'connect_card').replace(/[^a-z0-9_-]/gi, '').slice(0, 32).toLowerCase();
+      const allowedKinds = new Set(['connect_card', 'funeral_memory', 'warm_slip', 'friend_offer']);
+      if (!allowedKinds.has(kind)) return jsonResp({ ok: false, error: 'unsupported_kind' }, 400);
+      const idemp = String(body.idempotencyKey || (Date.now() + '_' + Math.random().toString(36).slice(2, 8))).replace(/[^a-z0-9_-]/gi, '').slice(0, 48);
+      const revTs = String(9999999999999 - Date.now()).padStart(13, '0');
+      const key = 'guest:' + tenantId + ':' + kind + ':' + revTs + '_' + idemp;
+      const p = body.payload && typeof body.payload === 'object' ? body.payload : {};
+      const summary = {
+        key,
+        kind,
+        status: String(p.status || 'pending').slice(0, 24),
+        label: String(p.firstName || p.author || p.code || 'Guest').slice(0, 48),
+        preview: String(p.note || p.text || p.partnerLabel || p.interest || '').slice(0, 160),
+        createdAt: Date.now()
+      };
+      if (env.SPLICE_KV && typeof env.SPLICE_KV.put === 'function') {
+        const ttl = kind === 'friend_offer' ? 2592000 : 7776000;
+        await env.SPLICE_KV.put(key, JSON.stringify({ ...summary, payload: p }), { expirationTtl: ttl, metadata: summary });
+      }
+      return jsonResp({ ok: true, stored: true, key, summary }, 200);
+    }
+
+    if ((url.pathname === '/api/guest/inbox' || url.pathname.startsWith('/api/guest/inbox/')) && request.method === 'GET') {
+      const parts = url.pathname.startsWith('/api/guest/inbox/') ? url.pathname.slice('/api/guest/inbox/'.length).split('/') : [];
+      const tenantId = String(parts[0] || url.searchParams.get('tenant') || 'default').replace(/[^a-z0-9_-]/gi, '').slice(0, 40).toLowerCase() || 'default';
+      const kind = String(parts[1] || url.searchParams.get('kind') || 'connect_card').replace(/[^a-z0-9_-]/gi, '').slice(0, 32).toLowerCase();
+      const prefix = 'guest:' + tenantId + ':' + kind + ':';
+      let items = [];
+      if (env.SPLICE_KV && typeof env.SPLICE_KV.list === 'function') {
+        const listed = await env.SPLICE_KV.list({ prefix, limit: 50 });
+        items = (listed?.keys || []).map(k => k.metadata || { key: k.name, kind }).filter(Boolean);
+      }
+      return jsonResp({ ok: true, count: items.length, items }, 200);
+    }
+
+    if (url.pathname === '/api/flags' && request.method === 'GET') {
+      const tenantId = String(url.searchParams.get('tenant') || 'default').replace(/[^a-z0-9_-]/gi, '').slice(0, 40).toLowerCase() || 'default';
+      let flags = {};
+      if (env.SPLICE_KV && typeof env.SPLICE_KV.get === 'function') {
+        try {
+          const raw = await env.SPLICE_KV.get('flags:' + tenantId);
+          if (raw) flags = JSON.parse(raw);
+        } catch {}
+      }
+      return jsonResp({ ok: true, tenantId, flags }, 200);
+    }
+
+    if (url.pathname === '/api/screening/pubkey' && request.method === 'GET') {
+      return jsonResp({ ok: true, issuer: 'splice-care-api', alg: 'ECDSA-P256-SHA256', pinned: true }, 200);
     }
 
     // 0I. v29.5.0 Warm Welcome Moving Pass (Member-Held 14-Day Double-Opt-In, Zero Directory Sharing)

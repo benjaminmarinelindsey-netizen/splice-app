@@ -1,4 +1,5 @@
-import { renderMemberVaultAndLocalUnpackSheet } from '../core/intelligence-trust-wave-d-v306.js';
+import { renderFriendOfferAcceptanceSheet } from '../core/audit-hardening-v3061.js';
+import { renderMemberVaultAndLocalUnpackSheet, unpackMultiNeedLocally } from '../core/intelligence-trust-wave-d-v306.js';
 import { renderPitchInWaveCZone, renderProxyCareAndQualityBar, renderHouseholdCadenceAndPactCard, renderRestorativeAndAccessSheet, applyAccessPhysicsPrefs, recordSpaceVisitForReduction } from '../core/outreach-physics-wave-c-v3052.js';
 import { renderMealTrainGuardrailsCard, renderIcuTrafficLightAndBedsideSheet, mountPastorTalkTriageBar } from '../core/playbooks-resilience-wave-b-v3051.js';
 import { renderPorchSealAndCircadianStrip, renderTogetherCleanFitBlocks, renderPewConnectCardSheet } from '../core/clean-fit-wave-a-v305.js';
@@ -2537,7 +2538,8 @@ function renderServe(container) {
   syncActiveStopBar();
   if (activeServeSub === 'needs') {
     renderPitchInSignatureZone(container, { openNeeds: l1Local.openNeeds, onDownloadIcs: downloadIcsFile, onChanged: () => notify() });
-    renderPitchInWaveCZone(container, { onChanged: () => notify() });
+    const hasMyStops = Object.values(claimedMap || {}).some(c => c && c.status === 'claimed' && c.claimedBySelf !== false);
+    renderPitchInWaveCZone(container, { onChanged: () => notify(), hasClaimedStops: hasMyStops });
   }
 
   if (activeServeSub === 'services') {
@@ -3076,9 +3078,9 @@ function renderGather(container) {
       renderTogetherCareTideZone(box, { onOpenFullCarePage: tok => openCarePageByToken(tok) });
   // Option B (v30 Wave 1B): Gentle & Honest Talk Prep moved to My House Private Folder (window.spliceOpenGentleTalkPrep alias preserved)
       renderGuiTileShelf(box, {
-        shelfTitle: "Care Tide Actions & Comfort Settings",
+        shelfTitle: "Meal & Care Train Settings",
         tiles: [
-          { id: "l1-tide-start-tile", icon: "➕", title: "Start Care Tide", hint: "14-day meal schedule for a household", info: "Create a calm 14-day recovery or new-baby calendar for a household.", onOpen: () => openCreateCarePageSheet() },
+          { id: "l1-tide-start-tile", icon: "➕", title: "Start a Meal & Care Train", hint: "14-day meal schedule for a household", info: "Create a calm 14-day recovery or new-baby calendar for a household.", onOpen: () => openCreateCarePageSheet() },
           { id: "l1-tide-comfort-tile", icon: "🧺", title: "Porch & Allergy Rules", hint: "Set cooler and allergy instructions", info: "Set cooler drop rules, no-flowers scent boundaries, and severe anaphylaxis locks.", renderSheet: b => { renderComfortBoundariesSoftSocializingAndFrontYardDrawer(b); } }
         ]
       });
@@ -3125,7 +3127,7 @@ function renderMyCare(container) {
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
           el('strong', { text: '🌱 Next Steps & Growth Now Lives on Your Porch' }),
-          el('p', { class: 'muted', text: '7-Step Walk, Say Thanks, 21-Day Walking Partners, and the 40-Road Care Shelf are right on Porch.' })
+          el('p', { class: 'muted', text: '7-Step Walk, Say Thanks, 21-Day Walking Partners, and the Crisis Resource Library are right on Porch.' })
         ]),
         el('button', {
           type: 'button',
@@ -3163,17 +3165,14 @@ function renderMyCare(container) {
       shelfTitle: 'Household Readiness, Pass & Privacy Controls',
       tiles: [
         { id: 'l1-mycare-boundaries', icon: '🔔', tone: 'amber', shape: 'square', badge: state.quietWeek ? 'Quiet Week ON' : 'Protected', badgeClass: 'badge-amber', title: 'Quiet Hours & Texts', hint: 'Protect your sleep and rest hours', info: 'Control how often Splice messages you and set night or Sabbath quiet hours.', renderSheet: box => renderAlertsAndBoundariesView(box) },
-      { id: 'l1-mycare-privacy-exit', icon: '\u{1F512}', tone: 'slate', shape: 'shield', badge: 'Zero-PII', badgeClass: 'badge-emerald', title: 'Privacy, Backup & Exit', hint: 'Export or clear your data', info: 'Save a backup copy of your info, review account safety, or leave cleanly anytime.', renderSheet: box => renderAccountSafetyAndExitView(box) },
+        { id: 'l1-mycare-privacy-exit', icon: '\u{1F512}', tone: 'slate', shape: 'shield', badge: 'Private by Design', badgeClass: 'badge-emerald', title: 'Privacy, Encrypted Vault & Exit', hint: 'Lock a backup file or clear your data', info: 'Encrypt your private household notes into a downloadable backup file, review account safety, or leave cleanly anytime.', wideView: true, renderSheet: box => { renderAccountSafetyAndExitView(box); renderMemberVaultAndLocalUnpackSheet(box); } },
         { id: 'l1-tile-emergency-binder', icon: '🗂️', title: 'Emergency Binder', hint: 'Device-locked family medical notes', info: 'Private device-locked family emergency binder saved on your phone for hospital trips or power outages.', renderSheet: box => renderZeroKnowledgeBinderCard(box) },
         { id: 'l1-tile-pass-doctor-cal', icon: '🪪', title: 'Helper Pass & Calendar', hint: 'Sync claimed stops to your phone', info: 'Sync your commitments to Apple or Google Calendar and view your Verified Helper badge.', renderSheet: box => renderMyPassCalendarBadgeAndDoctorCard(box) },
-      { id: 'l1-tile-doctor-prep', icon: '\u{1FA7A}', title: 'Doctor Visit Prep', hint: 'Jot 3 questions before a visit', info: 'Write down up to three private questions on this device before your next clinic or doctor appointment.', renderSheet: box => renderDoctorVisitPrepCard(box) },
-        { id: 'l1-tile-calm-focus-access', icon: '🧘', title: 'Calm Focus, Live Calendar & Repair', hint: 'Enable steady touch or sync calendar', info: 'Turn on Calm Focus View or Steady-Touch tremor stabilization, subscribe to your auto-updating webcal calendar, or use the 3-step restorative team script.', wideView: true, skipAutoTabs: true, renderSheet: box => renderRestorativeAndAccessSheet(box) },
-        { id: 'l1-tile-icu-tapboard', icon: '🚦', title: 'Hospital Visitor Light & Bedside Board', hint: 'Set visitor hours or tap bedside needs', info: 'Share a 1-tap hospital visitor traffic light with your care circle or use high-contrast offline bedside tap cards during voice loss.', wideView: true, skipAutoTabs: true, renderSheet: box => renderIcuTrafficLightAndBedsideSheet(box) },
+        { id: 'l1-tile-doctor-prep', icon: '\u{1FA7A}', title: 'Doctor Prep & Hospital Bedside', hint: 'Jot clinic questions or set visitor hours', info: 'Write down clinic questions, share a 1-tap hospital visitor traffic light, or open the offline bedside tap-board.', wideView: true, renderSheet: box => { renderDoctorVisitPrepCard(box); renderIcuTrafficLightAndBedsideSheet(box); } },
         { id: 'l1-tile-talk-prep', icon: '💬', title: 'Gentle & Honest Talk Prep', hint: 'Private screen-only conversation scratchpad', info: 'Draft hard conversations privately on your screen — nothing is saved or sent.', onOpen: () => openGentleTalkPrepSheet() },
         { id: 'l1-tile-peace-anon-repair', icon: '💚', title: 'Family Peace Link', hint: 'Share an I-am-okay link with family', info: 'Share a read-only green morning status link with out-of-state family, mint an anonymous member proof, or run a 1-tap app health check.', renderSheet: box => { renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(box); const d = box.querySelector('details'); if (d) d.open = true; } },
         { id: 'l1-tile-resiliency-guides', icon: '🔦', title: 'Storm & Home Readiness', hint: 'Checklists before weather or outages', info: 'Step-by-step household storm/hospital readiness checklists, outage roll call, and your private gratitude keepsake.', wideView: true, renderSheet: box => renderResiliencyAndGrowthSuite(box) },
-        { id: 'l1-tile-encrypted-vault-unpack', icon: '🔐', title: 'Encrypted Vault & Multi-Need Helper', hint: 'Encrypt private notes or unpack tangled needs', info: 'Encrypt your private household notes locally before saving a new-phone backup, or split a tangled household situation into clear practical cards without sending text off your device.', wideView: true, skipAutoTabs: true, renderSheet: box => renderMemberVaultAndLocalUnpackSheet(box) },
-        { id: 'l1-tile-sunday-access-fridge', icon: '♿', title: 'Sunday Access & Fridge Card', hint: 'Captions and printable fridge card', info: 'Set Sunday hearing/mobility preferences, open 2-Min Quick Look assist, or print an emergency fridge card.', wideView: true, renderSheet: box => renderAccessibilityAndPorchCard(box) }
+        { id: 'l1-tile-sunday-access-fridge', icon: '♿', title: 'Easy Reading, Calm Focus & Fridge Card', hint: 'Comfort settings and printable fridge card', info: 'Enable Calm Focus View or Steady-Touch stabilization, subscribe to your live calendar, use the 3-step Clear-the-Air script, or print a fridge card.', wideView: true, renderSheet: box => { renderAccessibilityAndPorchCard(box); renderRestorativeAndAccessSheet(box); } }
       ]
     });
     return;
@@ -3385,6 +3384,37 @@ export function renderLayer1(container, tabId) {
   if (stopBarEl && tabId !== 'home') stopBarEl.classList.remove('v3050-dedup-hidden');
   if (tabId === 'home') {
     renderHome(container, tenant);
+    (() => {
+      const pendingVisit = typeof window !== 'undefined' ? window._v3061PendingVisit : '';
+      if (pendingVisit === 'friend-offer' && typeof container.querySelector === 'function' && !container.querySelector('#v3061-friend-offer-sheet')) {
+        const wrap = el('div', { class: 'card card-spaced' });
+        renderFriendOfferAcceptanceSheet(wrap, { onDone: () => { if (typeof window !== 'undefined') window._v3061PendingVisit = ''; wrap.remove(); } });
+        if (container.firstChild && typeof container.insertBefore === 'function') container.insertBefore(wrap, container.firstChild);
+        else if (typeof container.appendChild === 'function') container.appendChild(wrap);
+      } else if (pendingVisit === 'connect' && typeof container.querySelector === 'function' && !container.querySelector('#v3050-connect-sheet')) {
+        const wrap = el('div', { class: 'card card-spaced' });
+        renderPewConnectCardSheet(wrap, { onDone: () => { if (typeof window !== 'undefined') window._v3061PendingVisit = ''; wrap.remove(); } });
+        if (container.firstChild && typeof container.insertBefore === 'function') container.insertBefore(wrap, container.firstChild);
+        else if (typeof container.appendChild === 'function') container.appendChild(wrap);
+      }
+      if (typeof container.querySelector === 'function' && !container.querySelector('#v3061-porch-unpack-strip')) {
+        const qInput = container.querySelector('textarea, input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])');
+        const uStrip = el('div', { class: 'v3061-porch-unpack-strip', id: 'v3061-porch-unpack-strip' });
+        if (qInput) {
+          qInput.addEventListener('input', () => {
+            const cards = unpackMultiNeedLocally(qInput.value);
+            clear(uStrip);
+            if (cards.length >= 2) {
+              uStrip.append(el('strong', { text: '✨ On-Device Multi-Need Match: ' }), el('span', { class: 'muted', text: cards.map(c => c.lane).join(' · ') }));
+            }
+          });
+          if (qInput.parentNode && typeof qInput.parentNode.appendChild === 'function') qInput.parentNode.appendChild(uStrip);
+          else container.appendChild(uStrip);
+        } else if (typeof container.appendChild === 'function') {
+          container.appendChild(uStrip);
+        }
+      }
+    })();
     renderPorchSealAndCircadianStrip(container, {
       onOpenConnect: () => openMountedComponentSheet({ title: '30-Second Pew Connect Card', skipAutoTabs: true, hideDefaultDone: true, renderFn: b => renderPewConnectCardSheet(b, { onDone: () => closeShell() }) }),
       onOpenSunday: () => { l1Local.gatherSub = 'sunday'; setSpace('together'); }

@@ -71,6 +71,8 @@ import {
   openWelcomeCurtain, maybeShowWelcomeCurtain
 } from './core/tours.js';
 import { initOfflineQueueSync } from './core/offline-queue.js';
+import { initWaveDOutboxAndContinuity, renderFriendOfferAcceptanceSheet } from './core/audit-hardening-v3061.js';
+import { renderPewConnectCardSheet } from './core/clean-fit-wave-a-v305.js';
 
 let deferredInstallPrompt = (typeof window !== 'undefined' && window.__spliceDeferredInstall) || null;
 let relatedAppInstalled = Boolean(typeof window !== 'undefined' && window.__spliceAppInstalled);
@@ -1682,6 +1684,17 @@ function renderGuestPorch(container) {
   const embedded = isEmbeddedCareTabMode();
   const guestWindow = getResponseWindow('guest');
   const bootParams = new URLSearchParams(INITIAL_BOOT_SEARCH);
+  const visitBoot = (bootParams.get('visit') || '').trim().toLowerCase();
+  if (visitBoot === 'friend-offer' || visitBoot === 'connect') {
+    if (typeof window !== 'undefined') window._v3061PendingVisit = visitBoot;
+  }
+  initWaveDOutboxAndContinuity({ visitBoot, renderConnectSheet: renderPewConnectCardSheet });
+  if (visitBoot === 'senior-fridge') {
+    state.textScale = 'large';
+    if (typeof document !== 'undefined' && document.documentElement?.dataset) document.documentElement.dataset.textScale = 'large';
+  } else if (visitBoot === 'cooler-return') {
+    setTimeout(() => showToast('Loaner Cooler / Gear Return logged — thank you for bringing it back clean! ✓'), 260);
+  }
   const entrySource = bootParams.get('source') || (state.entryMode === 'pew' ? 'pew_nfc_qr' : 'web_porch');
 
   let turnstileToken = '';

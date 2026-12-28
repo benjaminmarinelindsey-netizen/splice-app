@@ -8,6 +8,7 @@
  */
 import { el, clear, showToast } from './dom.js';
 import { getSavedMyHousePorchProfile } from './clean-fit-wave-a-v305.js';
+import { readScopedJson, writeScopedJson, submitGuestRecordToEdge } from './audit-hardening-v3061.js';
 
 const STUDIO_KEY = 'splice_v3051_waveb_studio_v1';
 const MEAL_GUARD_KEY = 'splice_v3051_meal_guardrails_v1';
@@ -17,16 +18,11 @@ const RESILIENCE_KEY = 'splice_v3051_macro_resilience_v1';
 const STAGED_PACKAGES_KEY = 'splice_v3051_staged_packages_v1';
 
 function readJson(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
+  return readScopedJson(key, fallback);
 }
 
 function writeJson(key, val) {
-  try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* ignore */ }
+  writeScopedJson(key, val);
 }
 
 // === 1. EIGHT NEW REAL-WORLD CRISIS ROADS (EXPANDING 32 -> 40) ===
@@ -259,7 +255,7 @@ function getTailoredCarePackage(crisis, studio) {
   if (crisis.id === 'housing_cliff_72h') {
     return {
       title: '72-Hour Housing Stabilization Crew',
-      items: ['Quorum Crew: 1 Pickup/Trailer + 2 Lifters + dry garage/pod storage', 'Temporary 14-day pet foster home if emergency lodging restricts animals', 'Care Fund direct landlord/utility verification (2-channel callback checked)']
+      items: ['Team Build Crew: 1 Pickup/Trailer + 2 Lifters + dry garage/pod storage', 'Temporary 14-day pet foster home if emergency lodging restricts animals', 'Care Fund direct landlord/utility verification (2-channel callback checked)']
     };
   }
   return {
@@ -617,6 +613,7 @@ export function mintWarmWelcomeSlip({ partnerLabel = 'Hospital Chaplain / Vetera
   };
   const cur = getWarmSlips();
   writeJson(WARM_SLIPS_KEY, [slip, ...cur].slice(0, 40));
+  submitGuestRecordToEdge('warm_slip', slip).catch(() => {});
   return slip;
 }
 
@@ -882,7 +879,7 @@ export function renderIcuTrafficLightAndBedsideSheet(container) {
       el('div', { class: 'card' }, [
         el('span', { class: 'badge badge-harbor', text: 'Works Offline · High-Contrast Tap Cards for Voice Loss / ICU' }),
         el('h3', { class: 'block-gap-xs', text: '2. Bedside Non-Verbal Communication Board' }),
-        st.lastTapped ? el('div', { class: 'notice-bar notice-emerald block-gap-xs', id: 'v3051-bedside-active-banner' }, [el('strong', { text: st.lastTapped })]) : null,
+        st.lastTapped ? el('div', { class: 'notice-bar notice-emerald block-gap-xs v3061-bedside-big-banner', id: 'v3051-bedside-active-banner' }, [el('strong', { text: st.lastTapped })]) : null,
         el('div', { class: 'v3051-bedside-grid block-gap-sm', id: 'v3051-bedside-grid' },
           BEDSIDE_TAP_CARDS.map(c => el('button', {
             type: 'button',

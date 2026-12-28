@@ -1,6 +1,6 @@
 /**
  * Splice™ v30.5.2 (Wave C) — Outreach Bridges (/visit/:slug Peek & Threshold Porches + Moderation + Keepsake),
- * Sponsor-a-Neighbor Proxy Care Trains, Peacetime Care Pact & 2-Tap Friend-Spotted Offer,
+ * Neighbor Bridge Meal Trains, Peacetime Care Pact & 2-Tap Friend-Spotted Offer,
  * Quorum Crew Cards & +1 Buddy Auto-Graduation, 6-Signal Fairness Dispatch & If-Then Habit Anchors,
  * Split-Custody / Rotational Shift / Snowbird Cadences, Restorative 3-Step Clear-the-Air & Day-15 Check,
  * Calm Focus View + Steady-Touch Stabilizer, Porch Arrival Wake Lock, Live webcal:// Feed & NFC Deep-Link Kit.
@@ -8,6 +8,7 @@
  */
 import { el, clear, showToast } from './dom.js';
 import { getTenant, getChurchDNA } from './state.js';
+import { readScopedJson, writeScopedJson, submitGuestRecordToEdge } from './audit-hardening-v3061.js';
 
 const CADENCE_KEY = 'splice_v3052_household_cadence_v1';
 const PROXY_TIDES_KEY = 'splice_v3052_proxy_tides_v1';
@@ -20,16 +21,11 @@ const HABIT_ANCHOR_KEY = 'splice_v3052_habit_anchors_v1';
 const VISIT_COUNT_KEY = 'splice_v3052_visit_count_v1';
 
 function readJson(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
+  return readScopedJson(key, fallback);
 }
 
 function writeJson(key, val) {
-  try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* ignore */ }
+  writeScopedJson(key, val);
 }
 
 // === 1. FAIRNESS-WEIGHTED 6-SIGNAL DISPATCH SCORING ===
@@ -216,7 +212,7 @@ export function logBuddyShadowStop() {
   return cur;
 }
 
-export function renderPitchInWaveCZone(container, { onChanged = null } = {}) {
+export function renderPitchInWaveCZone(container, { onChanged = null, hasClaimedStops = true } = {}) {
   if (!container) return;
   const host = el('div', { class: 'data-list block-gap-sm', id: 'v3052-pitchin-wavec' });
   let wakeLockRef = null;
@@ -235,7 +231,7 @@ export function renderPitchInWaveCZone(container, { onChanged = null } = {}) {
       return el('div', { class: 'card', id: 'v3052-quorum-card' }, [
         el('div', { class: 'wp-hero-top' }, [
           el('div', {}, [
-            el('span', { class: quorumMet ? 'badge badge-emerald' : 'badge badge-harbor', id: 'v3052-quorum-status', text: quorumMet ? 'Quorum Confirmed ✓ · Calendar Holds Active' : `Quorum Crew (${filledCount}/${crew.roles.length} Roles Filled)` }),
+            el('span', { class: quorumMet ? 'badge badge-emerald' : 'badge badge-harbor', id: 'v3052-quorum-status', text: quorumMet ? 'Team Confirmed ✓ · Calendar Holds Active' : `Team Build Card (${filledCount}/${crew.roles.length} Roles Filled)` }),
             el('h3', { class: 'block-gap-xs', text: '🛠️ ' + crew.title }),
             el('p', { class: 'muted', text: crew.whenLabel + ' — confirms once all minimum roles lock in.' })
           ])
@@ -284,11 +280,20 @@ export function renderPitchInWaveCZone(container, { onChanged = null } = {}) {
           class: 'btn btn-emerald btn-sm',
           text: '🚪 Porch Arrival Mode (Keep Screen Awake)',
           onClick: async () => {
-            try {
-              if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
-                wakeLockRef = await navigator.wakeLock.request('screen');
-              }
-            } catch { /* fallback ok */ }
+            const reqLock = async () => {
+              try {
+                if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+                  wakeLockRef = await navigator.wakeLock.request('screen');
+                }
+              } catch { /* fallback ok */ }
+            };
+            await reqLock();
+            if (typeof document !== 'undefined' && !window._v3061WakeBound) {
+              window._v3061WakeBound = true;
+              document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && wakeLockRef?.released) reqLock();
+              });
+            }
             showToast('Porch Arrival Active: 🔕 DO NOT KNOCK · Leave in cooler & tap done to wipe drop note.');
           }
         }),
@@ -335,7 +340,8 @@ export function renderPitchInWaveCZone(container, { onChanged = null } = {}) {
       ])
     ]);
 
-    host.append(...crewCards, habitCard);
+    host.append(...crewCards);
+    if (hasClaimedStops) host.append(habitCard);
   };
 
   draw();
@@ -370,7 +376,7 @@ export function renderProxyCareAndQualityBar(container) {
 
     host.append(
       el('span', { class: 'badge badge-emerald', text: 'Zero Neighbor Records · Trusted Single Human Buffer' }),
-      el('h3', { class: 'block-gap-xs', text: '🏘️ Sponsor-a-Neighbor Proxy Care Train' }),
+      el('h3', { class: 'block-gap-xs', text: '🏘️ Neighbor Bridge Meal Train' }),
       el('p', { class: 'muted', text: 'Serve an unchurched street neighbor or coworker without adding them to a church list: helpers drop meals at your door and you walk them next door personally.' }),
       el('div', { class: 'stack-row block-gap-xs' }, [
         hostIn,
@@ -379,7 +385,7 @@ export function renderProxyCareAndQualityBar(container) {
           type: 'button',
           id: 'v3052-proxy-add-btn',
           class: 'btn btn-emerald btn-sm',
-          text: '+ Start Proxy Train',
+          text: '+ Start Neighbor Bridge',
           onClick: () => {
             const added = addProxyCareTide({ memberHost: hostIn.value || 'Member Host', neighborLabel: nbrIn.value });
             if (!added) { showToast('Describe the neighbor situation first.'); return; }
@@ -391,7 +397,7 @@ export function renderProxyCareAndQualityBar(container) {
       list.length
         ? el('div', { class: 'data-list block-gap-xs' }, list.slice(0, 4).map(p => el('div', { class: 'data-row' }, [
             el('div', {}, [el('strong', { text: p.neighborLabel }), el('p', { class: 'muted', text: `Bridged by ${p.memberHost} · Drop at ${p.memberHost}’s porch (${p.covered}/${p.dropsNeeded} covered)` })]),
-            el('span', { class: 'badge badge-harbor', text: 'Proxy Buffer' })
+            el('span', { class: 'badge badge-harbor', text: 'Neighbor Bridge' })
           ])))
         : null,
       el('div', { class: 'notice-bar block-gap-sm', id: 'v3052-day15-quality-bar' }, [
@@ -548,6 +554,7 @@ export function renderVisitThresholdAndNfcSheet(container) {
               const cur = getThresholdStore();
               cur.memories = [{ id: 'mem_' + Date.now(), author: memName.value.trim() || 'Guest', text: memTxt.value.trim(), status: 'pending' }, ...(cur.memories || [])];
               saveThresholdStore(cur);
+              submitGuestRecordToEdge('funeral_memory', cur.memories[0]).catch(() => {});
               showToast('Memory submitted to Care Lead review queue ✓');
               draw();
             }
