@@ -65,7 +65,7 @@ export function applyAccessPhysicsPrefs(patch = null) {
     document.body.classList.toggle('v3052-steady-touch', Boolean(next.steadyTouch));
     const visits = Number(readJson(VISIT_COUNT_KEY, 0)) || 0;
     const hasLargeCls = typeof document.body.classList.contains === 'function' && document.body.classList.contains('large-simple');
-    const isLarge = document.documentElement?.dataset?.textScale === 'large' || hasLargeCls;
+    const isLarge = document.documentElement?.getAttribute?.('data-large-simple') === 'true' || hasLargeCls;
     document.body.classList.toggle('v3052-compact-headers', Boolean(next.progressiveReduction && visits >= 12 && !isLarge));
   }
   if (typeof document !== 'undefined' && !steadyTouchWired) {

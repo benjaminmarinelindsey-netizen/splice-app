@@ -999,6 +999,11 @@ function applyDocumentFlags() {
   root.setAttribute('data-font-scale', String(scaleVal));
   root.setAttribute('data-layer', state.layer || 'l1');
   root.setAttribute('data-practice-mode', String(Boolean(cfg.practiceMode)));
+  if (typeof window !== 'undefined' && window._v3061CapturedVisit === 'senior-fridge') {
+    state.largeSimpleView = true;
+    state.easyView = true;
+    state.steadyTouch = true;
+  }
   root.setAttribute('data-easy-view', String(Boolean(state.easyView)));
   root.setAttribute('data-calm', String(Boolean(state.calmDisplay)));
   root.setAttribute('data-low-signal', String(Boolean(state.lowSignal)));

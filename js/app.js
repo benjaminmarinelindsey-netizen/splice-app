@@ -1692,8 +1692,14 @@ function renderGuestPorch(container) {
   initWaveDOutboxAndContinuity({ visitBoot, renderConnectSheet: renderPewConnectCardSheet });
   registerReadOnlyWebMcpTools();
   if (visitBoot === 'senior-fridge') {
-    state.textScale = 'large';
-    if (typeof document !== 'undefined' && document.documentElement?.dataset) document.documentElement.dataset.textScale = 'large';
+    state.largeSimpleView = true;
+    state.easyView = true;
+    state.steadyTouch = true;
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.setAttribute('data-large-simple', 'true');
+      document.documentElement.setAttribute('data-easy-view', 'true');
+      document.documentElement.setAttribute('data-steady-touch', 'true');
+    }
   } else if (visitBoot === 'cooler-return') {
     setTimeout(() => showToast('Loaner Cooler / Gear Return logged — thank you for bringing it back clean! ✓'), 260);
   }

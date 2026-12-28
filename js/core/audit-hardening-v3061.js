@@ -307,7 +307,11 @@ export function initWaveDOutboxAndContinuity({ visitBoot = '', renderConnectShee
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   const autoArm = () => {
     const v = String(window._v3061CapturedVisit || window._v3061PendingVisit || (window.location?.search ? new URLSearchParams(window.location.search).get('visit') : '') || '').trim().toLowerCase();
-    if (v === 'friend-offer' || v === 'connect') {
+    if (v === 'senior-fridge') {
+      document.documentElement?.setAttribute('data-large-simple', 'true');
+      document.documentElement?.setAttribute('data-easy-view', 'true');
+      document.documentElement?.setAttribute('data-steady-touch', 'true');
+    } else if (v === 'friend-offer' || v === 'connect') {
       initWaveDOutboxAndContinuity({ visitBoot: v });
     }
   };
