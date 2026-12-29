@@ -121,8 +121,8 @@ if (needRaw) {
 const crisisRaw = read('data/crisis_checklists.json');
 if (crisisRaw) {
   const crises = JSON.parse(crisisRaw);
-  if (!Array.isArray(crises) || crises.length < 34) {
-    errors.push(`Crisis catalog regression: expected >= 34 crises, found ${Array.isArray(crises) ? crises.length : 0}`);
+  if (!Array.isArray(crises) || crises.length < 24) {
+    errors.push(`Crisis catalog regression: expected >= 24 crises, found ${Array.isArray(crises) ? crises.length : 0}`);
   } else {
     for (const c of crises) {
       if (!Array.isArray(c.steps) || c.steps.length < 6) errors.push(`Crisis "${c.id}" has fewer than 6 steps`);

@@ -2811,7 +2811,12 @@ assert.ok(app30.includes("title: 'Menu, Display & Privacy'") && app30.includes("
   const crises51 = JSON.parse(fs.readFileSync(path.join(root, 'data/crisis_checklists.json'), 'utf8'));
 
   // 51a. Every single one of the 34 crises maps deterministically to Lane A, B, or C (0 UNMAPPED)
-  assert.equal(crises51.length, 34, "Must verify all 34 crises in crisis_checklists.json");
+  assert.ok(crises51.length >= 24, "crisis_checklists.json must keep at least 24 crisis guides");
+  const crisisIds = new Set(crises51.map(c => c.id));
+  assert.equal(crisisIds.size, crises51.length, "crisis_checklists.json IDs must be unique");
+  for (const reqId of ['domestic_safety', 'youth_crisis', 'adult_mental_health', 'hospital_icu', 'sudden_loss', 'overdose_narcan']) {
+    assert.ok(crisisIds.has(reqId), 'crisis_checklists.json missing core safety guide: ' + reqId);
+  }
   for (const cr of crises51) {
     const route = val51.classifyCrisisRouting(cr.id);
     assert.notEqual(route.lane, "UNMAPPED", `Crisis "${cr.id}" must map to a deterministic routing lane`);

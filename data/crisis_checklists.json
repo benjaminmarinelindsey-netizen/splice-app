@@ -273,7 +273,7 @@
     "logisticsFields": [
       {
         "key": "shutoff",
-        "label": "Most Urgent Deadline (Four Walls)",
+        "label": "Most Urgent Household Deadline",
         "type": "select",
         "options": [
           "Groceries needed this week",
@@ -294,10 +294,10 @@
       }
     ],
     "steps": [
-      "Protect Four Walls first: food, utilities, housing, and essential transportation",
+      "Protect basic household essentials first: food, utilities, housing, and essential transportation",
       "Open a confidential Care Fund direct-to-vendor review with two Care Team leaders",
       "Connect immediately with local food shelf and dial 211 for state unemployment and county relief",
-      "Pair with an Ask-a-Pro volunteer for a 30-minute resume polish and mock interview",
+      "Pair with an Neighbor Pro volunteer for a 30-minute resume polish and mock interview",
       "Explore private Care Team introductions to hiring church business owners (Fair-Chance friendly)",
       "Keep household dignity protected — zero public broadcast or gossip"
     ]
@@ -324,7 +324,7 @@
       "Dial 211 to apply for LIHEAP / County Energy Assistance Program (EAP) emergency crisis funds",
       "Submit a direct-to-utility Care Fund request (requires vendor account number & dual-leader approval)",
       "Provide a closed-loop grocery voucher this week so household cash can protect utilities",
-      "Schedule a 30-minute private Four-Walls budget walkthrough once service is safe"
+      "Schedule a 30-minute private basic household budget walkthrough once service is safe"
     ]
   },
   {
@@ -349,7 +349,7 @@
       "Check powered medical devices (oxygen/CPAP) first — call 911 or relocate immediately if battery is low",
       "Deliver safe tip-over space heaters or portable generator from The Shed (never run generators indoors)",
       "Arrange a commercial motel voucher (preferred) or vetted <=72-hr hospitality room with written end date (zero rent, never for DV/acute crises)",
-      "Connect with a trusted HVAC Ask-a-Pro neighbor for a quick quote sanity check or emergency referral",
+      "Connect with a trusted HVAC Neighbor Pro neighbor for a quick quote sanity check or emergency referral",
       "Check pipes, open sink cabinets, and locate the main water shutoff if indoor temps drop near freezing",
       "Check on neighboring seniors and dial 211 for local municipal warming or cooling centers"
     ]
@@ -374,10 +374,10 @@
       }
     ],
     "steps": [
-      "Connect with an Ask-a-Pro auto neighbor for a free 20-minute estimate second opinion",
+      "Connect with an Neighbor Pro auto neighbor for a free 20-minute estimate second opinion",
       "Bridge work commutes for 3–5 days with neighbor carpool, vetted rides, or transit card",
       "Submit a direct-to-shop Care Fund repair review if the vehicle is essential for employment",
-      "Verify 2026 IRS $2,000 W-9 guard before paying unincorporated auto repair shops",
+      "Care Fund pays the repair shop directly once Care Team leaders confirm the estimate",
       "Check local vocational/tech college auto programs for low-cost labor options",
       "Follow up in 14 days to confirm reliable work transportation is restored"
     ]
@@ -448,7 +448,7 @@
     ],
     "steps": [
       "Dial 211 and contact free local tenant legal aid (e.g., LawHelp.org) immediately — never ignore court dates",
-      "Open a confidential Care Fund bridge review (direct to landlord or commercial motel only; 2026 $2,000 W-9 rules apply)",
+      "Open a confidential Care Fund bridge review (paid directly to landlord or commercial motel)",
       "Check county emergency rental assistance and local housing-stability grants via 211",
       "Coordinate an emergency moving crew and short-term storage boxes if relocating",
       "Protect children's school continuity (ask school social worker about federal McKinney-Vento support)",
@@ -475,9 +475,9 @@
       "Do NOT put medical bills on a high-interest credit card before reviewing relief options",
       "Request an itemized CPT-coded bill and ask hospital billing to pause collections while reviewing",
       "Apply for IRS Section 501(r) Nonprofit Hospital Financial Assistance (Charity Care — see Field Manual)",
-      "Check for duplicate charges or insurance coding errors with a calm Ask-a-Pro paperwork helper",
+      "Check for duplicate charges or insurance coding errors with a calm Neighbor Pro paperwork helper",
       "Negotiate a zero-interest hospital payment plan only on any remaining verified balance",
-      "Protect household Four Walls with grocery/utility support while bills are sorted"
+      "Protect basic household needs with grocery/utility support while bills are sorted"
     ]
   },
   {
@@ -494,7 +494,7 @@
         "label": "Status of Suspicious Request",
         "type": "select",
         "options": [
-          "Have NOT paid yet (Before-You-Sign check)",
+          "Have NOT paid yet (Before paying or signing)",
           "Already sent gift cards / wire / bank info"
         ]
       }
@@ -505,7 +505,7 @@
       "Freeze credit reports at Equifax, Experian, and TransUnion if SSN or ID was shared",
       "File a local police report and log the incident at ReportFraud.ftc.gov (AARP Fraud Watch: 1-877-908-3360)",
       "Have a trusted family member or Deacon sit beside you to reset passwords safely — zero shame",
-      "Set up call-blocking and our Before-You-Sign Scam-Shield card on the fridge"
+      "Set up call-blocking and a quick scam-check card on the fridge"
     ]
   },
   {
@@ -532,7 +532,7 @@
       "Connect privately with an Ordained Pastor — isolation is the biggest danger in vocational collapse",
       "Call 988 or Farm Aid / rural stress helplines (211 connects to state ag-stress lines) if despair feels heavy",
       "Request a double-blind peer intro via Peer Care Bridge to someone who survived business closure",
-      "Separate household Four Walls (food, utilities, home) from business debt with a vetted CPA/attorney",
+      "Separate basic household needs (food, utilities, home) from business debt with a vetted CPA/attorney",
       "Provide discreet grocery or utility Care Fund relief while household cash flow stabilizes",
       "Check in quietly at Day 30 and Day 90 as vocational identity rebuilds"
     ]
@@ -589,7 +589,7 @@
       "Route to an Ordained Pastor (Private Pastor Talk) for wise spiritual care and counselor referral",
       "Activate Keep-Separate locks silently if needed so both households can worship peacefully",
       "Support kids with stable routines, rides, and zero church gossip",
-      "Offer practical moving crew, porch meals, or Four-Walls budget triage as household stabilizes",
+      "Offer practical moving crew, porch meals, or basic household budget triage as household stabilizes",
       "Connect with a private-roster Divorce & Single-Parent Circle when ready"
     ]
   },

@@ -225,27 +225,60 @@ export function renderJustSayItIntentBar(container, { openCoreDoor = null } = {}
 
   let voiceBtn = null;
   if (SpeechCtor) {
+    let activeRec = null;
+    const resetVoiceBtn = () => {
+      activeRec = null;
+      voiceBtn.textContent = "\u{1F3A4} Speak";
+      voiceBtn.classList.remove("is-active");
+    };
     voiceBtn = el('button', {
       type: 'button',
       class: 'btn btn-neutral btn-sm',
-      title: 'Speak in plain words (on-device voice where supported)',
+      title: 'Speak in plain words',
       text: '\u{1F3A4} Speak',
       onClick: () => {
+        if (activeRec) {
+          try { activeRec.stop(); } catch {}
+          resetVoiceBtn();
+          return;
+        }
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          showToast("Offline right now — type below or use your phone keyboard mic.");
+          return;
+        }
         try {
+          if (typeof window !== "undefined" && window.speechSynthesis) {
+            try { window.speechSynthesis.cancel(); } catch {}
+          }
           const rec = new SpeechCtor();
-          rec.lang = state.lang || "en-US";
+          const rawLang = String(state.lang || "en-US");
+          rec.lang = rawLang === "en" ? "en-US" : rawLang;
           rec.interimResults = false;
-          if ("processLocally" in rec) rec.processLocally = true;
-          voiceBtn.textContent = "Listening\u2026";
+          rec.maxAlternatives = 1;
+          activeRec = rec;
+          voiceBtn.textContent = "\u23F9 Listening\u2026";
+          voiceBtn.classList.add("is-active");
           rec.onresult = ev => {
-            const transcript = ev?.results?.[0]?.[0]?.transcript || "";
-            if (transcript) { inputEl.value = transcript; buildDraftPreview(); }
-            voiceBtn.textContent = "\u{1F3A4} Speak";
+            const transcript = String(ev?.results?.[0]?.[0]?.transcript || "").trim();
+            if (transcript) {
+              inputEl.value = transcript.slice(0, 240);
+              buildDraftPreview();
+            }
+            resetVoiceBtn();
           };
-          rec.onerror = () => { voiceBtn.textContent = "\u{1F3A4} Speak"; showToast("Tip: You can also tap the microphone key on your phone keyboard."); };
-          rec.onend = () => { voiceBtn.textContent = "\u{1F3A4} Speak"; };
+          rec.onerror = ev => {
+            const code = String(ev?.error || "");
+            resetVoiceBtn();
+            if (code === "not-allowed" || code === "service-not-allowed") {
+              showToast("Microphone permission is blocked — allow mic access in browser settings or use your keyboard mic.");
+            } else if (code !== "aborted") {
+              showToast("Could not hear clearly — tap Speak again or use your keyboard mic.");
+            }
+          };
+          rec.onend = resetVoiceBtn;
           rec.start();
         } catch {
+          resetVoiceBtn();
           showToast("Tap the microphone icon on your phone keyboard to dictate.");
         }
       }

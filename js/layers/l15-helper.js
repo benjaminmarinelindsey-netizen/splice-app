@@ -279,10 +279,10 @@ function buildTapAndTalkMicButton(targetTextarea, onTranscriptApplied = null) {
         document.querySelectorAll('audio').forEach(a => { try { a.pause(); } catch { /* ignore */ } });
 
         const rec = new SpeechRec();
-        rec.lang = state.lang || 'en';
+        const rawLang = String(state.lang || 'en-US');
+        rec.lang = rawLang === 'en' ? 'en-US' : rawLang;
         rec.interimResults = false;
         rec.maxAlternatives = 1;
-        if ('processLocally' in rec) rec.processLocally = true;
 
         let micStarted = false;
         const resetBtn = () => {
@@ -301,7 +301,7 @@ function buildTapAndTalkMicButton(targetTextarea, onTranscriptApplied = null) {
             resetBtn();
             showToast('Microphone unavailable right now — type a quick 1-line note below.');
           }
-        }, 2500);
+        }, 4500);
 
         const markStarted = () => {
           micStarted = true;

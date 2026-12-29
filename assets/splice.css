@@ -7515,3 +7515,15 @@ body.embed-mode { padding-block-end: calc(36px + env(safe-area-inset-bottom)) !i
 .v3043-track-chip {
   cursor: pointer;
 }
+
+/* === ROUND 4 INTENT BAR CLEANUP === */
+.intent-bar-row > :empty {
+  display: none !important;
+}
+.intent-bar-row {
+  flex-wrap: nowrap;
+}
+.intent-bar-row .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}

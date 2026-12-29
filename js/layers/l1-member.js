@@ -1520,7 +1520,29 @@ export async function openCoreDoor(doorType) {
               el('div', { class: 'field' }, [el('label', { class: 'v307-key-q', text: '1. Pick a Main Category' }), groupChips]),
               el('div', { class: 'field' }, [el('label', { class: 'v307-key-q', text: '★ Key Question 2 of 3 · Choose Closest Situation' }), sel]),
               active?.youthPin ? el('div', { class: 'notice-bar notice-rose', text: 'Youth Safety Pin: Call or text 988 (or text HOME to 741741) right away and stay physically present.' }) : null,
-              active?.dvLock ? el('div', { class: 'notice-bar notice-rose', text: 'Domestic Safety Shield: Zero joint couples counseling. 24/7 DV Hotline: 1-800-799-7233 (Text START to 88788).' }) : null
+              active?.dvLock ? el('div', { class: 'notice-bar notice-rose', text: 'Domestic Safety Shield: Zero joint couples counseling. 24/7 DV Hotline: 1-800-799-7233 (Text START to 88788).' }) : null,
+              el('div', { class: 'stack-row block-gap-xs' }, [
+                el('button', {
+                  type: 'button',
+                  class: 'btn btn-neutral btn-sm',
+                  text: '📖 Just Want to Read Privately? Browse Self-Paced Crisis Guides →',
+                  onClick: () => {
+                    closeShell(true);
+                    openMountedComponentSheet({
+                      title: 'Crisis Resource Library',
+                      wideView: true,
+                      skipAutoTabs: true,
+                      hideDefaultDone: true,
+                      renderFn: b => renderNextStepsGrowthHub(b, {
+                        initialView: 'heal',
+                        onOpenSayThanks: () => openSayThanksSheet(),
+                        onOpenWalkingPartner: () => { l1Local.gatherSub = 'circles'; setSpace('together'); },
+                        onOpenPastorTalk: () => openCoreDoor('pastor')
+                      })
+                    });
+                  }
+                })
+              ])
             ]);
           }
         },
@@ -3183,7 +3205,7 @@ function renderMyCare(container) {
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
           el('strong', { text: '🌱 Next Steps & Growth Now Lives on Your Porch' }),
-          el('p', { class: 'muted', text: '7-Step Walk, Say Thanks, 21-Day Walking Partners, and the Crisis Resource Library are right on Porch.' })
+          el('p', { class: 'muted', text: 'Daily Walk, Prayer Watch, Say Thanks, 21-Day Walking Partners, and the Crisis Resource Library are right on Porch.' })
         ]),
         el('button', {
           type: 'button',
@@ -3244,8 +3266,8 @@ function renderMyCare(container) {
         {
           id: 'l1-tile-discipleship-walk',
           icon: '🌿',
-          title: '7-Step Walk & Strengths',
-          hint: 'Everyday steps and pastor margin notes',
+          title: '2-Min Prayer Pause & Stories',
+          hint: 'Quiet prayer pause and stories of faithfulness',
           wideView: true,
           info: 'Explore 7 unhurried relational discipleship steps, pastor margin notes for hard seasons, your strengths, and stories of faithfulness.',
           renderSheet: box => renderDiscipleshipAndShape(box)

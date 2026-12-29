@@ -28,9 +28,31 @@ const SENSITIVE_CRISIS_IDS = new Set(['dv', 'marriage', 'youth_sh', 'addiction_f
 
 const CRISIS_ALIASES = {
   death_widow: 'widowhood',
+  sudden_loss: 'grief',
+  hospital_icu: 'icu',
+  hospice_end_of_life: 'hospice_funeral_watch',
+  new_cancer_diagnosis: 'cancer_chronic',
+  miscarriage_infant_loss: 'child_miscarriage_loss',
+  newborn_nicu: 'nicu_living_loss',
   dv_crisis: 'dv',
+  domestic_safety: 'dv',
   layoff: 'financial',
-  addiction: 'addiction_family'
+  job_financial: 'financial',
+  utility_shutoff: 'financial',
+  eviction_housing: 'housing_cliff_72h',
+  fire_evacuation: 'housing_cliff_72h',
+  small_business_farm: 'business_bankruptcy',
+  caregiver_burnout: 'caregiver',
+  marriage_separation: 'divorce_single_parent',
+  special_needs_crisis: 'special_needs_parent',
+  deployment_family: 'deployment_reintegration',
+  incarcerated_loved_one: 'incarcerated_family',
+  youth_crisis: 'youth_sh',
+  overdose_narcan: 'addiction_family',
+  addiction: 'addiction_family',
+  first_responder_stress: 'leo_stress',
+  storm_property: 'storm',
+  heat_power_outage: 'storm'
 };
 
 export const CRISIS_PLAYBOOKS_32 = [
@@ -910,7 +932,7 @@ export function renderCareDeskShepherdsShelfSheet(container) {
             })
           ])
         ]))
-      : [el('p', { class: 'muted', text: 'No pending drafts — pick any of the 32 crises above to scout fresh resources.' })];
+      : [el('p', { class: 'muted', text: 'No pending drafts — pick any of the ' + CRISIS_PLAYBOOKS_32.length + ' crisis guides above to scout fresh resources.' })];
 
     // Sunday-to-Monday Sermon Auto-Bridge
     const sermonTitleIn = el('input', { class: 'input', id: 'v3042-sermon-title', value: bridge.title || '', placeholder: 'Sunday Sermon Title' });

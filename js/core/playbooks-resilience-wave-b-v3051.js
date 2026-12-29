@@ -121,7 +121,7 @@ export const EXTRA_CRISIS_PLAYBOOKS_8 = [
 
 export const SIX_RECOVERY_PHASES = [
   { k: 'just_hit', l: '0–72 Hrs (Just Hit)' },
-  { k: 'valley', l: 'Wks 2–3 (After Meals Slow)' },
+  { k: 'valley', l: 'Wks 2–3 (After the Dust Settles)' },
   { k: 'week6_crash', l: 'Wks 6–8 (Second Wave)' },
   { k: 'footing', l: 'Mos 3–6 (Rebuilding)' },
   { k: 'anniversary_wall', l: 'Mos 11–12 (First Year)' },
@@ -189,18 +189,52 @@ const ADMIN_FOG_CRISIS_IDS = new Set([
   'disability_aging_out', 'career_ending_injury', 'housing_cliff_72h', 'sports_betting_ruin', 'breadwinner_detention'
 ]);
 
+const NO_PAPERWORK_CRISIS_IDS = new Set([
+  'churchhurt', 'leo_stress', 'fire_ems_dispatch', 'line_of_duty',
+  'er_icu_burnout', 'medical_outcome_grief', 'estranged_family', 'leader_moral_failure'
+]);
+
 export function getAdminFogChecklist(crisisId) {
-  if (crisisId === 'sports_betting_ruin' || crisisId === 'housing_cliff_72h') {
+  if (NO_PAPERWORK_CRISIS_IDS.has(crisisId)) return null;
+  if (['sports_betting_ruin', 'housing_cliff_72h', 'financial', 'business_bankruptcy', 'farm_ag_crisis'].includes(crisisId)) {
     return {
       signatureTasks: [
-        'Ringfence household checking/payroll into a separate single-signer account for rent and groceries.',
-        'Place immediate credit freezes at major bureaus and file state self-exclusion if gambling is involved.',
-        'Contact utility hardship desks and mortgage/landlord offices in writing before shutoff dates.'
+        'Ringfence household checking/payroll into a single-signer account for rent, utilities, and groceries.',
+        'Contact utility hardship desks, landlords, or lenders in writing before shutoff or court dates.',
+        'Place credit freezes or state self-exclusion locks if fraud or gambling is involved.'
       ],
       delegableTasks: [
-        'Gather a clean 1-page list of monthly fixed bills and due dates with a trusted Budget Navigator.',
-        'Coordinate temporary garage storage, truck help, or short-term pet care if relocating.',
-        'Pick up pantry staples or kids school items quietly without placing family details on public boards.'
+        'Gather a clean 1-page list of monthly fixed bills and due dates with a trusted budget neighbor.',
+        'Coordinate temporary storage, moving truck help, or short-term pet care if relocating.',
+        'Pick up pantry staples or kids school items quietly without posting family details publicly.'
+      ]
+    };
+  }
+  if (['icu', 'cancer_chronic', 'caregiver', 'dementia_caregiving', 'special_needs_parent', 'nicu_living_loss', 'disability_aging_out', 'career_ending_injury'].includes(crisisId)) {
+    return {
+      signatureTasks: [
+        'Request itemized bills and ask hospital billing to pause collections while checking IRS 501(r) charity care.',
+        'Confirm FMLA, short-term disability, or caregiver leave deadlines with HR.',
+        'Designate a healthcare proxy / HIPAA release for one trusted family spokesperson.'
+      ],
+      delegableTasks: [
+        'Borrow a walker, ramp, or shower bench from The Shed before hospital discharge.',
+        'Coordinate sibling rides, pet walks, lawn/snow care, and pharmacy pickups.',
+        'Run a single Family Update Bridge so the household does not answer 40 texts a day.'
+      ]
+    };
+  }
+  if (['dv', 'marriage', 'divorce_single_parent', 'legal_wrongful_storm', 'incarcerated_family', 'breadwinner_detention'].includes(crisisId)) {
+    return {
+      signatureTasks: [
+        'Secure copies of vital IDs, birth certificates, lease/title papers, and bank logins in a safe place.',
+        'Connect directly with vetted legal aid (LawHelp.org) or a licensed attorney before signing agreements.',
+        'Set up a separate safe communication channel and banking account if safety or separation is involved.'
+      ],
+      delegableTasks: [
+        'Arrange quiet childcare during legal, counseling, or court appointments.',
+        'Coordinate safe rides, moving boxes, or short-term pet watch.',
+        'Protect kids school routines and keep all household details strictly confidential.'
       ]
     };
   }
@@ -233,7 +267,13 @@ function getWhatToSkipSaying(crisis) {
     return 'Skip saying "Call me if you need anything" (grieving people rarely have energy to assign chores). Offer one specific, zero-pressure favor like "I am leaving soup and paper plates in your cooler at 5 PM—no need to answer the door."';
   }
   if (crisis.cluster === 'health') {
-    return 'Skip unannounced hospital pop-ins, strong perfumes/lilies, or dishes that require washing and returning. For chemo or NICU families, bring sealed grocery or restaurant items only.';
+    return 'Skip unannounced hospital pop-ins, strong perfumes/lilies, or dishes that require washing and returning. For chemo or NICU families, bring sealed groceries or e-gift cards only.';
+  }
+  if (crisis.cluster === 'service') {
+    return 'Skip asking "What is the worst thing you saw?" or offering armchair fixes—reliving details can re-traumatize. Offer quiet normal camaraderie, guard their sleep/off-shift hours, and keep strict confidence.';
+  }
+  if (crisis.cluster === 'work') {
+    return 'Skip lecturing about budgets, asking intrusive money questions, or offering clichés. Protect their dignity, help with concrete leads or basic bills, and walk alongside them without gossip.';
   }
   return 'Skip probing for private backstory details or offering quick fixes. Show up reliably, keep strict neighbor confidence, and let them set the pace.';
 }
@@ -282,51 +322,190 @@ export function getPlaybookLensAndPhaseContent(crisis, phaseKey = 'valley', lens
     year2_endurance: 'Year 2+ — Steady Long-Haul Endurance'
   };
 
+  const isDv = crisis.id === 'dv';
+  const isServiceTrauma = crisis.cluster === 'service' && crisis.id !== 'storm' && crisis.id !== 'addiction_family';
+  const isWorkFin = crisis.cluster === 'work' || crisis.id === 'sports_betting_ruin';
+  const isHealth = crisis.cluster === 'health';
+
   let steps = [];
   if (lensKey === 'walking') {
-    const byPhase = {
-      just_hit: [
-        'Safety & breath first: for immediate danger call ' + reg.emergency + '; for acute emotional distress reach ' + reg.crisis + '.',
-        'Shrink decisions to the next 24 hours—eat one simple meal, rest, and let one trusted person handle updates.',
-        'Lean on ' + crisis.ref + ' in plain, unfiltered honesty—one sentence prayers are enough today.'
-      ],
-      valley: [
-        'The adrenaline dip around Week 2–3 is normal right as cards and meals slow down.',
-        'Accept disposable-pan meals, rides, or errand help without feeling pressure to host or entertain.',
-        'Bring raw fatigue or lament honestly into prayer (' + crisis.ref + ').'
-      ],
-      week6_crash: [
-        'Weeks 6–8 often hit harder than Week 1 because the outside world expects "back to normal."',
-        'Tap "Heavy Wave Today" anytime you need quiet backing without losing your place.',
-        'Consider one steady peer group or vetted counselor from the shelf below.'
-      ],
-      footing: [
-        'Pace administrative paperwork—tackle at most one phone call or form per day.',
-        'Rebuild one gentle weekly rhythm (a short walk, Sunday worship, or quiet coffee with one safe friend).',
-        'Review local community aid (' + reg.localAid + ') if household margins feel tight.'
-      ],
-      anniversary_wall: [
-        'The weeks leading up to the 1-year mark, birthdays, or holidays often stir physical grief before the calendar date arrives.',
-        'Add upcoming Tender Dates on this device so you can keep that week light and unhurried.',
-        'Plan a low-pressure Option A and a quiet Option B exit for family gatherings.'
-      ],
-      year2_endurance: [
-        'Year 2 carries quieter, real weight after most people stop asking how you are holding up.',
-        'Notice small pockets of steadiness without rushing grief or caregiving seasons.',
-        'When bandwidth returns naturally, co-walking alongside someone new on this road can bring quiet purpose.'
-      ]
-    };
-    steps = byPhase[phaseKey] || byPhase.valley;
+    if (isDv) {
+      const dvByPhase = {
+        just_hit: [
+          'Physical safety comes first: if in immediate danger, leave to a safe place and call ' + reg.emergency + ' or ' + reg.dv + '.',
+          'Keep your device private (tap Quick Exit anytime) and never agree to joint couples counseling when safety is at risk.',
+          'Reach an Ordained Pastor or DV advocate for a confidential safety plan and commercial motel/shelter bridge.'
+        ],
+        valley: [
+          'Safety planning takes steady, quiet steps—gather vital IDs, keys, and a safe backup channel one piece at a time.',
+          'Connect with a trained domestic-violence advocate (' + reg.dv + ') and vetted legal aid before making big moves.',
+          'Anchor in ' + crisis.ref + '—God sees what happens behind closed doors and defends the vulnerable.'
+        ],
+        week6_crash: [
+          'Doubt, exhaustion, and pressure to return are common around Weeks 6–8—stay close to your advocate and safe support circle.',
+          'Keep strict boundaries on location sharing, shared logins, and safe-contact rules.',
+          'Let trusted helpers carry childcare, rides, or groceries so you can protect your energy.'
+        ],
+        footing: [
+          'Work one practical step per day—housing stability, legal aid, and steady school/work routines.',
+          'Consider trauma-informed individual counseling (never joint counseling with an unsafe partner).',
+          'Keep Quiet Week active whenever you need breathing room.'
+        ],
+        anniversary_wall: [
+          'Court dates, holidays, and custody transitions can spike nervous-system stress—plan safe backup company ahead of time.',
+          'Keep a calm Option B exit plan for every family or holiday gathering.',
+          'Remember how far you have walked in safety (' + crisis.ref + ').'
+        ],
+        year2_endurance: [
+          'Long-term healing unfolds in layers—steady peace and safe community rebuild trust over time.',
+          'Keep healthy boundaries intact without guilt.',
+          'Share your story only when, where, and with whom you feel 100% safe.'
+        ]
+      };
+      steps = dvByPhase[phaseKey] || dvByPhase.valley;
+    } else if (isServiceTrauma) {
+      const svcByPhase = {
+        just_hit: [
+          'Decompress before deciding anything big: hydrate, eat something simple, and protect sleep after a heavy shift or call.',
+          'If thoughts feel overwhelming or unsafe, reach confidential peer support right away (' + reg.crisis + ' or Press 1 for Veterans).',
+          'You do not have to carry the whole watch alone—bring blunt honesty to God (' + crisis.ref + ').'
+        ],
+        valley: [
+          'Delayed adrenaline crashes, irritability, and poor sleep often hit 2–3 weeks after a critical incident.',
+          'Talk with someone who gets the job—a peer team, confidential responder helpline, or an Ordained Pastor.',
+          'Let a trusted neighbor take lawn, snow, or errands off your spouse’s plate this week.'
+        ],
+        week6_crash: [
+          'If hypervigilance, nightmares, or numbness linger past 6 weeks, connect with a trauma-informed clinician who knows responder/military culture.',
+          'Tap "Heavy Wave Today" anytime you need zero volunteer pings while you reset.',
+          'Keep one normal, non-work routine (a workout, coffee with a friend, or time outdoors).'
+        ],
+        footing: [
+          'Rebuild off-duty rhythms deliberately—protect days off, sleep hygiene, and unhurried family time.',
+          'Consider a peer-led faith recovery course like REBOOT First Responders or Combat Recovery.',
+          'Keep a short list of 2 trusted people who can check in without asking for graphic details.'
+        ],
+        anniversary_wall: [
+          'Incident anniversaries, smells, weather, or seasons often trigger body-level stress before your mind connects the date.',
+          'Note upcoming Tender Dates on this device and keep your schedule lighter that week.',
+          'Let your spouse or one close friend know ahead of time so you are not white-knuckling it solo.'
+        ],
+        year2_endurance: [
+          'Long-haul resilience comes from steady peer brotherhood, honest faith, and knowing when to step off the line to recharge.',
+          'Keep checking in with mentors or peers even when shifts feel quiet.',
+          'When ready, being a calm, zero-judgment ear for a younger responder or veteran brings quiet purpose.'
+        ]
+      };
+      steps = svcByPhase[phaseKey] || svcByPhase.valley;
+    } else if (isWorkFin) {
+      const workByPhase = {
+        just_hit: [
+          'Protect basic household essentials first: food, utilities, housing, and essential transportation.',
+          'Pause non-essential bills and call utility/lender hardship desks early before shutoff or late notices.',
+          'Bring the fear honestly to God (' + crisis.ref + ') and let one trusted leader walk with you—zero shame.'
+        ],
+        valley: [
+          'Once initial shock settles, map a simple 1-page list of due dates and check local 211 / county relief (' + reg.localAid + ').',
+          'Use private Care Fund review or Neighbor Pro resume/budget check-ins before draining retirement or using high-interest cards.',
+          'Keep a steady daily structure—short job/paperwork blocks paired with rest.'
+        ],
+        week6_crash: [
+          'Job-search fatigue and rejection hit hard around Weeks 6–8—stay connected to real people rather than isolating.',
+          'Ask your pastor privately for introductions to local hiring business owners or trade mentors.',
+          'Accept quiet grocery or utility relief so your family stays steady while doors open.'
+        ],
+        footing: [
+          'Focus on sustainable footing—one application, one networking coffee, or one paperwork call per day.',
+          'Review basic household bills monthly with a trusted neighbor pro until margin returns.',
+          'Protect Sunday rest and family normalcy so money stress does not steal every evening.'
+        ],
+        anniversary_wall: [
+          'Tax season, holidays, or renewal dates can reopen financial anxiety—plan a simple, debt-free rhythm ahead of time.',
+          'Celebrate concrete milestones of stability, even small ones.',
+          'Stay connected to your local circle rather than slipping back into quiet isolation.'
+        ],
+        year2_endurance: [
+          'Vocational rebuilds often take longer than expected—keep measuring faithfulness, not just speed.',
+          'Build a small starter emergency cushion as margin returns.',
+          'When ready, offering a 20-minute resume or budget coffee to another neighbor pays the grace forward.'
+        ]
+      };
+      steps = workByPhase[phaseKey] || workByPhase.valley;
+    } else {
+      const byPhase = {
+        just_hit: [
+          'Safety & breath first: for immediate danger call ' + reg.emergency + '; for acute emotional distress reach ' + reg.crisis + '.',
+          'Shrink decisions to the next 24 hours—eat one simple meal, rest, and let one trusted person handle updates.',
+          'Lean on ' + crisis.ref + ' in plain, unfiltered honesty—one sentence prayers are enough today.'
+        ],
+        valley: [
+          isHealth
+            ? 'As treatment or caregiving settles into a marathon, let one trusted point-person field texts and coordinate practical help.'
+            : 'The adrenaline dip around Week 2–3 is normal right as initial outreach quiets down.',
+          isHealth
+            ? 'Accept sealed groceries, e-gift cards, rides, or 2-hour respite breaks without feeling pressure to host.'
+            : 'Accept concrete, zero-pressure help (meals, rides, yard care) without feeling pressure to host or entertain.',
+          'Bring raw fatigue or lament honestly into prayer (' + crisis.ref + ').'
+        ],
+        week6_crash: [
+          'Weeks 6–8 often hit harder than Week 1 because the outside world expects "back to normal."',
+          'Tap "Heavy Wave Today" anytime you need quiet backing without losing your place.',
+          'Consider one steady peer group or vetted counselor from the shelf below.'
+        ],
+        footing: [
+          'Pace administrative paperwork—tackle at most one phone call or form per day.',
+          'Rebuild one gentle weekly rhythm (a short walk, Sunday worship, or quiet coffee with one safe friend).',
+          'Review local community aid (' + reg.localAid + ') if household margins feel tight.'
+        ],
+        anniversary_wall: [
+          'The weeks leading up to the 1-year mark, birthdays, or holidays often stir physical grief before the calendar date arrives.',
+          'Add upcoming Tender Dates on this device so you can keep that week light and unhurried.',
+          'Plan a low-pressure Option A and a quiet Option B exit for family gatherings.'
+        ],
+        year2_endurance: [
+          'Year 2 carries quieter, real weight after most people stop asking how you are holding up.',
+          'Notice small pockets of steadiness without rushing grief or caregiving seasons.',
+          'When bandwidth returns naturally, co-walking alongside someone new on this road can bring quiet purpose.'
+        ]
+      };
+      steps = byPhase[phaseKey] || byPhase.valley;
+    }
   } else if (lensKey === 'helper') {
-    steps = [
-      studio.careTopology === 'kinship_vigil'
-        ? 'Communal Vigil Rhythm: Ask the family spokesperson which evening hospitality shift, tea/coffee tray, or cleanup slot helps most.'
-        : 'Quiet Drop Rhythm: Use disposable pans labeled with ingredients and reheating notes; leave in the cooler and text quietly rather than knocking.',
-      studio.housingMode === 'apartment_buzzer'
-        ? 'Urban/Apartment Handoff: Confirm lobby desk or 15-minute buzzer window ahead of arrival so the household is not startled.'
-        : 'Practical Margin: Glance at the yard, trash cans, snow, or errands you can handle in 15 minutes while dropping off.',
-      'Put a reminder on your phone for Week 3 and Week 7—send a two-line "Still praying for you today—no need to reply" text.'
-    ];
+    if (isDv) {
+      steps = [
+        'Safety First: Never drop unannounced items at a monitored home, never confront the abuser, and never suggest joint couples counseling.',
+        'Follow their exact safe-contact rule—let them initiate calls/texts and help connect with trained DV advocates (' + reg.dv + ') or an Ordained Pastor.',
+        'Offer safe, practical cover when asked: confidential rides, childcare during appointments, or holding spare copies of vital documents.'
+      ];
+    } else if (isServiceTrauma) {
+      steps = [
+        'Normal Presence Over Probing: Grab coffee, watch a game, or walk together without asking for graphic incident details.',
+        'Guard the Home Front: Offer one concrete favor (mow the lawn, clear snow, drop groceries, or cover kid rides) so off-shift rest is protected.',
+        'Check in quietly at Week 3 and Week 7 with a zero-pressure "Thinking of you—no need to reply" text.'
+      ];
+    } else if (isWorkFin) {
+      steps = [
+        'Protect Dignity: Keep everything strictly confidential—never broadcast job loss or money strain without explicit permission.',
+        'Concrete Bridges: Offer a warm job introduction, a 20-minute resume look, or a quiet grocery/fuel gift card.',
+        'Stay steady past Month 1—invite them to normal coffee or dinner so financial stress does not isolate them.'
+      ];
+    } else if (isHealth) {
+      steps = [
+        'Infection-Safe & Zero-Burden: For chemo or NICU families, bring sealed groceries or restaurant e-gift cards; use disposable containers with zero dishes to return.',
+        'Cover the Ripple Needs: Offer pet walks, sibling rides, pharmacy pickups, or a predictable 2-hour caregiver respite break.',
+        'Follow Ring Theory (comfort in, dump out)—never make the patient or caregiver comfort you, and check back in at Week 3 and Week 7.'
+      ];
+    } else {
+      steps = [
+        studio.careTopology === 'kinship_vigil'
+          ? 'Communal Vigil Rhythm: Ask the family spokesperson which evening hospitality shift, tea/coffee tray, or cleanup slot helps most.'
+          : 'Specific Zero-Decision Offer: Instead of "Let me know if you need anything," offer one clear favor ("Leaving soup and paper plates in your cooler at 5 PM—no need to answer").',
+        studio.housingMode === 'apartment_buzzer'
+          ? 'Urban/Apartment Handoff: Confirm lobby desk or 15-minute buzzer window ahead of arrival so the household is not startled.'
+          : 'Practical Margin: Glance at the yard, trash cans, snow, or errands you can handle in 15 minutes while dropping off.',
+        'Remember Week 3, Week 7, and Tender Dates—use their loved one’s name warmly and send a two-line "Still praying—no need to reply" text.'
+      ];
+    }
   } else if (lensKey === 'care_lead') {
     steps = pkg.items;
   } else {
@@ -430,7 +609,7 @@ export function renderPlaybookWaveBEnhancements(container, crisis, { memberOnly 
         : null
     ].filter(Boolean));
 
-    const adminFogNode = showAdminFog
+    const adminFogNode = !fog ? null : (showAdminFog
       ? el('div', { class: 'card', id: 'v3051-admin-fog-card' }, [
           el('span', { class: 'badge badge-amber', text: '90-Day Paperwork & Practical Triage' }),
           el('h4', { class: 'block-gap-xs', text: 'Splitting Household-Signature Tasks From Delegable Helper Tasks' }),
@@ -444,7 +623,7 @@ export function renderPlaybookWaveBEnhancements(container, crisis, { memberOnly 
           class: 'chip-btn chip-compact',
           text: '+ Show 90-Day Paperwork & Delegation Checklist',
           onClick: () => { const sc = document.querySelector('.shell-body'); const top = sc ? sc.scrollTop : 0; showAdminFog = true; draw(); if (sc) requestAnimationFrame(() => { sc.scrollTop = top; }); }
-        });
+        }));
 
     host.append(...[regionalStrip, forkBanner, lensBar, lensCard, adminFogNode].filter(Boolean));
     renderPlaybookFrontierKits(host, crisis);
