@@ -286,7 +286,7 @@ export function renderRecurringSeriesAndMileageCard(container) {
     const milesIn = el('input', { class: 'input', id: 'v3062-miles-input', type: 'number', min: '1', step: '0.5', placeholder: 'Round-trip miles' });
 
     host.append(
-      el('span', { class: 'badge badge-harbor', text: `Wall-Clock Safe (${tz}) · Zero DST Drift` }),
+      el('span', { class: 'badge badge-harbor', text: `Local Time (${tz}) · Auto Daylight-Saving Safe` }),
       el('h3', { class: 'block-gap-xs', text: '🔁 12-Week Care Series, Family Claiming & Personal Mileage Log' }),
       el('div', { class: 'stack-row block-gap-xs' }, [
         titleIn,
@@ -324,7 +324,7 @@ export function renderRecurringSeriesAndMileageCard(container) {
               }
             })
           ])))
-        : null,
+        : el('div', { hidden: true }),
       el('div', { class: 'stack-row block-gap-xs' }, [familyIn]),
       el('div', { class: 'notice-bar block-gap-sm', id: 'v3062-mileage-box' }, [
         el('strong', { text: `Personal Volunteer Mileage Log (14¢/mi · ${totalMiles.toFixed(1)} mi logged on this phone only): ` }),

@@ -323,9 +323,12 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
         el('strong', { text: horizonCopy.title + ': ' }),
         el('span', { text: horizonCopy.prompt })
       ]),
-      (() => { const mSlot = el('div', { id: 'v3051-matrix-host' }); renderPlaybookWaveBEnhancements(mSlot, crisis); return mSlot; })(),
+      el('details', { class: 'card v307-tool-drawer block-gap-sm' }, [
+        el('summary', { text: '📋 Paperwork Split, Relief Kit & Helper Tools ▾' }),
+        (() => { const mSlot = el('div', { id: 'v3051-matrix-host', class: 'block-gap-xs' }); renderPlaybookWaveBEnhancements(mSlot, crisis); return mSlot; })()
+      ]),
 
-      el('ul', { class: 'data-list block-gap-xs' }, horizonCopy.steps.map(st => el('li', { class: 'muted', text: '• ' + st }))),
+      el('ul', { class: 'data-list block-gap-xs' }, horizonCopy.steps.map(st => el('li', { class: 'muted', text: st }))),
 
       (() => {
         const pack = resolveRegionalSeedPack(getChurchDNA(), getConfig(), getTenant());
@@ -343,11 +346,8 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
             : [])
         ];
         const statusCls = { Open: "badge badge-emerald", Thin: "badge badge-amber", Full: "badge badge-rose" };
-        return el("div", { class: "card block-gap-sm", id: "v307-playbook-local-resources" }, [
-          el("div", { class: "card-head" }, [
-            el("strong", { text: "\u{1F4CD} Local & " + pack.stateCode + " Resources (" + pack.cityLabel + ")" }),
-            el("span", { class: "badge badge-emerald", text: "Synced With Care Desk" })
-          ]),
+        return el("details", { class: "card v307-tool-drawer block-gap-sm", id: "v307-playbook-local-resources" }, [
+          el("summary", { text: "\u{1F4CD} Local & " + pack.stateCode + " Resources (" + pack.cityLabel + ") \u25BE" }),
           el("div", { class: "data-list block-gap-xs" }, [
             ...livePartners.map(lp => el("div", { class: "data-row" }, [
               el("div", {}, [
@@ -368,14 +368,16 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
           ])
         ]);
       })(),
-      el("strong", { class: "block-gap-sm", text: "Road-Tested Resources (Pastor-Curated Shelf)" }),
-      el('div', { class: 'data-list block-gap-xs' }, allResources.map(r => el('div', { class: 'data-row' }, [
-        el('div', {}, [
-          el('strong', { text: r.title }),
-          el('p', { class: 'muted', text: r.kind || 'Vetted Resource' })
-        ]),
-        el('a', { class: 'btn btn-neutral btn-sm', href: r.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open ↗' })
-      ]))),
+      el("details", { class: "card v307-tool-drawer block-gap-sm" }, [
+        el("summary", { text: "📚 Vetted Books & Articles (" + allResources.length + ") ▾" }),
+        el('div', { class: 'data-list block-gap-xs' }, allResources.map(r => el('div', { class: 'data-row' }, [
+          el('div', {}, [
+            el('strong', { text: r.title }),
+            el('p', { class: 'muted', text: r.kind || 'Vetted Resource' })
+          ]),
+          el('a', { class: 'btn btn-neutral btn-sm', href: r.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open ↗' })
+        ])))
+      ]),
 
       el('div', { class: 'stack-row block-gap-sm' }, [
         el('button', {
@@ -487,26 +489,26 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
     }
 
     // Main View Tabs (kept calm in Shelter Mode)
-    const viewTabs = el('div', { class: 'stack-row' }, [
+    const viewTabs = el('div', { class: 'v307-seg-tabs' }, [
       el('button', {
         type: 'button',
         id: 'v3042-tab-growth',
         class: activeView === 'growth' ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
-        text: '🌱 Growth Tracks (4 Branches)',
+        text: '🌱 Growth',
         onClick: () => { activeView = 'growth'; draw(); }
       }),
       el('button', {
         type: 'button',
         id: 'v3042-tab-heal',
         class: activeView === 'heal' ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
-        text: '🕊️ Catch Your Breath & Heal (40 Roads)',
+        text: '🕊️ Crisis Guides',
         onClick: () => { activeView = 'heal'; draw(); }
       }),
       el('button', {
         type: 'button',
         id: 'v3043-tab-questions',
         class: activeView === 'questions' ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
-        text: '❓ Honest Questions',
+        text: '❓ Questions',
         onClick: () => { activeView = 'questions'; draw(); }
       }),
       waveActive ? el('button', {
@@ -543,26 +545,38 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
         class: 'input',
         id: 'v3042-crisis-search',
         value: crisisQuery,
-        placeholder: 'Search all 32 crisis roads (e.g., widow, miscarriage, layoff, cancer, responder, storm)...'
+        placeholder: 'Search crisis guides (e.g., grief, caregiving, layoff, storm)...'
       });
-      searchIn.addEventListener('input', () => {
-        crisisQuery = searchIn.value.trim().toLowerCase();
-        drawCrisisGrid();
-      });
-
-      const clusterBar = el('div', { class: 'stack-row block-gap-xs' }, [
-        { id: 'all', label: 'All 32 Roads' },
-        ...CRISIS_CLUSTERS
-      ].map(cl => el('button', {
-        type: 'button',
-        class: activeCluster === cl.id ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
-        text: cl.label,
-        onClick: () => { activeCluster = cl.id; drawCrisisGrid(); }
-      })));
-
+      const CAT_VISUALS = [
+        { id: CRISIS_CLUSTERS[0]?.id || 'loss', ico: '🕊️', title: 'Loss & Grief', hint: 'Bereavement, widowhood, miscarriage' },
+        { id: CRISIS_CLUSTERS[1]?.id || 'health', ico: '🩺', title: 'Health & Caregiving', hint: 'Diagnosis, hospital, dementia' },
+        { id: CRISIS_CLUSTERS[2]?.id || 'family', ico: '🏡', title: 'Family & Home', hint: 'Marriage, safety, parenting, foster' },
+        { id: CRISIS_CLUSTERS[3]?.id || 'financial', ico: '💼', title: 'Work & Stability', hint: 'Job loss, bills, legal, housing' },
+        { id: CRISIS_CLUSTERS[4]?.id || 'service', ico: '🛡️', title: 'Trauma, Service & Storms', hint: 'Responders, veterans, recovery' }
+      ];
       const gridHost = el('div', { class: 'v3042-crisis-grid block-gap-sm', id: 'v3042-crisis-grid' });
       const drawCrisisGrid = () => {
         clear(gridHost);
+        const hasFilter = activeCluster !== 'all' || Boolean(crisisQuery);
+        if (!hasFilter) {
+          gridHost.appendChild(el('div', { class: 'v307-cat-grid' }, CAT_VISUALS.map(cv => el('button', {
+            type: 'button',
+            class: 'v307-cat-tile',
+            onClick: () => { activeCluster = cv.id; drawCrisisGrid(); }
+          }, [
+            el('span', { class: 'v307-cat-ico', text: cv.ico }),
+            el('span', { class: 'v307-cat-title', text: cv.title }),
+            el('span', { class: 'v307-cat-hint', text: cv.hint })
+          ]))));
+          return;
+        }
+        if (activeCluster !== 'all') {
+          const curCat = CAT_VISUALS.find(x => x.id === activeCluster);
+          gridHost.appendChild(el('div', { class: 'stack-row block-gap-xs' }, [
+            el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '← All Categories', onClick: () => { activeCluster = 'all'; drawCrisisGrid(); } }),
+            curCat ? el('strong', { text: curCat.ico + ' ' + curCat.title }) : null
+          ].filter(Boolean)));
+        }
         const filtered = CRISIS_PLAYBOOKS_32.filter(c => {
           if (activeCluster !== 'all' && c.cluster !== activeCluster) return false;
           if (crisisQuery && !(c.label.toLowerCase().includes(crisisQuery) || c.id.toLowerCase().includes(crisisQuery))) return false;
@@ -572,12 +586,19 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
           gridHost.appendChild(el('button', {
             type: 'button',
             'data-crisis-id': c.id,
-            class: gs.activeCrisisId === c.id ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
-            text: c.label,
+            class: gs.activeCrisisId === c.id ? 'v307-guide-row is-active' : 'v307-guide-row',
             onClick: () => { saveGrowthState({ activeCrisisId: c.id }); draw(); }
-          }));
+          }, [
+            el('span', { text: c.label }),
+            el('span', { class: 'muted', text: '›' })
+          ]));
         });
       };
+      searchIn.addEventListener('input', () => {
+        crisisQuery = searchIn.value.trim().toLowerCase();
+        drawCrisisGrid();
+      });
+      const clusterBar = el('div', { hidden: true });
       drawCrisisGrid();
 
       const activeCrisis = resolveCrisisPlaybook(gs.activeCrisisId);
@@ -644,8 +665,8 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
       branchCard.append(
         el('h3', { text: '2. Daily Walk — Monday–Saturday Rhythm' }),
         el('div', { class: 'card block-gap-sm' }, [
-          el('strong', { text: '🙏 Quiet Prayer Timer (3 / 5 / 10 Min)' }),
-          el('p', { class: 'muted block-gap-xs', text: 'Morning surrender · Midday intercession · Evening Examen.' }),
+          el('strong', { text: '🙏 Quiet Prayer Timer' }),
+          el('p', { class: 'muted block-gap-xs', text: 'Morning surrender · Midday intercession · Evening gratitude & reflection.' }),
           el('div', { class: 'stack-row block-gap-xs' }, [3, 5, 10].map(m => el('button', {
             type: 'button',
             class: 'chip-btn chip-compact',
@@ -657,7 +678,7 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
         el('div', { class: 'card block-gap-sm' }, [
           el('span', { class: 'badge badge-emerald', text: 'Sunday-to-Monday Bridge · Pastor-Approved' }),
           el('strong', { class: 'block-gap-xs', text: ' ' + bridge.title + ' (' + bridge.scripture + ')' }),
-          el('ul', { class: 'data-list block-gap-xs' }, (bridge.steps || []).map(st => el('li', { class: 'muted', text: '• ' + st })))
+          el('ul', { class: 'data-list block-gap-xs' }, (bridge.steps || []).map(st => el('li', { class: 'muted', text: st })))
         ]),
         el('div', { class: 'stack-row block-gap-sm' }, [
           el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '💌 Say Thanks (No Pressure)', onClick: () => { if (typeof onOpenSayThanks === 'function') onOpenSayThanks(); } }),
@@ -904,7 +925,7 @@ export function renderCareDeskShepherdsShelfSheet(container) {
       el('div', { class: 'card' }, [
         el('h3', { text: '2. Sunday-to-Monday Sermon Auto-Bridge' }),
         el('div', { class: 'stack-row block-gap-xs' }, [sermonTitleIn, sermonRefIn, genBridgeBtn]),
-        el('ul', { class: 'data-list block-gap-xs' }, (bridge.steps || []).map(st => el('li', { class: 'muted', text: '• ' + st })))
+        el('ul', { class: 'data-list block-gap-xs' }, (bridge.steps || []).map(st => el('li', { class: 'muted', text: st })))
       ]),
       el('div', { class: 'card' }, [
         el('h3', { text: '3. Care-to-Community Rhythm & Milestone Pings' }),

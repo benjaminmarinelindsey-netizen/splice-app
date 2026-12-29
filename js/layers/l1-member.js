@@ -1484,10 +1484,10 @@ export async function openCoreDoor(doorType) {
             return el('div', { class: 'data-list' }, [
               el('div', { class: 'notice-bar notice-rose', text: 'Immediate danger? Call 911 or 988 (ASL & Spanish "Ayuda" available). Suspect child or vulnerable-adult abuse? Contact 911 or county protection immediately—never wait for church review.' }),
               el('div', { class: 'notice-bar', text: stormHopeCopy }),
-              el('div', { class: 'field' }, [el('label', { text: '★ Key Question 1 of 3 · Who Needs Support?' }), proxyToggle]),
-              form.forWhom === 'proxy' ? el('div', { class: 'field' }, [el('label', { text: '★ Key Question · Do They Know You Are Reaching Out?' }), proxyConsentSel]) : null,
-              el('div', { class: 'field' }, [el('label', { text: `1. Pick a Main Category (Tap Any Box to Filter ${checklists.length} Guides)` }), groupChips]),
-              el('div', { class: 'field' }, [el('label', { text: '★ Key Question 2 of 3 · Choose Closest Situation' }), sel]),
+              el('div', { class: 'field' }, [el('label', { class: 'v307-key-q', text: '★ Key Question 1 of 3 · Who Needs Support?' }), proxyToggle]),
+              form.forWhom === 'proxy' ? el('div', { class: 'field' }, [el('label', { class: 'v307-key-q', text: '★ Key Question · Do They Know You Are Reaching Out?' }), proxyConsentSel]) : null,
+              el('div', { class: 'field' }, [el('label', { class: 'v307-key-q', text: '1. Pick a Main Category' }), groupChips]),
+              el('div', { class: 'field' }, [el('label', { class: 'v307-key-q', text: '★ Key Question 2 of 3 · Choose Closest Situation' }), sel]),
               active?.youthPin ? el('div', { class: 'notice-bar notice-rose', text: 'Youth Safety Pin: Call or text 988 (or text HOME to 741741) right away and stay physically present.' }) : null,
               active?.dvLock ? el('div', { class: 'notice-bar notice-rose', text: 'Domestic Safety Shield: Zero joint couples counseling. 24/7 DV Hotline: 1-800-799-7233 (Text START to 88788).' }) : null
             ]);
@@ -1764,11 +1764,11 @@ export async function openCoreDoor(doorType) {
               el('div', { class: 'field' }, [el('label', { text: 'Prayer Request' }), txt]),
               el('label', { class: 'check-tile' }, [
                 actionBridgeCb,
-                el('span', { text: `Include a Quiet ${careTeamTerm} Check-In: Let a ${careLeadTerm} reach out privately if meals, rides, or errands would also help.` })
+                el('span', { text: `Include a Quiet ${careTeamTerm} Check-In: Let a ${careLeadTerm} reach out privately if practical help or a listening ear would also lighten the load.` })
               ]),
               createPredictabilityReceipt({
                 seenBy: form.scope,
-                replyChannel: 'Neighbors praying + 1-tap "Prayer Answered" follow-up whenever ready',
+                replyChannel: 'Your chosen prayer circle + 1-tap "Prayer Answered" follow-up whenever ready',
                 replyWindow: 'Shared immediately with your chosen circle',
                 cancelNote: 'Mark answered or remove anytime.'
               })
@@ -2529,9 +2529,9 @@ function renderServe(container) {
     ariaLabel: 'Pitch In sections',
     activeKey: activeServeSub,
     lanes: [
-      { key: 'needs', label: 'Open Neighbor Needs', count: openNeedCount, countSuffix: 'open' },
-      { key: 'gear', label: 'Tools & Neighbor Sharing' },
-      { key: 'services', label: 'Skills, Trades & Advice', count: getNeighborBulletin(getChurchDNA()).length }
+      { key: 'needs', label: 'Needs', count: openNeedCount },
+      { key: 'gear', label: 'Tools & Gear' },
+      { key: 'services', label: 'Skills', count: getNeighborBulletin(getChurchDNA()).length }
     ],
     onSelect: k => { l1Local.serveSub = k; notify(); }
   });
@@ -2575,71 +2575,62 @@ function renderServe(container) {
       : safeListings.filter(item => item.lane === l1Local.bulletinLane);
     const benches = getAskAProBenches();
 
+    const catSel = el('select', { class: 'select', 'aria-label': 'Filter skills category' }, [
+      { k: 'all', lbl: `Category: All (${safeListings.length})` },
+      { k: 'chores', lbl: 'Chores & Home' },
+      { k: 'meals', lbl: 'Meals' },
+      { k: 'rides', lbl: 'Rides & Errands' },
+      { k: 'tech', lbl: 'Tech & Paperwork' },
+      { k: 'tutoring', lbl: 'Tutoring' },
+      { k: 'babysitting', lbl: 'Babysitting (Private)' }
+    ].map(opt => el('option', { value: opt.k, text: opt.lbl, selected: l1Local.bulletinLane === opt.k })));
+    catSel.addEventListener('change', () => { l1Local.bulletinLane = catSel.value; notify(); });
+
+    const openSkillDetail = item => {
+      openSheet({
+        title: item.title,
+        subtitle: `${item.offeredBy} · ${item.area} · ${item.exchange}`,
+        bodyNodes: [
+          el('div', { class: 'data-list' }, [
+            item.lane === 'babysitting' ? el('div', { class: 'notice-bar notice-amber', text: 'Private Family Arrangement Only: Babysitting listings are a neighbor directory—not a church-operated, supervised, or insured program. Parents interview and check references directly.' }) : null,
+            el('div', { class: 'data-row' }, [el('strong', { text: 'Lead Time / Status' }), el('span', { class: 'muted', text: item.paused ? 'Full / Paused' : (item.leadTime || 'Flexible') })]),
+            item.certs ? el('div', { class: 'data-row' }, [el('strong', { text: 'Experience' }), el('span', { class: 'muted', text: item.certs })]) : null,
+            item.notes ? el('p', { class: 'muted', text: item.notes }) : null
+          ].filter(Boolean))
+        ],
+        footerNodes: [
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: item.paused ? 'Resume' : 'Pause', onClick: () => { toggleNeighborBulletinPause(item.id); closeShell(true); notify(); } }),
+          el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: 'Send Note ✓', onClick: () => { closeShell(true); showToast(item.parentManaged ? `Inquiry routed directly to parent/guardian for ${item.offeredBy} (zero under-18 direct messaging).` : `Plan-ahead note sent to ${item.offeredBy} (${item.leadTime}).`); } })
+        ]
+      });
+    };
+
     container.appendChild(el('div', { id: 'l1-serve-services', class: 'card card-harbor card-spaced' }, [
       el('div', { class: 'card-head' }, [
-        el('div', {}, [
-          el('h2', { text: 'Member Services & Favors (Plan Ahead)' }),
-          el('p', { class: 'muted', text: 'Connect ahead of time for yard help, dog walking, cooking, teen side-work, or private family babysitting.' })
-        ]),
-        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ Offer Practical Help', onClick: openNeighborBulletinPostSheet })
+        el('h2', { text: 'Member Services & Favors' }),
+        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ Offer Help', onClick: openNeighborBulletinPostSheet })
       ]),
-      el('div', { class: 'bulletin-lane-bar block-gap-sm' }, [
-        el('div', { class: 'stage-tabs' }, [
-          { k: 'all', lbl: `All (${safeListings.length})` },
-          { k: 'chores', lbl: 'Chores & Home' },
-          { k: 'meals', lbl: 'Meals' },
-          { k: 'rides', lbl: 'Rides & Errands' },
-          { k: 'tech', lbl: 'Tech & Paperwork' },
-          { k: 'tutoring', lbl: 'Tutoring' },
-          { k: 'babysitting', lbl: 'Babysitting (Private)' }
-        ].map(opt => el('button', {
-          type: 'button',
-          class: l1Local.bulletinLane === opt.k ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
-          text: opt.lbl,
-          onClick: () => { l1Local.bulletinLane = opt.k; notify(); }
-        })))
-      ]),
-      (l1Local.bulletinLane === 'all' || l1Local.bulletinLane === 'babysitting')
-        ? el('div', { class: 'notice-bar notice-amber block-gap-end', text: 'Private Family Arrangement Only: Babysitting listings are a neighbor directory—not a church-operated, supervised, or insured program. Parents interview and check references directly.' })
+      el('div', { class: 'v307-filter-bar-row block-gap-sm' }, [catSel]),
+      l1Local.bulletinLane === 'babysitting'
+        ? el('div', { class: 'notice-bar notice-amber block-gap-sm', text: 'Private Family Arrangement Only: Babysitting listings are a neighbor directory—not a church-operated, supervised, or insured program. Parents interview and check references directly.' })
         : null,
-      el('div', { class: 'data-list' },
+      el('div', { class: 'data-list block-gap-sm' },
         visible.length
-          ? visible.map(item => el('div', { class: 'data-row', dataset: { entryId: `service-${item.id}` } }, [
-              el('div', {}, [
-                el('strong', { text: item.title }),
-                el('div', { class: 'row-meta-pills' }, [
-                  el('span', { class: item.lane === 'babysitting' ? 'badge badge-amber' : 'badge badge-emerald', text: item.lane === 'babysitting' ? 'Private Babysitting' : 'Chores & Household' }),
-                  el('span', { class: 'badge', text: item.exchange }),
-                  item.paused ? el('span', { class: 'badge badge-rose', text: 'Full / Paused' }) : el('span', { class: 'badge badge-harbor', text: item.leadTime })
-                ]),
-                el('p', { class: 'muted block-gap-sm', text: `${item.offeredBy} · ${item.area}${item.certs ? ` · ${item.certs}` : ''}` }),
-                item.notes ? el('p', { class: 'muted', text: item.notes }) : null
-              ].filter(Boolean)),
-              el('div', { class: 'stack-row' }, [
-                el('button', {
-                  type: 'button',
-                  class: 'btn btn-neutral btn-sm',
-                  text: item.paused ? 'Resume' : 'Pause',
-                  onClick: () => {
-                    toggleNeighborBulletinPause(item.id);
-                    showToast(item.paused ? 'Listing resumed.' : 'Listing paused.');
-                    notify();
-                  }
-                }),
-                el('button', {
-                  type: 'button',
-                  class: 'btn btn-amber btn-sm',
-                  disabled: item.paused,
-                  text: item.parentManaged ? 'Message Parent' : 'Plan Ahead',
-                  onClick: () => showToast(item.parentManaged
-                    ? `Inquiry routed directly to parent/guardian for ${item.offeredBy} (zero under-18 direct messaging).`
-                    : `Plan-ahead note sent to ${item.offeredBy} (${item.leadTime}).`)
-                })
-              ])
+          ? visible.map(item => el('button', {
+              type: 'button',
+              class: 'v307-compact-row',
+              dataset: { entryId: `service-${item.id}` },
+              onClick: () => openSkillDetail(item)
+            }, [
+              el('div', { class: 'v307-compact-row-main' }, [
+                el('span', { class: 'v307-compact-row-title', text: item.title }),
+                el('div', { class: 'v307-compact-row-sub', text: `${item.lane === 'babysitting' ? 'Babysitting (Private)' : 'Chores & Home'} · ${item.exchange} · ${item.area} · ${item.offeredBy}` })
+              ]),
+              el('span', { class: 'muted', text: '›' })
             ]))
-          : [el('p', { class: 'muted', text: 'No listings in this category yet — tap "+ Offer Practical Help" to add one.' })]
+          : [el('p', { class: 'muted', text: 'No listings in this category yet — tap "+ Offer Help" to add one.' })]
       )
-    ]));
+    ].filter(Boolean)));
 
     container.appendChild(el('div', { class: 'card card-harbor' }, [
       el('div', { class: 'card-head' }, [
@@ -2785,33 +2776,27 @@ function renderServe(container) {
   mrWrap.appendChild(mrBody);
   container.appendChild(mrWrap);
   const dayStrip = getUpcomingDayStrip();
-  const filterBar = el('div', { class: 'chip-row block-gap-end' }, [
-    ...dayStrip.map(d =>
+  const whenSel = el('select', { class: 'select', 'aria-label': 'Filter by day' }, dayStrip.map(d => el('option', { value: d.key, text: `When: ${d.label}`, selected: l1Local.serveDayFilter === d.key })));
+  whenSel.addEventListener('change', () => { l1Local.serveDayFilter = whenSel.value; notify(); });
+  const activeExtraCount = [l1Local.quick15Only, l1Local.fromHomeOnly, l1Local.kidFriendlyOnly, l1Local.sandwichGenOnly, Boolean(l1Local.soloFriendlyOnly)].filter(Boolean).length;
+  const extraDrawer = el('div', { class: 'chip-row block-gap-xs', hidden: !l1Local.showExtraNeedFilters && activeExtraCount === 0 }, [
+    el('button', { type: 'button', class: 'chip-btn chip-compact', 'aria-pressed': String(l1Local.quick15Only), text: `⚡ ${t('quick15_label', '15-Min Quick')}`, onClick: () => { l1Local.quick15Only = !l1Local.quick15Only; notify(); } }),
+    el('button', { type: 'button', class: 'chip-btn chip-compact', 'aria-pressed': String(l1Local.fromHomeOnly), text: '🏠 From Home', onClick: () => { l1Local.fromHomeOnly = !l1Local.fromHomeOnly; notify(); } }),
+    el('button', { type: 'button', class: 'chip-btn chip-compact', 'aria-pressed': String(l1Local.kidFriendlyOnly), text: '👨‍👩‍👧 Kid-Friendly', onClick: () => { l1Local.kidFriendlyOnly = !l1Local.kidFriendlyOnly; notify(); } }),
+    el('button', { type: 'button', class: 'chip-btn chip-compact', 'aria-pressed': String(l1Local.sandwichGenOnly), text: '🌙 Evenings & Weekends', onClick: () => { l1Local.sandwichGenOnly = !l1Local.sandwichGenOnly; notify(); } }),
+    el('button', { type: 'button', class: 'chip-btn chip-compact', 'aria-pressed': String(Boolean(l1Local.soloFriendlyOnly)), text: '🤫 Quiet / Solo', onClick: () => { l1Local.soloFriendlyOnly = !l1Local.soloFriendlyOnly; notify(); } })
+  ]);
+  const filterBar = el('div', { class: 'block-gap-sm' }, [
+    el('div', { class: 'v307-filter-bar-row' }, [
+      whenSel,
       el('button', {
-        type: 'button', class: 'chip-btn', 'aria-pressed': String(l1Local.serveDayFilter === d.key), text: d.label,
-        onClick: () => { l1Local.serveDayFilter = d.key; notify(); }
+        type: 'button',
+        class: activeExtraCount ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
+        text: activeExtraCount ? `🎛️ Filter (${activeExtraCount})` : '🎛️ Filter',
+        onClick: () => { l1Local.showExtraNeedFilters = !l1Local.showExtraNeedFilters; extraDrawer.hidden = !extraDrawer.hidden; }
       })
-    ),
-    el('button', {
-      type: 'button', class: 'chip-btn', 'aria-pressed': String(l1Local.quick15Only), text: `⚡ ${t('quick15_label', '15-Min Quick')}`,
-      onClick: () => { l1Local.quick15Only = !l1Local.quick15Only; notify(); }
-    }),
-    el('button', {
-      type: 'button', class: 'chip-btn', 'aria-pressed': String(l1Local.fromHomeOnly), text: '🏠 From Home',
-      onClick: () => { l1Local.fromHomeOnly = !l1Local.fromHomeOnly; notify(); }
-    }),
-    el('button', {
-      type: 'button', class: 'chip-btn', 'aria-pressed': String(l1Local.kidFriendlyOnly), text: '👨‍👩‍👧 Kid-Friendly',
-      onClick: () => { l1Local.kidFriendlyOnly = !l1Local.kidFriendlyOnly; notify(); }
-    }),
-    el('button', {
-      type: 'button', class: 'chip-btn', 'aria-pressed': String(l1Local.sandwichGenOnly), text: '🌙 Evenings & Weekends',
-      onClick: () => { l1Local.sandwichGenOnly = !l1Local.sandwichGenOnly; notify(); }
-    }),
-    el('button', {
-      type: 'button', class: 'chip-btn', 'aria-pressed': String(Boolean(l1Local.soloFriendlyOnly)), text: '🤫 Quiet / Solo',
-      onClick: () => { l1Local.soloFriendlyOnly = !l1Local.soloFriendlyOnly; notify(); }
-    })
+    ]),
+    extraDrawer
   ]);
 
   const carePageAutoSlots = [];

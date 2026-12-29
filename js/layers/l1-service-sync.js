@@ -1028,7 +1028,7 @@ export function renderErrandRadarAndFreeGear(container) {
   const foodRescues = filterSafePairs(me, rawFoodRescues, { idField: 'title' });
 
   const postErrandSheet = () => {
-    const storeIn = el('input', { class: 'input', placeholder: 'e.g., Coborn’s, Pharmacy, or Hardware Store' });
+    const storeIn = el('input', { class: 'input', placeholder: 'e.g., Grocery, Pharmacy, or Hardware Store' });
     const winSel = el('select', { class: 'select', 'aria-label': 'Errand time window' }, [
       el('option', { value: '2', text: 'Heading out now (Active 2 Hours)' }),
       el('option', { value: '4', text: 'Heading out later today (Active 4 Hours)' })
@@ -1317,8 +1317,9 @@ export function renderErrandRadarAndFreeGear(container) {
     });
   };
 
+  const _gearVault = el("div");
   // Row 1: Heading Into Town + Free Gear
-  container.appendChild(el('div', { class: 'card-grid cols-2 card-spaced' }, [
+  _gearVault.appendChild(el('div', { class: 'card-grid cols-2 card-spaced' }, [
     el('div', { class: 'card card-amber' }, [
       el('div', { class: 'card-head' }, [
         el('h2', { text: 'Heading Into Town (Live 2–4 Hr Runs)' }),
@@ -1374,7 +1375,7 @@ export function renderErrandRadarAndFreeGear(container) {
   ]));
 
   // Row 2: Small Wishes & Quick Borrows + Co-Op Bulk Buy
-  container.appendChild(el('div', { class: 'card-grid cols-2 card-spaced' }, [
+  _gearVault.appendChild(el('div', { class: 'card-grid cols-2 card-spaced' }, [
     el('div', { class: 'card card-harbor' }, [
       el('div', { class: 'card-head' }, [
         el('h2', { text: 'Small Wishes & Quick 48-Hr Borrows' }),
@@ -1438,7 +1439,7 @@ export function renderErrandRadarAndFreeGear(container) {
   ]));
 
   // Row 3: 90-Minute Surplus Food Rescue (Time/Temp + Allergen Guarded)
-  container.appendChild(el('div', { class: 'card card-amber card-spaced' }, [
+  _gearVault.appendChild(el('div', { class: 'card card-amber card-spaced' }, [
     el('div', { class: 'card-head' }, [
       el('div', {}, [
         el('h2', { text: '90-Minute Surplus Food Rescue' }),
@@ -1482,6 +1483,27 @@ export function renderErrandRadarAndFreeGear(container) {
         : [el('p', { class: 'muted', text: 'No active 90-minute food rescues right now.' })]
     )
   ]));
+
+  const _cards = Array.from(_gearVault.querySelectorAll(".card"));
+  const _tileSpecs = [
+    { ico: "🚗", title: "Heading Into Town", hint: "Live 2–4 hr store & pharmacy runs", badge: errands.length + " Active", card: _cards[0] },
+    { ico: "🛋️", title: "Free Gear & Hand-Me-Downs", hint: "Furniture, kids gear & home items", badge: freeGear.length + " Listed", card: _cards[1] },
+    { ico: "🧺", title: "Small Wishes & Borrows", hint: "48-hr borrows & weekend items", badge: smallWishes.length + " Open", card: _cards[2] },
+    { ico: "🍎", title: "Co-Op Splits & Food Rescue", hint: "At-cost bulk splits & surplus pans", badge: (bulkSplits.length + foodRescues.length) + " Ready", card: _cards[3] || _cards[4] }
+  ];
+  container.appendChild(el("div", { class: "gui-tile-grid block-gap-sm", id: "v307-sharing-tiles" }, _tileSpecs.map(sp => el("button", {
+    type: "button",
+    class: "gui-tile",
+    onClick: () => openSheet({
+      title: sp.ico + " " + sp.title,
+      subtitle: sp.hint,
+      bodyNodes: sp.card ? [sp.card, ...(_cards.length > 4 && sp.card === _cards[3] ? [_cards[4]] : [])] : []
+    })
+  }, [
+    el("div", { class: "gui-tile-top" }, [el("span", { class: "gui-tile-ico", text: sp.ico }), el("span", { class: "badge badge-emerald", text: sp.badge })]),
+    el("strong", { class: "gui-tile-title", text: sp.title }),
+    el("span", { class: "gui-tile-hint", text: sp.hint })
+  ]))));
 }
 
 // ===== 7. FULL TOOL & GEAR SHED GUIDELINES & BORROWING FLOW =====

@@ -158,14 +158,14 @@ export function renderHouseholdCadenceAndPactCard(container) {
     host.append(
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
-          el('span', { class: 'badge badge-harbor', text: 'Real-Life Rhythms & Reverse-Permission Care' }),
-          el('h3', { class: 'block-gap-xs', text: '🗓️ Custody, Shift, Seasonal Anchor & Care Pact' })
-        ]),
-        buddy.graduated
-          ? el('span', { class: 'badge badge-emerald', text: 'Verified Full Helper (Graduated ✓)' })
-          : el('span', { class: 'badge badge-amber', text: `+1 Buddy Runs: ${buddy.count}/3` })
+          el('h3', { class: 'block-gap-xs', text: '🗓️ Household Schedule & Auto Care Pact' })
+        ])
       ]),
-      el('div', { class: 'stack-row block-gap-xs' }, [custodySel, shiftSel, anchorSel]),
+      el('div', { class: 'data-list block-gap-xs' }, [
+        el('div', { class: 'field' }, [el('label', { text: 'Household / Custody Rhythm' }), custodySel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Work Shift Pattern' }), shiftSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Seasonal / Travel Schedule' }), anchorSel])
+      ]),
       el('div', { class: 'notice-bar notice-emerald block-gap-sm' }, [
         el('strong', { text: 'Peacetime Care Pact: ' }),
         el('span', { text: 'If we land in the hospital, welcome a baby, or lose a loved one, do not wait for us to ask—start a 7-day porch cooler drop using our saved allergy notes (revocable anytime).' })

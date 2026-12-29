@@ -502,14 +502,18 @@ export function renderMyHouseV285Stack(container, { onUpdated, hideEnergyDrawer 
       }
     })));
 
-    container.appendChild(el('section', {
-      class: 'card block-gap-sm',
-      dataset: { entryId: 'myhouse-quick-fit' }
+    const qfSummary = [fit.way, fit.window, fit.cap].filter(Boolean).join(' · ') || 'Tap to set your 3 quick helper defaults';
+    container.appendChild(el('details', {
+      class: 'card v307-tool-drawer block-gap-sm',
+      dataset: { entryId: 'myhouse-quick-fit' },
+      open: (!fit.way && !fit.window && !fit.cap) ? '' : undefined
     }, [
-      el('strong', { text: 'Quick Fit (15 Seconds — 3 Taps)' }),
-      el('div', { class: 'field' }, [el('label', { text: '1/3 · Easiest way I help' }), pickRow('way', ['Porch Meals', 'Rides / Errands', 'Hands-On Fix', 'Prayer & Calls'])]),
-      el('div', { class: 'field' }, [el('label', { text: '2/3 · Usual open window' }), pickRow('window', ['Weekday Daytime', 'Weekday Evenings', 'Weekends', 'Flexible'])]),
-      el('div', { class: 'field' }, [el('label', { text: '3/3 · Monthly pace cap' }), pickRow('cap', ['Resting Right Now', '1 Stop / Month', '2 Stops / Month', 'Weekly'])])
+      el('summary', { text: '⚡ Quick Fit: ' + qfSummary + ' ▾' }),
+      el('div', { class: 'block-gap-xs' }, [
+        el('div', { class: 'field' }, [el('label', { text: '1/3 · Easiest way I help' }), pickRow('way', ['Porch Meals', 'Rides / Errands', 'Hands-On Fix', 'Prayer & Calls'])]),
+        el('div', { class: 'field' }, [el('label', { text: '2/3 · Usual open window' }), pickRow('window', ['Weekday Daytime', 'Weekday Evenings', 'Weekends', 'Flexible'])]),
+        el('div', { class: 'field' }, [el('label', { text: '3/3 · Monthly pace cap' }), pickRow('cap', ['Resting Right Now', '1 Stop / Month', '2 Stops / Month', 'Weekly'])])
+      ])
     ]));
   }
 

@@ -170,7 +170,6 @@ export function renderMyHouseContinuityCard(container) {
         family: 'ride',
         leadStem: 'Warm Welcome Moving Pass',
         title: pass && pass.code ? `Active code: ${pass.code}` : '14-day member-held intro for a new town',
-        detail: 'Zero church directory shared — you carry the code to your new congregation.',
         effort: pass && pass.code ? 'Active' : '2m',
         status: pass && pass.code ? 'active' : '',
         dest: 'sheet',
@@ -180,7 +179,6 @@ export function renderMyHouseContinuityCard(container) {
         family: 'visit',
         leadStem: 'Gentle & Honest Talk Prep',
         title: 'Private screen-only conversation scratchpad',
-        detail: '100% local to your screen — clears automatically when closed.',
         effort: 'Private',
         dest: 'sheet',
         onClick: () => openGentleTalkPrepSheet()
@@ -189,7 +187,6 @@ export function renderMyHouseContinuityCard(container) {
         family: 'visit',
         leadStem: '5-Min Way to Bless Someone',
         title: 'Encourage a neighbor without leaving home',
-        detail: 'Simple seated care ideas — also available on Pitch In.',
         effort: '5m',
         dest: 'sheet',
         onClick: () => openFiveMinBlessingSheet()

@@ -720,7 +720,7 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
             label: 'How Does Your Congregation Connect?',
             opts: [
               ['paper_landline', '📄 Paper Bulletin & Calls'],
-              ['mixed_generations', '👨‍👩‍👧‍👦 Mixed Phones & Seniors'],
+              ['mixed_generations', '👨‍👩‍👧‍👦 Paper, Text & Email'],
               ['existing_app', '📱 Existing Church App']
             ]
           },

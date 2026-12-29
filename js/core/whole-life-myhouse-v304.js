@@ -368,14 +368,17 @@ export function renderWholeLifeStepperDeck(container, { onOpenBlockKit = null } 
         ]),
         el('div', { class: 'field' }, [el('label', { text: 'Easiest Way I Help & Monthly Pace Cap' }), makeSingleChips('way', ['Porch Meals', 'Rides / Errands', 'Hands-On Fix', 'Prayer & Calls'], v => saveFitField('way', v)), makeSingleChips('cap', ['Resting Right Now', '1 Stop / Month', '2 Stops / Month', 'Weekly'], v => saveFitField('cap', v))]),
         el('div', { class: 'field' }, [sundayBtn]),
-        el('div', { class: 'field' }, [
-          el('label', { text: 'Crisis Playbook — How should we reach you when you’re overwhelmed?' }),
-          makeMultiChips('crisisReach', ['Text Only (No Calls)', 'Porch Drop (Skip Doorbell)', 'Check In via Spouse / Friend', 'Give 48 Hrs Then Check In']),
-          makeMultiChips('crisisComfort', ['Practical Help Over Talking', 'Sit & Pray / Listen', 'Normalcy (Coffee / Distraction)'])
-        ]),
-        el('div', { class: 'field' }, [
-          el('label', { text: 'Sensory, Communication & Home-Visit Preferences' }),
-          makeMultiChips('sensoryPrefs', ['Plain Language / Large Print', 'Voice / Landline Preferred', 'Quiet Arrival (No Knock)', 'Hearing / ASL Support', 'Stair-Free Access Needed'])
+        el('details', { class: 'card v307-tool-drawer block-gap-xs' }, [
+          el('summary', { text: '🤝 How to Check On Me (Overwhelmed & Sensory Preferences) ▾' }),
+          el('div', { class: 'field block-gap-xs' }, [
+            el('label', { text: 'When life feels heavy or overwhelming' }),
+            makeMultiChips('crisisReach', ['Text Only (No Calls)', 'Porch Drop (Skip Doorbell)', 'Check In via Spouse / Friend', 'Give 48 Hrs Then Check In']),
+            makeMultiChips('crisisComfort', ['Practical Help Over Talking', 'Sit & Pray / Listen', 'Normalcy (Coffee / Distraction)'])
+          ]),
+          el('div', { class: 'field' }, [
+            el('label', { text: 'Sensory, Communication & Home-Visit Preferences' }),
+            makeMultiChips('sensoryPrefs', ['Plain Language / Large Print', 'Voice / Landline Preferred', 'Quiet Arrival (No Knock)', 'Hearing / ASL Support', 'Stair-Free Access Needed'])
+          ])
         ]),
         el('div', { class: 'card' }, [
           el('strong', { text: 'Storm & Power-Outage Check-In (Non-Clinical)' }),
