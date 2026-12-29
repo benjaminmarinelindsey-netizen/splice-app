@@ -1,3 +1,5 @@
+import { resolveRegionalSeedPack } from './church-dna.js';
+import { getAidPartners } from './bus.js';
 /**
  * Splice™ v30.4.2 — Porch Next Steps & Growth, 4 Branching/Chaining Tracks,
  * Crisis Resource Library (3-Horizon Slider), 3-State Oscillation Engine (Active / Co-Walking / Shelter + Heavy Wave),
@@ -325,7 +327,48 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
 
       el('ul', { class: 'data-list block-gap-xs' }, horizonCopy.steps.map(st => el('li', { class: 'muted', text: '• ' + st }))),
 
-      el('strong', { class: 'block-gap-sm', text: 'Road-Tested Resources (Pastor-Curated Shelf)' }),
+      (() => {
+        const pack = resolveRegionalSeedPack(getChurchDNA(), getConfig(), getTenant());
+        const livePartners = getAidPartners(getChurchDNA()).slice(0, 3);
+        const stateLinks = [
+          { title: pack.state211Label, kind: "Local Food, Housing & Utility Directory", url: pack.state211Url },
+          ...(crisis.cluster === "financial" || /job|layoff|utility|housing|single|widow|senior/i.test(crisis.id + " " + crisis.label)
+            ? [{ title: pack.stateUtilityLabel, kind: "State Energy & Shutoff Protection", url: pack.stateUtilityUrl }]
+            : []),
+          ...(/dementia|caregiver|aging|senior|hospital|cancer|widow/i.test(crisis.id + " " + crisis.label)
+            ? [{ title: pack.stateAgingLabel, kind: "Local Respite, Meals & Mobility Closet", url: pack.stateAgingUrl }]
+            : []),
+          ...(/combat|veteran|military|gold_star|moral_injury/i.test(crisis.id + " " + crisis.label)
+            ? [{ title: pack.stateVsoLabel, kind: "Accredited Benefits & Family Support", url: pack.stateVsoUrl }]
+            : [])
+        ];
+        const statusCls = { Open: "badge badge-emerald", Thin: "badge badge-amber", Full: "badge badge-rose" };
+        return el("div", { class: "card block-gap-sm", id: "v307-playbook-local-resources" }, [
+          el("div", { class: "card-head" }, [
+            el("strong", { text: "\u{1F4CD} Local & " + pack.stateCode + " Resources (" + pack.cityLabel + ")" }),
+            el("span", { class: "badge badge-emerald", text: "Synced With Care Desk" })
+          ]),
+          el("div", { class: "data-list block-gap-xs" }, [
+            ...livePartners.map(lp => el("div", { class: "data-row" }, [
+              el("div", {}, [
+                el("strong", { text: lp.name + " (" + lp.category + ")" }),
+                el("p", { class: "muted", text: lp.note })
+              ]),
+              lp.url
+                ? el("a", { class: "btn btn-neutral btn-sm", href: lp.url, target: "_blank", rel: "noopener noreferrer", text: "Open \u2197" })
+                : el("span", { class: statusCls[lp.status] || "badge", text: lp.status === "Thin" ? "Capacity: Limited" : ("Capacity: " + lp.status) })
+            ])),
+            ...stateLinks.map(sl => el("div", { class: "data-row" }, [
+              el("div", {}, [
+                el("strong", { text: sl.title }),
+                el("p", { class: "muted", text: sl.kind })
+              ]),
+              el("a", { class: "btn btn-harbor btn-sm", href: sl.url, target: "_blank", rel: "noopener noreferrer", text: "Local Portal \u2197" })
+            ]))
+          ])
+        ]);
+      })(),
+      el("strong", { class: "block-gap-sm", text: "Road-Tested Resources (Pastor-Curated Shelf)" }),
       el('div', { class: 'data-list block-gap-xs' }, allResources.map(r => el('div', { class: 'data-row' }, [
         el('div', {}, [
           el('strong', { text: r.title }),
@@ -1125,7 +1168,9 @@ export function renderShepherdsShieldSheet(container) {
       };
     };
 
-    const fLeader = mkField('v3043-ss-leader', 'Senior Leader / Pastor Name', data.leaderName, 'e.g., Pastor Eli');
+    const _shieldPack = resolveRegionalSeedPack(getChurchDNA(), getConfig(), tenant);
+    const _resolvedLeaderVal = (!data.leaderName || (data.leaderName === "Pastor Eli" && !_shieldPack.isBuiltInMnDemo)) ? _shieldPack.primaryLeader : data.leaderName;
+    const fLeader = mkField("v3043-ss-leader", "Senior Leader / Pastor Name", _resolvedLeaderVal, "e.g., " + _shieldPack.primaryLeader);
     const fLife = mkField('v3043-ss-life', '1. Where are you finding life and joy in ministry right now?', data.lifeGiving, 'Teaching, discipling leaders, family rhythms...');
     const fDrain = mkField('v3043-ss-drain', '2. Where are you feeling drained or stretched thin?', data.draining, 'Admin bottlenecks, evening crises, unshared load...');
     const fRest = mkField('v3043-ss-rest', '3. Last real vacation & next protected week off / sabbatical target', data.nextPlannedRest, 'e.g., Last off: Oct 2026 · Next protected week: Mar 2027');

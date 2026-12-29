@@ -7031,3 +7031,47 @@ body.v3052-compact-headers .v3050-seal-hint {
   line-height: 1.35;
   padding: 16px;
 }
+
+/* === v30.7.0 WAVE 1 UX & VISUAL POLISH === */
+@media (max-width: 680px) {
+  .purpose-header { padding: 10px 14px; border-radius: 14px; }
+  .purpose-header h1 { font-size: 1.2rem; margin-bottom: 2px; }
+  .purpose-header p { font-size: 0.83rem; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+body.embed-mode .greeting-kicker, body.embed-mode .visitor-demo-strip { display: none !important; }
+body.embed-mode { padding-block-end: calc(36px + env(safe-area-inset-bottom)) !important; }
+:root[data-device="phone"] body:not(.embed-mode):not(.calm-active) { padding-block-end: calc(122px + env(safe-area-inset-bottom)); }
+:root[data-device="phone"] body:not(.embed-mode) .floating-quick-nav { bottom: calc(74px + env(safe-area-inset-bottom)); }
+.fqn-btn-safety { color: var(--rose-ink, #9f1d35); font-weight: 700; }
+.lp-step-lead { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1 1 220px; }
+.lp-check-circle { width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important; max-width: 28px !important; flex: 0 0 28px !important; padding: 0 !important; border-radius: 999px !important; border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--muted); font-size: 0.78rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.lp-check-circle.is-done { background: var(--emerald, #217a56); border-color: var(--emerald, #217a56); color: #ffffff; }
+.lp-row-collapsed { padding-block: 7px !important; align-items: center; }
+.lp-row-collapsed .lp-step-lead { align-items: center; }
+.lp-done-text { font-size: 0.86rem; font-weight: 600; color: var(--muted); }
+.launchpad-3state-card.is-graduated { padding-block: 10px; }
+.vms-launchpad-banner.is-graduated-banner { padding: 8px 12px; background: var(--surface); }
+.gui-tile-grid.is-2x2-smart { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 350px) { .gui-tile-grid.is-2x2-smart { grid-template-columns: 1fr; } }
+.gui-sheet-lane-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 4px 2px 8px; border-block-end: 1px solid var(--border); }
+.gui-sheet-lane-strip .chip-btn { flex: 0 0 auto; white-space: nowrap; }
+.shepherd-compact-card { padding: 10px 12px; gap: 8px; }
+.shepherd-compact-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.shepherd-compact-summary-btn { flex: 1 1 auto; min-width: 0; background: transparent; border: none; padding: 0; text-align: start; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+.shepherd-compact-main { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
+.shepherd-compact-sub { font-size: 0.8rem; }
+.shepherd-compact-chev { color: var(--muted); font-size: 0.9rem; padding-inline: 4px; }
+.shepherd-compact-details { padding-block-start: 8px; border-block-start: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+.shepherd-domain-slim { padding-block: 6px; }
+.care-desk-safety-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.community-res-row { flex-direction: column; align-items: stretch; gap: 8px; }
+.community-res-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.community-res-act-lbl { font-size: 0.78rem; font-weight: 600; margin-inline-end: 2px; }
+.demo-scenario-bar .demo-share-lbl { font-size: 0.78rem; font-weight: 700; align-self: center; }
+
+/* === v30.7.0 WAVE 2 FRONT-DOOR PREVIEW === */
+.seo-preview-bar { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2, var(--surface)); border: 1px solid var(--border-strong); display: flex; flex-direction: column; gap: 8px; }
+.seo-preview-lbl { font-size: 0.84rem; font-weight: 700; color: var(--text); }
+.seo-preview-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seo-preview-row .input { flex: 1 1 220px; min-width: 0; }
+.ephemeral-preview-bar { margin-bottom: 12px; }

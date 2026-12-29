@@ -2021,6 +2021,7 @@ export default {
         v2520FiveWorkspaceL3UnweldedTilesMapAndDriftReady: true,
         v2530MissionFirstNewTestamentCopyAllLayersReady: true,
         v2540ShellRafFixAndLiveBrowserDoorAuditReady: true,
+        v3070Wave1And2PolishReady: true,
         latencyMs: Date.now() - t0,
         checkedAt: new Date().toISOString()
       }, 200, origin);
@@ -2095,6 +2096,56 @@ export default {
         await appendAuditChain(env, tenantId, 'CONFIG_UPDATED', viewerRole, `practice=${Boolean(body.config.practiceMode)}`);
       }
       return jsonResp({ ok: true, tenantId }, 200, origin);
+    }
+
+    // 3B. v30.7.0 KV-Cached Local 211 & County Community Resources by ZIP (Zero PII)
+    if (url.pathname === "/api/local-resources" && request.method === "GET") {
+      const rawZip = String(url.searchParams.get("zip") || "").replace(/[^0-9]/g, "").slice(0, 5);
+      const stateCode = String(url.searchParams.get("state") || "").replace(/[^A-Za-z]/g, "").toUpperCase().slice(0, 2) || "US";
+      const city = String(url.searchParams.get("city") || "").trim().slice(0, 48);
+      const cacheKey = "aid211:" + (rawZip || stateCode);
+      if (env.SPLICE_KV) {
+        const cached = await env.SPLICE_KV.get(cacheKey, "json").catch(() => null);
+        if (cached && Array.isArray(cached.resources)) {
+          return jsonResp({ ok: true, cached: true, ...cached }, 200, origin);
+        }
+      }
+      let resources = [];
+      if (rawZip.length === 5 && env.API_211_KEY) {
+        try {
+          const qUrl = "https://api.211.org/search/v2/query?keywords=food+pantry+utility+rent&location=" + encodeURIComponent(rawZip) + "&size=6";
+          const r211 = await fetch(qUrl, {
+            headers: { "Api-Key": env.API_211_KEY, Accept: "application/json" },
+            signal: typeof AbortSignal?.timeout === "function" ? AbortSignal.timeout(4000) : undefined
+          });
+          if (r211.ok) {
+            const j = await r211.json().catch(() => null);
+            const hits = Array.isArray(j?.results) ? j.results : [];
+            resources = hits.slice(0, 6).map((h, i) => ({
+              id: "aid211_" + rawZip + "_" + i,
+              name: String(h.nameOrganization || h.nameService || "Local 211 Partner").slice(0, 80),
+              category: String(h.taxonomyTerm || "Community Aid").slice(0, 40),
+              status: "Open",
+              note: String(h.descriptionService || "Verified via 211 National Data Platform").slice(0, 140),
+              url: /^https:\/\//i.test(String(h.url || "")) ? String(h.url).slice(0, 180) : ""
+            }));
+          }
+        } catch { /* fallback below */ }
+      }
+      if (!resources.length) {
+        const area = city || (stateCode !== "US" ? (stateCode + " Local") : "Local");
+        const st211 = { PA: "https://www.pa211.org", MN: "https://www.211unitedway.org", TX: "https://www.211texas.org", CA: "https://www.211ca.org", FL: "https://www.fl211.org", NY: "https://www.211nys.org", OH: "https://www.211oh.org", MI: "https://www.mi211.org", NC: "https://nc211.org", VA: "https://www.211virginia.org", WA: "https://wa211.org" };
+        resources = [
+          { id: "aid_zip_1", name: area + " Food Pantry & 211 Directory", category: "Food", status: "Open", note: "Dial 211 or check local pantry hours for ZIP " + (rawZip || stateCode), url: st211[stateCode] || "https://www.211.org" },
+          { id: "aid_zip_2", name: stateCode + " LIHEAP & County Energy Assistance", category: "Utilities / Energy", status: "Open", note: "Heating, cooling & shutoff protection grants", url: stateCode === "PA" ? "https://www.compass.state.pa.us" : "https://www.acf.hhs.gov/ocs/programs/liheap" },
+          { id: "aid_zip_3", name: area + " Area Agency on Aging & VSO Bridge", category: "Seniors / Veterans", status: "Open", note: "Caregiver respite vouchers, mobility ramps & accredited VSO benefits", url: "https://eldercare.acl.gov" }
+        ];
+      }
+      const payload = { zip: rawZip, stateCode, source: env.API_211_KEY ? "211_ndp_v2" : "state_211_directory", resources };
+      if (env.SPLICE_KV) {
+        await env.SPLICE_KV.put(cacheKey, JSON.stringify(payload), { expirationTtl: 2592000 }).catch(() => {});
+      }
+      return jsonResp({ ok: true, cached: false, ...payload }, 200, origin);
     }
 
     // 4. Rollcall Diagnostics

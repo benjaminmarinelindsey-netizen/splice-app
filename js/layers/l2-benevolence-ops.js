@@ -1,3 +1,5 @@
+import { resolveRegionalSeedPack } from '../core/church-dna.js';
+import { getBenevolenceGuardrails, saveBenevolenceGuardrails } from '../core/bus.js';
 import { renderFiduciaryQboAplosAndResourceMultiplierDrawer } from './w16-build-d-enterprise-freeze.js';
 import { renderStandaloneScreeningGuardCard } from './w5-desk-safeguards.js';
 /**
@@ -247,7 +249,7 @@ function openMicroBlessingReimbursementSheet(onSaved) {
 
   const volIn = el('input', { class: 'input', maxlength: '48', placeholder: 'Volunteer who purchased the item(s) (e.g., Rachel M.)' });
   const appIn = el('input', { class: 'input', maxlength: '48', placeholder: 'Approving Care Lead or Treasurer (must be a different person)' });
-  const merchIn = el('input', { class: 'input', maxlength: '64', placeholder: 'Store or Pharmacy name on receipt (e.g., Coborn’s or Walgreens)' });
+  const merchIn = el('input', { class: 'input', maxlength: '64', placeholder: 'Store or Pharmacy name on receipt (e.g., ' + resolveRegionalSeedPack(undefined, getConfig(), getTenant()).groceryVendor + ' or Pharmacy)' });
   const dateIn = el('input', { class: 'input', type: 'date', value: todayIso, 'aria-label': 'Receipt purchase date' });
   const amtIn = el('input', { class: 'input', type: 'number', min: '1', max: '50', step: '0.01', placeholder: 'Exact receipt total up to $50.00 (e.g., 28.45)' });
   const itemsIn = el('input', { class: 'input', maxlength: '110', placeholder: 'Tangible items only (e.g., Pediatric fever reducer, soup & bread — zero cash/gift cards)' });
@@ -774,7 +776,59 @@ function openRecordBenevolenceSheet(onSaved) {
 }
 // ===== 6. RENDER 2026 IRS BENEVOLENCE VAULT, MICRO-BLESSINGS & 30/60/90 REBUILD PLANS =====
 export function renderBenevolenceVault(container) {
-  renderFiduciaryQboAplosAndResourceMultiplierDrawer(container);
+    const openBenevolenceGuardrailsSheet = onSaved => {
+    const activeJ = getJurisdictionSync(getActiveStateCode());
+    const gr = getBenevolenceGuardrails();
+    const w9In = el("input", { class: "input", type: "number", min: "100", max: "1900", step: "50", value: String(gr.earlyW9ThresholdDollars) });
+    const dualIn = el("input", { class: "input", type: "number", min: "0", max: "500", step: "25", value: String(gr.dualApprovalMinDollars) });
+    const microIn = el("input", { class: "input", type: "number", min: "10", max: "50", step: "5", value: String(gr.microReceiptMaxDollars) });
+    const noteIn = el("textarea", {
+      class: "textarea", rows: "3", maxlength: "280",
+      placeholder: "Optional standing church precautions (e.g., Checks payable to utility/landlord only; max $500/quarter per household without board vote)..."
+    });
+    noteIn.value = gr.customPrecautions || "";
+    openSheet({
+      title: "2026 IRS, " + activeJ.code + " & Church Guardrails",
+      subtitle: "Statutory baseline locked for safety \u00B7 Tighten thresholds or add church precautions anytime",
+      bodyNodes: [
+        el("div", { class: "data-list" }, [
+          el("div", {
+            class: "notice-bar notice-harbor",
+            text: "Statutory Baseline (Verified Dec 2026 \u00B7 Confirm mid-year updates with your CPA): Federal 1099-NEC & 1099-MISC reporting lock is $2,000/yr (" + activeJ.code + " threshold: $" + (activeJ.tax1099?.stateThreshold || 2000).toLocaleString() + "). Box 10 Attorney ($600) & Box 6 Medical/Counseling (includes corporations) require W-9s; 1099-K card payments, property-manager rent, and <=$50 itemized Accountable Plan receipts stay exempt."
+          }),
+          el("div", { class: "card" }, [
+            el("strong", { text: "Customizable Church Precautions (Within Statutory Safety Floor)" }),
+            el("div", { class: "cols-2 card-grid block-gap-xs" }, [
+              el("div", { class: "field" }, [el("label", { text: "Early W-9 Prompt At ($100\u2013$1,900)" }), w9In]),
+              el("div", { class: "field" }, [el("label", { text: "Dual-Approval Floor ($0\u2013$500)" }), dualIn])
+            ]),
+            el("div", { class: "field block-gap-xs" }, [el("label", { text: "Neighbor Supply Receipt Max ($10\u2013$50 Cap)" }), microIn]),
+            el("div", { class: "field block-gap-xs" }, [el("label", { text: "Standing Board / Treasurer Precautions" }), noteIn])
+          ])
+        ])
+      ],
+      footerNodes: [
+        el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Close", onClick: () => closeShell(true) }),
+        el("button", {
+          type: "button",
+          class: "btn btn-emerald btn-sm",
+          text: "Save Church Guardrails \u2713",
+          onClick: () => {
+            saveBenevolenceGuardrails({
+              earlyW9ThresholdDollars: w9In.value,
+              dualApprovalMinDollars: dualIn.value,
+              microReceiptMaxDollars: microIn.value,
+              customPrecautions: noteIn.value
+            });
+            closeShell(true);
+            showToast("Saved custom church benevolence guardrails \u2713");
+            if (typeof onSaved === "function") onSaved();
+          }
+        })
+      ]
+    });
+  };
+  renderFiduciaryQboAplosAndResourceMultiplierDrawer(container, { mode: "treasurer" });
   const card = el('div', { id: 'l2-vault', class: 'card card-emerald card-spaced' });
   container.appendChild(card);
 
@@ -872,25 +926,34 @@ export function renderBenevolenceVault(container) {
       ])
     ]));
 
-    card.appendChild(el('div', {
-      class: 'notice-bar notice-harbor block-gap-sm',
-      text: '2026 IRS Guardrails: Federal Form 1099-NEC and 1099-MISC thresholds are $2,000 per payee/year (W-9 heads-up at $1,500 YTD). Box 6 Medical/Counseling (no corporate exemption), Box 10 Attorney ($600), and strict states ($600–$1,200) trigger early W-9 prompts, while 1099-K card payments, property-manager rent, and <=$50 itemized Accountable Plan reimbursements stay exempt.'
-    }));
+        const gr = getBenevolenceGuardrails();
+    const stateFloorDollars = Number(activeJ.tax1099?.stateThreshold || 2000);
+    const effectiveEarlyW9Cents = Math.min(stateFloorDollars, gr.earlyW9ThresholdDollars) * 100;
+    const customEarlyW9Vendors = vendorTotals.filter(v => v.reportableCents >= effectiveEarlyW9Cents && !v.w9OnFile);
 
+    card.appendChild(el("div", { class: "stack-row block-gap-sm" }, [
+      el("button", {
+        type: "button",
+        class: "chip-btn chip-compact",
+        text: "\u24D8 2026 IRS, " + activeJ.code + " & Church Guardrails (W-9 Alert @ $" + Math.round(effectiveEarlyW9Cents / 100).toLocaleString() + " \u00B7 Edit)",
+        onClick: () => openBenevolenceGuardrailsSheet(draw)
+      })
+    ]));
+    if (gr.customPrecautions) {
+      card.appendChild(el("div", {
+        class: "notice-bar notice-emerald block-gap-xs",
+        text: "\u{1F4CC} Church Policy (Updated " + gr.updatedAt + "): " + gr.customPrecautions
+      }));
+    }
     if (box6Or10NeedsW9.length) {
-      card.appendChild(el('div', {
-        class: 'notice-bar notice-rose block-gap-sm',
-        text: `Box 10 Attorney ($600 Lock) & Medical/Counseling Clinic W-9 Check (No Corporate Exemption): Collect Form W-9 from ${box6Or10NeedsW9.map(w => `${w.vendorName} ($${(w.cents / 100).toFixed(0)})`).join(', ')} before issuing additional check/ACH payments.`
+      card.appendChild(el("div", {
+        class: "notice-bar notice-rose block-gap-sm",
+        text: "Box 10 Attorney ($600 Lock) & Medical/Counseling W-9 Check: Collect Form W-9 from " + box6Or10NeedsW9.map(w => w.vendorName + " ($" + (w.cents / 100).toFixed(0) + ")").join(", ") + " before issuing additional check/ACH payments."
       }));
-    } else if (w9HeadsUp.length) {
-      card.appendChild(el('div', {
-        class: 'notice-bar notice-rose block-gap-sm',
-        text: `Vendor W-9 Heads-Up ($1,500+ YTD toward 2026 $2,000 Federal Threshold): Collect Form W-9 from ${w9HeadsUp.map(w => `${w.vendorName} ($${(w.reportableCents / 100).toFixed(0)})`).join(', ')} before issuing additional check/ACH payments.`
-      }));
-    } else if (w9StateFloor.length) {
-      card.appendChild(el('div', {
-        class: 'notice-bar notice-amber block-gap-sm',
-        text: `Strict-State / Early W-9 Check ($600–$1,499 YTD): Request Form W-9 from ${w9StateFloor.map(w => `${w.vendorName} ($${(w.reportableCents / 100).toFixed(0)})`).join(', ')} if paying in a $600-threshold state.`
+    } else if (customEarlyW9Vendors.length) {
+      card.appendChild(el("div", {
+        class: "notice-bar notice-amber block-gap-sm",
+        text: "Early W-9 Check ($" + Math.round(effectiveEarlyW9Cents / 100).toLocaleString() + "+ YTD in " + activeJ.code + "): Request Form W-9 from " + customEarlyW9Vendors.map(w => w.vendorName + " ($" + (w.reportableCents / 100).toFixed(0) + ")").join(", ") + " before reaching the $2,000 federal lock."
       }));
     }
 
@@ -1231,118 +1294,196 @@ export function renderScreeningExpiryRadar(container) {
   draw();
 }
 
-// ===== 10. F-075: SAFETY TEAM COMPANION, PASTORAL SABBATH SHIELD & 3-CARD CONTINUITY VAULT =====
-export function renderSafetyAndContinuity(container) {
-  const card = el('div', { id: 'l2-safety-team', class: 'card card-amber card-spaced' });
-  container.appendChild(card);
+// ===== 10. F-075: 1-TAP SAFETY & MEDICAL COMPANION + SEPARATED LEADERSHIP CONTINUITY (v30.7.0) =====
+function getResolvedSafetyContinuity() {
+  const tenant = getTenant();
+  const cfg = getConfig();
+  const pack = resolveRegionalSeedPack(undefined, cfg, tenant);
+  const raw = loadJson(SAFETY_CONT_KEY, {}) || {};
+  const backupLead = (!raw.sabbaticalBackupLead || (raw.sabbaticalBackupLead.includes("Pastor Jeremiah") && !pack.isBuiltInMnDemo))
+    ? pack.sabbaticalBench
+    : raw.sabbaticalBackupLead;
+  const rawKeys = (state.teamKeys || []).filter(k => k.status === "Active").map(k => k.name);
+  const usesDefaultDemoKeys = rawKeys.includes("Pastor Eli") && !pack.isBuiltInMnDemo;
+  const activeLeaderList = usesDefaultDemoKeys
+    ? [raw.primaryLeaderName || pack.primaryLeader, backupLead]
+    : (rawKeys.length ? rawKeys : pack.activeRosterNames);
+  return {
+    pastoralSabbathDay: raw.pastoralSabbathDay || "Friday (Protected \u2014 Auto-Routes Non-Emergencies)",
+    sabbaticalBackupLead: backupLead,
+    primaryLeaderName: raw.primaryLeaderName || cfg.primaryLeaderName || pack.primaryLeader,
+    sabbathShieldOn: raw.sabbathShieldOn !== false,
+    lastVaultBackupDate: raw.lastVaultBackupDate || "2026-12-01",
+    safetyRadioChannel: raw.safetyRadioChannel || "Channel 2 \u00B7 Medical / Lobby Lead",
+    aedLocation: raw.aedLocation || "Main Lobby Welcome Wall & Kids Check-In Desk",
+    weatherShelterArea: raw.weatherShelterArea || "Lower-Level Interior Hallway / Restrooms",
+    activeLeaderList
+  };
+}
 
+export function openSafetyCampusSettingsSheet(onSaved = null) {
+  const cont = getResolvedSafetyContinuity();
+  const radioIn = el("input", { class: "input", maxlength: "80", value: cont.safetyRadioChannel, placeholder: "e.g., Channel 2 ? Medical / Door Lead" });
+  const aedIn = el("input", { class: "input", maxlength: "100", value: cont.aedLocation, placeholder: "e.g., Main Sanctuary North Wall by Ushers Desk" });
+  const shelterIn = el("input", { class: "input", maxlength: "100", value: cont.weatherShelterArea, placeholder: "e.g., Basement Fellowship Hallway" });
+  const primaryIn = el("input", { class: "input", maxlength: "60", value: cont.primaryLeaderName, placeholder: "Lead Pastor / Primary On-Call" });
+  const backupIn = el("input", { class: "input", maxlength: "80", value: cont.sabbaticalBackupLead, placeholder: "On-Call Care Lead & Board Bench" });
+  const sabbathIn = el("input", { class: "input", maxlength: "70", value: cont.pastoralSabbathDay, placeholder: "e.g., Friday (Protected ? Auto-Routes Non-Emergencies)" });
+  openSheet({
+    title: "Customize Campus Safety, AED & Leadership Backup",
+    subtitle: "Updates 1-Tap Emergency Safety Card, Sabbath Shield, and 3-Card Continuity Backup immediately",
+    bodyNodes: [
+      el("div", { class: "data-list" }, [
+        el("div", { class: "field" }, [el("label", { text: "1. AED & First-Aid Kit Location(s)" }), aedIn]),
+        el("div", { class: "field" }, [el("label", { text: "2. Severe Weather / Tornado Interior Shelter" }), shelterIn]),
+        el("div", { class: "field" }, [el("label", { text: "3. Safety / Medical Radio Channel or Lead Contact" }), radioIn]),
+        el("div", { class: "cols-2 card-grid" }, [
+          el("div", { class: "field" }, [el("label", { text: "Primary Pastor / Shepherd" }), primaryIn]),
+          el("div", { class: "field" }, [el("label", { text: "Sabbath / Sabbatical Backup Lead" }), backupIn])
+        ]),
+        el("div", { class: "field" }, [el("label", { text: "Protected Weekly Rest / Sabbath Window" }), sabbathIn])
+      ])
+    ],
+    footerNodes: [
+      el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Cancel", onClick: () => closeShell(true) }),
+      el("button", {
+        type: "button",
+        class: "btn btn-emerald btn-sm",
+        text: "Save Campus Safety & Leaders \u2713",
+        onClick: () => {
+          const prev = loadJson(SAFETY_CONT_KEY, {}) || {};
+          saveJson(SAFETY_CONT_KEY, {
+            ...prev,
+            safetyRadioChannel: radioIn.value.trim() || cont.safetyRadioChannel,
+            aedLocation: aedIn.value.trim() || cont.aedLocation,
+            weatherShelterArea: shelterIn.value.trim() || cont.weatherShelterArea,
+            primaryLeaderName: primaryIn.value.trim() || cont.primaryLeaderName,
+            sabbaticalBackupLead: backupIn.value.trim() || cont.sabbaticalBackupLead,
+            pastoralSabbathDay: sabbathIn.value.trim() || cont.pastoralSabbathDay
+          });
+          closeShell(true);
+          showToast("Saved campus AED, comms & backup leaders \u2713");
+          if (typeof onSaved === "function") onSaved();
+        }
+      })
+    ]
+  });
+}
+
+export function openChurchSafetyCompanionCard() {
+  const tenant = getTenant();
+  const cont = getResolvedSafetyContinuity();
+  const activeJ = getJurisdictionSync(getActiveStateCode());
+  openQuickCard({
+    title: tenant.name + " \u2014 Emergency Safety & Medical Card",
+    subtitle: "Comms: " + cont.safetyRadioChannel + " \u00B7 AED: " + cont.aedLocation,
+    printable: true,
+    wakeLock: true,
+    items: [
+      { label: "1. Medical Emergency / Collapse (Call 911 First)", detail: "AED Location: " + cont.aedLocation + ". Station 1 greeter at front curb to wave in EMS, bring AED + first-aid kit, clear aisle calmly." },
+      { label: "2. Severe Weather / Shelter-in-Place", detail: "Shelter Area: " + cont.weatherShelterArea + ". Guide kids rooms with Two-Adult rosters to interior shelter and verify headcount." },
+      { label: "3. Distressed Visitor (2-Person Calm Response)", detail: "Radio " + cont.safetyRadioChannel + ". Never respond solo; offer a quiet lobby seat and water; dial 911 immediately if any threat or weapon appears." },
+      { label: "4. Missing Child (Code Calm)", detail: "Station 1 volunteer at every exterior door immediately, check classrooms/restrooms first, alert parents & call 911 within 3 minutes if unlocated." },
+      { label: "5. " + activeJ.code + " Direct Statutory Reporting Lines", detail: "Child: " + activeJ.childHotline + " \u00B7 Vulnerable Adult: " + activeJ.adultHotline + " \u00B7 911 / 988 (logging in Splice never replaces direct reporting)." }
+    ]
+  });
+}
+
+export function renderLeadershipContinuityCard(container) {
+  if (!container) return;
+  const card = el("div", { class: "card card-harbor card-spaced", id: "v307-leadership-continuity-card" });
+  container.appendChild(card);
   const draw = () => {
     clear(card);
-    const cont = loadJson(SAFETY_CONT_KEY, { ...DEFAULT_CONTINUITY });
+    const cont = getResolvedSafetyContinuity();
     const tenant = getTenant();
     const cfg = getConfig();
     const activeJ = getJurisdictionSync(getActiveStateCode());
-
-    card.appendChild(el('div', { class: 'card-head' }, [
-      el('div', {}, [
-        el('h2', { text: 'Safety Team Companion, Sabbath Shield & Continuity Vault' }),
-        el('p', {
-          class: 'muted',
-          text: `Sunday medical & weather quick cards, ${activeJ.name} direct reporting lines, protected pastoral rest & offline 3-Card Continuity Backup.`
-        })
-      ]),
-      el('span', {
-        class: cont.sabbathShieldOn ? 'badge badge-emerald' : 'badge badge-amber',
-        text: cont.sabbathShieldOn ? 'Sabbath Shield ON ✓' : 'Sabbath Shield Off'
-      })
-    ]));
-
-    card.appendChild(el('div', {
-      class: 'notice-bar notice-rose block-gap-sm',
-      text: `${activeJ.code} Direct Reporting Hotlines: Child Protection (${activeJ.childHotline}) · Adult Protection (${activeJ.adultHotline}) · Emergency 911 / 988. Logging inside Splice never replaces or delays direct statutory reporting.`
-    }));
-
-    card.appendChild(el('div', { class: 'data-list block-gap-sm' }, [
-      el('div', { class: 'data-row' }, [
-        el('div', {}, [
-          el('strong', { text: 'Pastoral Sabbath Shield' }),
-          el('p', { class: 'muted', text: `${cont.pastoralSabbathDay} · Backup Lead: ${cont.sabbaticalBackupLead}` })
+    card.append(
+      el("div", { class: "card-head" }, [
+        el("div", {}, [
+          el("h3", { text: "Pastoral Sabbath Shield & 3-Card Continuity Vault" }),
+          el("p", { class: "muted", text: cont.pastoralSabbathDay + " \u00B7 Backup: " + cont.sabbaticalBackupLead })
         ]),
-        el('button', {
-          type: 'button',
-          class: cont.sabbathShieldOn ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-          text: cont.sabbathShieldOn ? 'Protected ✓' : 'Turn On Shield',
-          onClick: () => {
-            cont.sabbathShieldOn = !cont.sabbathShieldOn;
-            saveJson(SAFETY_CONT_KEY, cont);
-            showToast(cont.sabbathShieldOn
-              ? 'Pastoral Sabbath Shield ON — routine items hold cleanly until next workday.'
-              : 'Pastoral Sabbath Shield paused.');
-            draw();
-          }
-        })
-      ]),
-      el('div', { class: 'data-row' }, [
-        el('div', {}, [
-          el('strong', { text: 'Safety & Medical Team Companion' }),
-          el('p', { class: 'muted', text: `Comms: ${cont.safetyRadioChannel} · AED location, severe weather shelter, and calm medical-911 steps.` })
-        ]),
-        el('button', {
-          type: 'button',
-          class: 'btn btn-rose-outline btn-sm',
-          text: 'Open Safety Card',
-          onClick: () => openQuickCard({
-            title: `${tenant.name} — Safety & Medical Team Companion`,
-            subtitle: 'Print for Ushers, Greeters & Safety Leads (Calm, Neighborly Response)',
-            printable: true,
-            wakeLock: true,
-            items: [
-              { label: '1. Medical Emergency / Collapse', detail: 'Call 911 immediately, station 1 greeter at the front curb to wave in EMS, bring AED + first-aid kit, clear aisle calmly.' },
-              { label: '2. Severe Weather / Tornado Warning', detail: 'Pause service calmly, guide kids rooms with Two-Adult rosters to interior lower-level shelter areas, verify headcount.' },
-              { label: '3. Distressed Visitor', detail: '2-person calm de-escalation (never solo), offer a quiet lobby seat and water, call 911 immediately if any threat or weapon appears.' },
-              { label: '4. Missing Child ("Code Calm")', detail: 'Station 1 volunteer at each exterior door immediately, check classrooms/restrooms first, alert parents & call 911 within 3 minutes if unlocated.' },
-              { label: `5. ${activeJ.code} Statutory Abuse Hotlines`, detail: `Child: ${activeJ.childHotline} · Vulnerable Adult: ${activeJ.adultHotline} · 911 / 988.` }
-            ]
-          })
-        })
-      ]),
-      el('div', { class: 'data-row' }, [
-        el('div', {}, [
-          el('strong', { text: 'Sabbatical Handoff & 3-Card Continuity Vault Backup' }),
-          el('p', {
-            class: 'muted',
-            text: `Last 3-Card Offline Print Backup: ${cont.lastVaultBackupDate} · Keeps care moving smoothly during a pastoral sabbatical or sudden illness.`
-          })
-        ]),
-        el('div', { class: 'stack-row' }, [
-          el('button', {
-            type: 'button',
-            class: 'btn btn-harbor btn-sm',
-            text: '3-Card Vault Backup',
+        el("div", { class: "stack-row" }, [
+          el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "\u270F\uFE0F Edit Leaders", onClick: () => openSafetyCampusSettingsSheet(draw) }),
+          el("button", {
+            type: "button",
+            class: cont.sabbathShieldOn ? "btn btn-emerald btn-sm" : "btn btn-neutral btn-sm",
+            text: cont.sabbathShieldOn ? "Sabbath Protected \u2713" : "Turn On Shield",
             onClick: () => {
-              cont.lastVaultBackupDate = new Date().toISOString().slice(0, 10);
-              saveJson(SAFETY_CONT_KEY, cont);
-              openQuickCard({
-                title: `${tenant.name} — 3-Card Continuity Vault Backup`,
-                subtitle: 'Print 3 sealed copies (Senior Pastor, Lead Elder, Church Safe) — Zero member secrets inside',
-                printable: true,
-                wakeLock: true,
-                items: [
-                  { label: 'Card 1 · Key Roles & On-Call Rotation', detail: `Active Leaders: ${(state.teamKeys || []).filter(k => k.status === 'Active').map(k => k.name).join(', ')} · Sabbatical Backup: ${cont.sabbaticalBackupLead}.` },
-                  { label: 'Card 2 · Civic Hub & State Lifeline Directory', detail: `Care Desk: ${tenant.carePhone} · 911 / 988 / 211 · Child (${activeJ.childHotline}) · Adult (${activeJ.adultHotline}).` },
-                  { label: 'Card 3 · Technical & Domain Recovery', detail: `Custom Domain: www.splicetogether.com · Practice Mode: ${cfg.practiceMode ? 'ON' : 'OFF'} · Dual-Elder authority required to rotate Clergy Lock.` }
-                ]
-              });
+              const prev = loadJson(SAFETY_CONT_KEY, {}) || {};
+              saveJson(SAFETY_CONT_KEY, { ...prev, sabbathShieldOn: !cont.sabbathShieldOn });
+              showToast(!cont.sabbathShieldOn ? "Pastoral Sabbath Shield ON \u2713" : "Pastoral Sabbath Shield paused.");
               draw();
             }
           })
         ])
+      ]),
+      el("div", { class: "data-row block-gap-xs" }, [
+        el("div", {}, [
+          el("strong", { text: "3-Card Offline Continuity Vault Backup" }),
+          el("p", { class: "muted", text: "Last Print Backup: " + cont.lastVaultBackupDate + " \u00B7 Active Leaders: " + cont.activeLeaderList.join(", ") })
+        ]),
+        el("button", {
+          type: "button",
+          class: "btn btn-harbor btn-sm",
+          text: "Open 3-Card Vault",
+          onClick: () => {
+            const prev = loadJson(SAFETY_CONT_KEY, {}) || {};
+            const today = new Date().toISOString().slice(0, 10);
+            saveJson(SAFETY_CONT_KEY, { ...prev, lastVaultBackupDate: today });
+            openQuickCard({
+              title: tenant.name + " \u2014 3-Card Continuity Vault Backup",
+              subtitle: "Print 3 sealed copies (Lead Pastor, Board Chair, Church Safe) \u2014 Zero member secrets inside",
+              printable: true,
+              wakeLock: true,
+              items: [
+                { label: "Card 1 \u00B7 Key Roles & On-Call Rotation", detail: "Active Leaders: " + cont.activeLeaderList.join(", ") + " \u00B7 Sabbatical Backup: " + cont.sabbaticalBackupLead + "." },
+                { label: "Card 2 \u00B7 Civic Hub & State Lifeline Directory", detail: "Care Desk: " + tenant.carePhone + " \u00B7 911 / 988 / 211 \u00B7 Child (" + activeJ.childHotline + ") \u00B7 Adult (" + activeJ.adultHotline + ")." },
+                { label: "Card 3 \u00B7 Technical & Domain Recovery", detail: "Domain: www.splicetogether.com \u00B7 Practice Mode: " + (cfg.practiceMode ? "ON" : "OFF") + " \u00B7 Dual-Leader authority required to rotate Clergy Lock." }
+              ]
+            });
+            draw();
+          }
+        })
       ])
-    ]));
+    );
   };
+  draw();
+}
 
+export function renderSafetyAndContinuity(container, { includeContinuity = false } = {}) {
+  const card = el("div", { id: "l2-safety-team", class: "card card-rose card-spaced" });
+  container.appendChild(card);
+  const draw = () => {
+    clear(card);
+    const cont = getResolvedSafetyContinuity();
+    const activeJ = getJurisdictionSync(getActiveStateCode());
+    card.append(
+      el("div", { class: "card-head" }, [
+        el("div", {}, [
+          el("h2", { text: "\u{1FA7A} Emergency Safety & Medical Team Companion" }),
+          el("p", { class: "muted", text: "Comms: " + cont.safetyRadioChannel + " \u00B7 AED: " + cont.aedLocation + " \u00B7 Shelter: " + cont.weatherShelterArea })
+        ]),
+        el("div", { class: "stack-row" }, [
+          el("button", { type: "button", class: "btn btn-rose btn-sm", text: "\u{1FA7A} Open Live Safety Card", onClick: () => openChurchSafetyCompanionCard() }),
+          el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "\u2699\uFE0F Edit AED & Comms", onClick: () => openSafetyCampusSettingsSheet(draw) })
+        ])
+      ]),
+      el("div", { class: "stack-row block-gap-xs" }, [
+        el("a", { class: "btn btn-rose-outline btn-sm", href: "tel:911", text: "Call 911 Emergency" }),
+        el("a", { class: "btn btn-harbor btn-sm", href: "tel:988", text: "Call 988 Crisis Line" })
+      ]),
+      el("details", { class: "schematic-collapse block-gap-sm" }, [
+        el("summary", { class: "schematic-summary", text: activeJ.code + " Direct Child & Adult Protection Hotlines" }),
+        el("div", { class: "notice-bar notice-rose block-gap-xs", text: "Child Protection (" + activeJ.childHotline + ") \u00B7 Adult Protection (" + activeJ.adultHotline + ") \u00B7 911 / 988. Logging inside Splice never replaces or delays direct statutory reporting." })
+      ])
+    );
+  };
   loadStateCompliancePack().then(draw);
   draw();
+  if (includeContinuity) renderLeadershipContinuityCard(container);
 }
 // Sunday-First Staffing Summary: surfaces core Sunday team shortages before weekday requests
 export function getSundayStaffingGapSummary() {

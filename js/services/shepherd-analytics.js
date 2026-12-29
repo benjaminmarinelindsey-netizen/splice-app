@@ -67,7 +67,7 @@ export function evaluateSustainedShift(series = [], {
     sustainedShift: cusumDrop >= 0.25 && !hasConfounder,
     confounderNote: hasConfounder
       ? `Confounder noted: ${confounders.join('; ')} — hold off on assuming relational drift.`
-      : 'No weather or holiday confounder detected in this window.'
+      : 'No weather or holiday disruption in this window.'
   };
 }
 
@@ -129,12 +129,12 @@ export function buildSixDomainBrief({
       id: 'care_velocity',
       title: '2. Care Velocity & 90-Day Stability',
       signal: formatSampleQualification(careResolved90d, careTotal90d),
-      context: periodInProgress ? 'Current 90-day period in progress (hatched live total).' : 'Completed 90-day window.',
+      context: periodInProgress ? 'Current 90-day period in progress (live 90-day period).' : 'Completed 90-day window.',
       confidence: careCi.isEarlySample
         ? `Early sample (n=${careCi.n}); avoid over-reading percentages.`
         : `95% Wilson range: ${Math.round(careCi.low * 100)}%–${Math.round(careCi.high * 100)}%`,
       action: 'Pair fast meal/ride relief with Lasting Fix Checks for recurring needs.',
-      counterMetric: 'Paired with 90-day household stability (not just ticket speed)'
+      counterMetric: 'Paired with 90-day household stability (not just response speed)'
     },
     {
       id: 'helper_health',

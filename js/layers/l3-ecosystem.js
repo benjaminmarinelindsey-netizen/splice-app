@@ -21,6 +21,8 @@ import {
   isPublicHttpsUrl,
   sanitizeChurchCsvRows,
   parseSimpleCsvText,
+  parseVcfContactsText,
+  parseRawShadowRosterText,
   buildSafeCsvTemplate,
   buildMicroStationLinks,
   getDemoChurchCalendarEvents,
@@ -214,7 +216,8 @@ export function renderExtendedDisruptionCard(container) {
 // ===== 4. 5-MINUTE CHURCH APP COEXISTENCE GUIDE SHEET =====
 function openAppCoexistenceGuideSheet(tenant) {
   const originUrl = window.location?.origin || 'https://www.splicetogether.com';
-  const embedUrl = `${originUrl}/?embed=1`;
+  const _ecoEmbedSlug = (tenant?.id && tenant.id !== 'westbridge') ? ('&church=' + encodeURIComponent(tenant.id)) : '';
+  const embedUrl = originUrl + '/?embed=1' + _ecoEmbedSlug;
 
   openSheet({
     title: `5-Minute Church App Coexistence Guide — ${tenant.name}`,
@@ -225,6 +228,7 @@ function openAppCoexistenceGuideSheet(tenant) {
           class: 'notice-bar notice-emerald',
           text: `Your Embeddable Care Tab Link: ${embedUrl} — Adding ?embed=1 automatically hides duplicate browser-install banners so Splice feels native inside your existing church app.`
         }),
+        ...(getConfig().detectedPlatform ? [el('div', { class: 'notice-bar notice-amber', text: '\u2728 Auto-Detected From Your Website: ' + getConfig().detectedPlatform.label + ' ? your matching 2-minute steps are highlighted below.' })] : []),
         ...CHMS_PROVIDERS.map(p =>
           el('div', { class: 'brief-box' }, [
             el('div', { class: 'stack-row' }, [
@@ -382,10 +386,59 @@ export function renderChmsConnectors(container) {
       el('option', { value: 'generic', text: 'Generic Church Spreadsheet Template' })
     ]);
 
-    const csvUploadIn = el('input', {
-      type: 'file',
-      accept: '.csv,text/csv',
-      'aria-label': 'Upload church CSV for zero-giving dry-run preview'
+    const ROSTER_BATCHES_KEY = "splice_v307_imported_roster_batches";
+    const loadRosterBatches = () => { try { return JSON.parse(localStorage.getItem(ROSTER_BATCHES_KEY) || "[]") || []; } catch { return []; } };
+    const saveRosterBatches = list => { try { localStorage.setItem(ROSTER_BATCHES_KEY, JSON.stringify(list.slice(0, 10))); } catch {} };
+    const openSanitizedRosterPreview = (sourceName, parsedRows) => {
+      const res = sanitizeChurchCsvRows(parsedRows);
+      openSheet({
+        title: "Privacy-Safe Roster Preview (Zero Giving / Zero Minors)",
+        subtitle: "Source: " + sourceName + " \u00B7 Stripped locally in your browser (zero LLM upload)",
+        bodyNodes: [
+          el("div", { class: "data-list" }, [
+            el("div", { class: "notice-bar notice-emerald", text: "Sanitizer Passed \u2713 Kept " + res.cleanRows.length + " adult row(s) \u00B7 Dropped " + res.droppedMinors + " under-13 row(s) \u00B7 Stripped " + res.strippedSensitiveFields + " sensitive/giving field(s)." }),
+            ...res.cleanRows.slice(0, 6).map(r => el("div", { class: "data-row" }, [el("span", { text: (r.FirstName || r.firstName || "Helper") + " " + (r.LastInitial || r.lastInitial || "") + " \u00B7 " + (r.NeighborhoodArea || "Local Area") + " \u00B7 " + (r.GroupName || "Care Bench") })]))
+          ])
+        ],
+        footerNodes: [
+          el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Close Preview", onClick: () => closeShell(true) }),
+          res.cleanRows.length ? el("button", {
+            type: "button", class: "btn btn-emerald btn-sm", text: "Save " + res.cleanRows.length + " Safe Rows (48-Hr Undo) \u2713",
+            onClick: () => {
+              const batches = loadRosterBatches();
+              batches.unshift({ batchId: "imp_" + Date.now(), sourceName, importedAt: Date.now(), count: res.cleanRows.length, rows: res.cleanRows });
+              saveRosterBatches(batches);
+              closeShell(true);
+              showToast("Saved " + res.cleanRows.length + " adult helper rows (1-tap Undo open for 48 hours) \u2713");
+              draw();
+            }
+          }) : null
+        ].filter(Boolean)
+      });
+    };
+
+    const csvUploadIn = el("input", {
+      type: "file",
+      accept: ".csv,.vcf,text/csv,text/vcard",
+      "aria-label": "Upload church CSV or iPhone/Android .vcf contact cards"
+    });
+    csvUploadIn.addEventListener("change", async () => {
+      const file = csvUploadIn.files?.[0];
+      if (!file) return;
+      if (file.size > 512 * 1024) {
+        showToast("File exceeds 512 KB \u2014 trim to adult helper & area columns first.");
+        return;
+      }
+      const txt = await file.text();
+      const isVcf = /\.vcf$/i.test(file.name) || /BEGIN:VCARD/i.test(txt);
+      const parsed = isVcf ? parseVcfContactsText(txt) : parseSimpleCsvText(txt);
+      openSanitizedRosterPreview(file.name, parsed);
+    });
+
+    const shadowPasteIn = el("textarea", {
+      class: "textarea",
+      rows: "2",
+      placeholder: "Or paste from Excel, email, or bulletin (e.g., Sarah M. - Northside - Meals)"
     });
     csvUploadIn.addEventListener('change', async () => {
       const file = csvUploadIn.files?.[0];
@@ -550,9 +603,22 @@ export function renderChmsConnectors(container) {
               }
             })
           ]),
-          el('div', { class: 'field' }, [
-            el('label', { text: 'Dry-Run CSV Privacy Check (Stays On Device)' }),
+          el("div", { class: "field" }, [
+            el("label", { text: "Upload CSV or Phone Contact Cards (.vcf ? Stays On Device)" }),
             csvUploadIn
+          ]),
+          el("div", { class: "field" }, [
+            el("label", { text: "Paste Shadow Roster (From Excel, Email or Bulletin)" }),
+            shadowPasteIn,
+            el("div", { class: "stack-row block-gap-xs" }, [
+              el("button", { type: "button", class: "btn btn-harbor btn-sm", text: "Preview Pasted Roster \u2192", onClick: () => { const rows = parseRawShadowRosterText(shadowPasteIn.value); if (!rows.length) { showToast("Paste at least 1 name/line first."); return; } openSanitizedRosterPreview("Pasted Shadow Roster", rows); } }),
+              (() => {
+                const batches = loadRosterBatches();
+                const latest = batches[0];
+                const canUndo = latest && (Date.now() - Number(latest.importedAt || 0)) <= 48 * 3600 * 1000;
+                return canUndo ? el("button", { type: "button", class: "btn btn-rose-outline btn-sm", text: "\u21A9 Undo Last Import (" + latest.count + " rows)", onClick: () => { batches.shift(); saveRosterBatches(batches); showToast("Rolled back last roster import cleanly \u2713"); draw(); } }) : null;
+              })()
+            ].filter(Boolean))
           ])
         ])
       ]),

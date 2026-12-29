@@ -1,4 +1,4 @@
-import { getBespokeDemoSeeds } from './church-dna.js';
+import { getBespokeDemoSeeds, resolveRegionalSeedPack } from './church-dna.js';
 /**
  * Splice™ v19.6 — Cross-Layer Nervous System (bus.js)
  * Tenant/Campus/Member scoped storage, Practice Mode sessionStorage sandbox,
@@ -27,7 +27,8 @@ const KEYS = {
   profile3Axis: 'splice_v1932_church_profile_3axis',
   bulletin: 'splice_v1932_neighbor_bulletin',
   safetySeparation: 'splice_v196_safety_separation',
-  safetyTombstones: 'splice_v196_safety_tombstones'
+  safetyTombstones: 'splice_v196_safety_tombstones',
+  guardrails: 'splice_v307_benevolence_guardrails'
 };
 
 export const CHURCH_SIZE_BANDS = [
@@ -528,10 +529,35 @@ export function setHelperHandoffState(householdId, statusLabel) {
 // ===== LOCAL 211 & AID PARTNERS =====
 export function getAidPartners(dna = null) {
   const seeds = getBespokeDemoSeeds(dna || undefined);
+  const pack = resolveRegionalSeedPack(dna || undefined, getConfig(), { id: state?.tenantId, stateCode: getConfig()?.stateCodeOverride });
   const list = loadJson(KEYS.aid, DEFAULT_AID_PARTNERS.map(p => ({ ...p })));
-  return list.map(p => (p && p.id === 'aid_2' && !p.userEdited)
-    ? { ...p, seedOrigin: 'demo', note: seeds.aidEnergyNote }
-    : p);
+  return list.map(p => {
+    if (!p || p.userEdited) return p;
+    if (p.id === "aid_1") return { ...p, seedOrigin: "demo", name: pack.foodShelfName };
+    if (p.id === "aid_2") return { ...p, seedOrigin: "demo", name: pack.utilityAgencyName, note: seeds.aidEnergyNote };
+    if (p.id === "aid_3") return { ...p, seedOrigin: "demo", name: pack.housingAgencyName };
+    return p;
+  });
+}
+
+export function addCustomAidPartner(entry = {}) {
+  const name = String(entry.name || "").trim();
+  if (!name) return { ok: false, message: "Enter a local agency or resource name first." };
+  const list = getAidPartners();
+  const rec = {
+    id: "aid_" + Date.now(),
+    name: name.slice(0, 80),
+    category: String(entry.category || "Community Aid").trim().slice(0, 40),
+    status: ["Open", "Thin", "Full"].includes(entry.status) ? entry.status : "Open",
+    note: String(entry.note || "Local church partner").trim().slice(0, 140),
+    url: /^https:\/\//i.test(String(entry.url || "").trim()) ? String(entry.url).trim().slice(0, 180) : "",
+    lastOutcome: "Connected \u2713",
+    userEdited: true
+  };
+  list.unshift(rec);
+  saveJson(KEYS.aid, list.slice(0, 30));
+  emitBus("aid_partner_updated", rec);
+  return { ok: true, record: rec };
 }
 
 export function recordAidOutcome(partnerId, outcome) {
@@ -588,12 +614,66 @@ export function validateDistinctApprovers(approver1, approver2) {
   return { ok: true, a1, a2 };
 }
 
+export function getBenevolenceGuardrails() {
+  const saved = loadJson(KEYS.guardrails, {}) || {};
+  return {
+    earlyW9ThresholdDollars: Math.max(100, Math.min(1900, Math.round(Number(saved.earlyW9ThresholdDollars) || 1500))),
+    dualApprovalMinDollars: Math.max(0, Math.min(500, Math.round(Number(saved.dualApprovalMinDollars) || 0))),
+    microReceiptMaxDollars: Math.max(10, Math.min(50, Math.round(Number(saved.microReceiptMaxDollars) || 50))),
+    customPrecautions: String(saved.customPrecautions || "").trim().slice(0, 280),
+    updatedAt: String(saved.updatedAt || "2026-12-28")
+  };
+}
+
+export function saveBenevolenceGuardrails(patch = {}) {
+  const cur = getBenevolenceGuardrails();
+  const next = {
+    earlyW9ThresholdDollars: Math.max(100, Math.min(1900, Math.round(Number(patch.earlyW9ThresholdDollars ?? cur.earlyW9ThresholdDollars) || 1500))),
+    dualApprovalMinDollars: Math.max(0, Math.min(500, Math.round(Number(patch.dualApprovalMinDollars ?? cur.dualApprovalMinDollars) || 0))),
+    microReceiptMaxDollars: Math.max(10, Math.min(50, Math.round(Number(patch.microReceiptMaxDollars ?? cur.microReceiptMaxDollars) || 50))),
+    customPrecautions: String(patch.customPrecautions ?? cur.customPrecautions ?? "").trim().slice(0, 280),
+    updatedAt: new Date().toISOString().slice(0, 10)
+  };
+  saveJson(KEYS.guardrails, next);
+  emitBus("benevolence_guardrails_updated", next);
+  return next;
+}
+
 export function getVouchers() {
-  return loadJson(KEYS.vouchers, DEFAULT_VOUCHERS.map(v => ({ ...v })));
+  const pack = resolveRegionalSeedPack(undefined, getConfig(), { id: state?.tenantId, stateCode: getConfig()?.stateCodeOverride });
+  const list = loadJson(KEYS.vouchers, DEFAULT_VOUCHERS.map(v => ({ ...v })));
+  return list.map(v => {
+    if (!v || v.userEdited || v.id !== "vch_1") return v;
+    return {
+      ...v,
+      vendorName: pack.groceryVendor,
+      payeeState: pack.stateCode,
+      approver1: pack.backupLeader,
+      approver2: pack.primaryLeader
+    };
+  });
 }
 
 export function getVaultEntries() {
-  return loadJson(KEYS.vault, DEFAULT_VAULT.map(v => ({ ...v })));
+  const pack = resolveRegionalSeedPack(undefined, getConfig(), { id: state?.tenantId, stateCode: getConfig()?.stateCodeOverride });
+  const list = loadJson(KEYS.vault, DEFAULT_VAULT.map(v => ({ ...v })));
+  return list.map(e => {
+    if (!e || e.userEdited) return e;
+    if (e.id === "ben_1") {
+      return { ...e, vendorName: pack.landlordVendor, payeeState: pack.stateCode, approver1: pack.backupLeader, approver2: pack.primaryLeader };
+    }
+    if (e.id === "ben_2") {
+      return {
+        ...e,
+        vendorName: pack.autoVendor,
+        payeeState: pack.stateCode,
+        approver1: pack.thirdLeader,
+        approver2: pack.fourthLeader,
+        recusedLeader: pack.isBuiltInMnDemo ? e.recusedLeader : (pack.backupLeader + " (Relative \u2014 Recused)")
+      };
+    }
+    return e;
+  });
 }
 
 export function getBenevolenceBudgetCap() {
@@ -680,7 +760,7 @@ export function issueBusinessVoucher(payload) {
     vendorName,
     vendorType: payload.vendorType || 'grocery_goods',
     paymentMethod,
-    payeeState: String(payload.payeeState || 'MN').toUpperCase().slice(0, 2),
+    payeeState: String(payload.payeeState || getConfig()?.stateCodeOverride || 'MN').toUpperCase().slice(0, 2),
     paidToPropertyManager,
     amountCents,
     householdLabel: String(payload.householdLabel || 'Local Household').trim(),
@@ -740,7 +820,7 @@ export function recordBenevolenceVaultEntry(payload) {
     vendorName,
     vendorType: payload.vendorType || 'utility_direct',
     paymentMethod,
-    payeeState: String(payload.payeeState || 'MN').toUpperCase().slice(0, 2),
+    payeeState: String(payload.payeeState || getConfig()?.stateCodeOverride || 'MN').toUpperCase().slice(0, 2),
     paidToPropertyManager,
     irsForm,
     amountCents,

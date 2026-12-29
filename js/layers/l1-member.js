@@ -2537,7 +2537,24 @@ function renderServe(container) {
   });
   renderTodayPillIfNeeded(container, { spaceLabel: 'Pitch In' });
   syncActiveStopBar();
-  if (activeServeSub === 'needs') {
+  if (activeServeSub === "needs") {
+    const openOnly = (l1Local.openNeeds || []).filter(n => n.status === "open");
+    const mealCnt = openOnly.filter(n => n.category === "meals").length;
+    const rideCnt = openOnly.filter(n => n.category === "rides" || n.requiresDriving).length;
+    const yardCnt = openOnly.filter(n => n.category === "yard" || n.category === "fixes" || n.quick15).length;
+    const svcCnt = getNeighborBulletin(getChurchDNA()).length;
+    if (openOnly.length > 3) {
+      renderGuiTileShelf(container, {
+        shelfTitle: "Pick Your Lane (20-Minute Neighbor Favors)",
+        layout: "2x2",
+        tiles: [
+          { id: "l1-pitchin-smart-meals", icon: "\u{1F372}", title: "Meals & Drops", hint: "Porch dinners & grocery drops", badge: mealCnt + " Open", badgeClass: "badge-emerald", renderSheet: b => renderPitchInSignatureZone(b, { openNeeds: openOnly.filter(n => n.category === "meals"), onDownloadIcs: downloadIcsFile, onChanged: () => notify() }) },
+          { id: "l1-pitchin-smart-rides", icon: "\u{1F697}", title: "Rides & Errands", hint: "Clinic rides & pharmacy pickups", badge: rideCnt + " Open", badgeClass: "badge-harbor", renderSheet: b => renderPitchInSignatureZone(b, { openNeeds: openOnly.filter(n => n.category === "rides" || n.requiresDriving), onDownloadIcs: downloadIcsFile, onChanged: () => notify() }) },
+          { id: "l1-pitchin-smart-yard", icon: "\u{1F6E0}\uFE0F", title: "15-Min Quick & Yard", hint: "Porch steps, bulbs & quick hands", badge: yardCnt + " Open", badgeClass: "badge-amber", renderSheet: b => renderPitchInSignatureZone(b, { openNeeds: openOnly.filter(n => n.category === "yard" || n.category === "fixes" || n.quick15), onDownloadIcs: downloadIcsFile, onChanged: () => notify() }) },
+          { id: "l1-pitchin-smart-tools", icon: "\u{1F9F0}", title: "Tools & Skills", hint: "Gear shed & neighbor trades", badge: svcCnt + " Ready", badgeClass: "badge-harbor", onOpen: () => { l1Local.serveSub = "gear"; notify(); } }
+        ]
+      });
+    }
     renderPitchInSignatureZone(container, { openNeeds: l1Local.openNeeds, onDownloadIcs: downloadIcsFile, onChanged: () => notify() });
     const hasMyStops = Object.values(claimedMap || {}).some(c => c && c.status === 'claimed' && c.claimedBySelf !== false);
     renderPitchInWaveCZone(container, { onChanged: () => notify(), hasClaimedStops: hasMyStops });

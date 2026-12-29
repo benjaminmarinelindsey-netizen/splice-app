@@ -912,3 +912,90 @@ export function getBespokeDemoSeeds(dna = null) {
     ]
   };
 }
+
+/**
+ * Region-, Polity-, and Imported-Staff-Aware Seed & Local Resource Resolver (v30.7.0)
+ * Eliminates hardcoded Minnesota / demo leader leakage for custom and out-of-state churches.
+ */
+export function resolveRegionalSeedPack(dna = null, cfg = null, tenant = null) {
+  const d = dna || resolveChurchDNA();
+  const c = cfg || {};
+  const t = tenant || {};
+  const tid = String(t.id || t.slug || "").trim().toLowerCase();
+  const stateCode = String(c.stateCodeOverride || d.geo?.admin1 || t.stateCode || "MN").trim().toUpperCase() || "MN";
+  const postalCode = String(c.zipCode || c.churchZip || d.geo?.postalCode || t.zipCode || "").trim();
+  const rawCity = String(c.cityOverride || d.geo?.city || t.city || "")
+    .replace(/\(Sample\)/gi, "")
+    .split(",")[0]
+    .trim();
+  const isBuiltInMnDemo = (tid === "westbridge" || tid === "grace" || !tid) &&
+    !c.churchNameOverride && !c.churchWebsiteUrl && !c.websiteUrl && stateCode === "MN";
+  const cityLabel = rawCity || (isBuiltInMnDemo ? "Meadowbrook" : (stateCode + " Local"));
+
+  const GROCERY_BY_STATE = {
+    PA: "Weis Markets / Giant Grocery", MD: "Giant Food / Weis Grocery", VA: "Food Lion / Kroger Grocery", WV: "Kroger / Weis Grocery",
+    NY: "Wegmans / Tops Friendly Market", NJ: "ShopRite / Wegmans Grocery", MA: "Market Basket / Stop & Shop", CT: "Stop & Shop / ShopRite",
+    NH: "Hannaford Supermarket", ME: "Hannaford Supermarket", VT: "Hannaford Supermarket", RI: "Stop & Shop Grocery",
+    TX: "H-E-B Neighborhood Grocery", OK: "Crest Foods / Homeland Grocery",
+    FL: "Publix Super Market", GA: "Publix / Kroger Grocery", SC: "Publix / Food Lion", NC: "Food Lion / Harris Teeter", AL: "Publix / Winn-Dixie", TN: "Kroger / Publix Grocery",
+    CA: "Safeway / Vons Grocery", WA: "Fred Meyer / Safeway", OR: "Fred Meyer / Safeway", AZ: "Fry’s / Safeway Grocery", NV: "Smith’s / Safeway", CO: "King Soopers / Safeway",
+    IL: "Jewel-Osco / Mariano’s", IN: "Meijer / Kroger Grocery", OH: "Kroger / Giant Eagle", MI: "Meijer / SpartanNash", WI: "Festival Foods / Pick ’n Save",
+    IA: "Hy-Vee Grocery", MO: "Schnucks / Hy-Vee Grocery", KS: "Dillons / Hy-Vee Grocery", NE: "Hy-Vee / Bakers Grocery", KY: "Kroger Grocery",
+    MN: isBuiltInMnDemo ? "Coborn’s Grocery" : "Cub / Coborn’s Grocery", ND: "Hornbacher’s / Family Fare", SD: "Hy-Vee / Family Fare"
+  };
+
+  const staff = Array.isArray(c.importedStaff) ? c.importedStaff.filter(s => s && s.name) : [];
+  const shepherdTitle = d.polity?.shepherd || "Lead Pastor";
+  const careLeadTitle = d.polity?.careLead || "Care Lead";
+  const careTeamTitle = d.polity?.careTeam || "Care Team";
+
+  const primaryLeader = String(c.primaryLeaderName || staff[0]?.name || (isBuiltInMnDemo ? "Pastor Eli" : shepherdTitle)).trim();
+  const backupLeader = String(c.backupLeaderName || staff[1]?.name || (isBuiltInMnDemo ? "Deacon Sarah" : ("On-Call " + careLeadTitle))).trim();
+  const thirdLeader = String(staff[2]?.name || (isBuiltInMnDemo ? "Deacon Mark" : ("2nd " + careLeadTitle))).trim();
+  const fourthLeader = String(staff[3]?.name || (isBuiltInMnDemo ? "Elder Tim" : (careTeamTitle + " Reviewer"))).trim();
+  const sabbaticalBench = String(
+    c.sabbaticalBackupLead ||
+    (staff[1]?.name ? (staff[1].name + " & " + careTeamTitle + " Bench") : (isBuiltInMnDemo ? "Pastor Jeremiah & Senior Elder Bench" : ("On-Call " + careLeadTitle + " & " + careTeamTitle + " Bench")))
+  ).trim();
+  const activeRosterNames = staff.length
+    ? staff.slice(0, 5).map(s => s.name)
+    : (isBuiltInMnDemo ? ["Pastor Eli", "Sarah M.", "Mark D.", "Rachel K."] : [primaryLeader, backupLeader]);
+
+  const STATE_211_URLS = {
+    PA: "https://www.pa211.org", MN: "https://www.211unitedway.org", TX: "https://www.211texas.org",
+    CA: "https://www.211ca.org", FL: "https://www.fl211.org", NY: "https://www.211nys.org",
+    OH: "https://www.211oh.org", MI: "https://www.mi211.org", WI: "https://211wisconsin.communityos.org",
+    NC: "https://nc211.org", VA: "https://www.211virginia.org", WA: "https://wa211.org"
+  };
+  const STATE_UTILITY_URLS = {
+    PA: "https://www.compass.state.pa.us", MN: "https://mn.gov/commerce/energy/consumer-assistance/energy-assistance/",
+    TX: "https://www.tdhca.texas.gov/comprehensive-energy-assistance-program-ceap", NY: "https://otda.ny.gov/programs/heap/"
+  };
+
+  return {
+    isBuiltInMnDemo,
+    stateCode,
+    postalCode,
+    cityLabel,
+    groceryVendor: String(c.preferredGroceryPartner || GROCERY_BY_STATE[stateCode] || (cityLabel + " Local Grocery Partner")),
+    autoVendor: isBuiltInMnDemo ? "Meadowbrook Auto & Tire" : (cityLabel + " Auto & Tire"),
+    landlordVendor: isBuiltInMnDemo ? "Valley View Rentals LLC" : (cityLabel + " Housing Rentals LLC"),
+    foodShelfName: isBuiltInMnDemo ? "Riverview Area Food Shelf" : (cityLabel + " Area Food Pantry"),
+    utilityAgencyName: stateCode + " LIHEAP & County Energy Assistance",
+    housingAgencyName: stateCode + " 211 Emergency Housing Bridge",
+    primaryLeader,
+    backupLeader,
+    thirdLeader,
+    fourthLeader,
+    sabbaticalBench,
+    activeRosterNames,
+    state211Label: stateCode + " 211 Local Food, Rent & Utility Directory" + (postalCode ? (" (ZIP " + postalCode + ")") : ""),
+    state211Url: STATE_211_URLS[stateCode] || "https://www.211.org",
+    stateUtilityLabel: stateCode + " LIHEAP Heating / Cooling & Utility Shutoff Grant",
+    stateUtilityUrl: STATE_UTILITY_URLS[stateCode] || "https://www.acf.hhs.gov/ocs/programs/liheap",
+    stateAgingLabel: cityLabel + " / " + stateCode + " Area Agency on Aging & Caregiver Respite",
+    stateAgingUrl: "https://eldercare.acl.gov",
+    stateVsoLabel: stateCode + " Accredited County Veterans Service Office (VSO)",
+    stateVsoUrl: "https://www.va.gov/get-help-from-accredited-representative/find-rep/"
+  };
+}

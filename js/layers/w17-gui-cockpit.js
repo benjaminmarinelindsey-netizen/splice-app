@@ -145,11 +145,23 @@ if (typeof document !== "undefined") {
   if (!globalThis.__spliceW17ShellBound) { globalThis.__spliceW17ShellBound = true; const _w17ShellClosedBound = true; void _w17ShellClosedBound; document.addEventListener("splice:shell-closed", restoreStashedBackgroundTileIds); }
 }
 
-export function openMountedComponentSheet({ title, orientation = '', renderFn, detent = 'full', wideView = false, skipAutoTabs = false, hideDefaultDone = false }) {
+export function openMountedComponentSheet({ title, orientation = '', renderFn, detent = 'full', wideView = false, skipAutoTabs = false, hideDefaultDone = false, siblingLanes = [], activeLaneId = '' }) {
   restoreStashedBackgroundTileIds();
   const mountBox = el('div', { class: wideView ? 'gui-sheet-mount gui-sheet-mount-wide' : 'gui-sheet-mount', ...(skipAutoTabs ? { 'data-vms-skip-tabs': '1' } : {}) });
+  if (Array.isArray(siblingLanes) && siblingLanes.length > 1) {
+    const laneStrip = el("nav", { class: "gui-sheet-lane-strip block-gap-sm", "aria-label": "Switch tool in this section" },
+      siblingLanes.map(ln => el("button", {
+        type: "button",
+        class: "chip-btn chip-compact" + (ln.id === activeLaneId ? " is-active" : ""),
+        "aria-current": ln.id === activeLaneId ? "true" : null,
+        text: (ln.icon ? (ln.icon + " ") : "") + ln.title,
+        onClick: () => { if (typeof ln.open === "function") ln.open(); }
+      }))
+    );
+    mountBox.appendChild(laneStrip);
+  }
   if (orientation) {
-    mountBox.appendChild(el('div', { class: 'notice-bar notice-emerald block-gap-end', text: orientation }));
+    mountBox.appendChild(el("div", { class: "notice-bar notice-emerald block-gap-end", text: orientation }));
   }
   const contentBox = el('div', { class: 'data-list' });
   mountBox.appendChild(contentBox);
@@ -204,11 +216,14 @@ function inferTileVisualMeta(tile) {
 export function renderGuiTileShelf(container, { shelfTitle = 'Tools & Workflows', tiles = [], layout = 'auto' } = {}) {
   if (!container || !Array.isArray(tiles) || !tiles.length) return;
   const compact = isCompactTilesEnabled();
-  const useDuoSlim = layout === 'duo-slim' || (layout === 'auto' && !compact && tiles.length >= 5);
+  const useDuoSlim = layout === 'duo-slim';
   const section = el('div', { class: `gui-tile-section${compact ? ' is-compact' : ''}` });
   section.appendChild(el('h2', { class: 'gui-shelf-title', text: shelfTitle }));
 
-  const grid = el('div', { class: useDuoSlim ? 'gui-tile-grid is-duo-slim' : 'gui-tile-grid' });
+  const grid = el('div', { class: useDuoSlim ? 'gui-tile-grid is-duo-slim' : 'gui-tile-grid is-2x2-smart' });
+  const overflowGrid = el('div', { class: 'gui-tile-grid is-2x2-smart block-gap-sm' });
+  let overflowCount = 0;
+  const siblingLaneDefs = [];
   for (let tileIdx = 0; tileIdx < tiles.length; tileIdx++) {
     const tile = tiles[tileIdx];
     const isFeatured = useDuoSlim && tileIdx < 2;
@@ -224,11 +239,14 @@ export function renderGuiTileShelf(container, { shelfTitle = 'Tools & Workflows'
           orientation: tile.info || tile.hint || '',
           renderFn: tile.renderSheet,
           wideView: Boolean(tile.wideView),
-          skipAutoTabs: Boolean(tile.skipAutoTabs ?? true)
+          skipAutoTabs: Boolean(tile.skipAutoTabs ?? true),
+          siblingLanes: siblingLaneDefs,
+          activeLaneId: tile.id || String(tileIdx)
         });
       }
     };
 
+    siblingLaneDefs.push({ id: tile.id || String(tileIdx), icon: tile.icon || '', title: tile.title, open: triggerOpen });
     if (tile.id) _tileOpenerById.set(tile.id, triggerOpen);
     if (Array.isArray(tile.aliasIds)) {
       for (const aid of tile.aliasIds) _tileOpenerById.set(aid, triggerOpen);
@@ -309,10 +327,21 @@ export function renderGuiTileShelf(container, { shelfTitle = 'Tools & Workflows'
       ...(Array.isArray(tile.aliasIds) ? tile.aliasIds.map(aid => el('span', { id: aid, class: 'sr-only-anchor', 'aria-hidden': 'true' })) : [])
     ]);
 
-    grid.appendChild(cell);
+    if (layout === "auto" && tiles.length > 4 && tileIdx >= 4) {
+      overflowGrid.appendChild(cell);
+      overflowCount += 1;
+    } else {
+      grid.appendChild(cell);
+    }
   }
 
   section.appendChild(grid);
+  if (overflowCount > 0) {
+    section.appendChild(el("details", { class: "v285-drawer gui-more-tiles-drawer block-gap-xs" }, [
+      el("summary", { class: "v285-drawer-summary", text: "More in " + shelfTitle + " (" + overflowCount + ")" }),
+      overflowGrid
+    ]));
+  }
   container.appendChild(section);
 }
 

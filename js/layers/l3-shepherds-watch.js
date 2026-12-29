@@ -7,7 +7,7 @@
 
 import { el, clear, showToast } from '../core/dom.js';
 import { buildSixDomainBrief } from '../services/shepherd-analytics.js';
-import { state, getTerm, pushCareQueueItem, isHouseholdInHomegoingShield } from '../core/state.js';
+import { state, getConfig, updateTenantConfig, getTerm, pushCareQueueItem, isHouseholdInHomegoingShield } from '../core/state.js';
 import { loadReachPlaybooks } from '../core/data.js';
 import {
   getDriftHouseholds, logDriftOutcome, getExitThemes, addExitTheme
@@ -253,6 +253,76 @@ function openExitThemeSheet(onSaved) {
   });
 }
 
+function openShepherdsWatchMethodologySheet(brief, scripts = [], onSaved = null) {
+  const cfg = getConfig();
+  const ws = cfg.watchSettings || {};
+  const winSel = el("select", { class: "select", "aria-label": "Gentle check-in window days" }, [
+    el("option", { value: "21", text: "21 Days Quiet Below Personal Rhythm (Recommended)", selected: Number(ws.checkInWindowDays || 21) === 21 }),
+    el("option", { value: "30", text: "30 Days Quiet Below Personal Rhythm", selected: Number(ws.checkInWindowDays) === 30 }),
+    el("option", { value: "45", text: "45 Days Quiet Below Personal Rhythm (Unhurried)", selected: Number(ws.checkInWindowDays) === 45 })
+  ]);
+  const shieldSel = el("select", { class: "select", "aria-label": "Bereavement quiet shield days" }, [
+    el("option", { value: "60", text: "60-Day Bereavement & Homegoing Shield (Default)", selected: Number(ws.bereavementShieldDays || 60) === 60 }),
+    el("option", { value: "90", text: "90-Day Bereavement & Homegoing Shield", selected: Number(ws.bereavementShieldDays) === 90 }),
+    el("option", { value: "120", text: "120-Day Bereavement & Homegoing Shield", selected: Number(ws.bereavementShieldDays) === 120 })
+  ]);
+  const weatherPauseCb = el("input", { type: "checkbox", checked: ws.pauseForWeatherOrHoliday !== false });
+  openSheet({
+    title: "How Shepherd\u2019s Watch Works & Church Settings",
+    subtitle: "Warm friendship check-ins calibrated to each household\u2019s own pace \u2014 zero attendance scoring",
+    bodyNodes: [
+      el("div", { class: "data-list" }, [
+        el("div", {
+          class: "notice-bar notice-emerald",
+          text: "Built-In Family Rhythm Safeguards: Two-weekend-a-month rhythms, shift work, split-custody weekends, Quiet Weeks, and Bereavement Shields are honored automatically so families never trigger false alerts."
+        }),
+        el("div", { class: "card" }, [
+          el("strong", { text: "Customize Check-In Windows for Your Church" }),
+          el("div", { class: "field block-gap-xs" }, [el("label", { text: "1. Gentle Check-In Window" }), winSel]),
+          el("div", { class: "field block-gap-xs" }, [el("label", { text: "2. Bereavement & Homegoing Quiet Shield" }), shieldSel]),
+          el("label", { class: "check-tile block-gap-xs" }, [
+            weatherPauseCb,
+            el("span", { text: "Automatically pause check-in nudges during severe weather weekends & major holidays" })
+          ])
+        ]),
+        el("div", { class: "card" }, [
+          el("strong", { text: "How the 3 Check-In Windows Work" }),
+          el("p", { class: "muted block-gap-xs", text: "1. " + STAGE_EXPLANATIONS.before }),
+          el("p", { class: "muted block-gap-xs", text: "2. " + STAGE_EXPLANATIONS.during }),
+          el("p", { class: "muted block-gap-xs", text: "3. " + STAGE_EXPLANATIONS.after }),
+          brief?.howWeCalculatedThis ? el("p", { class: "muted block-gap-xs", text: brief.howWeCalculatedThis }) : null
+        ].filter(Boolean)),
+        el("button", {
+          type: "button",
+          class: "btn btn-neutral btn-sm",
+          text: "Open Warm Conversation Guide \u2192",
+          onClick: () => openGentleCheckInGuideSheet(scripts)
+        })
+      ])
+    ],
+    footerNodes: [
+      el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Close", onClick: () => closeShell(true) }),
+      el("button", {
+        type: "button",
+        class: "btn btn-emerald btn-sm",
+        text: "Save Watch Settings \u2713",
+        onClick: () => {
+          updateTenantConfig({
+            watchSettings: {
+              checkInWindowDays: Number(winSel.value) || 21,
+              bereavementShieldDays: Number(shieldSel.value) || 60,
+              pauseForWeatherOrHoliday: weatherPauseCb.checked
+            }
+          });
+          closeShell(true);
+          showToast("Saved Shepherd\u2019s Watch settings for your church \u2713");
+          if (typeof onSaved === "function") onSaved();
+        }
+      })
+    ]
+  });
+}
+
 export function renderShepherdsWatch(container) {
   const card = el('div', { class: 'card card-emerald block-gap-md' }, [
     el('p', { class: 'muted', text: "Loading Shepherd’s Watch…" })
@@ -276,40 +346,41 @@ export function renderShepherdsWatch(container) {
         ? households
         : households.filter(h => h.stage === activeStage);
 
-      card.appendChild(el('div', { class: 'card-head' }, [
-        el('div', {}, [
-          el('h2', { text: "🧭 Shepherd’s Watch — Catching Quiet Drift Before the Back Door Closes" }),
-          el('p', {
-            class: 'muted',
-            text: 'Notices quiet stepping back in weeks—not 6 to 12 months later—so a friend can send a warm coffee invite while relationships are still close (honors 2-of-5 Sundays, shift work & rest weeks).'
+            const queueAllEarly = Array.isArray(state.careQueue) ? state.careQueue : [];
+      const resolvedEarly = queueAllEarly.filter(q => q.status === "resolved" || q.status === "completed" || q.status === "closed").length;
+      const briefPreview = buildSixDomainBrief({
+        activeHouseholds: Math.max(households.length * 4, 12),
+        watchHouseholds: households.length,
+        careResolved90d: resolvedEarly,
+        careTotal90d: queueAllEarly.length,
+        insideCareCount: Math.max(queueAllEarly.length, 3),
+        outsideCareCount: 2,
+        periodInProgress: true
+      });
+      const ws = getConfig().watchSettings || {};
+      card.appendChild(el("div", { class: "card-head" }, [
+        el("div", {}, [
+          el("h2", { text: "\u{1F9ED} Shepherd\u2019s Watch \u2014 Gentle Check-Ins" }),
+          el("p", {
+            class: "muted",
+            text: (ws.checkInWindowDays || 21) + "-day personal rhythm window \u00B7 " + (ws.bereavementShieldDays || 60) + "-day bereavement shield \u00B7 Tap any household to expand details."
           })
         ]),
-        el('div', { class: 'stack-row' }, [
-          el('button', {
-            type: 'button',
-            class: 'how-link-btn',
-            text: 'How to Check In Warmly',
-            onClick: () => openGentleCheckInGuideSheet(scripts)
+        el("div", { class: "stack-row" }, [
+          el("button", {
+            type: "button",
+            class: "btn btn-harbor btn-sm",
+            text: "\u24D8 How this works & Adjust",
+            onClick: () => openShepherdsWatchMethodologySheet(briefPreview, scripts, draw)
           }),
-          el('button', {
-            type: 'button',
-            class: 'btn btn-neutral btn-sm',
-            text: '+ Log Departure Pattern',
+          el("button", {
+            type: "button",
+            class: "btn btn-neutral btn-sm",
+            text: "+ Departure Theme",
             onClick: () => openExitThemeSheet(draw)
           })
         ])
       ]));
-
-      const guideDetails = el('details', { class: 'schematic-collapse' }, [
-        el('summary', { class: 'schematic-summary', text: 'How Shepherd’s Watch Respects Family Rhythms & Rest' }),
-        el('div', { class: 'data-list block-gap-sm' }, [
-          el('div', { class: 'data-row' }, [el('span', { text: `1. Early Connection: ${STAGE_EXPLANATIONS.before}` })]),
-          el('div', { class: 'data-row' }, [el('span', { text: `2. Rhythm Shift: ${STAGE_EXPLANATIONS.during}` })]),
-          el('div', { class: 'data-row' }, [el('span', { text: `3. Gentle Re-Connection: ${STAGE_EXPLANATIONS.after}` })]),
-          el('div', { class: 'data-row' }, [el('span', { text: 'Built-In Schedule Filter: 2-of-5 Sundays, rotating shifts, shared custody weekends, travel dates, and rest weeks never trigger false alerts.' })])
-        ])
-      ]);
-      card.appendChild(guideDetails);
 
       card.appendChild(el('div', { class: 'stage-tabs' }, Object.entries(STAGE_LABELS).map(([key, label]) => {
         const count = key === 'all' ? households.length : households.filter(h => h.stage === key).length;
@@ -327,66 +398,61 @@ export function renderShepherdsWatch(container) {
         text: 'Logistical & follow-up cues only — do not record confessions or medical diagnoses.'
       }));
 
-      card.appendChild(el('div', { class: 'data-list shepherd-note-list' },
+            card.appendChild(el("div", { class: "data-list shepherd-note-list" },
         filtered.length
           ? filtered.map(h => {
               const factors = buildObservedFactors(h);
-              const noteBody = el('div', { class: 'shepherd-note-body measure-prose' }, [
-                el('p', { class: 'shepherd-note-cues', text: factors.join(' · ') }),
-                h.lastNote ? el('p', { class: 'shepherd-note-followup muted', text: `Logistical follow-up: ${h.lastNote}` }) : null
-              ].filter(Boolean));
-              const needsExpand = factors.join(' · ').length > 130 || (h.lastNote && h.lastNote.length > 90);
-              let expanded = false;
-              if (needsExpand) noteBody.classList.add('is-clamped');
-              const expandBtn = needsExpand
-                ? el('button', {
-                    type: 'button',
-                    class: 'how-link-btn shepherd-expand-btn',
-                    text: 'Show full note',
-                    onClick: () => {
-                      expanded = !expanded;
-                      noteBody.classList.toggle('is-clamped', !expanded);
-                      expandBtn.textContent = expanded ? 'Hide full note' : 'Show full note';
-                    }
-                  })
-                : null;
-
-              return el('article', { class: 'shepherd-note-card' }, [
-                // Zone 1: Header row
-                el('header', { class: 'shepherd-note-head' }, [
-                  el('strong', { class: 'shepherd-note-title', text: h.household }),
-                  el('span', {
-                    class: h.spaceHonored ? 'badge' : (h.stage === 'during' ? 'badge badge-amber' : 'badge badge-harbor'),
-                    text: h.statusLabel || "Haven't Seen Lately"
-                  })
+              let rowOpen = false;
+              const detailDrawer = el("div", { class: "shepherd-compact-details", hidden: true }, [
+                el("div", { class: "shepherd-note-kicker" }, [
+                  el("span", { text: "Area: " + h.corridor }),
+                  el("span", { text: "Best Messenger: " + h.messenger }),
+                  el("span", { text: "Suggested Touch: " + h.nextTouch })
                 ]),
-                // Zone 2: Tabular metadata kicker
-                el('div', { class: 'shepherd-note-kicker' }, [
-                  el('span', { text: `Area: ${h.corridor}` }),
-                  el('span', { text: `Messenger: ${h.messenger}` }),
-                  el('span', { text: `Suggested Touch: ${h.nextTouch}` })
-                ]),
-                // Zone 3: 60ch structured note body
-                noteBody,
-                expandBtn,
-                // Zone 4: Hairline-separated bottom action bar
-                el('footer', { class: 'shepherd-note-actions' }, [
-                  el('button', {
-                    type: 'button',
-                    class: 'btn btn-neutral btn-sm',
-                    text: 'Warm Starters',
-                    onClick: () => openScriptVaultSheet(h, scripts)
-                  }),
-                  el('button', {
-                    type: 'button',
-                    class: h.spaceHonored ? 'btn btn-neutral btn-sm' : 'btn btn-emerald btn-sm',
-                    text: h.spaceHonored ? 'Space Honored ✓' : 'Log Check-In',
-                    onClick: () => openOutcomeSheet(h, draw)
-                  })
+                el("p", { class: "shepherd-note-cues muted", text: factors.join(" \u00B7 ") }),
+                h.lastNote ? el("p", { class: "shepherd-note-followup muted", text: "Follow-up note: " + h.lastNote }) : null,
+                el("div", { class: "stack-row block-gap-xs" }, [
+                  el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Warm Text Starters", onClick: () => openScriptVaultSheet(h, scripts) }),
+                  el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Check-In Tips", onClick: () => openGentleCheckInGuideSheet(scripts) })
                 ])
               ].filter(Boolean));
+              const chevronEl = el("span", { class: "shepherd-compact-chev", "aria-hidden": "true", text: "\u25BE" });
+              const toggleBtn = el("button", {
+                type: "button",
+                class: "shepherd-compact-summary-btn",
+                "aria-expanded": "false",
+                onClick: () => {
+                  rowOpen = !rowOpen;
+                  detailDrawer.hidden = !rowOpen;
+                  toggleBtn.setAttribute("aria-expanded", String(rowOpen));
+                  chevronEl.textContent = rowOpen ? "\u25B4" : "\u25BE";
+                }
+              });
+              toggleBtn.append(
+                el("span", { class: "shepherd-compact-main" }, [
+                  el("strong", { class: "shepherd-note-title", text: h.household }),
+                  el("span", {
+                    class: h.spaceHonored ? "badge" : (h.stage === "during" ? "badge badge-amber" : "badge badge-harbor"),
+                    text: h.statusLabel || (h.stage === "before" ? "21d New" : (h.stage === "during" ? "Rhythm Shift" : "60d+ Quiet"))
+                  }),
+                  el("span", { class: "shepherd-compact-sub muted", text: (h.nextTouch || "Quick hello") + " \u00B7 " + (h.corridor || "") })
+                ]),
+                chevronEl
+              );
+              return el("article", { class: "shepherd-note-card shepherd-compact-card" }, [
+                el("div", { class: "shepherd-compact-top" }, [
+                  toggleBtn,
+                  el("button", {
+                    type: "button",
+                    class: h.spaceHonored ? "btn btn-neutral btn-sm" : "btn btn-emerald btn-sm",
+                    text: h.spaceHonored ? "Space Honored \u2713" : "Check In",
+                    onClick: () => openOutcomeSheet(h, draw)
+                  })
+                ]),
+                detailDrawer
+              ]);
             })
-          : [el('p', { class: 'muted', text: 'No households surfaced in this window right now.' })]
+          : [el("p", { class: "muted", text: "No households surfaced in this window right now." })]
       ));
 
       // Phase 2 (v27.0): 6-Domain Honest Analytics & Inside vs. Outside Walls Card
@@ -420,18 +486,23 @@ export function renderShepherdsWatch(container) {
           el('span', { class: 'badge badge-harbor', text: `Outside: ${brief.balance.outsidePct}%` }),
           el('span', { class: 'badge', text: 'In progress' })
         ]),
-        el('div', { class: 'data-list block-gap-sm' }, brief.domains.map(d =>
-          el('div', { class: 'data-row' }, [
-            el('div', {}, [
-              el('strong', { text: d.title }),
-              el('p', { class: 'measure-prose', text: `${d.signal} — ${d.context}` }),
-              el('small', { class: 'muted', text: `Confidence: ${d.confidence} · Counter-check: ${d.counterMetric}` })
-            ])
-          ])
-        )),
-        el('details', { class: 'schematic-collapse block-gap-sm' }, [
-          el('summary', { class: 'schematic-summary', text: 'How we calculated this' }),
-          el('p', { class: 'muted measure-prose block-gap-sm', text: brief.howWeCalculatedThis })
+                el("div", { class: "data-list block-gap-sm" }, brief.domains.map(d => {
+          const cleanSignal = String(d.signal || "").replace(/n=\d+\s*\u00B7?\s*/gi, "");
+          const cleanContext = String(d.context || "")
+            .replace(/confounder/gi, "disruption")
+            .replace(/\(hatched live total\)/gi, "(current 90-day period)");
+          return el("div", { class: "data-row shepherd-domain-slim" }, [
+            el("strong", { text: d.title }),
+            el("span", { class: "muted", text: cleanSignal + " \u2014 " + cleanContext })
+          ]);
+        })),
+        el("div", { class: "stack-row block-gap-xs" }, [
+          el("button", {
+            type: "button",
+            class: "how-link-btn",
+            text: "\u24D8 View Safeguards, Sample Size Notes & Adjust Windows",
+            onClick: () => openShepherdsWatchMethodologySheet(brief, scripts, draw)
+          })
         ])
       ]));
 

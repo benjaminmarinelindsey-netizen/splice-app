@@ -1,3 +1,4 @@
+import { resolveRegionalSeedPack } from '../core/church-dna.js';
 /**
  * Splice™ v25.6.8 — Build D Final Pre-Freeze Layer Module (0-Pixel Pantry Drawers & Zero-Shell Clinic Welcome):
  * 1. Zero-Shell Clinic & School Welcome Sheet — Third-Place Community Welcome View (/?welcome_rx=<slug>)
@@ -257,128 +258,105 @@ export function renderHouseholdPeaceWalletPrivacyPassAndRepairDrawer(container) 
 }
 
 // 4. Care Fund Pantry: CAA/LIHEAP 5x Multiplier, Closed-Loop 211/VSO/AAA Tickets, Zero-PII Duplicate-Invoice Hash, IRC § 4958 + QBO/Aplos Export & Insurance Audit
-export function renderFiduciaryQboAplosAndResourceMultiplierDrawer(container) {
+export function renderPublicAidMultiplierChecklistCard(container) {
   if (!container) return;
   const tenant = getTenant();
-  const plan = buildCaaLiheapMultiplierPlan({ needType: 'utility_heat', isSenior60Plus: true, isVeteranHousehold: true });
-
-  const drawer = el('details', { class: 'card card-spaced pantry-drawer', id: 'l2-fiduciary-qbo-multiplier-pantry' });
-  const body = el('div', { class: 'data-list block-gap-sm' });
-
+  const pack = resolveRegionalSeedPack(undefined, getConfig(), tenant);
+  const card = el("div", { class: "card card-emerald card-spaced", id: "v307-care-dollar-stretch-card" });
   const draw = () => {
-    clear(body);
+    clear(card);
     const referrals = idbGet(REFERRALS_KEY, [
-      { ticketCode: 'REF-2401', partnerLabel: 'County Community Action LIHEAP & 12-Mo Utility Discount', outcomeStatus: 'warm_handoff_accepted' },
-      { ticketCode: 'REF-2402', partnerLabel: 'Accredited County Veteran Service Officer (VSO)', outcomeStatus: 'helped_today' }
+      { ticketCode: "REF-2401", partnerLabel: pack.utilityAgencyName + " (Utility Grant & 12-Mo Discount)", outcomeStatus: "warm_handoff_accepted" },
+      { ticketCode: "REF-2402", partnerLabel: pack.stateVsoLabel, outcomeStatus: "helped_today" }
     ]);
-
-    body.append(
-      el('div', { class: 'notice-bar notice-emerald' }, [
-        el('strong', { text: `${plan.multiplierEstimate} Before Draining Care Fund: ` }),
-        el('span', { text: plan.steps.map(s => `(${s.step}) ${s.actor}: ${s.detail}`).join(' ') })
+    const steps = [
+      { title: "1. Today: Place 48-Hour Direct-to-Utility Shutoff Hold", detail: "Use Verify Utility or Rent so power/water stays on while public grant paperwork submits.", href: pack.state211Url, cta: "Open " + pack.stateCode + " 211 \u2197" },
+      { title: "2. Unlock Heating/Cooling Grant & 12-Month Bill Discount", detail: "One 20-minute intake unlocks $300\u2013$1,500+ in utility relief so the Care Fund stretches 5x\u201310x further.", href: pack.stateUtilityUrl, cta: pack.stateCode + " Utility Grant \u2197" },
+      { title: "3. Check Senior Respite / Ramp Grants & Veteran Benefits", detail: "Area Agency on Aging and County VSOs cover ramps, grab bars, respite vouchers, and veteran aid at $0 to the church.", href: pack.stateAgingUrl, cta: "Aging & VSO Lookup \u2197" }
+    ];
+    card.append(
+      el("div", { class: "card-head" }, [
+        el("div", {}, [
+          el("h3", { text: "\u{1F4A1} Stretch Every Care Dollar (3-Step Local Grant Checklist)" }),
+          el("p", { class: "muted", text: "Pair immediate church backstops with " + pack.stateCode + " utility, senior, and veteran grants before Care Fund dollars run dry." })
+        ]),
+        el("span", { class: "badge badge-emerald", text: "5x\u201310x Multiplier" })
       ]),
-      ...referrals.map(ref => {
+      el("div", { class: "data-list block-gap-xs" }, steps.map(s =>
+        el("div", { class: "data-row" }, [
+          el("div", {}, [el("strong", { text: s.title }), el("p", { class: "muted", text: s.detail })]),
+          el("a", { class: "btn btn-harbor btn-sm", href: s.href, target: "_blank", rel: "noopener noreferrer", text: s.cta })
+        ])
+      )),
+      el("strong", { class: "block-gap-sm", text: "Active Agency Handoffs (Closed-Loop Backstop)" }),
+      el("div", { class: "data-list block-gap-xs" }, referrals.map(ref => {
         const ev = evaluateClosedLoopReferralOutcome(ref);
-        return el('div', { class: 'data-row wp-check-row' }, [
-          el('div', {}, [
-            el('strong', { text: `${ref.ticketCode} · ${ref.partnerLabel}` }),
-            el('p', { class: 'muted', text: ev.careLeadBanner })
-          ]),
-          el('div', { class: 'stack-row' }, [
-            el('button', {
-              type: 'button',
-              class: 'btn btn-emerald btn-sm',
-              text: '✓ Helped Today',
-              onClick: async () => {
-                ref.outcomeStatus = 'helped_today';
-                idbSet(REFERRALS_KEY, referrals);
-                if (!getConfig().practiceMode) await apiUpsertClosedLoopReferral({ tenantId: tenant.id, ...ref }).catch(() => {});
-                draw();
-              }
-            }),
-            el('button', {
-              type: 'button',
-              class: 'btn btn-amber btn-sm',
-              text: '⚠️ Agency Out of Funds (Trigger Backstop)',
-              onClick: async () => {
-                ref.outcomeStatus = 'waitlist_or_out_of_funds';
-                idbSet(REFERRALS_KEY, referrals);
-                if (!getConfig().practiceMode) await apiUpsertClosedLoopReferral({ tenantId: tenant.id, ...ref }).catch(() => {});
-                pushCareQueueItem({ label: `Closed-Loop Safety Backstop: ${ref.partnerLabel} out of funds (${ref.ticketCode})`, tier: 'Deacon Emergency Backstop', category: 'help' });
-                draw();
-                showToast('Care Lead alerted immediately so the family is covered before the weekend ✓');
-              }
-            })
+        return el("div", { class: "data-row wp-check-row" }, [
+          el("div", {}, [el("strong", { text: ref.ticketCode + " \u00B7 " + ref.partnerLabel }), el("p", { class: "muted", text: ev.careLeadBanner })]),
+          el("div", { class: "stack-row" }, [
+            el("button", { type: "button", class: "btn btn-emerald btn-sm", text: "\u2713 Helped Today", onClick: async () => { ref.outcomeStatus = "helped_today"; idbSet(REFERRALS_KEY, referrals); if (!getConfig().practiceMode) await apiUpsertClosedLoopReferral({ tenantId: tenant.id, ...ref }).catch(() => {}); draw(); } }),
+            el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Agency Waitlisted (Arm Backstop)", onClick: async () => { ref.outcomeStatus = "waitlist_or_out_of_funds"; idbSet(REFERRALS_KEY, referrals); if (!getConfig().practiceMode) await apiUpsertClosedLoopReferral({ tenantId: tenant.id, ...ref }).catch(() => {}); pushCareQueueItem({ label: "Closed-Loop Safety Backstop: " + ref.partnerLabel + " waitlisted (" + ref.ticketCode + ")", tier: "Care Team Emergency Backstop", category: "help" }); draw(); showToast("Care Lead alerted immediately so the family is covered before the weekend \u2713"); } })
           ])
         ]);
-      }),
-      el('div', { class: 'data-row wp-check-row' }, [
-        el('div', {}, [
-          el('strong', { text: '📊 QuickBooks Online Plus (Class-Mapped) & Aplos FASB ASU 2016-14 Journal Export' }),
-          el('p', { class: 'muted', text: 'Enforces Initiator ≠ Elder Approver ≠ Bank Reconciler, IRC § 4958 Insider Recusal, and Private Duplicate-Invoice Check checks.' })
-        ]),
-        el('div', { class: 'stack-row' }, [
-          el('button', {
-            type: 'button',
-            class: 'btn btn-harbor btn-sm',
-            text: 'Export QBO Plus CSV',
-            onClick: () => downloadBookkeeperCsv('qbo_plus')
-          }),
-          el('button', {
-            type: 'button',
-            class: 'btn btn-neutral btn-sm',
-            text: 'Export Aplos Fund CSV',
-            onClick: () => downloadBookkeeperCsv('aplos_fund')
-          }),
-          el('button', {
-            type: 'button',
-            class: 'btn btn-neutral btn-sm',
-            text: '🛡️ Print Insurance Underwriter Sheet',
-            onClick: () => {
-              const ins = compileInsuranceUnderwriterAuditSummary({ churchName: tenant.name });
-              openQuickCard({
-                title: `${tenant.name} — Insurance Underwriter Risk-Control Verification`,
-                subtitle: `Generated ${ins.generatedAtIso} · Zero Raw Criminal Background Files Stored`,
-                printable: true,
-                items: ins.controls.map(c => ({ label: c.control, detail: c.status }))
-              });
-            }
-          }),
-          el('button', {
-            type: 'button',
-            class: 'btn btn-emerald btn-sm',
-            text: '📋 Print 2026 IRS Benevolence Packet',
-            onClick: () => {
-              openQuickCard({
-                title: `${tenant.name} — Audit-Proof Deacon Benevolence Packet (2026 IRS Rules)`,
-                subtitle: 'Redacted Treasurer Audit Sheet · Zero Beneficiary Identity Exposed to Donors',
-                printable: true,
-                items: [
-                  { label: '1. Objective Hardship Criteria & Two-Signer Separation', detail: 'Document written financial hardship criteria and enforce Initiator ≠ Elder/Deacon Approver ≠ Bank Reconciler before releasing funds.' },
-                  { label: '2. IRC § 4958 Insider Recusal & Zero-Earmark Verification', detail: 'Confirm: (a) No donor earmarked this gift for a named individual, (b) Beneficiary is not an officer, pastor, board member, or disqualified family member, and (c) Zero services were exchanged for the grant.' },
-                  { label: '3. Direct-to-Vendor Payee & 2026 $2,000 Form 1099-NEC/MISC Threshold', detail: 'Pay landlords, utilities, or clinics directly rather than cash. For 2026 payments (filed early 2027), track cumulative $2,000+ totals: non-corporate landlords require Form 1099-MISC Box 1 (property managers exempt); medical/health providers require Box 6 even if incorporated; genuine unearmarked hardship grants are non-1099.' },
-                  { label: '4. Treasurer Audit Binder Retention', detail: 'File this signed sheet alongside vendor invoice hash and W-9 (if $2,000+ reportable) while keeping pastoral counseling notes completely separate.' }
-                ]
-              });
-            }
-          })
-        ])
-      ])
+      }))
     );
   };
   draw();
+  container.appendChild(card);
+}
 
-  drawer.append(
-    el('summary', { class: 'wp-hero-top' }, [
-      el('div', {}, [
-        el('strong', { text: '💡 5x LIHEAP/AAA/VSO Multiplier, Closed-Loop Referrals, QBO/Aplos FASB Export & Insurance Audit' }),
-        el('p', { class: 'muted', text: 'Stretches every benevolence dollar 5x–10x and hands your church treasurer & insurance carrier clean month-end proof.' })
+export function renderFiduciaryQboAplosAndResourceMultiplierDrawer(container, { mode = "all" } = {}) {
+  if (!container) return;
+  if (mode === "aid_bridge") {
+    renderPublicAidMultiplierChecklistCard(container);
+    return;
+  }
+  const tenant = getTenant();
+  const drawer = el("div", { class: "card card-spaced", id: "l2-fiduciary-qbo-multiplier-pantry" }, [
+    el("div", { class: "card-head" }, [
+      el("div", {}, [
+        el("h3", { text: "\u{1F4CA} Month-End Accounting Exports & Audit Proof" }),
+        el("p", { class: "muted", text: "One-click QuickBooks, Aplos, 2026 IRS audit packet, and insurance risk-control summary for your treasurer." })
       ]),
-      el('span', { class: 'badge badge-emerald', text: 'CPA & Agencies ▾' })
+      el("span", { class: "badge badge-harbor", text: "Treasurer Ready" })
     ]),
-    body
-  );
+    el("div", { class: "stack-row block-gap-xs" }, [
+      el("button", { type: "button", class: "btn btn-harbor btn-sm", text: "Export QuickBooks CSV", onClick: () => downloadBookkeeperCsv("qbo_plus") }),
+      el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Export Aplos Fund CSV", onClick: () => downloadBookkeeperCsv("aplos_fund") }),
+      el("button", {
+        type: "button",
+        class: "btn btn-emerald btn-sm",
+        text: "\u{1F4CB} Print 2026 IRS Audit Packet",
+        onClick: () => openQuickCard({
+          title: tenant.name + " \u2014 Audit-Proof Benevolence Packet (2026 IRS Rules)",
+          subtitle: "Redacted Treasurer Audit Sheet \u00B7 Zero Beneficiary Identity Exposed to Donors",
+          printable: true,
+          items: [
+            { label: "1. Objective Hardship Criteria & Two-Signer Separation", detail: "Document written financial hardship criteria and enforce Initiator != Approver != Bank Reconciler before releasing funds." },
+            { label: "2. IRC \u00A7 4958 Insider Recusal & Zero-Earmark Verification", detail: "Confirm no donor earmarked this gift for a named individual and recipient is not an officer, pastor, board member, or relative." },
+            { label: "3. Direct-to-Vendor Payee & 2026 $2,000 Form 1099-NEC/MISC Threshold", detail: "Pay landlords, utilities, or clinics directly rather than cash; track cumulative $2,000+ totals ($600 Box 10 Attorney; Box 6 Medical includes corporations)." },
+            { label: "4. Treasurer Audit Binder Retention", detail: "File signed sheet alongside vendor invoice reference and W-9 while keeping pastoral notes completely separate." }
+          ]
+        })
+      }),
+      el("button", {
+        type: "button",
+        class: "btn btn-neutral btn-sm",
+        text: "\u{1F6E1}\uFE0F Insurance Risk Summary",
+        onClick: () => {
+          const ins = compileInsuranceUnderwriterAuditSummary({ churchName: tenant.name });
+          openQuickCard({
+            title: tenant.name + " \u2014 Insurance Underwriter Risk-Control Verification",
+            subtitle: "Generated " + ins.generatedAtIso + " \u00B7 Zero Raw Criminal Background Files Stored",
+            printable: true,
+            items: ins.controls.map(c => ({ label: c.control, detail: c.status }))
+          });
+        }
+      })
+    ])
+  ]);
   container.appendChild(drawer);
+  if (mode === "all") renderPublicAidMultiplierChecklistCard(container);
 }
 
 function downloadBookkeeperCsv(format = 'qbo_plus') {

@@ -1,3 +1,6 @@
+import { resolveRegionalSeedPack, POLITY_PROFILES } from '../core/church-dna.js';
+import { addCustomAidPartner } from '../core/bus.js';
+import { openChurchSafetyCompanionCard } from './l2-benevolence-ops.js';
 import { renderCarePulseAndStressTestSheet, renderTrustAndSisterChurchSheet } from '../core/intelligence-trust-wave-d-v306.js';
 import { renderVisitThresholdAndNfcSheet } from '../core/outreach-physics-wave-c-v3052.js';
 import { renderPolityAndPlaybookStudioSheet, renderMacroResilienceAndWarmSlipSheet } from '../core/playbooks-resilience-wave-b-v3051.js';
@@ -129,7 +132,7 @@ function getStagedV29CareRows() {
 
 import { shareGroupChatClaimLink } from '../core/zero-wall-v290.js';
 import { resolvePostalToRegionAndPlaybooks } from '../services/zip-climate-resolver.js';
-import { renderFiduciaryQboAplosAndResourceMultiplierDrawer } from './w16-build-d-enterprise-freeze.js';
+import { renderFiduciaryQboAplosAndResourceMultiplierDrawer, renderPublicAidMultiplierChecklistCard } from './w16-build-d-enterprise-freeze.js';
 import { renderStatusPulseStrip, renderTwoLinePriorityList, renderGuiTileShelf, openMountedComponentSheet } from './w17-gui-cockpit.js';
 import { renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer, renderWalkInBriefsOnly, renderShutInFlockOnly, openSecretaryPhoneIntakeSheet } from './w15-build-c-connection-safeguarding.js';
 import { renderAskCareDeskAndLobbyCatchBar } from './w14-build-b-ai-tempo-global.js';
@@ -454,7 +457,8 @@ export function openTenSecCrisisAssetMatchSheet(prefillNeed = '') {
 function openIssueVoucherSheet() {
   const assets = getMemberAssetsSummary();
   const defaultState = getActiveStateCode();
-  const vendorIn = el('input', { class: 'input', placeholder: 'e.g., Coborn’s Grocery, Local Motel Partner, Youth League, or Auto Shop' });
+  const _vPack = resolveRegionalSeedPack(getChurchDNA(), getConfig(), getTenant());
+  const vendorIn = el("input", { class: "input", placeholder: "e.g., " + _vPack.groceryVendor + ", Local Motel Partner, or " + _vPack.autoVendor });
   const typeSel = el('select', { class: 'select', 'aria-label': 'Voucher business category' }, [
     el('option', { value: 'grocery_goods', text: 'Grocery / Pharmacy Goods (Direct-to-Store)' }),
     el('option', { value: 'fuel_goods', text: 'Fuel / Seasonal Essential Goods (Direct-to-Store)' }),
@@ -492,8 +496,8 @@ function openIssueVoucherSheet() {
 
   const amountIn = el('input', { class: 'input', type: 'number', min: '10', step: '5', placeholder: 'Amount in USD (e.g., 150)' });
   const houseIn = el('input', { class: 'input', placeholder: 'Area / Private Household Label (e.g., SW Area Family)' });
-  const app1In = el('input', { class: 'input', placeholder: 'Approver 1 (e.g., Deacon Sarah)' });
-  const app2In = el('input', { class: 'input', placeholder: 'Approver 2 (e.g., Pastor Eli)' });
+  const app1In = el("input", { class: "input", placeholder: "Approver 1 (e.g., " + _vPack.backupLeader + ")" });
+  const app2In = el("input", { class: "input", placeholder: "Approver 2 (e.g., " + _vPack.primaryLeader + ")" });
   const empCb = el('input', { type: 'checkbox' });
   const officerCb = el('input', { type: 'checkbox' });
   const dualCb = el('input', { type: 'checkbox' });
@@ -980,7 +984,7 @@ function openHomegoingCascadeSheet() {
     footerNodes: [
       el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Cancel Action', onClick: () => closeShell(true) }),
       buildArmConfirmButton({
-        armLabel: 'Apply 60-Day Bereavement Shield',
+        armLabel: "Apply " + (getConfig().watchSettings?.bereavementShieldDays || 60) + "-Day Bereavement Shield",
         confirmLabel: 'Confirm Homegoing Care',
         cancelLabel: 'Keep As Is',
         btnClass: 'btn btn-amber btn-sm',
@@ -1380,99 +1384,135 @@ function renderActiveQueue(container, sectionMode = 'all') {
 }
 
 // ===== 8. CARE FUND, VOUCHERS & LIVE 211 OUTCOMES =====
-function renderCareFundAndAid(container, sectionMode = 'all') {
-  const careFundTerm = getTerm('careFund', 'Care Fund');
-  if (!renderDelegationGate(container, 'careFund', `${careFundTerm} & 211`)) return;
+function openAddCommunityResourceSheet(onSaved) {
+  const nameIn = el("input", { class: "input", maxlength: "80", placeholder: "Agency or Ministry Name (e.g., County Food Bank)" });
+  const catSel = el("select", { class: "select", "aria-label": "Resource category" }, [
+    el("option", { value: "Food", text: "Food Pantry / Hot Meals" }),
+    el("option", { value: "Utilities / Energy", text: "Utilities / LIHEAP / Heating" }),
+    el("option", { value: "Housing", text: "Emergency Rent / Shelter / 211" }),
+    el("option", { value: "Seniors / Respite", text: "Area Agency on Aging / Mobility" }),
+    el("option", { value: "Veterans", text: "County Veterans Service Office (VSO)" }),
+    el("option", { value: "Family & Legal", text: "Family, Diaper Bank, or Legal Aid" })
+  ]);
+  const noteIn = el("input", { class: "input", maxlength: "140", placeholder: "Hours, phone, or intake tip (e.g., Walk-in Tue/Thu 9-1)" });
+  const urlIn = el("input", { class: "input", type: "url", placeholder: "Optional https:// website link" });
+  openSheet({
+    title: "Add Local Community Resource",
+    subtitle: "Syncs live to Care Desk and matching Member Crisis Playbooks so nobody gets sent to a closed door",
+    bodyNodes: [
+      el("div", { class: "data-list" }, [
+        el("div", { class: "field" }, [el("label", { text: "1. Local Resource / Partner Name" }), nameIn]),
+        el("div", { class: "field" }, [el("label", { text: "2. Category" }), catSel]),
+        el("div", { class: "field" }, [el("label", { text: "3. Hours, Phone & Intake Notes" }), noteIn]),
+        el("div", { class: "field" }, [el("label", { text: "4. Website Link (Optional)" }), urlIn])
+      ])
+    ],
+    footerNodes: [
+      el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Cancel", onClick: () => closeShell(true) }),
+      el("button", {
+        type: "button", class: "btn btn-emerald btn-sm", text: "Save Local Resource \u2713",
+        onClick: () => {
+          const res = addCustomAidPartner({ name: nameIn.value, category: catSel.value, note: noteIn.value, url: urlIn.value });
+          if (!res.ok) { showToast(res.message); return; }
+          closeShell(true);
+          showToast("Added " + res.record.name + " to Community Resources & Playbooks \u2713");
+          if (typeof onSaved === "function") onSaved();
+          notify();
+        }
+      })
+    ]
+  });
+}
 
+function renderCommunityResourcesSection(container) {
+  const host = el("div", { id: "l2-community-resources-panel" });
+  container.appendChild(host);
+  const draw = () => {
+    clear(host);
+    const partners = getAidPartners(getChurchDNA());
+    const pack = resolveRegionalSeedPack(getChurchDNA(), getConfig(), getTenant());
+    const badgeCls = { Open: "badge badge-emerald", Thin: "badge badge-amber", Full: "badge badge-rose" };
+    const statusText = { Open: "Capacity: Open", Thin: "Capacity: Limited", Full: "Capacity: Closed/Full" };
+    host.append(
+      el("div", { class: "card card-harbor card-spaced" }, [
+        el("div", { class: "card-head" }, [
+          el("div", {}, [
+            el("h2", { text: "\u{1F3D8}\uFE0F Community Resources & Local 211 (" + pack.cityLabel + ", " + pack.stateCode + ")" }),
+            el("p", { class: "muted", text: "Live agency capacity synced automatically to Member Crisis Playbooks and your Community Map." })
+          ]),
+          el("div", { class: "stack-row" }, [
+            el("a", { class: "btn btn-neutral btn-sm", href: pack.state211Url, target: "_blank", rel: "noopener noreferrer", text: pack.stateCode + " 211 \u2197" }),
+            el("button", { type: "button", class: "btn btn-emerald btn-sm", text: "+ Add Local Resource", onClick: () => openAddCommunityResourceSheet(draw) })
+          ])
+        ]),
+        el("div", { class: "data-list block-gap-sm" }, partners.map(p =>
+          el("div", { class: "data-row community-res-row" }, [
+            el("div", { class: "community-res-info" }, [
+              el("div", { class: "stack-row" }, [
+                el("strong", { text: p.name + " (" + p.category + ")" }),
+                el("span", { class: badgeCls[p.status] || "badge", text: statusText[p.status] || ("Capacity: " + p.status) })
+              ]),
+              el("p", { class: "muted", text: p.note + " \u00B7 Last Referral Outcome: " + (p.lastOutcome || "Not logged") })
+            ]),
+            el("div", { class: "community-res-actions", role: "group", "aria-label": "Log referral outcome for " + p.name }, [
+              el("span", { class: "community-res-act-lbl muted", text: "Log outcome:" }),
+              ...["Connected \u2713", "Waitlisted", "Closed Door"].map(out =>
+                el("button", {
+                  type: "button",
+                  class: p.lastOutcome === out ? "btn btn-amber btn-sm" : "btn btn-neutral btn-sm",
+                  text: out,
+                  onClick: () => {
+                    recordAidOutcome(p.id, out);
+                    showToast(p.name + " marked " + out + " \u2014 synced to Playbooks & Map \u2713");
+                    draw();
+                    notify();
+                  }
+                })
+              )
+            ])
+          ])
+        ))
+      ])
+    );
+    renderPublicAidMultiplierChecklistCard(host);
+  };
+  draw();
+}
+
+function renderCareFundAndAid(container, sectionMode = "all") {
+  const careFundTerm = getTerm("careFund", "Care Fund");
+  if (!renderDelegationGate(container, "careFund", careFundTerm + " & Resources")) return;
+  if (sectionMode === "resources") {
+    renderCommunityResourcesSection(container);
+    return;
+  }
   const vouchers = getVouchers();
   const assets = getMemberAssetsSummary();
-  const partners = getAidPartners(getChurchDNA());
-  const badgeCls = { Open: 'badge badge-emerald', Thin: 'badge badge-amber', Full: 'badge badge-rose' };
-
-  container.appendChild(el('div', { class: 'card card-amber card-spaced' }, [
-    el('div', { class: 'card-head' }, [
-      el('div', {}, [
-        el('h2', { text: 'Direct-to-Store & Business Vouchers' }),
-        el('p', { class: 'muted', text: `Weekend speed + 2026 IRS $2,000 1099 audit trail · ${assets.motelOwners} commercial motel partner(s) on file.` })
+  container.appendChild(el("div", { class: "card card-amber card-spaced" }, [
+    el("div", { class: "card-head" }, [
+      el("div", {}, [
+        el("h2", { text: "Direct-to-Store & Business Vouchers" }),
+        el("p", { class: "muted", text: "Closed-loop vendor audit trail \u00B7 " + assets.motelOwners + " commercial motel partner(s) on file." })
       ]),
-      el('div', { class: 'stack-row' }, [
-        makeHowLinkBtn('fm_vouchers', 'Voucher Rules'),
-        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ Issue Direct Voucher', onClick: openIssueVoucherSheet })
+      el("div", { class: "stack-row" }, [
+        makeHowLinkBtn("fm_vouchers", "Voucher Rules"),
+        el("button", { type: "button", class: "btn btn-amber btn-sm", text: "+ Issue Direct Voucher", onClick: openIssueVoucherSheet })
       ])
     ]),
-    el('div', { class: 'data-list block-gap-sm' }, vouchers.slice(0, 6).map(v =>
-      el('div', { class: 'data-row' }, [
-        el('div', {}, [
-          el('strong', { text: `${v.code} · $${(v.amountCents / 100).toFixed(2)} — ${v.vendorName} (${v.payeeState || getActiveStateCode()})` }),
-          el('p', { class: 'muted', text: `${v.householdLabel} · Approved by ${v.approver1} & ${v.approver2} · ${v.createdAt}` })
+    el("div", { class: "data-list block-gap-sm" }, vouchers.slice(0, 6).map(v =>
+      el("div", { class: "data-row" }, [
+        el("div", {}, [
+          el("strong", { text: v.code + " \u00B7 $" + (v.amountCents / 100).toFixed(2) + " \u2014 " + v.vendorName + " (" + (v.payeeState || getActiveStateCode()) + ")" }),
+          el("p", { class: "muted", text: v.householdLabel + " \u00B7 Approved by " + v.approver1 + " & " + v.approver2 + " \u00B7 " + v.createdAt })
         ]),
-        el('span', { class: 'badge badge-emerald', text: v.status })
+        el("span", { class: "badge badge-emerald", text: v.status })
       ])
     ))
   ]));
-
-  if (sectionMode === 'all') renderWave4CareFundStewardshipCard(container);
+  if (sectionMode === "all") renderWave4CareFundStewardshipCard(container);
   renderVendorDirectBenevolenceCard(container);
   renderBenevolenceVault(container);
-
-  container.appendChild(el('div', { class: 'card card-harbor card-spaced' }, [
-    el('div', { class: 'card-head' }, [
-      el('h2', { text: 'Local 211 & Relief Partner Status (Closed-Loop)' }),
-      el('span', { class: 'badge badge-harbor', text: 'Synced to Community Map' })
-    ]),
-    el('p', { class: 'muted', text: 'Tap the real outcome after referring a household so no family gets sent to an empty shelf—updates Care Team and Community Map automatically.' }),
-    el('div', { class: 'data-list block-gap-sm' }, partners.map(p =>
-      el('div', { class: 'data-row' }, [
-        el('div', {}, [
-          el('strong', { text: `${p.name} (${p.category})` }),
-          el('p', { class: 'muted', text: `${p.note} · Last Outcome: ${p.lastOutcome || 'Not logged'}` })
-        ]),
-        el('div', { class: 'outcome-pills' }, [
-          el('span', { class: badgeCls[p.status] || 'badge', text: p.status }),
-          ...['Connected ✓', 'Waitlisted', 'Closed Door'].map(out =>
-            el('button', {
-              type: 'button',
-              class: p.lastOutcome === out ? 'btn btn-amber btn-sm' : 'btn btn-neutral btn-sm',
-              text: out,
-              onClick: () => {
-                recordAidOutcome(p.id, out);
-                showToast(`${p.name} updated (${out}) — synced live to Community Map.`);
-                notify();
-              }
-            })
-          )
-        ])
-      ])
-    ))
-  ]));
-
-  container.appendChild(el('details', { class: 'schematic-collapse' }, [
-    el('summary', { class: 'schematic-summary', text: '2026 IRS Tax Rules ($2,000 Threshold) & Conflict-of-Interest Reference Checklist' }),
-    el('div', { class: 'card-grid cols-2 block-gap-sm' }, [
-      el('div', { class: 'card card-emerald' }, [
-        el('div', { class: 'card-head' }, [
-          el('h2', { text: `50-State ${careFundTerm} & Tax Checklist (2026)` }),
-          makeHowLinkBtn('fm_501r', 'Hospital Bill Relief')
-        ]),
-        el('div', { class: 'data-list' }, [
-          el('div', { class: 'data-row' }, [el('span', { text: '1. Issue direct-to-vendor vouchers or pay utilities/landlords/camps directly — never hand out untraceable cash.' })]),
-          el('div', { class: 'data-row' }, [el('span', { text: '2. Distinct Dual-Leader Approval required before issuing any payment or voucher.' })]),
-          el('div', { class: 'data-row' }, [el('span', { text: '3. 2026–2027 IRS W-9 Guard: Automatic Vendor W-9 Heads-Up at $1,500 YTD; federal 1099-NEC & 1099-MISC (including Box 1 Rent & Box 6 Medical/Counseling) threshold is $2,000 in 2026 and $2,100 in 2027 per Rev. Proc. 2026-35 ($600 Attorney Gross Proceeds Box 10; e-file 10+ returns via IRS IRIS).' })]),
-          el('div', { class: 'data-row' }, [el('span', { text: '4. Hard Staff & Officer Block: Assistance to church employees (IRC § 102(c)) or board/officers (§ 4958) routes to Payroll/Board review.' })])
-        ])
-      ]),
-      el('div', { class: 'card card-harbor' }, [
-        el('h2', { text: 'Conflict-of-Interest & Commercial Lodging Guard' }),
-        el('p', { class: 'muted', text: 'If a request involves a relative, officer, or business-owning member, log a 1-tap recusal so two independent leaders verify fair or donated pricing. Never place domestic-safety survivors into private homes.' }),
-        el('button', {
-          type: 'button',
-          class: 'btn btn-neutral btn-sm block-gap-sm',
-          text: 'Log Recusal / Request Second Reviewer',
-          onClick: () => showToast('Recusal noted — routed to second Care Team reviewer.')
-        })
-      ])
-    ])
-  ]));
+  if (sectionMode === "all") renderCommunityResourcesSection(container);
 }
 
 // ===== 9. CARE WATCH & VISIT LOOPS =====
@@ -1554,7 +1594,13 @@ export function renderLayer2(container, tabId) {
       { icon: "🤲", value: "Direct", label: "Care Fund", onClick: () => setTab("carefund") },
       { icon: "🛡️", value: "100%", label: "Screenings", onClick: () => setTab("fieldops") }
     ]);
-    renderTodayPillIfNeeded(container, { spaceLabel: 'Care Desk' });
+    const urgentItem = openQ.find(q => q.category === "crisis" || q.status === "triage_hold");
+    container.appendChild(el("div", { class: "care-desk-safety-strip block-gap-sm", id: "v307-safety-quick-strip" }, [
+      el("button", { type: "button", class: "btn btn-rose btn-sm", id: "v307-one-tap-safety-btn", text: "\u{1FA7A} 1-Tap Safety & AED Card", onClick: () => openChurchSafetyCompanionCard() }),
+      el("button", { type: "button", class: "btn btn-harbor btn-sm", id: "v307-community-resources-btn", text: "\u{1F3D8}\uFE0F Community Resources (211)", onClick: () => openMountedComponentSheet({ title: "Community Resources & Local 211", wideView: true, skipAutoTabs: true, renderFn: b => renderCareFundAndAid(b, "resources") }) }),
+      urgentItem ? el("button", { type: "button", class: "btn btn-amber btn-sm", text: "\u{1F6A8} Urgent: " + String(urgentItem.label || "Review Needed").slice(0, 34) + " \u2192", onClick: () => openMountedComponentSheet({ title: "Open Care Requests", wideView: true, skipAutoTabs: true, renderFn: b => renderActiveQueue(b, "queue") }) }) : null
+    ].filter(Boolean)));
+    renderTodayPillIfNeeded(container, { spaceLabel: "Care Desk" });
     renderDay1StarterAndMemberEyesBar(container);
   }
 
@@ -1572,7 +1618,8 @@ export function renderLayer2(container, tabId) {
       shelfTitle: "Direct Bill Relief, Public Grants & Volunteer Safety",
       tiles: [
         { id: "l2-tile-vendor-verify", icon: "🧾", title: "Verify Utility or Rent", hint: "Pay a verified bill in 20 minutes", skipAutoTabs: true, info: "Send a single-use link to a landlord or utility clerk so bills verify directly with zero cash or Social Security numbers.", renderSheet: b => renderWave4CareFundStewardshipCard(b) },
-        { id: "l2-tile-5x-multiplier", icon: "💡", title: "5x Public Aid Bridge", hint: "Unlock utility grants and veteran aid", skipAutoTabs: true, info: "Connect families with heating grants, 12-month utility discounts, senior equipment closets, and veteran benefits before Care Fund dollars run dry.", renderSheet: b => { renderFiduciaryQboAplosAndResourceMultiplierDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } },
+        { id: "l2-community-resources", icon: "\u{1F3D8}\uFE0F", title: "Community Resources", hint: "Local food, utility & 211 status", wideView: true, skipAutoTabs: true, info: "Check and update live local food pantry, utility/LIHEAP, and 211 housing status synced directly to Member Playbooks.", renderSheet: b => renderCareFundAndAid(b, "resources") },
+        { id: "l2-tile-5x-multiplier", icon: "\u{1F4A1}", title: "5x Public Aid Bridge", hint: "3-step utility, senior & veteran grants", skipAutoTabs: true, info: "Connect families with heating grants, 12-month utility discounts, senior equipment closets, and veteran benefits before Care Fund dollars run dry.", renderSheet: b => renderPublicAidMultiplierChecklistCard(b) },
         { id: "l2-vault", aliasIds: ["l2-vouchers", "l2-partners"], icon: "🎟️", title: "Vouchers & Treasurer", hint: "Grocery vouchers and accounting export", wideView: true, skipAutoTabs: true, info: "Issue restricted grocery or fuel vouchers, manage 30/60/90-day bridge plans, and export clean accounting ledgers.", renderSheet: b => renderCareFundAndAid(b, 'vouchers') },
         { id: "l2-screening", icon: "🛡️", title: "Background Renewals", hint: "30-day volunteer screening reminders", skipAutoTabs: true, info: "Track volunteer background renewal dates across kids, respite, and driving teams.", renderSheet: b => renderScreeningExpiryRadar(b) },
         { id: "l2-safety-team", icon: "🦺", title: "Sunday Lobby Safety", hint: "Weekend safety lead and check-in", skipAutoTabs: true, info: "Coordinate Sunday lobby safety presence and printable insurance readiness records.", renderSheet: b => renderSafetyAndContinuity(b) }
@@ -1655,6 +1702,7 @@ export function renderLayer2(container, tabId) {
     shelfTitle: "Daily Care Team Tools",
     tiles: [
       { id: "l2-queue", icon: "📋", title: "Open Care Requests", hint: "Assign or cover today’s neighbor needs", wideView: true, skipAutoTabs: true, info: "Review open care requests, check 8-hour unclaimed backups, and match nearby helpers.", renderSheet: b => renderActiveQueue(b, 'queue') },
+      { id: "l2-desk-community-resources", icon: "\u{1F3D8}\uFE0F", title: "Community Resources", hint: "Local food, utility & 211 status", wideView: true, skipAutoTabs: true, info: "Live local food shelves, utility grants, and housing partners synced across Care Desk and Member Playbooks.", renderSheet: b => renderCareFundAndAid(b, "resources") },
       { id: "l2-guest-bridge", aliasIds: ["l2-goodnews-review"], icon: "👋", title: "Newcomers & Good News", hint: "Welcome 90-day guests and praise notes", wideView: true, skipAutoTabs: true, info: "Pair first-90-day visitors with a table sponsor and approve Good News notes for privacy.", renderSheet: b => renderActiveQueue(b, 'newcomers') },
       { id: "l2-valley", aliasIds: ["l2-safety-flags"], icon: "🤝", title: "Peer Intros & Check-Outs", hint: "Warm peer intros and safety flags", wideView: true, skipAutoTabs: true, info: "Review walked-this-road peer introductions, helper continuity cues, and sealed safety flags.", renderSheet: b => renderActiveQueue(b, 'followups') },
       { id: "l2-tile-standalone-lookup", icon: "🏠", title: "Household Area Directory", hint: "Quick lookup for neighborhood areas", info: "Look up household areas and small groups directly from Care Team Desk.", onOpen: () => openStandaloneCareOsSheet() },
@@ -1674,155 +1722,197 @@ function renderDay1StarterAndMemberEyesBar(container) {
   const tenant = getTenant();
   const cfg = getConfig();
   const dna = getChurchDNA();
-  const churchLabel = String(tenant?.name || cfg.churchNameOverride || cfg.churchName || dna.churchName || 'Your Church').trim();
-  const rawCity = String(cfg.cityOverride || cfg.city || dna.city || tenant?.city || '').replace(new RegExp(',\\s*[A-Z]{2}$', 'i'), '').trim();
-  const rawState = String(cfg.stateCodeOverride || dna.stateCode || tenant?.stateCode || '').trim().toUpperCase();
-  const rawZip = String(cfg.zipCode || cfg.churchZip || dna.zipCode || tenant?.zipCode || '').trim();
+  const pack = resolveRegionalSeedPack(dna, cfg, tenant);
+  const churchLabel = String(tenant?.name || cfg.churchNameOverride || cfg.churchName || dna.churchName || "Your Church").trim();
+  const rawCity = String(cfg.cityOverride || cfg.city || dna.city || tenant?.city || "").replace(/,\s*[A-Z]{2}$/i, "").replace(/\(Sample\)/gi, "").trim();
+  const rawState = String(cfg.stateCodeOverride || dna.stateCode || tenant?.stateCode || "").trim().toUpperCase();
+  const rawZip = String(cfg.zipCode || cfg.churchZip || dna.zipCode || tenant?.zipCode || "").trim();
+  const getOrigin = () => (typeof window !== "undefined" && window.location?.origin && /^https?:/i.test(window.location.origin)) ? window.location.origin : "https://www.splicetogether.com";
+
+  // State 1 (Demo Mode Only): 45-Sec 3-Beat Live Scenario Strip + Board Deep Links (Upgrade #8)
+  if (cfg.practiceMode) {
+    const origin = getOrigin();
+    const slugParam = encodeURIComponent(tenant?.id || "meadowbrook");
+    const runScenarioBeat = key => {
+      const scenarios = {
+        surgery: {
+          id: "demo_scen_surgery",
+          title: "Hospital Discharge Meal Tide (45-Sec Cause & Effect)",
+          steps: [
+            { label: "1. Member Taps Porch (20 Sec, Zero Stigma)", detail: "Family taps Meal & Care Train with nut-free cooler note ? street address withheld until claimed." },
+            { label: "2. Nearby Helper Claims in Lane (Zero Staff Texts)", detail: "2 neighbors claim Tue & Thu dinner drops; address auto-purges 7 days post-drop." },
+            { label: "3. Calm 1-Line Summary on Shepherd Desk", detail: "Pastor sees Covered on Monday Brief without fielding a single coordination text." }
+          ],
+          queueItem: { id: "demo_scen_surgery", label: "[Scenario] Post-Surgery 14-Day Meal Tide (North Area)", category: "meals", tier: pack.backupLeader + " Matched", status: "open" }
+        },
+        sabbath_utility: {
+          id: "demo_scen_utility",
+          title: "Friday 4 PM Utility Shutoff During Pastor Sabbath",
+          steps: [
+            { label: "1. Friday 4:10 PM Shutoff Notice", detail: "Single-parent household requests emergency electric shutoff bridge." },
+            { label: "2. Pastoral Sabbath Shield Holds & Routes to Backup", detail: "Pastor Friday Sabbath stays 100% undisturbed ? auto-routes to " + pack.backupLeader + " & 2nd signer." },
+            { label: "3. Direct-to-Utility Verify + 5x LIHEAP Grant", detail: "48-hr utility hold placed directly with clerk (zero cash) + " + pack.stateCode + " LIHEAP intake queued." }
+          ],
+          queueItem: { id: "demo_scen_utility", label: "[Scenario] Friday 4 PM Electric Shutoff (Routed Around Sabbath)", category: "help", tier: "Dual-Signer Direct Verify", status: "open" }
+        },
+        quiet_drift: {
+          id: "demo_scen_drift",
+          title: "3-Week Quiet Stepping Back (Zero Attendance Police)",
+          steps: [
+            { label: "1. Personal Rhythm Baseline Check", detail: "Honors 2-of-5 Sundays, shift work, and split custody ? notices 4+ weeks below their own normal rhythm." },
+            { label: "2. Group Friend Sends No-Pressure Coffee Note", detail: "Best messenger sends a warm check-in with zero guilt or pressure to reply." },
+            { label: "3. Caught in Weeks, Not 9 Months Later", detail: "If hurting, 1 tap routes a private pastoral coffee request; if traveling, space is honored." }
+          ],
+          queueItem: { id: "demo_scen_drift", label: "[Scenario] Warm Friend Check-In Queued (Rhythm Shift)", category: "care", tier: "Shepherd\u2019s Watch", status: "open" }
+        }
+      };
+      const sc = scenarios[key] || scenarios.surgery;
+      if (Array.isArray(state.careQueue) && !state.careQueue.some(q => q.id === sc.queueItem.id)) {
+        state.careQueue.unshift(sc.queueItem);
+      }
+      openSheet({
+        title: sc.title,
+        subtitle: "Live walkthrough inside " + churchLabel + " \u00B7 Zero real messages sent",
+        bodyNodes: [el("div", { class: "data-list" }, sc.steps.map(st => el("div", { class: "card" }, [el("strong", { text: st.label }), el("p", { class: "muted block-gap-xs", text: st.detail })])))],
+        footerNodes: [
+          el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Clear Scenario Item", onClick: () => { if (Array.isArray(state.careQueue)) { const idx = state.careQueue.findIndex(q => q.id === sc.queueItem.id); if (idx >= 0) state.careQueue.splice(idx, 1); } closeShell(true); setTab("active"); showToast("Scenario item cleared \u2713"); } }),
+          el("button", { type: "button", class: "btn btn-emerald btn-sm", text: "See It Live on Care Desk \u2192", onClick: () => { closeShell(true); setTab("active"); } })
+        ]
+      });
+    };
+    const copyBoardLink = async (lens, label) => {
+      const url = origin + "/?church=" + slugParam + "&ops=1&board_lens=" + lens;
+      try { await navigator.clipboard?.writeText(url); } catch {}
+      showToast("Copied " + label + " deep link (" + url + ") \u2713");
+    };
+    container.appendChild(el("section", { class: "card card-amber card-spaced demo-scenario-bar", id: "v307-demo-scenario-bar" }, [
+      el("div", { class: "wp-hero-top" }, [el("div", {}, [el("span", { class: "badge badge-amber", text: "45-Sec Live Scenarios" }), el("strong", { class: "block-gap-xs", text: " Watch How a Real Week Unfolds (Zero Pastor Burnout)" })])]),
+      el("div", { class: "stack-row block-gap-xs" }, [
+        el("button", { type: "button", class: "chip-btn chip-compact", text: "\u25B6 1. Surgery Meal Tide", onClick: () => runScenarioBeat("surgery") }),
+        el("button", { type: "button", class: "chip-btn chip-compact", text: "\u25B6 2. Friday Shutoff (Sabbath Safe)", onClick: () => runScenarioBeat("sabbath_utility") }),
+        el("button", { type: "button", class: "chip-btn chip-compact", text: "\u25B6 3. 3-Wk Quiet Drift", onClick: () => runScenarioBeat("quiet_drift") })
+      ]),
+      el("div", { class: "stack-row block-gap-xs" }, [
+        el("span", { class: "muted demo-share-lbl", text: "Send to Board:" }),
+        el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "For Treasurer \u2197", onClick: () => copyBoardLink("treasurer", "For Our Treasurer") }),
+        el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "For Security Elder \u2197", onClick: () => copyBoardLink("security", "For Security & Legal") }),
+        el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "For Pastor \u2197", onClick: () => copyBoardLink("pastor", "For Lead Pastor") })
+      ])
+    ]));
+  }
 
   let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(DAY1_CHECKLIST_KEY) || '{}') || {}; } catch { saved = {}; }
-
+  try { saved = JSON.parse(localStorage.getItem(DAY1_CHECKLIST_KEY) || "{}") || {}; } catch { saved = {}; }
   const persist = () => {
     if (saved.words && saved.test_ask && saved.sunday_qr) saved._collapsed = true;
-    try { localStorage.setItem(DAY1_CHECKLIST_KEY, JSON.stringify(saved)); } catch { /* ignore */ }
+    try { localStorage.setItem(DAY1_CHECKLIST_KEY, JSON.stringify(saved)); } catch {}
   };
-
-  const markStepDone = (id, msg) => {
-    saved[id] = true;
-    persist();
-    if (msg) showToast(msg);
-    setTab('active');
+  const markStepDone = (id, msg) => { saved[id] = true; persist(); if (msg) showToast(msg); setTab("active"); };
+  const getChurchQuerySlug = () => {
+    const rawSite = String(dna.websiteUrl || cfg.churchWebsiteUrl || "").replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+    if (rawSite) return rawSite;
+    if (tenant?.id && tenant.id !== "westbridge") return tenant.id;
+    return "";
   };
+  const buildInviteUrl = () => { const s = getChurchQuerySlug(); return s ? (getOrigin() + "/?church=" + encodeURIComponent(s)) : (getOrigin() + "/?for-churches=1"); };
+  const buildEmbedUrl = () => { const s = getChurchQuerySlug(); return s ? (getOrigin() + "/?embed=1&church=" + encodeURIComponent(s)) : (getOrigin() + "/?embed=1"); };
+  const hasSafeTestInQueue = Array.isArray(state.careQueue) && state.careQueue.some(q => q.id === "day1_safe_test" && q.status !== "closed");
 
-  const buildInviteUrl = () => {
-    const origin = (typeof window !== 'undefined' && window.location && window.location.origin && /^https?:/i.test(window.location.origin))
-      ? window.location.origin
-      : 'https://www.splicetogether.com';
-    const rawSite = String(dna.websiteUrl || cfg.churchWebsiteUrl || '').replace(new RegExp('^https?://', 'i'), '').replace(new RegExp('/+$'), '');
-    return rawSite ? (origin + '/?church=' + encodeURIComponent(rawSite)) : (origin + '/?for-churches=1');
+  const openViewAndClearSafeTestSheet = () => {
+    openSheet({
+      title: "[Safe Test] Meal or Errand Check-In",
+      subtitle: "Landed cleanly on Care Desk with zero real texts sent",
+      bodyNodes: [
+        el("div", { class: "data-list" }, [
+          el("div", { class: "notice-bar notice-emerald", text: "Rehearsal Verified \u2713 In live use, nearby helpers claim practical favors in their lane while Primary + Backup Care Leads have an 8-hour unclaimed safety net." }),
+          el("div", { class: "card" }, [
+            el("strong", { text: "Rehearse Across 2 Phones (90 Seconds)" }),
+            el("p", { class: "muted block-gap-xs", text: "Copy a 1-time dry-run link for a Care Lead sitting across the table so they can feel a practice request land and clear on their own phone." }),
+            el("button", {
+              type: "button", class: "btn btn-harbor btn-sm block-gap-xs", text: "\u{1F4F1} Copy 2-Phone Dry-Run Link",
+              onClick: async () => {
+                const slug = getChurchQuerySlug() || (tenant?.id || "preview");
+                const url = getOrigin() + "/?church=" + encodeURIComponent(slug) + "&practice_dryrun=1&door=help";
+                try { await navigator.clipboard?.writeText(url); } catch {}
+                showToast("Copied 2-Phone Dry-Run link \u2014 text it to 1 Care Lead \u2713");
+              }
+            })
+          ])
+        ])
+      ],
+      footerNodes: [
+        el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Open Full Queue", onClick: () => { closeShell(true); openMountedComponentSheet({ title: "Open Care Requests", wideView: true, skipAutoTabs: true, renderFn: b => renderActiveQueue(b, "queue") }); } }),
+        el("button", { type: "button", class: "btn btn-emerald btn-sm", text: "Clear Safe Test \u2713", onClick: () => { if (Array.isArray(state.careQueue)) { const idx = state.careQueue.findIndex(q => q.id === "day1_safe_test"); if (idx >= 0) state.careQueue.splice(idx, 1); } closeShell(true); setTab("active"); showToast("Safe test request cleared \u2014 Care Desk is clean \u2713"); } })
+      ]
+    });
   };
 
   const steps = [
     {
-      id: 'words',
-      title: 'Confirm ' + churchLabel + '’s words & languages',
-      hint: '30 sec · Edit care-leader, small-group, care-fund, language & location labels',
-      actionLabel: 'Review & Edit →',
+      id: "words",
+      title: "Confirm " + churchLabel + "\u2019s polity, leaders & location",
+      doneSummary: "Words & Region Set (" + (rawState || pack.stateCode) + " \u00B7 " + getTerm("careLead", pack.backupLeader) + ")",
+      hint: "30 sec \u00B7 1-tap denomination titles, primary/backup leader names & ZIP playbooks",
+      actionLabel: "Review & Edit \u2192",
       run: () => {
-        const curLead = getTerm('careLead', dna.polity?.careLead || 'Care Lead');
-        const curGroup = getTerm('smallGroup', dna.polity?.smallGroup || 'Small Group');
-        const curFund = getTerm('careFund', dna.polity?.careFund || 'Care Fund');
-        const curLang = String(state.lang || 'en');
-
-        const leadIn = el('input', { class: 'input', id: 'l2-words-lead-in', maxlength: '32', value: curLead, placeholder: 'e.g., Care Lead, Deacon, Elder' });
-        const groupIn = el('input', { class: 'input', id: 'l2-words-group-in', maxlength: '32', value: curGroup, placeholder: 'e.g., Small Group, Life Group' });
-        const fundIn = el('input', { class: 'input', id: 'l2-words-fund-in', maxlength: '32', value: curFund, placeholder: 'e.g., Care Fund, Benevolence Fund' });
-        const cityIn = el('input', { class: 'input', id: 'l2-words-city-in', maxlength: '48', value: rawCity, placeholder: 'City (e.g., San Jose)' });
-        const stateIn = el('input', { class: 'input', id: 'l2-words-state-in', maxlength: '2', value: rawState, placeholder: 'ST' });
-        const zipIn = el('input', { class: 'input', id: 'l2-words-zip-in', maxlength: '10', value: rawZip, placeholder: 'ZIP / Postal' });
-
-        const LOCALES = [
-          ['en', 'English'],
-          ['es', 'Español (Spanish)'],
-          ['so', 'Soomaali (Somali)'],
-          ['hmn', 'Hmoob (Hmong)'],
-          ['vi', 'Tiếng Việt (Vietnamese)'],
-          ['ar', 'العربية (Arabic)'],
-          ['ru', 'Русский (Russian)'],
-          ['zh', '中文 (Chinese)']
+        const curPastor = getTerm("pastor", dna.polity?.shepherd || "Pastor");
+        const curLead = getTerm("careLead", dna.polity?.careLead || "Care Lead");
+        const curGroup = getTerm("smallGroup", dna.polity?.smallGroup || "Small Group");
+        const curFund = getTerm("careFund", dna.polity?.careFund || "Care Fund");
+        const curLang = String(state.lang || "en");
+        const pastorIn = el("input", { class: "input", maxlength: "32", value: curPastor, placeholder: "e.g., Lead Pastor, Pastor, Rector" });
+        const leadIn = el("input", { class: "input", id: "l2-words-lead-in", maxlength: "32", value: curLead, placeholder: "e.g., Care Lead, Deacon, Elder" });
+        const groupIn = el("input", { class: "input", id: "l2-words-group-in", maxlength: "32", value: curGroup, placeholder: "e.g., Small Group, Connect Group" });
+        const fundIn = el("input", { class: "input", id: "l2-words-fund-in", maxlength: "32", value: curFund, placeholder: "e.g., Care Fund, Blessing Fund" });
+        const primaryNameIn = el("input", { class: "input", maxlength: "48", value: cfg.primaryLeaderName || (pack.isBuiltInMnDemo ? "" : pack.primaryLeader), placeholder: "Primary Pastor / Leader Name" });
+        const backupNameIn = el("input", { class: "input", maxlength: "64", value: cfg.backupLeaderName || (pack.isBuiltInMnDemo ? "" : pack.backupLeader), placeholder: "On-Call Care Lead / Backup Name" });
+        const cityIn = el("input", { class: "input", id: "l2-words-city-in", maxlength: "48", value: rawCity, placeholder: "City (e.g., Montoursville)" });
+        const stateIn = el("input", { class: "input", id: "l2-words-state-in", maxlength: "2", value: rawState, placeholder: "ST" });
+        const zipIn = el("input", { class: "input", id: "l2-words-zip-in", maxlength: "10", value: rawZip, placeholder: "ZIP / Postal" });
+        const QUICK_POLITIES = [
+          { label: "Pastor & Care Team", p: POLITY_PROFILES.non_denom },
+          { label: "A/G & Pentecostal", p: POLITY_PROFILES.pentecostal },
+          { label: "Pastor & Deacons", p: POLITY_PROFILES.baptist_congregational },
+          { label: "Elders & Deacons", p: POLITY_PROFILES.reformed_presbyterian },
+          { label: "Clergy & Parish Care", p: POLITY_PROFILES.anglican_episcopal }
         ];
-        const langSel = el('select', { class: 'select', id: 'l2-words-lang-sel', 'aria-label': 'Primary church language' },
-          LOCALES.map(([code, lbl]) => el('option', { value: code, text: lbl, selected: code === curLang ? '' : undefined }))
-        );
-
-        const makeChipRow = (inputEl, presets) => el('div', { class: 'stack-row block-gap-xs' },
-          presets.map(p => el('button', {
-            type: 'button',
-            class: 'chip-btn chip-compact',
-            text: p,
-            onClick: () => { inputEl.value = p; }
-          }))
-        );
-
-        let allowNeighbors = cfg.allowChurchNeighbors !== false;
-        const neighborToggleBtn = el('button', {
-          type: 'button',
-          id: 'l2-words-neighbors-toggle',
-          class: 'chip-btn chip-compact' + (allowNeighbors ? ' is-active' : ''),
-          text: allowNeighbors ? '✓ 5 Closest Church Neighbors: Enabled (Opt-In Members)' : '○ 5 Closest Church Neighbors: Paused Church-Wide',
-          onClick: () => {
-            allowNeighbors = !allowNeighbors;
-            neighborToggleBtn.className = 'chip-btn chip-compact' + (allowNeighbors ? ' is-active' : '');
-            neighborToggleBtn.textContent = allowNeighbors ? '✓ 5 Closest Church Neighbors: Enabled (Opt-In Members)' : '○ 5 Closest Church Neighbors: Paused Church-Wide';
-          }
-        });
-
+        const polityBar = el("div", { class: "stack-row block-gap-xs" }, QUICK_POLITIES.map(qp =>
+          el("button", { type: "button", class: "chip-btn chip-compact", text: qp.label, onClick: () => { if (!qp.p) return; pastorIn.value = qp.p.shepherd; leadIn.value = qp.p.careLead; groupIn.value = qp.p.group; fundIn.value = qp.p.careFund; showToast("Loaded " + qp.label + " titles \u2014 tap Save below"); } })
+        ));
+        const LOCALES = [["en", "English"], ["es", "Espa\u00F1ol (Spanish)"], ["so", "Soomaali (Somali)"], ["hmn", "Hmoob (Hmong)"], ["vi", "Ti\u1EBFng Vi\u1EC7t (Vietnamese)"], ["ar", "\u0627\u0644\u0639\u0631\u0628\u064A\u0629 (Arabic)"], ["ru", "\u0420\u0443\u0441\u0441\u043A\u0438\u0439 (Russian)"], ["zh", "\u4E2D\u6587 (Chinese)"]];
+        const langSel = el("select", { class: "select", id: "l2-words-lang-sel", "aria-label": "Primary church language" }, LOCALES.map(([code, lbl]) => el("option", { value: code, text: lbl, selected: code === curLang ? "" : undefined })));
         openMountedComponentSheet({
-          title: 'Confirm ' + churchLabel + '’s Words & Languages',
-          orientation: 'Edit any word or region below — changes apply live across Porch, Care Helper, and Care Desk.',
-          skipAutoTabs: true,
-          hideDefaultDone: true,
+          title: "Confirm " + churchLabel + "\u2019s Polity, Leaders & Region",
+          orientation: "Pick a 1-tap church style or customize any title below \u2014 updates Porch, Playbooks, Vouchers, and Continuity cards live.",
+          skipAutoTabs: true, hideDefaultDone: true,
           renderFn: body => {
             body.append(
-              el('div', { class: 'data-list', id: 'l2-words-editor-form' }, [
-                el('div', { class: 'field' }, [
-                  el('label', { text: 'Care Leader Term' }),
-                  leadIn,
-                  makeChipRow(leadIn, ['Care Lead', 'Deacon', 'Elder', 'Shepherd'])
-                ]),
-                el('div', { class: 'field' }, [
-                  el('label', { text: 'Small Group Term' }),
-                  groupIn,
-                  makeChipRow(groupIn, ['Small Group', 'Life Group', 'Community Group', 'Home Group'])
-                ]),
-                el('div', { class: 'field' }, [
-                  el('label', { text: 'Care Fund Term' }),
-                  fundIn,
-                  makeChipRow(fundIn, ['Care Fund', 'Benevolence Fund', 'Deacon Fund', 'Mercy Fund'])
-                ]),
-                el('div', { class: 'field' }, [
-                  el('label', { text: 'Primary Language' }),
-                  langSel
-                ]),
-                el('div', { class: 'field' }, [
-                  el('label', { text: 'Location & Climate (City, State & ZIP)' }),
-                  el('div', { class: 'stack-row' }, [cityIn, stateIn, zipIn])
-                ]),
-                el('div', { class: 'field' }, [
-                  el('label', { text: 'Same-Church Neighbor Matching (Optional)' }),
-                  neighborToggleBtn
-                ])
+              el("div", { class: "data-list", id: "l2-words-editor-form" }, [
+                el("div", { class: "field" }, [el("label", { text: "1-Tap Church Polity Preset" }), polityBar]),
+                el("div", { class: "cols-2 card-grid" }, [el("div", { class: "field" }, [el("label", { text: "Shepherd / Pastor Title" }), pastorIn]), el("div", { class: "field" }, [el("label", { text: "Care Leader Title" }), leadIn])]),
+                el("div", { class: "cols-2 card-grid" }, [el("div", { class: "field" }, [el("label", { text: "Group Title" }), groupIn]), el("div", { class: "field" }, [el("label", { text: "Care Fund Title" }), fundIn])]),
+                el("div", { class: "cols-2 card-grid" }, [el("div", { class: "field" }, [el("label", { text: "Primary Pastor / Leader Name" }), primaryNameIn]), el("div", { class: "field" }, [el("label", { text: "On-Call / Sabbath Backup Name" }), backupNameIn])]),
+                el("div", { class: "field" }, [el("label", { text: "Location & Climate (City, State & 5-Digit ZIP)" }), el("div", { class: "stack-row" }, [cityIn, stateIn, zipIn])]),
+                el("div", { class: "field" }, [el("label", { text: "Primary Language" }), langSel])
               ]),
-              el('div', { class: 'stack-row block-gap-md' }, [
-                el('button', {
-                  type: 'button',
-                  id: 'l2-words-save-btn',
-                  class: 'btn btn-emerald btn-sm',
-                  text: 'Save & Confirm ✓',
+              el("div", { class: "stack-row block-gap-md" }, [
+                el("button", {
+                  type: "button", id: "l2-words-save-btn", class: "btn btn-emerald btn-sm", text: "Save & Confirm \u2713",
                   onClick: () => {
-                    const nextLead = leadIn.value.trim() || 'Care Lead';
-                    const nextGroup = groupIn.value.trim() || 'Small Group';
-                    const nextFund = fundIn.value.trim() || 'Care Fund';
                     const nextCity = cityIn.value.trim();
                     const nextState = stateIn.value.trim().toUpperCase().slice(0, 2);
                     const nextZip = zipIn.value.trim();
-                    const nextLang = langSel.value || 'en';
-
                     updateTenantConfig({
-                      terminologyOverrides: {
-                        ...(getConfig().terminologyOverrides || {}),
-                        careLead: nextLead,
-                        smallGroup: nextGroup,
-                        careFund: nextFund
-                      },
-                      allowChurchNeighbors: allowNeighbors,
+                      terminologyOverrides: { ...(getConfig().terminologyOverrides || {}), pastor: pastorIn.value.trim() || "Pastor", careLead: leadIn.value.trim() || "Care Lead", smallGroup: groupIn.value.trim() || "Small Group", careFund: fundIn.value.trim() || "Care Fund" },
+                      ...(primaryNameIn.value.trim() ? { primaryLeaderName: primaryNameIn.value.trim() } : {}),
+                      ...(backupNameIn.value.trim() ? { backupLeaderName: backupNameIn.value.trim(), sabbaticalBackupLead: backupNameIn.value.trim() } : {}),
                       ...(nextCity ? { cityOverride: nextCity } : {}),
                       ...(nextState ? { stateCodeOverride: nextState } : {}),
-                      ...(nextZip ? { zipCode: nextZip } : {})
+                      ...(nextZip ? { zipCode: nextZip, churchZip: nextZip } : {})
                     });
-                    if (nextLang !== state.lang) setLanguage(nextLang);
-                    document.querySelector('[data-close-shell], .sheet-close, .modal-close')?.click();
-                    markStepDone('words', churchLabel + ' words & region saved ✓');
+                    if ((langSel.value || "en") !== state.lang) setLanguage(langSel.value || "en");
+                    document.querySelector("[data-close-shell], .sheet-close, .modal-close")?.click();
+                    markStepDone("words", churchLabel + " polity, leaders & region saved \u2713");
                   }
                 })
               ])
@@ -1832,129 +1922,81 @@ function renderDay1StarterAndMemberEyesBar(container) {
       }
     },
     {
-      id: 'test_ask',
-      title: 'Run 1 safe test care request (zero real texts)',
-      hint: '1 min · See how fast a request lands and clears on Care Desk',
-      actionLabel: 'Run Safe Test →',
+      id: "test_ask",
+      title: "Rehearse 1 safe care request (solo or 2-phone dry run)",
+      doneSummary: hasSafeTestInQueue ? "Safe Test Active on Desk (Tap to View or Clear)" : "Safe Rehearsal Completed \u2713",
+      hint: "60 sec \u00B7 Zero real texts \u2014 feel a request land and clear on Care Desk",
+      actionLabel: hasSafeTestInQueue ? "View & Clear on Desk \u2192" : "Run Safe Test \u2192",
+      secondaryLabel: "\u{1F4F1} 2-Phone Dry Run",
       run: () => {
         if (!Array.isArray(state.careQueue)) state.careQueue = [];
-        if (!state.careQueue.some(q => q.id === 'day1_safe_test')) {
-          state.careQueue.unshift({
-            id: 'day1_safe_test',
-            label: '[Safe Test] Meal or Errand Check-In',
-            category: 'practical',
-            tier: (dna.polity?.careLead || 'Care Team') + ' Sandbox',
-            status: 'open'
-          });
+        if (!state.careQueue.some(q => q.id === "day1_safe_test")) {
+          state.careQueue.unshift({ id: "day1_safe_test", label: "[Safe Test] Meal or Errand Check-In", category: "meals", tier: (dna.polity?.careLead || "Care Team") + " Rehearsal", status: "open" });
         }
-        markStepDone('test_ask', 'Safe test request added to Needs Attention Today — zero real texts sent ✓');
+        saved.test_ask = true;
+        persist();
+        setTab("active");
+        openViewAndClearSafeTestSheet();
+      },
+      runSecondary: async () => {
+        const slug = getChurchQuerySlug() || (tenant?.id || "preview");
+        const url = getOrigin() + "/?church=" + encodeURIComponent(slug) + "&practice_dryrun=1&door=help";
+        try { await navigator.clipboard?.writeText(url); } catch {}
+        markStepDone("test_ask", "Copied 2-Phone Dry-Run link \u2014 share with 1 Care Lead across the table \u2713");
       }
     },
     {
-      id: 'sunday_qr',
-      title: 'Copy Sunday’s invite link or print a Chair-Back QR',
-      hint: '1 min · Share calmly without adding work to your staff',
-      actionLabel: 'Copy Link',
-      secondaryLabel: 'Print QR →',
-      run: async () => {
-        const url = buildInviteUrl();
-        try { await navigator.clipboard?.writeText(url); } catch { /* ignore */ }
-        markStepDone('sunday_qr', 'Invite link copied (' + url + ') ✓');
-      },
-      runSecondary: () => {
-        saved.sunday_qr = true;
-        persist();
-        openPaperAndLandlineKitSheet();
-        showToast('Opened printable Chair-Back QR & Pew Sheet kit ✓');
-      }
+      id: "sunday_qr",
+      title: "Share Sunday link, Chair-Back QR, or ?embed=1 App Tab",
+      doneSummary: "Sunday Invite / App Embed Ready \u2713",
+      hint: "1 min \u00B7 Works standalone via QR or inside Subsplash / Church Center / Tithe.ly",
+      actionLabel: "Copy Link",
+      secondaryLabel: "Copy App Tab (?embed=1)",
+      tertiaryLabel: "Print QR \u2192",
+      run: async () => { const url = buildInviteUrl(); try { await navigator.clipboard?.writeText(url); } catch {} markStepDone("sunday_qr", "Sunday invite link copied (" + url + ") \u2713"); },
+      runSecondary: async () => { const url = buildEmbedUrl(); try { await navigator.clipboard?.writeText(url); } catch {} markStepDone("sunday_qr", "Copied ?embed=1 Care Tab link (" + url + ") \u2713"); },
+      runTertiary: () => { saved.sunday_qr = true; persist(); openPaperAndLandlineKitSheet(); showToast("Opened printable Chair-Back QR & Pew Sheet kit \u2713"); }
     }
   ];
 
   const doneCount = steps.filter(st => saved[st.id]).length;
   const allDone = doneCount === steps.length;
-
-  const box = el('details', {
-    class: 'card card-spaced',
-    id: 'l2-day1-starter-bar',
-    open: !allDone && !saved._collapsed ? '' : undefined
-  });
-
-  const summary = el('summary', { class: 'wp-hero-top' }, [
-    el('div', {}, [
-      el('span', { class: 'badge badge-emerald', text: allDone ? 'Ready for Sunday ✓' : '3-Minute Launch (' + doneCount + '/3)' }),
-      el('strong', { class: 'block-gap-xs', text: allDone ? (' ' + churchLabel + ' is Ready for Sunday') : ' First-Week Launch Checklist' })
+  const box = el("details", { class: "card card-spaced launchpad-3state-card" + (allDone ? " is-graduated" : ""), id: "l2-day1-starter-bar", open: !allDone && !saved._collapsed ? "" : undefined });
+  const summary = el("summary", { class: "wp-hero-top launchpad-3state-summary" }, [
+    el("div", { class: "stack-row" }, [
+      el("span", { class: "badge badge-emerald", text: allDone ? "Ready for Sunday \u2713" : ("Launchpad (" + doneCount + "/3)") }),
+      el("strong", { text: allDone ? (churchLabel + " Launchpad Complete") : "3-Step Church Launchpad" })
     ]),
-    el('span', { class: 'muted', text: allDone ? 'Expand ▾' : 'Collapse ▾' })
+    el("span", { class: "muted", text: allDone ? "Reopen \u25BE" : "Toggle \u25BE" })
   ]);
-
-  const list = el('div', { class: 'data-list block-gap-sm' });
-  steps.forEach(step => {
+  const list = el("div", { class: "data-list block-gap-sm" });
+  steps.forEach((step, idx) => {
     const isDone = Boolean(saved[step.id]);
-    const toggleBtn = el('button', {
-      type: 'button',
-      class: 'btn btn-neutral btn-sm',
-      'aria-label': (isDone ? 'Mark incomplete: ' : 'Mark complete: ') + step.title,
-      text: isDone ? '✓' : '○',
-      onClick: () => {
-        saved[step.id] = !isDone;
-        persist();
-        showToast(saved[step.id] ? ('Completed: ' + step.title + ' ✓') : 'Step reopened');
-        setTab('active');
-      }
+    const toggleBtn = el("button", {
+      type: "button", class: "lp-check-circle" + (isDone ? " is-done" : ""),
+      "aria-label": (isDone ? "Mark incomplete: " : "Mark complete: ") + step.title,
+      text: isDone ? "\u2713" : String(idx + 1),
+      onClick: () => { saved[step.id] = !isDone; if (!saved[step.id]) saved._collapsed = false; persist(); showToast(saved[step.id] ? ("Completed: " + step.title + " \u2713") : "Step reopened"); setTab("active"); }
     });
-    const rowBtns = [
-      el('button', {
-        type: 'button',
-        class: isDone ? 'btn btn-neutral btn-sm' : 'btn btn-emerald btn-sm',
-        text: isDone ? 'Run Again' : step.actionLabel,
-        onClick: step.run
-      })
-    ];
-    if (step.secondaryLabel && step.runSecondary) {
-      rowBtns.push(el('button', {
-        type: 'button',
-        class: 'btn btn-neutral btn-sm',
-        text: step.secondaryLabel,
-        onClick: step.runSecondary
-      }));
+    if (isDone) {
+      list.appendChild(el("div", { class: "data-row lp-row-collapsed" }, [
+        el("div", { class: "lp-step-lead" }, [toggleBtn, el("span", { class: "lp-done-text", text: step.doneSummary || step.title })]),
+        el("button", { type: "button", class: step.id === "test_ask" && hasSafeTestInQueue ? "btn btn-amber btn-sm" : "btn btn-neutral btn-sm", text: step.id === "test_ask" && hasSafeTestInQueue ? "View & Clear \u2192" : "Edit", onClick: step.run })
+      ]));
+      return;
     }
-    list.appendChild(el('div', { class: 'data-row' }, [
-      el('div', { class: 'stack-row' }, [
-        toggleBtn,
-        el('div', {}, [
-          el('strong', { text: step.title }),
-          el('p', { class: 'muted', text: step.hint })
-        ])
-      ]),
-      el('div', { class: 'stack-row' }, rowBtns)
+    const rowBtns = [el("button", { type: "button", class: "btn btn-emerald btn-sm", text: step.actionLabel, onClick: step.run })];
+    if (step.secondaryLabel && step.runSecondary) rowBtns.push(el("button", { type: "button", class: "btn btn-neutral btn-sm", text: step.secondaryLabel, onClick: step.runSecondary }));
+    if (step.tertiaryLabel && step.runTertiary) rowBtns.push(el("button", { type: "button", class: "btn btn-neutral btn-sm", text: step.tertiaryLabel, onClick: step.runTertiary }));
+    list.appendChild(el("div", { class: "data-row lp-row-active" }, [
+      el("div", { class: "lp-step-lead" }, [toggleBtn, el("div", {}, [el("strong", { text: step.title }), el("p", { class: "muted", text: step.hint })])]),
+      el("div", { class: "stack-row" }, rowBtns)
     ]));
   });
-
-  const actions = el('div', { class: 'action-row block-gap-sm' }, [
-    el('button', {
-      type: 'button',
-      class: 'btn btn-harbor btn-sm',
-      text: '👁️ Preview as a First-Time Member (Large & Clear)',
-      onClick: () => {
-        document.documentElement.dataset.largeSimple = 'true';
-        document.documentElement.dataset.memberEyesPreview = 'true';
-        const porchBtn = document.querySelector('[data-space="porch"], button[aria-label="Porch"]');
-        if (porchBtn) porchBtn.click();
-        showToast('First-Time Member Preview ON (Large & Clear Porch) — tap Care Desk anytime to return ✓');
-      }
-    }),
-    el('button', {
-      type: 'button',
-      class: 'btn btn-neutral btn-sm',
-      text: 'Hide Checklist',
-      onClick: () => {
-        saved._collapsed = true;
-        persist();
-        box.open = false;
-      }
-    })
+  const actions = el("div", { class: "action-row block-gap-sm" }, [
+    el("button", { type: "button", class: "btn btn-harbor btn-sm", text: "\u{1F441}\uFE0F Preview as First-Time Member", onClick: () => { document.documentElement.dataset.largeSimple = "true"; document.documentElement.dataset.memberEyesPreview = "true"; setSpace("porch"); showToast("First-Time Member Preview ON \u2014 tap Desk anytime to return \u2713"); } }),
+    el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Collapse Launchpad", onClick: () => { saved._collapsed = true; persist(); box.open = false; } })
   ]);
-
   box.append(summary, list, actions);
   container.appendChild(box);
 }

@@ -545,6 +545,62 @@ export function renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(container)
       })
     ])
   ]);
+  const GRIEF_PLANS_KEY = "splice_v307_named_grief_plans_v1";
+  const griefHost = el("div", { class: "block-gap-sm", id: "v307-named-grief-schedules" });
+  const drawNamedGriefPlans = () => {
+    clear(griefHost);
+    const savedPlans = idbGet(GRIEF_PLANS_KEY, [
+      { id: "gp_arthur", householdLabel: "Arthur M. (Oak Area \u2014 Late Wife Evelyn)", anchorDateIso: "2026-04-28" }
+    ]);
+    griefHost.appendChild(el("div", { class: "card-head block-gap-xs" }, [
+      el("strong", { text: "\u{1F54A}\uFE0F 365-Day Grief Continuity (Bound by Named Household)" }),
+      el("button", {
+        type: "button",
+        class: "btn btn-neutral btn-sm",
+        text: "+ Add Household 365-Day Plan",
+        onClick: () => {
+          const hhIn = el("input", { class: "input", maxlength: "64", placeholder: "Household & loved one reference (e.g., Miller Family)" });
+          const dtIn = el("input", { class: "input", type: "date", value: new Date().toISOString().slice(0, 10) });
+          openSheet({
+            title: "Start 365-Day Grief Continuity for a Household",
+            subtitle: "Binds Week-3, Month-3, First-Holiday, and 1-Year remembrance touches strictly to this named household.",
+            bodyNodes: [
+              el("div", { class: "data-list" }, [
+                el("div", { class: "field" }, [el("label", { text: "Named Household" }), hhIn]),
+                el("div", { class: "field" }, [el("label", { text: "Loss / Homegoing Date" }), dtIn])
+              ])
+            ],
+            footerNodes: [
+              el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Cancel", onClick: () => closeShell(true) }),
+              el("button", {
+                type: "button",
+                class: "btn btn-emerald btn-sm",
+                text: "Bind 365-Day Schedule \u2713",
+                onClick: () => {
+                  const name = hhIn.value.trim();
+                  if (!name) { showToast("Enter a household name first."); return; }
+                  const cur = idbGet(GRIEF_PLANS_KEY, savedPlans);
+                  idbSet(GRIEF_PLANS_KEY, [{ id: "gp_" + Date.now(), householdLabel: name, anchorDateIso: dtIn.value || new Date().toISOString().slice(0, 10) }, ...cur].slice(0, 20));
+                  closeShell(true);
+                  drawNamedGriefPlans();
+                  showToast("Bound 365-Day Grief Continuity schedule to " + name + " \u2713");
+                }
+              })
+            ]
+          });
+        }
+      })
+    ]));
+    for (const gp of savedPlans) {
+      const msList = compute365DayGriefContinuityMilestones({ lossDateIso: gp.anchorDateIso });
+      griefHost.appendChild(el("div", { class: "notice-bar block-gap-xs" }, [
+        el("strong", { text: gp.householdLabel + ": " }),
+        el("span", { text: msList.map(ms => ms.label + " (" + ms.dateIso + ")").join(" \u00B7 ") })
+      ]));
+    }
+  };
+  drawNamedGriefPlans();
+  storyCard.appendChild(griefHost);
   container.appendChild(storyCard);
 
   // Dormant Pantry Drawer: 8-Name Beyond-the-Walls Deacon Flock + 4-Up Handwritten Card Batch + 365-Day Grief Arc + Homebound Communion Toggle
@@ -611,10 +667,6 @@ export function renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(container)
           }
         })
       ])),
-      el('div', { class: 'notice-bar' }, [
-        el('strong', { text: '365-Day First-Holiday & Grief Continuity Schedule: ' }),
-        el('span', { text: milestones.map(ms => `${ms.label} (${ms.dateIso})`).join(' · ') })
-      ]),
       el('div', { class: 'data-row wp-check-row' }, [
         el('div', {}, [
           el('strong', { text: '🕊️ Screened Family Caregiver Respite Circles (Non-Medical Companionship)' }),
@@ -647,7 +699,7 @@ export function renderCareStoryTimelineBlindSpotsAndBeyondWallsDrawer(container)
   flockDrawer.append(
     el('summary', { class: 'wp-hero-top' }, [
       el('div', {}, [
-        el('strong', { text: '🕯️ Nursing-Home / Deployed 8-Name Deacon Flock, 4-Up Card Chain & 365-Day Holiday Grief Arc' }),
+        el('strong', { text: '🕯️ Nursing-Home, Homebound & Deployed 8-Name Care Flock & 4-Up Card Sheet' }),
         el('p', { class: 'muted', text: 'Keeps homebound neighbors remembered and Month-2 grief silence — plus optional Homebound Communion tracking for liturgical parishes.' })
       ]),
       el('span', { class: 'badge badge-harbor', text: 'Shepherd Flock ▾' })

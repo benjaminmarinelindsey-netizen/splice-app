@@ -858,19 +858,16 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
 
 export function renderLaunchpadPinnedStrip(container, { onOpenLaunchpad } = {}) {
   const lp = getLaunchpadState();
-  const accepted = Object.values(lp.decisions).filter(v => v === 'accepted').length;
-  const done = Object.entries(lp.completed || {}).filter(([k, v]) => v && lp.decisions[k] === 'accepted').length;
-  container.appendChild(el('div', { class: 'vms-launchpad-banner block-gap-end' }, [
-    el('div', {}, [
-      el('strong', { text: `🚀 Splice Launchpad · ${lp.activePhase.toUpperCase()} Stage (${done}/${accepted} Live)` }),
-      el('span', { class: 'gui-row-meta', text: 'Crawl → Walk → Run rollout tailored to your people, pace & custom endstate' })
-    ]),
-    el('button', {
-      type: 'button',
-      class: 'btn btn-amber btn-sm',
-      text: 'Open Launchpad →',
-      onClick: onOpenLaunchpad
-    })
+  const cfg = getConfig();
+  const accepted = Object.values(lp.decisions).filter(v => v === "accepted").length;
+  const done = Object.entries(lp.completed || {}).filter(([k, v]) => v && lp.decisions[k] === "accepted").length;
+  const graduated = Boolean(cfg.liveSealed || (accepted > 0 && done >= accepted));
+  container.appendChild(el("div", { class: "vms-launchpad-banner block-gap-end" + (graduated ? " is-graduated-banner" : "") }, [
+    el("div", {}, [
+      el("strong", { text: graduated ? ("\u2713 Launchpad Live (" + done + "/" + accepted + " Milestones)") : ("\u{1F680} Splice Launchpad \u00B7 " + lp.activePhase.toUpperCase() + " Stage (" + done + "/" + accepted + " Live)") }),
+      !graduated ? el("span", { class: "gui-row-meta", text: "Crawl \u2192 Walk \u2192 Run rollout tailored to your people & pace" }) : null
+    ].filter(Boolean)),
+    el("button", { type: "button", class: graduated ? "btn btn-neutral btn-sm" : "btn btn-amber btn-sm", text: graduated ? "Adjust Rollout" : "Open Launchpad \u2192", onClick: onOpenLaunchpad })
   ]));
 }
 

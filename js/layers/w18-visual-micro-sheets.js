@@ -1032,7 +1032,7 @@ export function renderVisualTogetherFourTabs(container, {
 // ============================================================================
 // 4. Floating Thumb-Zone [↑ Top · ☰ Switch · 🚨 988] Quick-Nav Pill (Supports Left/Right Handedness!)
 // ============================================================================
-export function mountFloatingQuickNavPill({ onOpenCrisisDoor, onSelectSubView } = {}) {
+export function mountFloatingQuickNavPill({ onOpenCrisisDoor, onOpenSafetyCard, onSelectSubView } = {}) {
   if (typeof document === 'undefined' || document.getElementById('floatingQuickNavPill')) return;
 
   if (state.profile?.leftHandedThumb) {
@@ -1058,6 +1058,14 @@ export function mountFloatingQuickNavPill({ onOpenCrisisDoor, onSelectSubView } 
       text: '☰ Switch',
       onClick: () => openQuickSpaceAndTabSwitcherSheet({ onSelectSubView })
     }),
+    el("button", {
+      type: "button",
+      class: "fqn-btn fqn-btn-safety",
+      id: "fqnSafetyCardBtn",
+      "aria-label": "1-Tap Emergency Safety and AED Card",
+      text: "\u{1FA7A} Safety",
+      onClick: () => { if (typeof onOpenSafetyCard === "function") onOpenSafetyCard(); }
+    }),
     el('button', {
       type: 'button',
       class: 'fqn-btn fqn-btn-urgent',
@@ -1077,7 +1085,7 @@ export function mountFloatingQuickNavPill({ onOpenCrisisDoor, onSelectSubView } 
     pill.hidden = Boolean(shellOpen || kbOpen || (window.scrollY || 0) < 150);
   };
   window.addEventListener('scroll', syncVisibility, { passive: true });
-  document.addEventListener('splice:shell-closed', () => { window.removeEventListener('scroll', syncVisibility); syncVisibility(); }, { once: true });
+  document.addEventListener('splice:shell-closed', syncVisibility);
 }
 
 function openQuickSpaceAndTabSwitcherSheet() {

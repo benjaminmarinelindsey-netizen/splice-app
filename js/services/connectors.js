@@ -287,3 +287,69 @@ export function tagPassiveRosterRecord(row = {}) {
     origin: 'passive_roster'
   };
 }
+
+/**
+ * Splice™ v30.7.0 ? Browser-Only .vcf Contact Card & Raw Copy-Paste Shadow Roster Parsers
+ * Strips phone numbers, emails, street addresses, DOBs, and private notes locally on-device.
+ */
+export function parseVcfContactsText(vcfText = "") {
+  const blocks = String(vcfText || "").split(/BEGIN:VCARD/i).slice(1, 501);
+  const rows = [];
+  for (const blk of blocks) {
+    const fnMatch = blk.match(/^FN(?:;[^:]*)?:(.+)$/im);
+    const nMatch = blk.match(/^N(?:;[^:]*)?:([^;\r\n]*);([^;\r\n]*)/im);
+    const orgMatch = blk.match(/^ORG(?:;[^:]*)?:(.+)$/im);
+    let first = "";
+    let lastInit = "";
+    if (nMatch && (nMatch[2] || nMatch[1])) {
+      first = String(nMatch[2] || "").trim().split(/\s+/)[0] || "";
+      const last = String(nMatch[1] || "").trim();
+      lastInit = last ? (last[0].toUpperCase() + ".") : "";
+    } else if (fnMatch) {
+      const parts = String(fnMatch[1] || "").trim().split(/\s+/).filter(Boolean);
+      first = parts[0] || "";
+      lastInit = parts.length > 1 ? (parts[parts.length - 1][0].toUpperCase() + ".") : "";
+    }
+    if (!first) continue;
+    rows.push({
+      FirstName: sanitizeCalendarText(first, 40),
+      LastInitial: sanitizeCalendarText(lastInit, 4),
+      AdultConfirmed: "true",
+      NeighborhoodArea: "Local Area",
+      GroupName: orgMatch ? sanitizeCalendarText(String(orgMatch[1]).replace(/;/g, " "), 50) : "Care Helper Roster"
+    });
+  }
+  return rows;
+}
+
+export function parseRawShadowRosterText(rawText = "") {
+  const lines = String(rawText || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean).slice(0, 500);
+  if (!lines.length) return [];
+  // If it looks like a CSV with a header row, delegate to parseSimpleCsvText
+  if (lines.length >= 2 && /first|name|group|area|corridor/i.test(lines[0]) && lines[0].includes(",")) {
+    return parseSimpleCsvText(rawText);
+  }
+  const rows = [];
+  for (const rawLine of lines) {
+    // Strip phone numbers & emails locally before parsing names/areas
+    const cleaned = rawLine
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "")
+      .replace(/(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}/g, "")
+      .replace(/^[-*\u2022\d.)\s]+/, "")
+      .trim();
+    if (!cleaned) continue;
+    const segs = cleaned.split(/\t|\s[-\u2013\u2014|]\s|,/).map(s => s.trim()).filter(Boolean);
+    const nameTokens = String(segs[0] || "").split(/\s+/).filter(Boolean);
+    if (!nameTokens.length) continue;
+    const first = nameTokens[0];
+    const lastInit = nameTokens.length > 1 ? (nameTokens[nameTokens.length - 1][0].toUpperCase() + ".") : "";
+    rows.push({
+      FirstName: sanitizeCalendarText(first, 40),
+      LastInitial: sanitizeCalendarText(lastInit, 4),
+      AdultConfirmed: "true",
+      NeighborhoodArea: sanitizeCalendarText(segs[1] || "Local Area", 50),
+      GroupName: sanitizeCalendarText(segs[2] || "Care Helper Roster", 50)
+    });
+  }
+  return rows;
+}

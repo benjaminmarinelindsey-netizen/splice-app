@@ -230,33 +230,50 @@ export function renderGovernanceArchiveAndSeedLaunchCard(container) {
   container.appendChild(card);
 }
 
+function parseActiveNeedsBlurb(rawText = "") {
+  const lines = String(rawText || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean).slice(0, 3);
+  return lines.map(line => {
+    const low = line.toLowerCase();
+    const category = /ride|drive|clinic|chemo|airport/i.test(low) ? "rides" : (/yard|snow|lawn|mow|fix|ramp/i.test(low) ? "yard" : "meals");
+    const diet = [/nut[-\s]?free/i.test(low) ? "Nut-Free" : "", /gluten[-\s]?free/i.test(low) ? "Gluten-Free" : "", /dairy[-\s]?free/i.test(low) ? "Dairy-Free" : ""].filter(Boolean).join(", ");
+    return { label: line.slice(0, 88) + (diet && !low.includes(diet.toLowerCase()) ? (" (" + diet + ")") : ""), category };
+  });
+}
+
 function openFirstThreeSeedsWizard(onDone) {
-  const tableIn = el('input', { class: 'input', maxlength: '70', value: 'Sunday 10:45 AM Newcomer & Regulars Coffee Table' });
-  const favorIn = el('input', { class: 'input', maxlength: '70', value: 'Stock 4 Freezer Soups in Church Kitchen for Hospital Discharges' });
-  const helpersIn = el('input', { class: 'input', maxlength: '110', placeholder: 'Optional: 3–5 reliable core helpers to text first (e.g., Ruth, Mark, Sarah)' });
+  const tableIn = el("input", { class: "input", maxlength: "70", value: "Sunday 10:45 AM Newcomer & Regulars Coffee Table" });
+  const favorIn = el("input", { class: "input", maxlength: "70", value: "Stock 4 Freezer Soups in Church Kitchen for Hospital Discharges" });
+  const activeNeedsIn = el("textarea", {
+    class: "textarea", rows: "3",
+    placeholder: "Optional: Paste 1-3 real active needs or a MealTrain blurb (1 per line)\ne.g., Thu Dinner Drop for post-surgery family (nut-free, cooler on porch)\nFri 9 AM clinic ride for senior neighbor"
+  });
+  const helpersIn = el("input", { class: "input", maxlength: "110", placeholder: "Optional: 3-5 reliable core helpers to text first (e.g., Ruth, Mark, Sarah)" });
 
   openSheet({
-    title: '90-Second "First 3 Seeds" Go-Live Wizard',
-    subtitle: 'Prevents an empty "Ghost-Town Porch" on Sunday morning by seeding 1 real table and 1 easy favor first.',
+    title: "90-Second First 3 Seeds & Active Needs Importer",
+    subtitle: "Kill the blank-canvas trap: bring 1-3 real current needs over so your first 5 helpers land in a living church workspace.",
     bodyNodes: [
-      el('div', { class: 'data-list' }, [
-        el('div', { class: 'field' }, [el('label', { text: '1. Seed Your First Welcoming Coffee or Shared Table' }), tableIn]),
-        el('div', { class: 'field' }, [el('label', { text: '2. Seed One Easy 20-Minute Neighbor or Freezer-Stock Favor' }), favorIn]),
-        el('div', { class: 'field' }, [el('label', { text: '3. Core Helpers to Claim the First Spot Before Sunday (Optional)' }), helpersIn])
+      el("div", { class: "data-list" }, [
+        el("div", { class: "field" }, [el("label", { text: "1. Bring 1-3 Real Current Needs Over (Or Paste MealTrain Blurb)" }), activeNeedsIn]),
+        el("div", { class: "field" }, [el("label", { text: "2. Seed Your First Welcoming Coffee or Shared Table" }), tableIn]),
+        el("div", { class: "field" }, [el("label", { text: "3. Seed One Easy 20-Minute Neighbor or Freezer-Stock Favor" }), favorIn]),
+        el("div", { class: "field" }, [el("label", { text: "4. Core Helpers to Claim the First Spot Before Sunday (Optional)" }), helpersIn])
       ])
     ],
     footerNodes: [
-      el('button', {
-        type: 'button',
-        class: 'btn btn-amber btn-sm',
-        text: 'Plant First 3 Seeds & Copy Helper Link ✓',
+      el("button", {
+        type: "button", class: "btn btn-amber btn-sm", text: "Plant Seeds & Copy Helper Link \u2713",
         onClick: async () => {
-          if (favorIn.value.trim()) pushCareQueueItem({ label: `Launch Seed: ${favorIn.value.trim()}`, tier: 'Week-1 Single Win', category: 'meals' });
+          const parsedNeeds = parseActiveNeedsBlurb(activeNeedsIn.value);
+          for (const nd of parsedNeeds) {
+            pushCareQueueItem({ label: "Active Need: " + nd.label, tier: "Mid-Flight Continuity", category: nd.category });
+          }
+          if (favorIn.value.trim()) pushCareQueueItem({ label: "Launch Seed: " + favorIn.value.trim(), tier: "Week-1 Single Win", category: "meals" });
           idbSet(FIRST_SEEDS_KEY, true);
-          const shareLink = `https://www.splicetogether.com/?church=${encodeURIComponent(getTenant().id)}&go=pitch-in`;
-          await copyTextReliable(shareLink, { toastMsg: 'First 3 Seeds planted — helper invite link copied ✓' });
+          const shareLink = "https://www.splicetogether.com/?church=" + encodeURIComponent(getTenant().id) + "&go=pitch-in";
+          await copyTextReliable(shareLink, { toastMsg: (parsedNeeds.length ? ("Imported " + parsedNeeds.length + " active need(s) + ") : "") + "First 3 Seeds planted \u2014 helper link copied \u2713" });
           closeShell(true);
-          if (typeof onDone === 'function') onDone();
+          if (typeof onDone === "function") onDone();
         }
       })
     ]

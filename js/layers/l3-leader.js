@@ -1,4 +1,5 @@
-import { getBespokeDemoSeeds } from '../core/church-dna.js';
+import { getBespokeDemoSeeds, resolveRegionalSeedPack } from '../core/church-dna.js';
+import { renderLeadershipContinuityCard } from './l2-benevolence-ops.js';
 import { openWalletCarePassSheet } from '../core/wallet-pass-v303.js';
 import { openCryptoTrustVaultSheet } from '../core/crypto-trust-v303.js';
 import { openFrontierPresenceHubSheet } from '../core/frontier-presence-v303.js';
@@ -489,11 +490,18 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
     ]));
   }
 
-  const onCall = idbGet(ON_CALL_KEY, {
-    primaryPastor: 'Pastor Eli',
-    backupLeader: 'Sarah M.',
-    windowLabel: 'This Week (Mon 8 AM – Mon 8 AM)'
+  renderLeadershipContinuityCard(container);
+  const _l3Pack = resolveRegionalSeedPack(getChurchDNA(), cfg, tenant);
+  const _rawOnCall = idbGet(ON_CALL_KEY, {
+    primaryPastor: _l3Pack.primaryLeader,
+    backupLeader: _l3Pack.backupLeader,
+    windowLabel: "This Week (Mon 8 AM \u2013 Mon 8 AM)"
   });
+  const onCall = {
+    ..._rawOnCall,
+    primaryPastor: (_rawOnCall.primaryPastor === "Pastor Eli" && !_l3Pack.isBuiltInMnDemo) ? _l3Pack.primaryLeader : _rawOnCall.primaryPastor,
+    backupLeader: (_rawOnCall.backupLeader === "Sarah M." && !_l3Pack.isBuiltInMnDemo) ? _l3Pack.backupLeader : _rawOnCall.backupLeader
+  };
 
   const delegations = idbGet(DELEGATION_KEY, [
     { id: 'del_1', task: 'Confirm Week 2 meal & grocery spots for Peterson recovery', owner: 'Sarah M.', dueLabel: 'Due Tomorrow 5 PM', status: 'Pending Ack' },
@@ -524,7 +532,8 @@ function renderTodaysPulseAndDelegation(container, tenant, cfg) {
           class: 'btn btn-harbor btn-sm',
           text: 'Rotate On-Call',
           onClick: () => {
-            const nextPrimary = onCall.primaryPastor === 'Pastor Eli' ? 'Pastor Jeremiah' : 'Pastor Eli';
+            const altLeader = _l3Pack.isBuiltInMnDemo ? 'Pastor Jeremiah' : _l3Pack.backupLeader;
+            const nextPrimary = onCall.primaryPastor === _l3Pack.primaryLeader ? altLeader : _l3Pack.primaryLeader;
             idbSet(ON_CALL_KEY, { ...onCall, primaryPastor: nextPrimary });
             showToast(`On-Call Pastor rotated to ${nextPrimary}.`);
             setTab('overview');
@@ -1320,7 +1329,8 @@ function renderCoexistenceAndTerminologyCard(tenant, cfg) {
   };
   const terms = { ...baseDefaults, ...(cfg.terminology || {}), ...(cfg.terminologyOverrides || {}) };
   const originUrl = window.location?.origin || 'https://www.splicetogether.com';
-  const embedUrl = `${originUrl}/?embed=1`;
+  const _embedSlug = (tenant?.id && tenant.id !== 'westbridge') ? ('&church=' + encodeURIComponent(tenant.id)) : '';
+  const embedUrl = originUrl + '/?embed=1' + _embedSlug;
 
   /* v20.4.0-vocab-presets */
   const vocabPresetBar = el('div', { class: 'chip-row block-gap-sm', role: 'group', 'aria-label': 'Denominational vocabulary presets' },

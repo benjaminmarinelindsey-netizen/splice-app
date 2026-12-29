@@ -1,3 +1,4 @@
+import { openChurchSafetyCompanionCard } from './layers/l2-benevolence-ops.js';
 import { openShareTargetIntakeSheet, openTwoTapClaimSheet } from './core/zero-wall-v290.js';
 import { initResilienceV289, isSteadyScreenMode, setSteadyScreenMode, isOutdoorCrispMode, setOutdoorCrispMode } from './core/resilience-v289.js';
 import { openSpliceLaunchpadSheet, openHeaderLanguagePickerSheet, triggerImmediateSafeQuickExit } from './layers/w19-launchpad-personas.js';
@@ -49,7 +50,8 @@ import {
 import {
   apiSubmitGuestRelayWithTurnstile, apiGetConfig, apiRequestInviteCode, apiVerifyInviteCode, apiFetchLatestSignedPack,
   apiCreatePorchHandoff,
-  apiRedeemPorchHandoff
+  apiRedeemPorchHandoff,
+  apiCrawlChurchWebsite
 } from './core/api.js';
 import { loadActionRecipesV21, loadSignalTaxonomyV22, applySignedWatchtowerEnvelope } from './core/data.js';
 import { idbGet, idbSet } from './core/storage-idb.js';
@@ -3118,6 +3120,25 @@ initOfflineQueueSync();
 }
   renderActiveView();
   runInitialDeepLink();
+  if (bootParams.get("practice_dryrun") === "1") {
+    showToast("2-Phone Dry Run Active \u2014 submit 1 practice request to watch it land on Care Desk (zero real texts).");
+  }
+  const boardLens = bootParams.get("board_lens");
+  if (boardLens === "treasurer") {
+    setPilotPersona("care_lead");
+    setSpace("desk", { deskLayer: "l2" });
+    setTab("carefund");
+    setTimeout(() => openRegisteredGuiTileById("l2-vault"), 120);
+  } else if (boardLens === "security") {
+    setPilotPersona("pastor");
+    setSpace("desk", { deskLayer: "l3" });
+    setTab("board");
+    setTimeout(() => openRegisteredGuiTileById("l3-tile-trust-billing"), 120);
+  } else if (boardLens === "pastor") {
+    setPilotPersona("pastor");
+    setSpace("desk", { deskLayer: "l3" });
+    setTab("overview");
+  }
   if (!isEmbeddedCareTabMode()) {
     maybeShowWelcomeCurtain();
   }
@@ -3679,7 +3700,7 @@ if (typeof document !== "undefined") {
 // ===== v25.0-A: FLOATING THUMB-ZONE [↑ TOP · ☰ SWITCH · 🚨 988] PILL =====
 if (typeof window !== "undefined") {
   window.addEventListener("DOMContentLoaded", () => {
-    mountFloatingQuickNavPill({ onOpenCrisisDoor: () => openCoreDoor("crisis") });
+    mountFloatingQuickNavPill({ onOpenCrisisDoor: () => openCoreDoor("crisis"), onOpenSafetyCard: () => openChurchSafetyCompanionCard() });
   });
 }
 
@@ -3722,4 +3743,87 @@ if (typeof window !== 'undefined' && !window.__spliceV2921Wired) {
   window.addEventListener('splice:v285-refresh', () => {
     paintActiveView({ preserveScroll: true });
   });
+}
+
+// ===== v30.7.0 WAVE 2: FRONT-DOOR ?preview= EPHEMERAL CHURCH SANDBOX & LOCAL-211 HYDRATOR =====
+async function hydrateLocal211ResourcesForChurch(zip, stateCode, city) {
+  try {
+    if (!zip && !stateCode) return;
+    const q = new URLSearchParams();
+    if (zip) q.set("zip", String(zip).slice(0, 5));
+    if (stateCode) q.set("state", String(stateCode).slice(0, 2));
+    if (city) q.set("city", String(city).slice(0, 48));
+    const resp = await fetch("/api/local-resources?" + q.toString(), { method: "GET" });
+    if (!resp.ok) return;
+    const j = await resp.json().catch(() => null);
+    if (j?.ok && Array.isArray(j.resources) && j.resources.length) {
+      sessionStorage.setItem("splice_v307_hydrated_211", JSON.stringify(j.resources));
+    }
+  } catch { /* offline safe */ }
+}
+
+async function launchEphemeralChurchPreview(rawInput) {
+  const cleaned = String(rawInput || "").trim();
+  if (!cleaned) { showToast("Enter your church website first (e.g., gracechurch.org)."); return; }
+  const normUrl = /^https?:\/\//i.test(cleaned) ? cleaned : ("https://" + cleaned);
+  let host = "";
+  try { host = new URL(normUrl).hostname.replace(/^www\./i, ""); if (!host.includes(".")) throw new Error("bad"); }
+  catch { showToast("Please enter a valid church website address (e.g., trinityag.org)."); return; }
+
+  showToast("Building live preview for " + host + "\u2026");
+  let crawled = null;
+  try {
+    const res = await apiCrawlChurchWebsite(normUrl);
+    if (res?.ok && res.data) crawled = res.data;
+  } catch { /* offline fallback below */ }
+
+  const guessedName = host.split(".")[0].replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+  const profileData = crawled || { churchName: guessedName, websiteUrl: normUrl };
+  try { sessionStorage.setItem("splice_ephemeral_preview", JSON.stringify({ host, churchName: profileData.churchName || guessedName })); } catch {}
+  applyImportedChurchProfile(profileData, normUrl);
+  hydrateLocal211ResourcesForChurch(profileData.zipCode || "", profileData.stateCode || "", profileData.city || "");
+  const seoBand = document.getElementById("publicLandingOverview");
+  if (seoBand) seoBand.hidden = true;
+  const showBtn = document.getElementById("showOverviewFooterBtn");
+  if (showBtn) showBtn.hidden = false;
+  state.bypassWelcome = true;
+  setSpace("porch");
+  mountEphemeralPreviewBanner(profileData.churchName || guessedName, host);
+  showToast("Live preview ready for " + (profileData.churchName || guessedName) + " (temporary sandbox) \u2713");
+}
+
+function mountEphemeralPreviewBanner(churchName, host) {
+  if (typeof document === "undefined") return;
+  const existing = document.getElementById("v307EphemeralPreviewBanner");
+  if (existing) existing.remove();
+  const main = document.getElementById("mainView");
+  if (!main) return;
+  const bar = el("div", { id: "v307EphemeralPreviewBanner", class: "card card-emerald card-spaced ephemeral-preview-bar" }, [
+    el("div", { class: "wp-hero-top" }, [
+      el("div", {}, [
+        el("span", { class: "badge badge-emerald", text: "Live Personalized Preview" }),
+        el("strong", { text: " " + churchName + " (" + host + ")" }),
+        el("p", { class: "muted", text: "Temporary browser sandbox \u2014 zero cloud writes until you click Keep This Workspace." })
+      ]),
+      el("div", { class: "stack-row" }, [
+        el("button", { type: "button", class: "btn btn-amber btn-sm", text: "Keep This Workspace \u2192", onClick: () => openSelfServeChurchProvisionerSheet() }),
+        el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Exit Preview", onClick: () => { try { sessionStorage.removeItem("splice_ephemeral_preview"); } catch {} bar.remove(); showToast("Exited temporary church preview."); } })
+      ])
+    ])
+  ]);
+  main.prepend(bar);
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener("submit", ev => {
+    const form = ev.target?.closest?.("#frontDoorPreviewForm");
+    if (!form) return;
+    ev.preventDefault();
+    const inp = document.getElementById("frontDoorPreviewUrl");
+    launchEphemeralChurchPreview(inp?.value || "");
+  });
+  try {
+    const pUrl = new URLSearchParams(window.location.search || "").get("preview");
+    if (pUrl) { setTimeout(() => launchEphemeralChurchPreview(pUrl), 180); }
+  } catch {}
 }
