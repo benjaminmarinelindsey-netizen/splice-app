@@ -524,7 +524,7 @@ export function renderYourCurrentToolsSheet(container) {
     host.append(
       el('div', { class: 'notice-bar notice-emerald' }, [
         el('strong', { text: 'Clean-Fit Companion (' + detected.name + '): ' }),
-        el('span', { text: 'Core neighbor care, Meal & Care Trains, and the Crisis Resource Library stay always-on. Choose below whether Splice runs or tucks away everyday church notices.' })
+        el('span', { text: 'Core neighbor care, Meal & Care Trains, and Walking Through Hard Seasons stay always-on. Choose below whether Splice runs or tucks away everyday church notices.' })
       ]),
       mkModeRow('announcements', '1. Targeted Church Announcements', 'announcementsUrl'),
       mkModeRow('events', '2. Church Events & 1-Tap RSVP', 'eventsUrl'),

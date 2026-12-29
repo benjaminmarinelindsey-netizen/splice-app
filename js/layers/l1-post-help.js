@@ -304,7 +304,7 @@ export function openUnifiedPostHelpSheet({
         class: 'notice-bar',
         text: outcome === 'followup'
           ? 'Care Team will receive a quiet nudge to check on Wave 2 meals, errands, or a pastoral call.'
-          : '15-Second Check-Out closes the loop for the Care Team and protects your serving pace cap.'
+          : '20-Second Check-Out closes the loop for the Care Team and protects your serving pace cap.'
       }));
       dynamicHost.appendChild(el('div', { class: 'field' }, [
         el('label', { text: 'Quick Note for Care Team (Optional)' }),

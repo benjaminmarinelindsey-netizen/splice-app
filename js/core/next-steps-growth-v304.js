@@ -209,8 +209,8 @@ export function renderPorchGrowthDoor(container, { onOpenHub } = {}) {
         : el('span', { class: 'badge badge-emerald', text: 'Monday–Saturday Walk' });
 
   const trackChips = isShelter
-    ? ['Sanctuary View', 'Crisis Resource Library', 'Biblical Lament', 'Zero Lost Progress']
-    : ['First Steps', 'Daily Walk', 'Prayer Watch', 'Crisis Resource Library'];
+    ? ['Sanctuary View', 'Hard Seasons', 'Biblical Lament', 'Zero Lost Progress']
+    : ['First Steps', 'Daily Walk', 'Prayer Watch', 'Hard Seasons'];
 
   const card = el('section', {
     class: 'card card-spaced v3042-growth-door' + (isShelter ? ' v3042-sanctuary-card' : ''),
@@ -226,8 +226,8 @@ export function renderPorchGrowthDoor(container, { onOpenHub } = {}) {
           el('p', {
             class: 'muted',
             text: isShelter
-              ? 'Your growth track is safely paused with zero lost progress. Open your calm Crisis Resource Library whenever you have bandwidth.'
-              : 'Four unhurried Monday–Saturday tracks, Honest Questions for your pastor, and a private Crisis Resource Library when life hits hard.'
+              ? 'Your growth track is safely paused with zero lost progress. Open Walking Through Hard Seasons whenever you have bandwidth.'
+              : 'Four unhurried Monday–Saturday tracks, Honest Questions for your pastor, and Walking Through Hard Seasons when life hits hard.'
           }),
           el('div', { class: 'v3043-track-chips' }, trackChips.map(lbl => el('button', {
             type: 'button',
@@ -236,7 +236,7 @@ export function renderPorchGrowthDoor(container, { onOpenHub } = {}) {
             onClick: (ev) => {
               ev.stopPropagation();
               const y = typeof window !== 'undefined' ? window.scrollY : 0;
-              const target = /Crisis|Sanctuary|Lament/i.test(lbl)
+              const target = /Crisis|Sanctuary|Lament|Hard Seasons/i.test(lbl)
                 ? { view: 'heal' }
                 : /First Steps/i.test(lbl)
                   ? { view: 'growth', branch: 'first_steps' }
@@ -306,23 +306,53 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
     const allResources = [...approvedExtra, ...(crisis.resources || [])].slice(0, 4);
     const isSensitive = SENSITIVE_CRISIS_IDS.has(crisis.id);
 
-    const horizonCopy = gs.horizon === 'just_hit'
-      ? {
-          title: 'Just Hit (0–72 Hours) — Pure Triage',
-          prompt: 'Turn to God honestly—even a three-word prayer counts. Drink water, eat something simple, and let one trusted neighbor handle texts or errands today.',
-          steps: ['Drink water & eat one small meal today.', 'Pick one trusted person to field incoming texts.', 'Skip big decisions for 72 hours whenever possible.']
-        }
-      : gs.horizon === 'footing'
-        ? {
-            title: 'Finding Footing (Months 3+) — Rebuilding Rhythm',
-            prompt: 'Good weeks and sudden heavy waves both belong here. Stepping into a wave never erases your growth.',
-            steps: ['Keep one light weekly rhythm without forcing cheerfulness.', 'Note upcoming Tender Dates so your church can soften those weeks.', 'Only when genuinely ready, consider Co-Walking alongside a Growth track.']
-          }
-        : {
-            title: 'In the Valley (Weeks 2–12) — Biblical Lament',
-            prompt: 'Turn → Be Honest → Ask → Trust: Bring blunt grief to God without stuffing it down, anchored in ' + crisis.ref + '.',
-            steps: ['Turn: Show up to God as you actually feel today.', 'Be Honest: Name the exact weight or loss out loud.', 'Ask & Trust: Ask for today’s strength alone (' + crisis.ref + ').']
-          };
+    const isDvGuide = crisis.id === 'dv';
+    const isSvcGuide = crisis.cluster === 'service' && crisis.id !== 'storm' && crisis.id !== 'addiction_family';
+    const isWorkGuide = crisis.cluster === 'work' || crisis.id === 'sports_betting_ruin';
+    const isHealthGuide = crisis.cluster === 'health';
+
+    const phaseMap = {
+      just_hit: {
+        title: '0–72 Hours (Just Hit) — Immediate Grounding',
+        prompt: isDvGuide
+          ? 'Physical safety comes first. Use Quick Exit anytime, skip joint couples counseling, and reach 911, a 24/7 DV advocate, or an Ordained Pastor privately.'
+          : isSvcGuide
+            ? 'Decompress before making big decisions: hydrate, eat something simple, protect sleep, and reach a confidential peer line or pastor if the weight spikes.'
+            : isWorkGuide
+              ? 'Protect basic household essentials first (food, utilities, housing, work transport) and bring the pressure to one trusted leader—zero shame.'
+              : 'Turn to God honestly—even a three-word prayer counts. Drink water, eat something simple, and let one trusted person handle updates today.'
+      },
+      valley: {
+        title: 'Weeks 2–3 (After the Dust Settles) — Honest Lament',
+        prompt: isDvGuide
+          ? 'Move at a safe, steady pace—secure vital IDs, keys, and private contact channels alongside a trained advocate (' + crisis.ref + ').'
+          : isSvcGuide
+            ? 'Delayed adrenaline crashes and rough sleep often hit 2–3 weeks after a heavy incident. Stay close to peers who get the job (' + crisis.ref + ').'
+            : isWorkGuide
+              ? 'Map a simple 1-page list of due dates, check 211/county relief, and tap a Neighbor Pro for resume or budget backup (' + crisis.ref + ').'
+              : isHealthGuide
+                ? 'As care shifts into a marathon, let one trusted point-person field updates and accept sealed groceries, rides, or respite breaks (' + crisis.ref + ').'
+                : 'Initial adrenaline fades right as outreach quiets down. Bring raw fatigue honestly to God without forcing cheerfulness (' + crisis.ref + ').'
+      },
+      week6_crash: {
+        title: 'Weeks 6–8 (Second Wave) — When Others Move On',
+        prompt: 'Weeks 6–8 often feel heavier than Week 1 because the outside world assumes life is back to normal. Pace yourself and lean on steady peer or counselor support.'
+      },
+      footing: {
+        title: 'Months 3–6 (Rebuilding) — One Rhythm at a Time',
+        prompt: 'Good weeks and sudden heavy waves both belong here. Tackle paperwork one small call at a time and rebuild one unhurried weekly rhythm.'
+      },
+      anniversary_wall: {
+        title: 'Months 11–12 (First Year) — Tender Dates & Holidays',
+        prompt: 'The weeks leading up to anniversaries, birthdays, or holidays often stir body-level stress before the date arrives. Keep those weeks light with an easy exit plan.'
+      },
+      year2_endurance: {
+        title: 'Year 2+ (Long Walk) — Steady Endurance',
+        prompt: 'Long-haul seasons carry quieter, real weight after most people stop asking. Honor your actual bandwidth and walk at a sustainable pace (' + crisis.ref + ').'
+      }
+    };
+    const activePhaseMeta = phaseMap[gs.horizon] || phaseMap.valley;
+    const horizonCopy = { title: activePhaseMeta.title, prompt: activePhaseMeta.prompt, steps: [] };
 
     const nomTitle = el('input', { class: 'input', maxlength: '70', placeholder: 'Book, ministry, or podcast that carried you' });
     const nomUrl = el('input', { class: 'input', maxlength: '140', placeholder: 'Optional https:// link (reviewed by pastor before publishing)' });
@@ -658,7 +688,7 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
       const activeCrisis = resolveCrisisPlaybook(gs.activeCrisisId);
       host.append(
         el('div', { class: 'card' }, [
-          el('strong', { text: 'Crisis Resource Library (Private, Calm, Self-Paced)' }),
+          el('strong', { text: 'Walking Through Hard Seasons (Private, Calm, Self-Paced)' }),
           el('div', { class: 'block-gap-xs' }, [searchIn]),
           clusterBar,
           gridHost
@@ -973,7 +1003,7 @@ export function renderCareDeskShepherdsShelfSheet(container) {
         el('span', { text: 'Splice AI assists pastors with resource scouting and sermon bridges—never member-facing counseling. Zero PII is sent to the model, and nothing publishes without your Approve tap.' })
       ]),
       el('div', { class: 'card' }, [
-        el('h3', { text: '1. Crisis Resource Library' }),
+        el('h3', { text: '1. Walking Through Hard Seasons (Crisis Guides)' }),
         el('div', { class: 'stack-row block-gap-xs' }, [crisisSel, scoutBtn]),
         el('div', { class: 'data-list block-gap-sm' }, pendingNodes)
       ]),

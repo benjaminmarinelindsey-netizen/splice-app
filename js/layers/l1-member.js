@@ -1525,11 +1525,11 @@ export async function openCoreDoor(doorType) {
                 el('button', {
                   type: 'button',
                   class: 'btn btn-neutral btn-sm',
-                  text: '📖 Just Want to Read Privately? Browse Self-Paced Crisis Guides →',
+                  text: '📖 Just Want to Read Privately? Walking Through Hard Seasons →',
                   onClick: () => {
                     closeShell(true);
                     openMountedComponentSheet({
-                      title: 'Crisis Resource Library',
+                      title: 'Walking Through Hard Seasons',
                       wideView: true,
                       skipAutoTabs: true,
                       hideDefaultDone: true,
@@ -3205,7 +3205,7 @@ function renderMyCare(container) {
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
           el('strong', { text: '🌱 Next Steps & Growth Now Lives on Your Porch' }),
-          el('p', { class: 'muted', text: 'Daily Walk, Prayer Watch, Say Thanks, 21-Day Walking Partners, and the Crisis Resource Library are right on Porch.' })
+          el('p', { class: 'muted', text: 'Daily Walk, Prayer Watch, Say Thanks, 21-Day Walking Partners, and Walking Through Hard Seasons are right on Porch.' })
         ]),
         el('button', {
           type: 'button',
