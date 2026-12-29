@@ -1,3 +1,32 @@
+
+function formatHours12hLocal(raw) {
+  const s = String(raw || '').trim();
+  if (!s || !/\b(?:Mo|Tu|We|Th|Fr|Sa|Su)\s+\d{1,2}:\d{2}/i.test(s)) return s;
+  const dayNames = { mo: 'Mon', tu: 'Tue', we: 'Wed', th: 'Thu', fr: 'Fri', sa: 'Sat', su: 'Sun' };
+  const to12 = (hhmm) => {
+    const [hStr, mStr] = hhmm.split(':');
+    let h = parseInt(hStr, 10);
+    const m = parseInt(mStr || '0', 10);
+    if (Number.isNaN(h)) return hhmm;
+    const ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return m ? `${h}:${String(m).padStart(2, '0')} ${ap}` : `${h} ${ap}`;
+  };
+  const entries = [];
+  for (const part of s.split(/[,;\u00B7]+/)) {
+    const m = part.trim().match(/^(Mo|Tu|We|Th|Fr|Sa|Su)\s+(\d{1,2}:\d{2})\s*[-\u2013]\s*(\d{1,2}:\d{2})$/i);
+    if (!m) continue;
+    entries.push({ d: dayNames[m[1].toLowerCase()], rng: `${to12(m[2])}\u2013${to12(m[3])}` });
+  }
+  if (!entries.length) return s;
+  const grouped = [];
+  for (const e of entries) {
+    const prev = grouped[grouped.length - 1];
+    if (prev && prev.rng === e.rng) prev.end = e.d;
+    else grouped.push({ start: e.d, end: e.d, rng: e.rng });
+  }
+  return grouped.map(g => (g.start === g.end ? `${g.start} ${g.rng}` : `${g.start}\u2013${g.end} ${g.rng}`)).join(' \u00B7 ');
+}
 import { renderEmergencyFridgeMedicalSheetCard, renderHospitalDischarge24hCard, renderFallProofHomeWalkCard } from '../core/frontier-care-kits-v3062.js';
 import { renderFriendOfferAcceptanceSheet } from '../core/audit-hardening-v3061.js';
 import { renderMemberVaultAndLocalUnpackSheet, unpackMultiNeedLocally } from '../core/intelligence-trust-wave-d-v306.js';
@@ -398,8 +427,8 @@ function getVisibleChurchEvents() {
         id: 'imported_weekly_worship',
         title: `${getTenant().name} — Weekly Worship Services`,
         startsAt: '',
-        dateText: cfg.serviceTimesNote,
-        whenLabel: cfg.serviceTimesNote,
+        dateText: formatHours12hLocal(cfg.serviceTimesNote),
+        whenLabel: formatHours12hLocal(cfg.serviceTimesNote),
         locationLabel: [cfg.cityOverride, cfg.stateCodeOverride].filter(Boolean).join(', '),
         url: cfg.importedSectionUrls?.events || cfg.churchWebsiteUrl || '',
         source: 'Imported Service Times'
@@ -1243,10 +1272,12 @@ function openHostTableSheet() {
   const areaLbl = getAreaLabel();
   const titleIn = el('input', { class: 'input', placeholder: 'e.g., Saturday Backyard Soup & Firepit' });
   const vibeSel = el('select', { class: 'select', 'aria-label': 'Table style' }, [
-    el('option', { value: 'Porch Meal', text: 'Easy Porch or Kitchen-Table Meal' }),
-    el('option', { value: 'Sunday Lunch', text: 'Sunday After-Church Soup & Bread' }),
-    el('option', { value: 'Phone-Free Family Night', text: 'Phone-Free / Analog Table (Phones in a Basket at the Door)' }),
-    el('option', { value: 'Coffee & Walk', text: 'Coffee, Dessert & Neighborhood Walk' })
+    el('option', { value: 'Order at Counter', text: 'Order-at-the-Counter / Coffee / Food Hall (No minimum spend)' }),
+    el('option', { value: 'Host Treat Outing', text: 'Out to Eat — Host\u2019s Treat (Tab is on the host)' }),
+    el('option', { value: 'Park or Walk', text: 'Park, Patio or Walk (Free public spot — bring a mug or takeout)' }),
+    el('option', { value: 'At Home Table', text: 'At Home — Simple Table (No cooking needed, just come sit)' }),
+    el('option', { value: 'Phone-Free Family Night', text: 'Phone-Free / Analog Table (Phones in a basket at the door)' }),
+    el('option', { value: 'Sit-Down Own Tab', text: 'Sit-Down Spot (Own Tab · ~$15–20)' })
   ]);
   const whenIn = el('input', { class: 'input', placeholder: 'e.g., Saturday 5:30 PM' });
   const areaIn = el('input', { class: 'input', placeholder: `${areaLbl} label only (street address stays private)` });
@@ -2309,19 +2340,16 @@ function renderHome(container, tenant) {
       el('span', { text: largeSimpleOn ? 'Larger Text: ON' : 'Larger Text' })
     ])
   ]);
-  container.appendChild(el('div', { class: 'welcome-strip porch-top-bar' }, [
+  container.appendChild(el('div', { class: 'welcome-strip porch-top-bar r2-home-hero' }, [
     el('div', { class: 'porch-quote-col' }, [
       quoteText,
       quoteRef,
-      (cfg.serviceTimesNote || cfg.cityOverride || cfg.detectedPlatform?.label)
-        ? el('div', { class: 'stack-row block-gap-sm' }, [
-            cfg.cityOverride ? el('span', { class: 'badge badge-harbor', text: `📍 ${tenant.city}` }) : null,
-            cfg.serviceTimesNote ? el('span', { class: 'badge badge-emerald', text: `🕒 ${cfg.serviceTimesNote}` }) : null,
-            cfg.detectedPlatform?.label ? el('span', { class: 'badge', text: `🔗 ${cfg.detectedPlatform.label} Ready` }) : null
-          ].filter(Boolean))
-        : null
-    ].filter(Boolean)),
-    comfortPill
+      el('div', { class: 'stack-row r2-hero-meta-row block-gap-sm' }, [
+        cfg.cityOverride ? el('span', { class: 'badge badge-harbor', text: `\uD83D\uDCCD ${tenant.city}` }) : null,
+        comfortPill,
+        cfg.detectedPlatform?.label ? el('span', { class: 'badge', text: `\uD83D\uDD17 ${cfg.detectedPlatform.label} Ready` }) : null
+      ].filter(Boolean))
+    ].filter(Boolean))
   ]));
 
   loadQuotes().then(list => {
@@ -2492,23 +2520,47 @@ function renderHome(container, tenant) {
     ]));
   }
 
-  // Mount Quick Porch Tools & action buttons inside the single collapsed "More on the Porch" drawer
-  renderPorchMoreDrawer(porchExtrasBody, { openSayThanksSheet, openHeavyWeekMealSheet });
-  renderGuiTileShelf(porchExtrasBody, {
-    shelfTitle: "Quick Porch Tools",
+  // Round 2: Flat 2x2 Home tile grid (zero nested More-within-More menus)
+  const openCheckInAndBlessSheet = () => {
+    const host = el('div', { class: 'data-list' });
+    renderPorchMoreDrawer(host, { openSayThanksSheet, openHeavyWeekMealSheet });
+    openSheet({
+      title: 'Check In & Bless',
+      subtitle: 'Quiet ways to encourage a friend, say thanks, or cover a heavy-week dinner.',
+      bodyNodes: [host]
+    });
+  };
+  const openQuickHomeToolsSheet = () => {
+    const host = el('div', { class: 'data-list' }, [
+      el('button', { type: 'button', class: 'data-row data-row-btn', onClick: () => setBedsideMode(true) }, [
+        el('div', {}, [el('strong', { text: '\uD83C\uDFE5 Bedside Board' }), el('p', { class: 'muted', text: '3 jumbo high-contrast hospital buttons' })]),
+        el('span', { class: 'badge badge-harbor', text: 'Open \u203A' })
+      ]),
+      el('button', { type: 'button', class: 'data-row data-row-btn', onClick: () => openVerifyChurchMessageSheet() }, [
+        el('div', {}, [el('strong', { text: '\u2705 Verify Church Text' }), el('p', { class: 'muted', text: 'Check if a church text or email is real' })]),
+        el('span', { class: 'badge badge-harbor', text: 'Check \u203A' })
+      ]),
+      el('button', { type: 'button', class: 'data-row data-row-btn', onClick: () => { l1Local.mycareSub = 'card'; setSpace('mypass'); } }, [
+        el('div', {}, [el('strong', { text: '\uD83D\uDC9B 1-Minute Setup' }), el('p', { class: 'muted', text: 'Set your neighborhood, quiet hours & skills' })]),
+        el('span', { class: 'badge badge-emerald', text: 'Open \u203A' })
+      ])
+    ]);
+    openSheet({
+      title: 'Quick Tools',
+      subtitle: 'Hospital mode, message verification, and fast household setup.',
+      bodyNodes: [host]
+    });
+  };
+  renderGuiTileShelf(container, {
+    shelfTitle: 'Around Your Church',
     compact: true,
     tiles: [
-      { id: "l1-this-week", icon: "📅", title: "This Week", hint: activeUpcoming.length ? `${activeUpcoming.length} items on your calendar` : "Your schedule for the week", badge: state.quietWeek ? "Quiet Week" : (activeUpcoming.length ? `${activeUpcoming.length} Active` : ""), badgeClass: "badge-emerald", info: "Check your claimed stops, church calendar events, or 15-minute weekly neighbor practice.", onOpen: openThisWeekMicroSheet },
-      { id: "l1-quick-bedside", icon: "🏥", title: "Bedside Board", hint: "3 jumbo hospital buttons", info: "Switch to high-contrast 3-Button Hospital Bedside Mode for tired eyes.", onOpen: () => { setBedsideMode(true); } },
-      { id: "l1-quick-verify-seal", icon: "✅", title: "Verify Text", hint: "Check if a church message is real", info: "Confirm whether a text or email really came from your church (pastors never ask for gift cards).", onOpen: () => openVerifyChurchMessageSheet() },
-      !isMyCareStarterComplete() ? { id: "l1-quick-setup-home", icon: "💛", title: "1-Minute Setup", hint: "Set your neighborhood and quiet pace", info: "Choose your neighborhood, quiet hours, and 7-deck household gifts.", onOpen: () => { l1Local.mycareSub = "card"; setSpace("mypass"); } } : { id: "l1-quick-good-news", icon: "🙌", title: "Praise Wall", hint: "Celebrate answered prayers together", info: "Read or share an answered prayer with your church family.", onOpen: () => openCoreDoor("prayer") }
+      { id: 'l1-home-prayer', icon: '\uD83D\uDE4F', title: 'Prayer Wall', hint: 'Prayers & good news together', badge: 'Live', badgeClass: 'badge-emerald', info: 'Lift up a prayer request or celebrate answered prayer with your church family.', onOpen: () => openCoreDoor('prayer') },
+      { id: 'l1-this-week', icon: '\uD83D\uDCC5', title: 'This Week', hint: activeUpcoming.length ? `${activeUpcoming.length} items on your calendar` : 'Your schedule for the week', badge: state.quietWeek ? 'Quiet Week' : (activeUpcoming.length ? `${activeUpcoming.length} Active` : ''), badgeClass: 'badge-emerald', info: 'Check your claimed stops and upcoming church gatherings.', onOpen: openThisWeekMicroSheet },
+      { id: 'l1-home-bless', icon: '\uD83D\uDC9B', title: 'Check In & Bless', hint: 'Soft-knock, thanks & dinner drop', info: 'Send a no-pressure check-in, thank a helper, or share a heavy-week meal.', onOpen: openCheckInAndBlessSheet },
+      { id: 'l1-home-tools', icon: '\uD83E\uDDF0', title: 'Quick Tools', hint: 'Bedside board, verify text & setup', info: 'Open Hospital Bedside Mode, verify a church text, or update your 1-minute setup.', onOpen: openQuickHomeToolsSheet }
     ]
   });
-
-  container.appendChild(el('details', { class: 'card v285-drawer block-gap-md', dataset: { entryId: 'porch-more-drawer' } }, [
-    el('summary', { class: 'v285-drawer-summary', text: (() => { const d = getChurchDNA(); return d.posture === 'stealth' ? `More in ${d.polity.homeSpaceLabel} (Guides, This Week & Tools) ▾` : `More in ${d.polity.homeSpaceLabel} (Prayer Wall, Playbooks, This Week & Tools) ▾`; })() }),
-    porchExtrasBody
-  ]));
 }
 
 // ===== SERVE & SHARE TAB =====
@@ -2716,7 +2768,7 @@ function renderServe(container) {
           el('button', {
             type: 'button',
             class: 'btn btn-harbor btn-sm',
-            text: 'Keep Mine on Standby',
+            text: 'I Have One',
             onClick: () => {
               const list = loadMemberShed();
               list.unshift({ id: `ms_${Date.now()}`, name: sc.item, status: 'Available', holder: 'Neighbor Garage (Standby)', motorized: false, fairDraw: false });
@@ -2728,7 +2780,7 @@ function renderServe(container) {
           el('button', {
             type: 'button',
             class: 'btn btn-neutral btn-sm',
-            text: 'Donate Item',
+            text: 'Donate',
             onClick: () => {
               pushCareQueueItem({ label: `Shed Donation Offer: ${sc.item}`, tier: 'Care Closet Lead', category: 'gear' });
               showToast(`Thank you! Care Closet lead notified about ${sc.item}.`);
@@ -2739,23 +2791,24 @@ function renderServe(container) {
     ));
 
     renderSeasonalSurplusPoolCard(container);
-    container.appendChild(el('div', { class: 'card' }, [
+    const shedMode = l1Local.shedTab || 'borrow';
+    container.appendChild(el('div', { class: 'card r2-shed-card' }, [
       el('div', { class: 'card-head' }, [
         el('h2', { text: 'Tool & Gear Shed' }),
-        el('div', { class: 'stack-row' }, [
-          el('span', { class: 'badge badge-amber', text: 'Seasonal Standby Active' }),
-          el('button', {
-            type: 'button',
-            class: 'btn btn-neutral btn-sm',
-            text: 'Shed Guidelines',
-            onClick: () => openShedPoliciesAndBorrowSheet({ name: 'Church Tool & Gear Shed', motorized: false })
-          })
-        ])
+        el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: 'Guidelines',
+          onClick: () => openShedPoliciesAndBorrowSheet({ name: 'Church Tool & Gear Shed', motorized: false })
+        })
       ]),
-      el('p', { class: 'muted', text: 'Borrow mobility or storm equipment—or keep items in your own garage on standby until a neighbor needs a loan.' }),
-      cfg.modules.gear ? gearList : null,
-      cfg.modules.gear ? el('strong', { class: 'block-gap-md', text: 'Seasonal High-Demand Standby Items' }) : null,
-      cfg.modules.gear ? seasonalList : null
+      el('p', { class: 'muted', text: 'Borrow mobility or storm gear, or let the Care Team know what you can lend from your garage.' }),
+      cfg.modules.gear ? el('div', { class: 'seg-bar block-gap-sm' }, [
+        el('button', { type: 'button', class: 'seg-btn' + (shedMode === 'borrow' ? ' is-active' : ''), text: 'Borrow Gear', onClick: () => { l1Local.shedTab = 'borrow'; notify(); } }),
+        el('button', { type: 'button', class: 'seg-btn' + (shedMode === 'offer' ? ' is-active' : ''), text: 'Offer / Standby', onClick: () => { l1Local.shedTab = 'offer'; notify(); } })
+      ]) : null,
+      cfg.modules.gear && shedMode === 'borrow' ? gearList : null,
+      cfg.modules.gear && shedMode === 'offer' ? seasonalList : null
     ]));
     return;
   }
@@ -2765,7 +2818,7 @@ function renderServe(container) {
 
   // Open Neighbor Needs + Auto-Synced Family Care Page Open Spots (Zero Double-Posting)
   renderSermonToStreetStripIfActive(container, { onChanged: () => notify() });
-  renderSostaFairMatchStrip(container, { openNeeds: l1Local.openNeeds });
+  // Round 2: Removed duplicate Gentle Fit strip (Open Neighbor Needs already has Matched to My House)
   renderCareSprintsStrip(container, { soloOnly: Boolean(l1Local.soloFriendlyOnly), onChanged: () => notify() });
   renderPitchInFiveMinBlessingRow(container);
   const mrWrap = el('details', { class: 'card v285-drawer v2951-milkrun-drawer block-gap-sm' }, [
@@ -3267,8 +3320,8 @@ function renderMyCare(container) {
 
   // v28.5.2 True 1-Screen My House: tuck 7-Deck Studio & legacy tools into ONE closed drawer
   const myHouseExtrasBody = el('div', { class: 'data-list block-gap-sm' });
-  renderUniversalPersonaQuickBar(myHouseExtrasBody);
-  renderSevenDeckHouseholdVisualStudio(myHouseExtrasBody);
+  renderSevenDeckHouseholdVisualStudio(container);
+  renderUniversalPersonaQuickBar(container);
   const myCareCardMount = el('div', { id: 'l1-mycare-card-mount' });
   const summaryDock = el('details', { class: 'vms-shield-pill block-gap-md' }, [
     el('summary', { text: '📋 Whole-Life Story, Two-Church Snowbird Pass & Pace Summary ▾' }),
@@ -3356,19 +3409,16 @@ function renderMyCare(container) {
       showToast(!_curMemberDna.voiceFirst ? 'Voice-first & read-aloud hints enabled ✓' : 'Standard text mode restored.');
     }
   });
-  container.appendChild(el('details', { class: 'card v285-drawer block-gap-sm', dataset: { entryId: 'member-dna-drawer' } }, [
-    el('summary', { class: 'v285-drawer-summary', text: 'My House Delivery & Accessibility Overrides (Private) ▾' }),
+  container.appendChild(el('div', { class: 'card block-gap-sm', dataset: { entryId: 'member-dna-drawer' } }, [
+    el('h2', { text: 'Delivery & Accessibility Preferences' }),
+    el('p', { class: 'muted', text: 'Privately tailor how neighbors drop off help or communicate with your home.' }),
     el('div', { class: 'data-list block-gap-sm' }, [
-      el('p', { class: 'muted', text: 'Your church defaults to its local area style, but you can privately tailor how neighbors drop off help for your home.' }),
       el('div', { class: 'field' }, [el('label', { text: 'Preferred Arrival / Drop-Off Style' }), _delivSel]),
       el('div', { class: 'stack-row' }, [_voiceToggle])
     ])
   ]));
 
-  container.appendChild(el('details', { class: 'card v285-drawer block-gap-sm', dataset: { entryId: 'myhouse-advanced-drawer' } }, [
-    el('summary', { class: 'v285-drawer-summary', text: 'Full 7-Deck Household Studio, Peace Code & Extra Tools ▾' }),
-    myHouseExtrasBody
-  ]));
+  container.appendChild(myHouseExtrasBody);
 }
 
 export function setLayer1SubView(tab, sub, { silent = false, forceNotify = false } = {}) {

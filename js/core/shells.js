@@ -705,11 +705,66 @@ export function openSheet({
     _parentSheetStack = [];
   }
   const canReadAloud = !calm && typeof window !== "undefined" && "speechSynthesis" in window;
-  const assistBar = (canReadAloud || _parentSheetStack.length) ? el("div", { class: "stack-row block-gap-end" }, [
+  const buildSmartListenControl = () => {
+    const rates = [1.0, 1.2, 1.5, 0.8];
+    let rateIdx = 0;
+    let playing = false;
+    const wrap = el("div", { class: "r2-listen-wrap" });
+    const speedBtn = el("button", {
+      type: "button",
+      class: "chip-btn chip-compact r2-listen-speed",
+      hidden: true,
+      text: "1.0\u00D7",
+      onClick: () => {
+        rateIdx = (rateIdx + 1) % rates.length;
+        speedBtn.textContent = rates[rateIdx].toFixed(1) + "\u00D7";
+        if (playing) startSpeaking();
+      }
+    });
+    const resetUi = () => {
+      playing = false;
+      listenBtn.textContent = "\u{1F50A} Listen";
+      listenBtn.classList.remove("is-active");
+      speedBtn.hidden = true;
+    };
+    const startSpeaking = () => {
+      try { window.speechSynthesis.cancel(); } catch {}
+      const panel = document.querySelector(".shell-body");
+      const raw = (title ? title + ". " : "") + (panel?.textContent || subtitle || "");
+      const u = new SpeechSynthesisUtterance(String(raw).slice(0, 4000));
+      u.rate = rates[rateIdx];
+      u.onend = resetUi;
+      u.onerror = resetUi;
+      playing = true;
+      listenBtn.textContent = "\u23F9 Stop";
+      listenBtn.classList.add("is-active");
+      speedBtn.hidden = false;
+      window.speechSynthesis.speak(u);
+    };
+    const listenBtn = el("button", {
+      type: "button",
+      class: "chip-btn chip-compact",
+      text: "\u{1F50A} Listen",
+      onClick: () => {
+        if (playing) {
+          stopSpeakingSafely();
+          resetUi();
+          return;
+        }
+        startSpeaking();
+      }
+    });
+    if (typeof document !== "undefined") {
+      document.addEventListener("splice:shell-closed", () => {
+        if (playing) { stopSpeakingSafely(); resetUi(); }
+      }, { once: true });
+    }
+    wrap.append(listenBtn, speedBtn);
+    return wrap;
+  };
+  const assistBar = (canReadAloud || _parentSheetStack.length) ? el("div", { class: "stack-row block-gap-end r2-assist-bar" }, [
     _parentSheetStack.length ? el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "\u2190 Back", onClick: () => { const prev = _parentSheetStack.pop(); if (prev) openSheet({ ...prev, _fromBackRestore: true }); } }) : null,
-    canReadAloud ? el("button", { type: "button", class: "chip-btn chip-compact", text: "\u{1F50A} Read Aloud", onClick: () => { const panel = document.querySelector(".shell-body"); speakTextSafely((title ? title + ". " : "") + (panel?.textContent || subtitle)); } }) : null,
-    canReadAloud ? el("button", { type: "button", class: "chip-btn chip-compact", text: "Stop", onClick: () => stopSpeakingSafely() }) : null,
-    canReadAloud ? buildReadAloudSpeedPills() : null
+    canReadAloud ? buildSmartListenControl() : null
   ].filter(Boolean)) : null;
   const nextBody = assistBar ? [assistBar, ...(Array.isArray(bodyNodes) ? bodyNodes : [bodyNodes])] : bodyNodes;
   const specCopy = { title, subtitle, bodyNodes, footerNodes, calm, wakeLock, showDignityPledge, bottomSheet, drawer, detent };

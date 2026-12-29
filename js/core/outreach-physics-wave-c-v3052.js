@@ -343,7 +343,7 @@ export function renderPitchInWaveCZone(container, { onChanged = null, hasClaimed
 
     host.append(...crewCards);
     if (hasClaimedStops) host.append(habitCard);
-    renderRecurringSeriesAndMileageCard(host);
+    // Round 2C: Removed 14c mileage log & 12-week publisher from member Pitch In view
   };
 
   draw();
@@ -377,7 +377,7 @@ export function renderProxyCareAndQualityBar(container) {
     const nbrIn = el('input', { class: 'input', id: 'v3052-proxy-neighbor', maxlength: '70', placeholder: 'Neighbor context (e.g., Next-door coworker after hip surgery)' });
 
     host.append(
-      el('span', { class: 'badge badge-emerald', text: 'Zero Neighbor Records · Trusted Single Human Buffer' }),
+      el('span', { class: 'badge badge-emerald', text: 'Zero Neighbor Records · Member-to-Neighbor' }),
       el('h3', { class: 'block-gap-xs', text: '🏘️ Neighbor Bridge Meal Train' }),
       el('p', { class: 'muted', text: 'Serve an unchurched street neighbor or coworker without adding them to a church list: helpers drop meals at your door and you walk them next door personally.' }),
       el('div', { class: 'stack-row block-gap-xs' }, [

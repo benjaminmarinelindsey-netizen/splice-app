@@ -1,3 +1,33 @@
+
+function formatScrapedHoursHuman(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (!/\b(?:Mo|Tu|We|Th|Fr|Sa|Su)\s+\d{1,2}:\d{2}/i.test(s)) return s.slice(0, 90);
+  const dayNames = { mo: 'Mon', tu: 'Tue', we: 'Wed', th: 'Thu', fr: 'Fri', sa: 'Sat', su: 'Sun' };
+  const to12 = (hhmm) => {
+    const [hStr, mStr] = hhmm.split(':');
+    let h = parseInt(hStr, 10);
+    const m = parseInt(mStr || '0', 10);
+    if (Number.isNaN(h)) return hhmm;
+    const ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return m ? `${h}:${String(m).padStart(2, '0')} ${ap}` : `${h} ${ap}`;
+  };
+  const entries = [];
+  for (const part of s.split(/[,;\u00B7]+/)) {
+    const m = part.trim().match(/^(Mo|Tu|We|Th|Fr|Sa|Su)\s+(\d{1,2}:\d{2})\s*[-\u2013]\s*(\d{1,2}:\d{2})$/i);
+    if (!m) continue;
+    entries.push({ d: dayNames[m[1].toLowerCase()], rng: `${to12(m[2])}\u2013${to12(m[3])}` });
+  }
+  if (!entries.length) return s.slice(0, 90);
+  const grouped = [];
+  for (const e of entries) {
+    const prev = grouped[grouped.length - 1];
+    if (prev && prev.rng === e.rng) prev.end = e.d;
+    else grouped.push({ start: e.d, end: e.d, rng: e.rng });
+  }
+  return grouped.map(g => (g.start === g.end ? `${g.start} ${g.rng}` : `${g.start}\u2013${g.end} ${g.rng}`)).join(' \u00B7 ').slice(0, 90);
+}
 /**
  * Splice™ v21.1 — Watchtower Horizon Scanner, Shadow-Mode Backtester & HMAC Pack Signer
  * Covers Ideas 61–70 · Zero generative hot-path dependencies; human-signed release authority.
@@ -897,8 +927,8 @@ export function extractPublicChurchMetadataFromHtml(rawHtml = "", pageUrl = "htt
         if (!stateCode && VALID_US_STATES_SET.has(st)) stateCode = st;
         if (!zipCode && typeof addr.postalCode === "string") zipCode = String(addr.postalCode).trim().slice(0, 10);
       }
-      if (!serviceTimes && typeof node.openingHours === "string") serviceTimes = decodeBasicEntities(node.openingHours).slice(0, 90);
-      if (!serviceTimes && Array.isArray(node.openingHours)) serviceTimes = decodeBasicEntities(node.openingHours.join(" · ")).slice(0, 90);
+      if (!serviceTimes && typeof node.openingHours === "string") serviceTimes = formatScrapedHoursHuman(decodeBasicEntities(node.openingHours));
+      if (!serviceTimes && Array.isArray(node.openingHours)) serviceTimes = formatScrapedHoursHuman(decodeBasicEntities(node.openingHours.join(", ")));
     }
   };
   for (const blk of ldBlocks.slice(0, 8)) {
@@ -1040,9 +1070,10 @@ function stripHtmlToPlainText(html = '', maxChars = 4000) {
 }
 
 function collectHighSignalSubpages(html, baseUrl, targetOrigin) {
+  // Check staff/team BEFORE visit/about so /about/our-team or /about-us/team is never swallowed by 'visit'
   const buckets = [
+    { key: 'staff', re: /\b(?:our-team|meet-the-team|meet-our-team|staff|team|leadership|pastors?|elders?|clergy|people)\b/i, textRe: /\b(?:our\s+team|meet\s+(?:the|our)\s+team|staff|leadership|pastors?|elders?)\b/i },
     { key: 'visit', re: /\b(?:visit|plan-a-visit|times|service|about|location|contact|directions)\b/i },
-    { key: 'staff', re: /\b(?:staff|team|leadership|pastor|elder|clergy)\b/i },
     { key: 'ministries', re: /\b(?:kids|children|youth|student|ministries|ministry|groups|small-group|connect|care)\b/i },
     { key: 'events', re: /\b(?:events|calendar|upcoming|happenings)\b/i },
     { key: 'watch', re: /\b(?:watch|live|sermon|media|message|stream)\b/i },
@@ -1050,10 +1081,11 @@ function collectHighSignalSubpages(html, baseUrl, targetOrigin) {
   ];
   const chosen = new Map();
   const seenUrls = new Set([baseUrl]);
-  const matches = String(html || '').matchAll(/href=["']([^"'#\s>]+)["']/gi);
+  const matches = String(html || '').matchAll(/<a\b[^>]*href=["']([^"'#\s>]+)["'][^>]*>([\s\S]{0,160}?)<\/a>/gi);
   for (const m of matches) {
     if (chosen.size >= 6) break;
     const rawHref = String(m[1] || '').trim();
+    const linkText = String(m[2] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     if (!rawHref || /^(?:mailto:|tel:|javascript:)/i.test(rawHref)) continue;
     let resolved;
     try { resolved = new URL(rawHref, baseUrl); } catch { continue; }
@@ -1062,7 +1094,8 @@ function collectHighSignalSubpages(html, baseUrl, targetOrigin) {
     const cleanHref = resolved.origin + resolved.pathname;
     if (seenUrls.has(cleanHref)) continue;
     for (const b of buckets) {
-      if (!chosen.has(b.key) && b.re.test(resolved.pathname)) {
+      const matched = b.re.test(resolved.pathname) || (b.textRe && b.textRe.test(linkText));
+      if (!chosen.has(b.key) && matched) {
         if (isSafePublicHttpsChurchUrl(cleanHref)) {
           chosen.set(b.key, { key: b.key, url: cleanHref });
           seenUrls.add(cleanHref);
@@ -1075,10 +1108,10 @@ function collectHighSignalSubpages(html, baseUrl, targetOrigin) {
 }
 
 async function collectSitemapSubpages(origin, existingTargets, fetchImpl, ua) {
-  if (existingTargets.length >= 4) return existingTargets;
+  if (existingTargets.length >= 5 && existingTargets.some(t => t.key === 'staff')) return existingTargets;
   const buckets = [
+    { key: 'staff', re: /\b(?:our-team|meet-the-team|meet-our-team|staff|team|leadership|pastors?|elders?|clergy)\b/i },
     { key: 'visit', re: /\b(?:visit|plan-a-visit|times|service|about|location|contact)\b/i },
-    { key: 'staff', re: /\b(?:staff|team|leadership|pastor|elder)\b/i },
     { key: 'ministries', re: /\b(?:kids|children|youth|student|ministries|ministry|groups|connect|care)\b/i },
     { key: 'events', re: /\b(?:events|calendar|upcoming)\b/i },
     { key: 'watch', re: /\b(?:watch|live|sermon|media|message)\b/i },
@@ -1571,6 +1604,11 @@ function isValidPublicStaffMember(item, churchName = '') {
   if (normChurch && normChurch.length >= 4 && (normName === normChurch || normName.includes(normChurch))) return false;
   if (/\b(?:church|fellowship|chapel|ministries|ministry|parish|cathedral)\b/i.test(name)) return false;
   if (/^(?:church|organization|ministry|website|staff)$/i.test(role)) return false;
+  // Zero-fake-pastor guard: reject generic placeholders and title + single-word names like "Pastor John"
+  if (/^(?:pastor\s+john|john\s+doe|jane\s+doe|pastor\s+smith|sample\s+pastor)$/i.test(normName)) return false;
+  const withoutHonorifics = normName.replace(/\b(?:pastor|rev|reverend|dr|doctor|elder|deacon|fr|father|bishop|minister)\b/g, '').trim();
+  const nameTokens = withoutHonorifics.split(/\s+/).filter(tok => tok.length >= 2);
+  if (nameTokens.length < 2) return false;
   return true;
 }
 

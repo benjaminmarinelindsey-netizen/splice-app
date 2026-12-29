@@ -409,16 +409,8 @@ export function playDrivewayAudioBrief({ title = 'Neighbor Porch Drop', porchRul
 // 5. Porch "More on the Porch" Collapsible Drawer (hidden="until-found" safe)
 // -------------------------------------------------------------------------
 export function renderPorchMoreDrawer(container, { openSayThanksSheet, openHeavyWeekMealSheet } = {}) {
-  const details = el('details', { class: 'card v285-drawer block-gap-md' }, [
-    el('summary', { class: 'v285-drawer-summary', text: 'More on the Porch (Playbooks, Soft-Knock & Thank-You)' }),
-    el('div', { class: 'btn-row block-gap-sm' }, [
-      el('button', {
-        type: 'button',
-        class: 'btn btn-amber btn-sm',
-        dataset: { entryId: 'porch-situation-playbooks' },
-        text: 'Situation Playbooks',
-        onClick: () => openSituationPlaybookSheet()
-      }),
+  const details = el('div', { class: 'data-list block-gap-xs' }, [
+    el('div', { class: 'stack-row block-gap-sm' }, [
       el('button', {
         type: 'button',
         class: 'btn btn-neutral btn-sm',

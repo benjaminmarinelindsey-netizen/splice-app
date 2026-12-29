@@ -144,7 +144,7 @@ export function getSermonBridgeStore() {
     steps: [
       'Monday: Pause 3 minutes to thank God for one neighbor who showed up for you.',
       'Wednesday: Pray by first name for two households carrying a heavy week.',
-      'Friday: Send one no-reply-needed encouragement text or claim a 15-minute Porch favor.'
+      'Friday: Send one no-reply-needed encouragement text or claim a 15-minute neighbor favor.'
     ]
   });
 }

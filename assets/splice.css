@@ -7107,3 +7107,105 @@ body.embed-mode { padding-block-end: calc(36px + env(safe-area-inset-bottom)) !i
   .sub-bar { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2, var(--surface)); border: 1px solid var(--border); width: 100%; }
   .sub-bar .sub-pill { width: 100%; justify-content: center; text-align: center; padding: 8px 4px !important; font-size: 0.78rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 10px !important; }
 }
+
+/* === ROUND 2 LAYER 1 POLISH === */
+.card-head > .badge,
+.wp-hero-top > .badge {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  align-self: flex-start;
+  white-space: nowrap;
+}
+
+.v289-slot-a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.035);
+  margin: 10px 0 12px;
+}
+.v289-slot-a .v289-slot-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.35;
+}
+.v289-slot-a > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.r2-shed-card .data-row {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.025);
+  margin-bottom: 10px;
+}
+.r2-shed-card .data-row .stack-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+@media (max-width: 640px) {
+  .r2-tables-stack {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* === ROUND 2B HOME HERO & CONNECT STRIP === */
+.card:has(#v3050-porch-connect-btn),
+.v3050-porch-strip:has(#v3050-porch-connect-btn) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 4px 0 8px !important;
+  justify-content: flex-start !important;
+}
+#v3050-porch-connect-btn {
+  margin-left: 0 !important;
+}
+
+.r2-home-hero {
+  padding: 14px 16px !important;
+}
+.r2-hero-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.r2-hero-meta-row .porch-comfort-wrap {
+  margin: 0 !important;
+}
+
+/* === ROUND 2C LISTEN PLAYER & VISUAL SEPARATION === */
+.r2-assist-bar {
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.r2-listen-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.r2-listen-speed[hidden] {
+  display: none !important;
+}
+
+.v3042-sanctuary-card,
+.shell-body .card {
+  border-color: rgba(255, 255, 255, 0.13);
+}
+.shell-body .card .card {
+  background: rgba(255, 255, 255, 0.035);
+  border-left: 3px solid rgba(110, 211, 168, 0.65);
+}

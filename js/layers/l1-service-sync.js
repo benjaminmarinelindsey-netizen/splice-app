@@ -1491,18 +1491,23 @@ export function renderErrandRadarAndFreeGear(container) {
     { ico: "🧺", title: "Small Wishes & Borrows", hint: "48-hr borrows & weekend items", badge: smallWishes.length + " Open", card: _cards[2] },
     { ico: "🍎", title: "Co-Op Splits & Food Rescue", hint: "At-cost bulk splits & surplus pans", badge: (bulkSplits.length + foodRescues.length) + " Ready", card: _cards[3] || _cards[4] }
   ];
-  container.appendChild(el("div", { class: "gui-tile-grid block-gap-sm", id: "v307-sharing-tiles" }, _tileSpecs.map(sp => el("button", {
-    type: "button",
-    class: "gui-tile",
-    onClick: () => openSheet({
-      title: sp.ico + " " + sp.title,
-      subtitle: sp.hint,
-      bodyNodes: sp.card ? [sp.card, ...(_cards.length > 4 && sp.card === _cards[3] ? [_cards[4]] : [])] : []
-    })
-  }, [
-    el("div", { class: "gui-tile-top" }, [el("span", { class: "gui-tile-ico", text: sp.ico }), el("span", { class: "badge badge-emerald", text: sp.badge })]),
-    el("strong", { class: "gui-tile-title", text: sp.title }),
-    el("span", { class: "gui-tile-hint", text: sp.hint })
+  container.appendChild(el("div", { class: "gui-tile-grid is-2x2-smart block-gap-sm", id: "v307-sharing-tiles" }, _tileSpecs.map(sp => el("div", { class: "gui-tile-cell" }, [
+    el("button", {
+      type: "button",
+      class: "gui-tile-btn",
+      onClick: () => openSheet({
+        title: sp.ico + " " + sp.title,
+        subtitle: sp.hint,
+        bodyNodes: sp.card ? [sp.card, ...(_cards.length > 4 && sp.card === _cards[3] ? [_cards[4]] : [])] : []
+      })
+    }, [
+      el("div", { class: "gui-tile-top" }, [
+        el("span", { class: "gui-tile-icon", "aria-hidden": "true", text: sp.ico }),
+        el("span", { class: "badge badge-emerald", text: sp.badge })
+      ]),
+      el("strong", { class: "gui-tile-title", text: sp.title }),
+      el("span", { class: "gui-tile-hint", text: sp.hint })
+    ])
   ]))));
 }
 

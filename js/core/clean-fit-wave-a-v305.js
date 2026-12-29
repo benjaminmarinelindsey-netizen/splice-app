@@ -383,15 +383,7 @@ export function renderTogetherCleanFitBlocks(container, { activeSub = 'tables', 
         ])
       ]));
     } else if (cf.connectCard === 'splice' && typeof onOpenConnect === 'function') {
-      host.appendChild(el('div', { class: 'card', id: 'v3050-sunday-connect-card' }, [
-        el('div', { class: 'wp-hero-top' }, [
-          el('div', {}, [
-            el('strong', { text: '👋 New Here? 30-Second Pew Connect Card' }),
-            el('p', { class: 'muted', text: 'Share just your first name and how you prefer a warm hello — never added to spam lists.' })
-          ]),
-          el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: 'Say Hello →', onClick: onOpenConnect })
-        ])
-      ]));
+      // Round 2: Promoted into Together -> Sunday top 2x2 tile grid
     }
   }
 

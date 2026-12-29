@@ -1,3 +1,38 @@
+
+function formatServiceHoursHuman(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (!/\b(?:Mo|Tu|We|Th|Fr|Sa|Su)\s+\d{1,2}:\d{2}/i.test(s)) return s;
+  const dayNames = { mo: 'Mon', tu: 'Tue', we: 'Wed', th: 'Thu', fr: 'Fri', sa: 'Sat', su: 'Sun' };
+  const to12 = (hhmm) => {
+    const [hStr, mStr] = hhmm.split(':');
+    let h = parseInt(hStr, 10);
+    const m = parseInt(mStr || '0', 10);
+    if (Number.isNaN(h)) return hhmm;
+    const ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return m ? `${h}:${String(m).padStart(2, '0')} ${ap}` : `${h} ${ap}`;
+  };
+  const entries = [];
+  for (const part of s.split(/[,;\u00B7]+/)) {
+    const m = part.trim().match(/^(Mo|Tu|We|Th|Fr|Sa|Su)\s+(\d{1,2}:\d{2})\s*[-\u2013]\s*(\d{1,2}:\d{2})$/i);
+    if (!m) continue;
+    const d = dayNames[m[1].toLowerCase()];
+    const rng = `${to12(m[2])}\u2013${to12(m[3])}`;
+    entries.push({ d, rng });
+  }
+  if (!entries.length) return s;
+  const grouped = [];
+  for (const e of entries) {
+    const prev = grouped[grouped.length - 1];
+    if (prev && prev.rng === e.rng) {
+      prev.end = e.d;
+    } else {
+      grouped.push({ start: e.d, end: e.d, rng: e.rng });
+    }
+  }
+  return grouped.map(g => (g.start === g.end ? `${g.start} ${g.rng}` : `${g.start}\u2013${g.end} ${g.rng}`)).join(' \u00B7 ');
+}
 /**
  * Splice™ v25.1.0 (v25.0-A.1) — Semantic-Lossless Visual Micro-Sheets,
  * Container-Queried Sub-Windows (Zero Shrunk Cards, Zero Cut-Off Text),
@@ -553,7 +588,7 @@ export function renderSevenDeckHouseholdVisualStudio(container) {
     const totalPicked = Object.values(saved).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
 
     wrap.appendChild(el('div', { class: 'gui-shelf-head' }, [
-      el('h2', { class: 'gui-shelf-title', text: '7-Deck Household Gifts, Business, Languages & Access' }),
+      el('h2', { class: 'gui-shelf-title', text: 'My Gifts, Skills & Access' }),
       el('span', { class: 'badge badge-emerald', text: `${totalPicked} Selected` })
     ]));
 
@@ -757,7 +792,7 @@ export function renderVisualTogetherFourTabs(container, {
         ['all', '✨ All Tables'],
         ['quiet', '🌿 Quiet / Side-by-Side'],
         ['kids', '👶 Kids Welcome'],
-        ['coffee', '☕ Coffee & Walk']
+        ['coffee', '☕ Out in Town']
       ].map(([k, lbl]) => el('button', {
         type: 'button',
         class: 'chip-btn chip-compact' + (filterKey === k ? ' is-active' : ''),
@@ -771,11 +806,11 @@ export function renderVisualTogetherFourTabs(container, {
         const blob = `${t.title || ''} ${t.vibe || ''} ${t.note || ''}`.toLowerCase();
         if (filterKey === 'quiet') return /walk|workbench|quiet|project|garden/i.test(blob);
         if (filterKey === 'kids') return Boolean(t.kidsWelcome) || /kid|family|park/i.test(blob);
-        if (filterKey === 'coffee') return /coffee|sunday|hang|morning/i.test(blob);
+        if (filterKey === 'coffee') return /coffee|counter|food hall|treat|diner|cafe|park|patio|walk|sit-down|sunday|hang|morning|out/i.test(blob);
         return true;
       });
 
-      const grid = el('div', { class: 'gui-tile-grid block-gap-end' });
+      const grid = el('div', { class: 'gui-tile-grid r2-tables-stack block-gap-end' });
       for (const tb of filtered.slice(0, 6)) {
         const left = Math.max(0, Number(tb.seatsTotal || 6) - Number(tb.seatsTaken || 2));
         grid.appendChild(el('div', { class: 'vms-table-card' }, [
@@ -850,7 +885,7 @@ export function renderVisualTogetherFourTabs(container, {
       const importedSundayRhythmCard = el('div', { class: 'card card-harbor block-gap-end' }, [
         el('div', { class: 'card-head' }, [
           el('strong', { text: `⛪ This Sunday at ${tenant.name}` }),
-          cfg.serviceTimesNote ? el('span', { class: 'badge badge-emerald', text: `🕒 ${cfg.serviceTimesNote}` }) : null
+          cfg.serviceTimesNote ? el('span', { class: 'badge badge-emerald', text: `🕒 ${formatServiceHoursHuman(cfg.serviceTimesNote)}` }) : null
         ]),
         actionLinks.length ? el('div', { class: 'stack-row block-gap-sm' }, actionLinks) : null,
         sermons.length
@@ -872,10 +907,22 @@ export function renderVisualTogetherFourTabs(container, {
       ]);
       sunWrap.appendChild(importedSundayRhythmCard);
     }
+    const openSundayConnectCard = () => {
+      const porchBtn = typeof document !== 'undefined' ? document.getElementById('v3050-porch-connect-btn') : null;
+      if (porchBtn && typeof porchBtn.click === 'function') { porchBtn.click(); return; }
+      import('../core/clean-fit-wave-a-v305.js').then((mod) => {
+        if (typeof mod?.renderPewConnectCardSheet === 'function') {
+          const host = el('div', { class: 'data-list' });
+          mod.renderPewConnectCardSheet(host, { onDone: () => closeShell(true) });
+          openSheet({ title: '\uD83D\uDC4B New Here? 30-Sec Connect Card', subtitle: 'Share just your first name \u2014 zero spam lists.', bodyNodes: [host] });
+        }
+      }).catch(() => {});
+    };
     const sundayTiles = el('div', { class: 'gui-tile-grid block-gap-end' }, [
-      { icon: '🪑', title: 'Meet at Door', hint: 'Friendly greeter waiting at the door', fn: onOpenWalkInDoor },
-      { icon: '🚗', title: 'Sunday Ride', hint: 'Matched to walker or wheelchair space', fn: onOpenSundayRide },
-      { icon: '🎧', title: 'Quiet / Sensory', hint: 'Calm low-light sanctuary seating', fn: onOpenQuietSensory }
+      { icon: '\uD83E\uDE91', title: 'Meet at Door', hint: 'Friendly greeter waiting at the door', fn: onOpenWalkInDoor },
+      { icon: '\uD83D\uDE97', title: 'Sunday Ride', hint: 'Matched to walker or wheelchair space', fn: onOpenSundayRide },
+      { icon: '\uD83C\uDFA7', title: 'Quiet / Sensory', hint: 'Calm low-light sanctuary seating', fn: onOpenQuietSensory },
+      { icon: '\uD83D\uDC4B', title: 'New Here?', hint: '30-sec warm hello \u2014 zero spam', fn: openSundayConnectCard }
     ].map(item => el('div', { class: 'gui-tile-cell' }, [
       el('button', { type: 'button', class: 'gui-tile-btn', onClick: item.fn }, [
         el('span', { class: 'gui-tile-icon', 'aria-hidden': 'true', text: item.icon }),
@@ -936,7 +983,7 @@ export function renderVisualTogetherFourTabs(container, {
       const importedStaffCard = el('div', { class: 'card block-gap-sm' }, [
         el('div', { class: 'card-head' }, [
           el('strong', { text: '👋 Pastors & Church Leadership' }),
-          el('span', { class: 'badge badge-harbor', text: `${staffList.length} roles` })
+          el('span', { class: 'badge badge-harbor', text: `${staffList.length} ${staffList.length === 1 ? 'role' : 'roles'}` })
         ]),
         el('div', { class: 'data-list block-gap-sm' }, staffList.slice(0, 8).map(st =>
           el('button', {
