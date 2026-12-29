@@ -1888,7 +1888,7 @@ export async function openCoreDoor(doorType) {
           return el('div', { class: 'data-list' }, [
             el('div', { class: 'field' }, [el('label', { text: 'Who could use a hand?' }), proxyToggle]),
             form.forWhom === 'proxy' ? el('div', { class: 'field' }, [el('label', { text: 'Do they know you are reaching out?' }), consentSel]) : null,
-            el('div', { class: 'field' }, [el('label', { text: `What Kind of Practical Hand Would Help? (${visibleLadders.length} Categories)` }), sel]),
+            el('div', { class: 'field' }, [el('label', { text: 'What kind of practical hand would help?' }), sel]),
             ridesBlocked ? el('div', { class: 'notice-bar notice-amber', text: `Church-coordinated rides are paused until Non-Owned Auto coverage is checked in Setup. ${partnerRedirects.rides || active.partnerFallback || 'Dial 211 for local transit options.'}` }) : null,
             active?.tradeGuard ? el('div', { class: 'notice-bar', text: 'Everyday non-licensed help & 20-minute second opinions only. Any licensed trade work arranged privately is strictly between you and the contractor.' }) : null,
             active?.childcareGuard ? el('div', { class: 'notice-bar', text: 'Church screening applies only to supervised church programs. Private babysitting is strictly a parent-to-parent arrangement.' }) : null,
@@ -2603,7 +2603,7 @@ function renderServe(container) {
           { id: "l1-pitchin-smart-meals", icon: "\u{1F372}", title: "Meals & Drops", hint: "Porch dinners & grocery drops", badge: mealCnt + " Open", badgeClass: "badge-emerald", renderSheet: b => renderPitchInSignatureZone(b, { openNeeds: openOnly.filter(n => n.category === "meals"), onDownloadIcs: downloadIcsFile, onChanged: () => notify() }) },
           { id: "l1-pitchin-smart-rides", icon: "\u{1F697}", title: "Rides & Errands", hint: "Clinic rides & pharmacy pickups", badge: rideCnt + " Open", badgeClass: "badge-harbor", renderSheet: b => renderPitchInSignatureZone(b, { openNeeds: openOnly.filter(n => n.category === "rides" || n.requiresDriving), onDownloadIcs: downloadIcsFile, onChanged: () => notify() }) },
           { id: "l1-pitchin-smart-yard", icon: "\u{1F6E0}\uFE0F", title: "15-Min Quick & Yard", hint: "Porch steps, bulbs & quick hands", badge: yardCnt + " Open", badgeClass: "badge-amber", renderSheet: b => renderPitchInSignatureZone(b, { openNeeds: openOnly.filter(n => n.category === "yard" || n.category === "fixes" || n.quick15), onDownloadIcs: downloadIcsFile, onChanged: () => notify() }) },
-          { id: "l1-pitchin-smart-tools", icon: "\u{1F9F0}", title: "Tools & Skills", hint: "Gear shed & neighbor trades", badge: svcCnt + " Ready", badgeClass: "badge-harbor", onOpen: () => { l1Local.serveSub = "gear"; notify(); } }
+          { id: "l1-pitchin-smart-tools", icon: "\u{1F9F0}", title: "Tools & Skills", hint: "Gear shed & neighbor trades", badge: svcCnt + " Ready", badgeClass: "badge-harbor", onOpen: () => { closeShell(true); l1Local.serveSub = "gear"; notify(); } }
         ]
       });
     }
@@ -2616,7 +2616,7 @@ function renderServe(container) {
     renderGuiTileShelf(container, {
       shelfTitle: 'Workplace, Hiring & Trade Mentoring',
       tiles: [
-        { id: 'l1-biz-hiring-quick-tile', icon: '💼', title: 'Business & Hiring Lead', hint: 'Share job openings or mentor workers', badge: state.profile?.businessOwner ? 'Active ✓' : 'Pastor Only', badgeClass: 'badge-emerald', info: 'Let your pastor & Care Lead know privately if you own a business, hire locally, or host 2-4 hr career shadowing (zero fundraising ever).', onOpen: () => openSingleHouseholdDeckMicroSheet('business_hiring_leadership') },
+        { id: 'l1-biz-hiring-quick-tile', icon: '💼', title: 'Business & Hiring Lead', hint: 'Share job openings or mentor workers', badge: state.profile?.businessOwner ? 'Active ✓' : 'Private to Pastor', badgeClass: 'badge-emerald', info: 'Let your pastor & Care Lead know privately if you own a business, hire locally, or host 2-4 hr career shadowing (zero fundraising ever).', onOpen: () => openSingleHouseholdDeckMicroSheet('business_hiring_leadership') },
         { id: 'l1-mentoring-quick-jump', icon: '☕', title: '1-on-1 Mentoring', hint: '90-day coffee walking partner', info: 'Open Together -> Circles & Mentoring to find or offer a 90-day walking partner.', onOpen: () => { l1Local.gatherSub = 'circles'; setSpace('together'); } }
       ]
     });
@@ -2660,7 +2660,7 @@ function renderServe(container) {
     container.appendChild(el('div', { id: 'l1-serve-services', class: 'card card-harbor card-spaced' }, [
       el('div', { class: 'card-head' }, [
         el('h2', { text: 'Member Services & Favors' }),
-        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ Offer Help', onClick: openNeighborBulletinPostSheet })
+        el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '+ Post a Service or Favor', onClick: openNeighborBulletinPostSheet })
       ]),
       el('div', { class: 'v307-filter-bar-row block-gap-sm' }, [catSel]),
       l1Local.bulletinLane === 'babysitting'
@@ -2680,23 +2680,23 @@ function renderServe(container) {
               ]),
               el('span', { class: 'muted', text: '›' })
             ]))
-          : [el('p', { class: 'muted', text: 'No listings in this category yet — tap "+ Offer Help" to add one.' })]
+          : [el('p', { class: 'muted', text: 'No listings in this category yet — tap "+ Post a Service or Favor" to add one.' })]
       )
     ].filter(Boolean)));
 
     container.appendChild(el('div', { class: 'card card-harbor' }, [
       el('div', { class: 'card-head' }, [
-        el('h2', { text: `Ask-a-Pro (${benches.length} Neighbor Advice Benches)` }),
-        el('span', { class: 'badge badge-harbor', text: '30-Day No-Pitch Promise' })
+        el('h2', { text: 'Ask a Neighbor Pro' }),
+        el('span', { class: 'badge badge-harbor', text: 'No Sales Pitch — Advice Only' })
       ]),
       el('p', { class: 'muted', text: 'Get a free 20-minute second opinion from an experienced church neighbor before signing a repair bid, car estimate, or medical bill.' }),
       el('div', { class: 'stack-row block-gap-sm' }, [
         el('button', {
           type: 'button',
           class: 'btn btn-amber btn-sm',
-          text: '🛡️ Before-You-Sign Scam-Shield & Voice Check',
+          text: '🛡️ Check a Quote or Suspicious Call',
           onClick: () => openQuickCard({
-            title: 'Before-You-Sign Scam-Shield & Voice Check',
+            title: 'Check a Quote or Suspicious Call',
             subtitle: 'A calm second pair of eyes before paying, wiring funds, or signing high-pressure contracts.',
             items: [
               { label: 'AI Voice-Clone & Urgent Call Protection', detail: 'If a caller claims a family emergency, bail need, or utility shutoff demanding gift cards/crypto, hang up and dial your family member’s saved number directly using your family safe word.' },
@@ -2708,10 +2708,10 @@ function renderServe(container) {
         el('button', {
           type: 'button',
           class: 'btn btn-neutral btn-sm',
-          text: `Browse All ${benches.length} Advice Benches`,
+          text: `Browse All ${benches.length} Topics`,
           onClick: () => openQuickCard({
-            title: `All ${benches.length} Ask-a-Pro Neighbor Benches`,
-            subtitle: '30-Day No-Pitch Promise · Any licensed work hired later off-platform is strictly a private arrangement.',
+            title: `All ${benches.length} Neighbor Pro Topics`,
+            subtitle: 'No Sales Pitch — Advice Only · Any licensed work hired later off-platform is strictly a private arrangement.',
             items: benches
           })
         })
@@ -3473,19 +3473,35 @@ export function renderLayer1(container, tabId) {
       onOpenSunday: () => { l1Local.gatherSub = 'sunday'; setSpace('together'); }
     });
     renderPorchGrowthDoor(container, {
-      onOpenHub: () => openMountedComponentSheet({
+      onOpenHub: (opts = {}) => openMountedComponentSheet({
         title: getConfig().terminologyOverrides?.growthDoor || 'Next Steps & Growth',
         wideView: true,
         skipAutoTabs: true,
         hideDefaultDone: true,
         renderFn: b => renderNextStepsGrowthHub(b, {
-          onOpen7StepWalk: () => openMountedComponentSheet({ title: '7-Step Walk & Strengths', wideView: true, skipAutoTabs: true, renderFn: box => renderDiscipleshipAndShape(box) }),
+          initialView: opts.view || null,
+          initialBranch: opts.branch || null,
           onOpenSayThanks: () => openSayThanksSheet(),
           onOpenWalkingPartner: () => { l1Local.gatherSub = 'circles'; setSpace('together'); },
           onOpenPastorTalk: () => openCoreDoor('pastor')
         })
       })
     });
+    if (typeof window !== 'undefined' && !window.__spliceHiringLeadWired) {
+      window.__spliceHiringLeadWired = true;
+      const openHiringPool = () => openSingleHouseholdDeckMicroSheet('business_hiring_leadership');
+      window.addEventListener('splice:open-hiring-lead', openHiringPool);
+      const checkHiringDeepLink = () => {
+        try {
+          const sp = new URLSearchParams(window.location.search || '');
+          if (window.location.hash === '#hiring-lead' || sp.get('open') === 'hiring-lead') {
+            setTimeout(openHiringPool, 180);
+          }
+        } catch {}
+      };
+      checkHiringDeepLink();
+      window.addEventListener('hashchange', checkHiringDeepLink);
+    }
     renderPorchMyHouseNudgeRibbon(container, { onOpenMyHouse: () => setTab('mycare') });
   }
   else if (tabId === 'serve') renderServe(container);

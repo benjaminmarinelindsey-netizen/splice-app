@@ -535,7 +535,7 @@ function mountShell({
   const wakeBtn = shouldWakeLock
     ? el('button', {
         type: 'button',
-        class: 'badge badge-harbor',
+        class: 'r3-wake-status',
         text: 'Screen Staying Awake',
         hidden: true,
         title: 'Tap to let your screen sleep normally',
@@ -706,60 +706,179 @@ export function openSheet({
   }
   const canReadAloud = !calm && typeof window !== "undefined" && "speechSynthesis" in window;
   const buildSmartListenControl = () => {
-    const rates = [1.0, 1.2, 1.5, 0.8];
-    let rateIdx = 0;
-    let playing = false;
-    const wrap = el("div", { class: "r2-listen-wrap" });
+    const rates = [0.8, 1.0, 1.2, 1.5];
+    let rateIdx = 1;
+    let mode = "idle"; // idle | playing | paused
+    let chunks = [];
+    let chunkIdx = 0;
+    let playGen = 0;
+
+    const sanitizeSpeechText = () => {
+      const panel = document.querySelector(".shell-body");
+      const parts = [];
+      if (title) parts.push(String(title));
+      if (panel) {
+        const clone = panel.cloneNode(true);
+        clone.querySelectorAll(".r2-assist-bar, .r3-wake-status, .r3-quiet-status, button, input, select, textarea, script, style, svg, [hidden], [aria-hidden='true']").forEach(n => n.remove());
+        clone.querySelectorAll(".notice-bar, .badge").forEach(n => {
+          if (/safe to explore|nothing sends|device-local|zero auto-alert|screen staying awake|no login required|sample preview/i.test(n.textContent || "")) n.remove();
+        });
+        const blocks = clone.querySelectorAll("h1, h2, h3, h4, p, li, strong, label, .data-row");
+        if (blocks.length) {
+          const seen = new Set();
+          blocks.forEach(b => {
+            if (b.querySelector("h1, h2, h3, h4, p, li")) return;
+            const txt = String(b.textContent || "").replace(/\s+/g, " ").trim();
+            if (txt && !seen.has(txt)) { seen.add(txt); parts.push(txt); }
+          });
+        } else {
+          parts.push(String(clone.textContent || ""));
+        }
+      } else if (subtitle) {
+        parts.push(String(subtitle));
+      }
+      const clean = parts.join(". ")
+        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, " ")
+        .replace(/[\u2190-\u21FF\u25A0-\u25FF\u2713\u2715\u00D7\u2022\u00B7|]/g, ", ")
+        .replace(/\s*[\u2014\u2013]\s*/g, ", ")
+        .replace(/\s*\/\s*/g, " or ")
+        .replace(/\s+/g, " ")
+        .replace(/([,.])\s*[,.]+/g, "$1 ")
+        .trim();
+      const rawSentences = clean.split(/(?<=[.!?])\s+/).filter(Boolean);
+      const outChunks = [];
+      for (const s of rawSentences) {
+        if (s.length <= 180) { outChunks.push(s); continue; }
+        const sub = s.split(/(?<=,|;)\s+/);
+        let buf = "";
+        for (const piece of sub) {
+          if ((buf + " " + piece).trim().length > 180 && buf) {
+            outChunks.push(buf.trim());
+            buf = piece;
+          } else {
+            buf = (buf ? buf + " " : "") + piece;
+          }
+        }
+        if (buf.trim()) outChunks.push(buf.trim());
+      }
+      return outChunks.length ? outChunks : ["Nothing to read on this screen."];
+    };
+
+    const pickNaturalVoice = () => {
+      try {
+        const vs = window.speechSynthesis.getVoices() || [];
+        const en = vs.filter(v => /^en[-_]?US/i.test(v.lang) || /^en/i.test(v.lang));
+        return en.find(v => /natural|google us english|samantha|aria|jenny/i.test(v.name)) || en.find(v => v.localService) || en[0] || null;
+      } catch { return null; }
+    };
+
+    const wrap = el("div", { class: "r2-listen-wrap r3-listen-bar" });
+    const playBtn = el("button", { type: "button", class: "chip-btn chip-compact", text: "\u25B6 Listen" });
+    const restartBtn = el("button", { type: "button", class: "chip-btn chip-compact", hidden: true, "aria-label": "Restart reading", text: "\u21BA" });
+    const stopBtn = el("button", { type: "button", class: "chip-btn chip-compact", hidden: true, "aria-label": "Stop reading", text: "\u23F9" });
     const speedBtn = el("button", {
       type: "button",
-      class: "chip-btn chip-compact r2-listen-speed",
-      hidden: true,
-      text: "1.0\u00D7",
-      onClick: () => {
-        rateIdx = (rateIdx + 1) % rates.length;
-        speedBtn.textContent = rates[rateIdx].toFixed(1) + "\u00D7";
-        if (playing) startSpeaking();
-      }
+      class: "chip-btn chip-compact r3-speed-btn",
+      "aria-label": "Change reading speed",
+      text: rates[rateIdx].toFixed(1) + "\u00D7"
     });
-    const resetUi = () => {
-      playing = false;
-      listenBtn.textContent = "\u{1F50A} Listen";
-      listenBtn.classList.remove("is-active");
-      speedBtn.hidden = true;
+
+    const syncUi = () => {
+      if (mode === "playing") {
+        playBtn.textContent = "\u23F8 Pause";
+        playBtn.classList.add("is-active");
+        restartBtn.hidden = false;
+        stopBtn.hidden = false;
+      } else if (mode === "paused") {
+        playBtn.textContent = "\u25B6 Resume";
+        playBtn.classList.remove("is-active");
+        restartBtn.hidden = false;
+        stopBtn.hidden = false;
+      } else {
+        playBtn.textContent = "\u25B6 Listen";
+        playBtn.classList.remove("is-active");
+        restartBtn.hidden = true;
+        stopBtn.hidden = true;
+      }
+      speedBtn.textContent = rates[rateIdx].toFixed(1) + "\u00D7";
     };
-    const startSpeaking = () => {
+
+    const cancelEngine = () => {
+      playGen++;
       try { window.speechSynthesis.cancel(); } catch {}
-      const panel = document.querySelector(".shell-body");
-      const raw = (title ? title + ". " : "") + (panel?.textContent || subtitle || "");
-      const u = new SpeechSynthesisUtterance(String(raw).slice(0, 4000));
-      u.rate = rates[rateIdx];
-      u.onend = resetUi;
-      u.onerror = resetUi;
-      playing = true;
-      listenBtn.textContent = "\u23F9 Stop";
-      listenBtn.classList.add("is-active");
-      speedBtn.hidden = false;
-      window.speechSynthesis.speak(u);
     };
-    const listenBtn = el("button", {
-      type: "button",
-      class: "chip-btn chip-compact",
-      text: "\u{1F50A} Listen",
-      onClick: () => {
-        if (playing) {
-          stopSpeakingSafely();
-          resetUi();
-          return;
-        }
-        startSpeaking();
+
+    const speakFromIndex = (startIdx) => {
+      cancelEngine();
+      const myGen = playGen;
+      chunkIdx = Math.max(0, startIdx);
+      if (chunkIdx >= chunks.length) { mode = "idle"; syncUi(); return; }
+      mode = "playing";
+      syncUi();
+      const voice = pickNaturalVoice();
+      const pump = () => {
+        if (myGen !== playGen || mode !== "playing") return;
+        if (chunkIdx >= chunks.length) { mode = "idle"; chunkIdx = 0; syncUi(); return; }
+        const u = new SpeechSynthesisUtterance(chunks[chunkIdx]);
+        u.lang = "en-US";
+        u.rate = rates[rateIdx];
+        if (voice) u.voice = voice;
+        u.onend = () => {
+          if (myGen !== playGen || mode !== "playing") return;
+          chunkIdx++;
+          pump();
+        };
+        u.onerror = () => {
+          if (myGen !== playGen) return;
+          mode = "idle";
+          syncUi();
+        };
+        try { window.speechSynthesis.speak(u); } catch { mode = "idle"; syncUi(); }
+      };
+      setTimeout(pump, 40);
+    };
+
+    playBtn.addEventListener("click", () => {
+      if (mode === "playing") {
+        cancelEngine();
+        mode = "paused";
+        syncUi();
+        return;
       }
+      if (mode === "paused" && chunks.length) {
+        speakFromIndex(chunkIdx);
+        return;
+      }
+      chunks = sanitizeSpeechText();
+      speakFromIndex(0);
     });
+
+    restartBtn.addEventListener("click", () => {
+      if (!chunks.length) chunks = sanitizeSpeechText();
+      speakFromIndex(0);
+    });
+
+    stopBtn.addEventListener("click", () => {
+      cancelEngine();
+      mode = "idle";
+      chunkIdx = 0;
+      syncUi();
+    });
+
+    speedBtn.addEventListener("click", () => {
+      rateIdx = (rateIdx + 1) % rates.length;
+      syncUi();
+      if (mode === "playing") speakFromIndex(chunkIdx);
+    });
+
     if (typeof document !== "undefined") {
       document.addEventListener("splice:shell-closed", () => {
-        if (playing) { stopSpeakingSafely(); resetUi(); }
+        cancelEngine();
+        mode = "idle";
+        chunkIdx = 0;
       }, { once: true });
     }
-    wrap.append(listenBtn, speedBtn);
+    wrap.append(playBtn, restartBtn, stopBtn, speedBtn);
     return wrap;
   };
   const assistBar = (canReadAloud || _parentSheetStack.length) ? el("div", { class: "stack-row block-gap-end r2-assist-bar" }, [

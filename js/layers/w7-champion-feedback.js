@@ -39,26 +39,26 @@ export function renderColdVisitorDemoStrip(host, { onOpenForPastors = null, onOp
   const seoBand = typeof document !== 'undefined' ? document.getElementById('publicLandingOverview') : null;
   if (seoBand && !seoBand.hidden) return null;
 
-  const bar = el('section', { class: 'card card-amber card-spaced visitor-demo-strip', role: 'region', 'aria-label': 'Interactive sample church orientation' }, [
+  const bar = el('section', { class: 'card card-amber card-spaced visitor-demo-strip r3-demo-banner', role: 'region', 'aria-label': 'Interactive sample church orientation' }, [
+    el('button', {
+      type: 'button',
+      class: 'r3-demo-close-btn',
+      'aria-label': 'Dismiss preview tip',
+      text: '\u2715',
+      onClick: () => {
+        try { sessionStorage.setItem(DEMO_BAR_DISMISSED_KEY, "1"); } catch {}
+        bar.remove();
+      }
+    }),
     el('div', { class: 'wp-hero-top' }, [
-      el('div', {}, [
+      el('div', { class: 'r3-demo-head-copy' }, [
         el('strong', { text: '\u{1F44B} Exploring Sample Church (' + getTenant().name + ')' }),
         el('p', { class: 'muted', text: 'Safe interactive preview \u2014 click anything without sending real texts. Organizing meals for a friend tonight or want this at your church?' })
       ]),
       el('div', { class: 'stack-row' }, [
         el('button', { type: 'button', class: 'btn btn-amber btn-sm', text: '\u{1F49B} Share With My Pastor', onClick: () => openPastorChampionKitSheet({ onOpenForPastors }) }),
         el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: '\u{1F372} Free 14-Day Meal Page', onClick: () => openStandaloneCarePageBuilderSheet() }),
-        el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '\u{1F4A1} Suggest / Feedback', onClick: () => openTwoLaneFeedbackSheet({ onOpenDoor }) }),
-        el('button', {
-          type: 'button',
-          class: 'btn btn-neutral btn-sm',
-          'aria-label': 'Dismiss preview tip',
-          text: '\u2715',
-          onClick: () => {
-            try { sessionStorage.setItem(DEMO_BAR_DISMISSED_KEY, "1"); } catch {}
-            bar.remove();
-          }
-        })
+        el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '\u{1F4A1} Suggest / Feedback', onClick: () => openTwoLaneFeedbackSheet({ onOpenDoor }) })
       ])
     ])
   ]);

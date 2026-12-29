@@ -349,7 +349,7 @@ export function getPlaybookLensAndPhaseContent(crisis, phaseKey = 'valley', lens
   };
 }
 
-export function renderPlaybookWaveBEnhancements(container, crisis) {
+export function renderPlaybookWaveBEnhancements(container, crisis, { memberOnly = false } = {}) {
   if (!container || !crisis) return;
   let activeLens = 'walking';
   let showAdminFog = ADMIN_FOG_CRISIS_IDS.has(crisis.id);
@@ -363,13 +363,26 @@ export function renderPlaybookWaveBEnhancements(container, crisis) {
     const info = getPlaybookLensAndPhaseContent(crisis, phaseKey, activeLens);
     const fog = getAdminFogChecklist(crisis.id);
 
-    const lensBar = el('div', { class: 'stack-row', id: 'v3051-lens-bar' },
-      FOUR_PLAYBOOK_LENSES.map(ln => el('button', {
+    const visibleLenses = memberOnly
+      ? [{ k: 'walking', l: 'For Me' }, { k: 'helper', l: 'Helping a Friend' }]
+      : FOUR_PLAYBOOK_LENSES;
+    if (memberOnly && activeLens !== 'walking' && activeLens !== 'helper') activeLens = 'walking';
+    const lensBar = el('div', { class: memberOnly ? 'seg-toggle' : 'stack-row', id: 'v3051-lens-bar' },
+      visibleLenses.map(ln => el('button', {
         type: 'button',
         'data-lens': ln.k,
-        class: activeLens === ln.k ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
+        class: memberOnly
+          ? ('seg-btn' + (activeLens === ln.k ? ' is-active' : ''))
+          : (activeLens === ln.k ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact'),
+        'aria-pressed': String(activeLens === ln.k),
         text: ln.l,
-        onClick: () => { activeLens = ln.k; draw(); }
+        onClick: () => {
+          const sc = document.querySelector('.shell-body');
+          const top = sc ? sc.scrollTop : 0;
+          activeLens = ln.k;
+          draw();
+          if (sc) requestAnimationFrame(() => { sc.scrollTop = top; });
+        }
       }))
     );
 
@@ -388,7 +401,7 @@ export function renderPlaybookWaveBEnhancements(container, crisis) {
       el('span', { text: `Emergency ${info.regional.emergency} · Crisis ${info.regional.crisis} · Safety ${info.regional.dv} · ${info.regional.localAid}` })
     ]);
 
-    const lensCard = el('div', { class: 'card', id: 'v3051-lens-detail-card' }, [
+    const lensCard = el('div', { class: memberOnly ? 'r3-flat-lens-panel' : 'card', id: 'v3051-lens-detail-card' }, [
       el('span', { class: 'badge badge-harbor', text: info.phaseTitle }),
       el('div', { class: 'data-list block-gap-xs' }, info.steps.map((st, idx) =>
         el('div', { class: 'data-row' }, [el('span', { text: (idx + 1) + '. ' + st })])
@@ -430,7 +443,7 @@ export function renderPlaybookWaveBEnhancements(container, crisis) {
           type: 'button',
           class: 'chip-btn chip-compact',
           text: '+ Show 90-Day Paperwork & Delegation Checklist',
-          onClick: () => { showAdminFog = true; draw(); }
+          onClick: () => { const sc = document.querySelector('.shell-body'); const top = sc ? sc.scrollTop : 0; showAdminFog = true; draw(); if (sc) requestAnimationFrame(() => { sc.scrollTop = top; }); }
         });
 
     host.append(...[regionalStrip, forkBanner, lensBar, lensCard, adminFogNode].filter(Boolean));

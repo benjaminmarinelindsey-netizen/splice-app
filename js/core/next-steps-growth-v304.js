@@ -207,7 +207,26 @@ export function renderPorchGrowthDoor(container, { onOpenHub } = {}) {
               ? 'Your growth track is safely paused with zero lost progress. Open your calm Crisis Resource Library whenever you have bandwidth.'
               : 'Four unhurried Monday–Saturday tracks, Honest Questions for your pastor, and a private Crisis Resource Library when life hits hard.'
           }),
-          el('div', { class: 'v3043-track-chips' }, trackChips.map(lbl => el('span', { class: 'v3043-track-chip', text: lbl })))
+          el('div', { class: 'v3043-track-chips' }, trackChips.map(lbl => el('button', {
+            type: 'button',
+            class: 'v3043-track-chip',
+            text: lbl,
+            onClick: (ev) => {
+              ev.stopPropagation();
+              const y = typeof window !== 'undefined' ? window.scrollY : 0;
+              const target = /Crisis|Sanctuary|Lament/i.test(lbl)
+                ? { view: 'heal' }
+                : /First Steps/i.test(lbl)
+                  ? { view: 'growth', branch: 'first_steps' }
+                  : /Daily Walk/i.test(lbl)
+                    ? { view: 'growth', branch: 'daily_walk' }
+                    : /Prayer Watch/i.test(lbl)
+                      ? { view: 'growth', branch: 'prayer_watch' }
+                      : {};
+              if (typeof onOpenHub === 'function') onOpenHub(target);
+              if (typeof window !== 'undefined') requestAnimationFrame(() => window.scrollTo(0, y));
+            }
+          })))
         ])
       ]),
       el('div', { class: 'stack-row' }, [
@@ -216,7 +235,11 @@ export function renderPorchGrowthDoor(container, { onOpenHub } = {}) {
           id: 'v3042-open-growth-btn',
           class: isShelter ? 'btn btn-amber btn-sm' : 'btn v3043-growth-cta btn-sm',
           text: isShelter ? 'Open Sanctuary →' : ('Open ' + doorLabel + ' →'),
-          onClick: () => { if (typeof onOpenHub === 'function') onOpenHub(); }
+          onClick: () => {
+            const y = typeof window !== 'undefined' ? window.scrollY : 0;
+            if (typeof onOpenHub === 'function') onOpenHub({});
+            if (typeof window !== 'undefined') requestAnimationFrame(() => window.scrollTo(0, y));
+          }
         })
       ])
     ])
@@ -235,7 +258,7 @@ export function renderPorchGrowthDoor(container, { onOpenHub } = {}) {
   }
 }
 
-export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, onOpenSayThanks = null, onOpenWalkingPartner = null, onOpenPastorTalk = null } = {}) {
+export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, onOpenSayThanks = null, onOpenWalkingPartner = null, onOpenPastorTalk = null, initialView = null, initialBranch = null } = {}) {
   if (!container) return;
   const tenant = getTenant();
   const cfg = getConfig();
@@ -244,7 +267,8 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
   const churchWebsite = tenant?.websiteUrl || cfg.websiteUrl || '';
   const host = el('div', { class: 'data-list', id: 'v3042-growth-hub' });
 
-  let activeView = getGrowthState().mode === 'shelter' ? 'heal' : 'growth';
+  if (initialBranch) saveGrowthState({ activeBranch: initialBranch });
+  let activeView = initialView || (getGrowthState().mode === 'shelter' ? 'heal' : 'growth');
   let activeCluster = 'all';
   let crisisQuery = '';
   let timerSecondsLeft = 0;
@@ -274,7 +298,7 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
           }
         : {
             title: 'In the Valley (Weeks 2–12) — Biblical Lament',
-            prompt: 'Biblical Lament (Turn → Be Honest → Ask → Trust): Bring blunt grief to God without stuffing it down, anchored in ' + crisis.ref + '.',
+            prompt: 'Turn → Be Honest → Ask → Trust: Bring blunt grief to God without stuffing it down, anchored in ' + crisis.ref + '.',
             steps: ['Turn: Show up to God as you actually feel today.', 'Be Honest: Name the exact weight or loss out loud.', 'Ask & Trust: Ask for today’s strength alone (' + crisis.ref + ').']
           };
 
@@ -284,16 +308,10 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
     const box = el('div', { class: 'card' + (gs.mode === 'shelter' ? ' v3042-sanctuary-card' : ''), id: 'v3042-active-playbook' }, [
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
-          el('span', { class: 'badge badge-harbor', text: '100% Device-Local · Zero Auto-Alert' }),
+          el('span', { class: 'r3-quiet-status', text: '100% Device-Local · Zero Auto-Alert' }),
           el('h3', { class: 'block-gap-xs', text: crisis.label })
         ]),
         el('div', { class: 'stack-row' }, [
-          el('button', {
-            type: 'button',
-            class: 'btn btn-neutral btn-sm',
-            text: '🔊 Read Aloud',
-            onClick: () => speakTextCalmly(crisis.label + '. ' + horizonCopy.prompt)
-          }),
           isSensitive ? el('button', {
             type: 'button',
             id: 'v3042-quick-exit-btn',
@@ -316,34 +334,48 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
         'data-horizon': h.k,
         class: gs.horizon === h.k ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
         text: h.l,
-        onClick: () => { saveGrowthState({ horizon: h.k }); draw(); }
+        onClick: () => { const sc = document.querySelector('.shell-body'); const top = sc ? sc.scrollTop : 0; saveGrowthState({ horizon: h.k }); draw(); if (sc) requestAnimationFrame(() => { sc.scrollTop = top; }); }
       }))),
 
       el('div', { class: 'notice-bar notice-emerald block-gap-sm' }, [
         el('strong', { text: horizonCopy.title + ': ' }),
         el('span', { text: horizonCopy.prompt })
       ]),
-      el('details', { class: 'card v307-tool-drawer block-gap-sm' }, [
-        el('summary', { text: '📋 Paperwork Split, Relief Kit & Helper Tools ▾' }),
-        (() => { const mSlot = el('div', { id: 'v3051-matrix-host', class: 'block-gap-xs' }); renderPlaybookWaveBEnhancements(mSlot, crisis); return mSlot; })()
-      ]),
+      (() => { const mSlot = el('div', { id: 'v3051-matrix-host', class: 'block-gap-sm r3-flat-playbook-slot' }); renderPlaybookWaveBEnhancements(mSlot, crisis, { memberOnly: true }); return mSlot; })(),
 
       el('ul', { class: 'data-list block-gap-xs' }, horizonCopy.steps.map(st => el('li', { class: 'muted', text: st }))),
 
       (() => {
         const pack = resolveRegionalSeedPack(getChurchDNA(), getConfig(), getTenant());
-        const livePartners = getAidPartners(getChurchDNA()).slice(0, 3);
+        const tagText = String((crisis.id || "") + " " + (crisis.label || "") + " " + (crisis.cluster || ""));
+        const isFinancial = crisis.cluster === "financial" || /job|layoff|utility|housing|debt|financial/i.test(tagText);
+        const isServiceTrauma = crisis.cluster === "service" || /law|police|correction|fire|ems|responder|critical|combat|veteran|military|gold_star|moral_injury|trauma|storm/i.test(tagText);
+        const isSafetyDv = /dv|domestic|abuse|safety|violence/i.test(tagText);
+        const isHealthCare = crisis.cluster === "health" || /dementia|caregiver|aging|senior|hospital|cancer|diagnosis/i.test(tagText);
+        const isMn = (getTenant()?.stateCode || pack?.stateCode || "MN") === "MN";
+        const livePartners = isFinancial ? getAidPartners(getChurchDNA()).slice(0, 3) : [];
         const stateLinks = [
-          { title: pack.state211Label, kind: "Local Food, Housing & Utility Directory", url: pack.state211Url },
-          ...(crisis.cluster === "financial" || /job|layoff|utility|housing|single|widow|senior/i.test(crisis.id + " " + crisis.label)
-            ? [{ title: pack.stateUtilityLabel, kind: "State Energy & Shutoff Protection", url: pack.stateUtilityUrl }]
-            : []),
-          ...(/dementia|caregiver|aging|senior|hospital|cancer|widow/i.test(crisis.id + " " + crisis.label)
-            ? [{ title: pack.stateAgingLabel, kind: "Local Respite, Meals & Mobility Closet", url: pack.stateAgingUrl }]
-            : []),
-          ...(/combat|veteran|military|gold_star|moral_injury/i.test(crisis.id + " " + crisis.label)
-            ? [{ title: pack.stateVsoLabel, kind: "Accredited Benefits & Family Support", url: pack.stateVsoUrl }]
-            : [])
+          ...(isServiceTrauma ? [
+            { title: "Safe Call Now (206-459-3020)", kind: "24/7 First-Responder Peer Crisis Line", url: "tel:2064593020" },
+            { title: "Copline (1-800-267-5463)", kind: "24/7 Confidential Law Enforcement Peer Line", url: "tel:18002675463" },
+            { title: "Frontline Helpline (1-866-676-7500)", kind: "24/7 Responder & Family Peer Support", url: "tel:18666767500" },
+            { title: "Veterans Crisis Line (988, Press 1)", kind: "24/7 Confidential Veteran Support (Text 838255)", url: "tel:988" },
+            ...(isMn ? [
+              { title: "MN Metro CISM Team (612-347-5710)", kind: "24/7 Critical-Incident Peer Debriefing", url: "tel:6123475710" },
+              { title: "MnFIRE Helpline (888-784-6634)", kind: "24/7 Minnesota Firefighter Peer Support", url: "tel:8887846634" }
+            ] : []),
+            { title: "Disaster Distress Helpline (1-800-985-5990)", kind: "24/7 Traumatic-Event Call/Text Support", url: "tel:18009855990" }
+          ] : []),
+          ...(isSafetyDv ? [
+            { title: "National Domestic Violence Hotline (1-800-799-7233)", kind: "24/7 Confidential Safety Plan (Text START to 88788)", url: "tel:18007997233" },
+            ...(isMn ? [{ title: "MN Day One Crisis Line (1-866-223-1111)", kind: "24/7 Minnesota Shelter & Safety Advocacy", url: "tel:18662231111" }] : [])
+          ] : []),
+          ...(isHealthCare ? [{ title: pack.stateAgingLabel, kind: "Local Respite, Caregiver & Mobility Support", url: pack.stateAgingUrl }] : []),
+          ...(/combat|veteran|military|gold_star|moral_injury/i.test(tagText) ? [{ title: pack.stateVsoLabel, kind: "Accredited Veteran Benefits & Family Support", url: pack.stateVsoUrl }] : []),
+          ...(isFinancial ? [
+            { title: pack.state211Label, kind: "Local Food, Housing & Utility Directory", url: pack.state211Url },
+            { title: pack.stateUtilityLabel, kind: "State Energy & Shutoff Protection", url: pack.stateUtilityUrl }
+          ] : [{ title: pack.state211Label, kind: "Also need food, rent, or utility help? (211)", url: pack.state211Url }])
         ];
         const statusCls = { Open: "badge badge-emerald", Thin: "badge badge-amber", Full: "badge badge-rose" };
         return el("details", { class: "card v307-tool-drawer block-gap-sm", id: "v307-playbook-local-resources" }, [
@@ -587,7 +619,7 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
             type: 'button',
             'data-crisis-id': c.id,
             class: gs.activeCrisisId === c.id ? 'v307-guide-row is-active' : 'v307-guide-row',
-            onClick: () => { saveGrowthState({ activeCrisisId: c.id }); draw(); }
+            onClick: () => { saveGrowthState({ activeCrisisId: c.id }); draw(); requestAnimationFrame(() => { const elBox = document.getElementById('v3042-active-playbook'); if (elBox && typeof elBox.scrollIntoView === 'function') elBox.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }
           }, [
             el('span', { text: c.label }),
             el('span', { class: 'muted', text: '›' })
@@ -621,7 +653,7 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
         'data-branch-id': b.id,
         class: gs.activeBranch === b.id ? 'chip-btn chip-compact is-active' : 'chip-btn chip-compact',
         text: b.label,
-        onClick: () => { saveGrowthState({ activeBranch: b.id, bookmarkedBranch: b.id }); draw(); }
+        onClick: () => { const sc = document.querySelector('.shell-body'); const top = sc ? sc.scrollTop : 0; saveGrowthState({ activeBranch: b.id, bookmarkedBranch: b.id }); draw(); if (sc) requestAnimationFrame(() => { sc.scrollTop = top; }); }
       }))
     );
     host.appendChild(branchBar);
@@ -643,8 +675,7 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
             : el('span', { class: 'badge badge-emerald', text: 'Connected to ' + churchName })
         ]),
         el('div', { class: 'stack-row block-gap-sm' }, [
-          el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: '🌿 Open 7-Step Walk & Strengths', onClick: () => { if (typeof onOpen7StepWalk === 'function') onOpen7StepWalk(); } }),
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '🤝 Request a 21-Day Walking Partner', onClick: () => { if (typeof onOpenWalkingPartner === 'function') onOpenWalkingPartner(); } })
+          el('button', { type: 'button', class: 'btn btn-emerald btn-sm', text: '🤝 Request a 21-Day Walking Partner', onClick: () => { if (typeof onOpenWalkingPartner === 'function') onOpenWalkingPartner(); } })
         ])
       );
     } else if (curBranch.id === 'daily_walk') {
@@ -681,8 +712,7 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
           el('ul', { class: 'data-list block-gap-xs' }, (bridge.steps || []).map(st => el('li', { class: 'muted', text: st })))
         ]),
         el('div', { class: 'stack-row block-gap-sm' }, [
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '💌 Say Thanks (No Pressure)', onClick: () => { if (typeof onOpenSayThanks === 'function') onOpenSayThanks(); } }),
-          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '🌿 7-Step Walk & Strengths', onClick: () => { if (typeof onOpen7StepWalk === 'function') onOpen7StepWalk(); } })
+          el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '💌 Say Thanks (No Pressure)', onClick: () => { if (typeof onOpenSayThanks === 'function') onOpenSayThanks(); } })
         ])
       );
     } else if (curBranch.id === 'prayer_watch') {
@@ -695,6 +725,9 @@ export function renderNextStepsGrowthHub(container, { onOpen7StepWalk = null, on
       branchCard.append(
         el('h3', { text: '3. Prayer Watch — First-Name Intercession' }),
         el('p', { class: 'muted', text: 'First names only. Coarse privacy bands prevent anyone from guessing who prayed until 3+ neighbors join in.' }),
+        el('div', { class: 'stack-row block-gap-xs' }, [
+          el('button', { type: 'button', class: 'btn btn-harbor btn-sm', text: '🕊️ 2-Min Prayer Pause', onClick: () => { import('../layers/l1-porch-plus.js').then(m => m?.openTwoMinutePrayerPauseSheet?.()).catch(() => {}); } })
+        ]),
         el('div', { class: 'data-list block-gap-sm', id: 'v3042-prayer-watch-list' }, watchItems.map((it, idx) => {
           const bandText = it.count >= 3 ? (it.count + ' neighbors prayed today') : 'Neighbors are praying today';
           return el('div', { class: 'data-row' }, [

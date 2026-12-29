@@ -221,14 +221,15 @@ export function renderWholeLifeStepperDeck(container, { onOpenBlockKit = null } 
   const host = el('section', { class: 'card card-spaced', id: 'v304-myhouse-stepper' });
 
   const CARD_TITLES = [
-    '1. Shield & Care',
-    '2. Craft & Certs',
-    '3. Feeds Me',
-    '4. Walked-This-Road',
-    '5. Lendables & 5 Homes'
+    '1. Shield & Pace',
+    '2. Skills & Certs',
+    '3. What Fuels Me',
+    '4. Roads I’ve Walked',
+    '5. Tools & 5 Homes'
   ];
 
   const draw = () => {
+    const savedY = typeof window !== 'undefined' ? window.scrollY : 0;
     clear(host);
     const p = getWholeLifeProfile();
     const fit = readJson(QUICK_FIT_KEY, { way: '', window: '', cap: '' });
@@ -258,15 +259,17 @@ export function renderWholeLifeStepperDeck(container, { onOpenBlockKit = null } 
       ])
     ]);
 
-    const pillNav = el('div', { class: 'stack-row block-gap-sm', id: 'v304-stepper-pills' },
+    const pillNav = el('div', { class: 'r3-stepper-pills block-gap-sm', id: 'v304-stepper-pills' },
       CARD_TITLES.map((lbl, idx) => el('button', {
         type: 'button',
         class: 'chip-btn chip-compact' + (activeDeckCard === idx ? ' is-active' : ''),
         'data-card-idx': String(idx),
         text: (sum.cardChecks[idx] ? '✓ ' : '') + lbl,
         onClick: () => {
+          const y = typeof window !== 'undefined' ? window.scrollY : 0;
           activeDeckCard = idx;
           draw();
+          if (typeof window !== 'undefined') requestAnimationFrame(() => window.scrollTo(0, y));
         }
       }))
     );
@@ -366,7 +369,19 @@ export function renderWholeLifeStepperDeck(container, { onOpenBlockKit = null } 
           el('strong', { text: '🛡️ Pastors & Care Leads Only (Need-to-Know): ' }),
           el('span', { text: 'Lock your pace and tell us how you like to be supported when life gets heavy — before we ask for a single skill.' })
         ]),
-        el('div', { class: 'field' }, [el('label', { text: 'Easiest Way I Help & Monthly Pace Cap' }), makeSingleChips('way', ['Porch Meals', 'Rides / Errands', 'Hands-On Fix', 'Prayer & Calls'], v => saveFitField('way', v)), makeSingleChips('cap', ['Resting Right Now', '1 Stop / Month', '2 Stops / Month', 'Weekly'], v => saveFitField('cap', v))]),
+        el('div', { class: 'field' }, [el('label', { text: 'Easiest Way I Help' }), makeSingleChips('way', ['Porch Meals', 'Rides / Errands', 'Hands-On Fix', 'Prayer & Calls'], v => saveFitField('way', v))]),
+        el('div', { class: 'field' }, [el('label', { text: 'Usual Open Window' }), makeSingleChips('window', ['Weekday Daytime', 'Weekday Evenings', 'Weekends', 'Flexible'], v => saveFitField('window', v))]),
+        el('div', { class: 'field' }, [el('label', { text: 'Monthly Pace Cap' }), makeSingleChips('cap', ['Resting Right Now', '1 Stop / Month', '2 Stops / Month', 'Weekly'], v => saveFitField('cap', v))]),
+        el('div', { class: 'card r3-hiring-nudge' }, [
+          el('strong', { text: '💼 Own a Business, Hire Locally, or Work in a Trade?' }),
+          el('p', { class: 'muted block-gap-xs', text: 'Let your pastor know privately so they can send vetted neighbors your way when job leads or mentoring come up.' }),
+          el('button', {
+            type: 'button',
+            class: 'btn btn-harbor btn-sm block-gap-xs',
+            text: 'Join Private Pastor Hiring Pool →',
+            onClick: () => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('splice:open-hiring-lead')); }
+          })
+        ]),
         el('div', { class: 'field' }, [sundayBtn]),
         el('details', { class: 'card v307-tool-drawer block-gap-xs' }, [
           el('summary', { text: '🤝 How to Check On Me (Overwhelmed & Sensory Preferences) ▾' }),

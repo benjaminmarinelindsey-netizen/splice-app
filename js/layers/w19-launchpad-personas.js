@@ -744,25 +744,46 @@ export function openSpliceLaunchpadSheet({ renderLegacyPrintKit = null } = {}) {
           }
         ];
 
+        const pillRowsByKey = new Map();
         for (const g of groups) {
+          const rowBtns = [];
+          const row = el('div', { class: 'vms-subfacet-pills' }, g.opts.map(([val, lbl]) => {
+            const on = lp[g.key] === val;
+            const btn = el('button', {
+              type: 'button',
+              class: 'vms-subfacet-pill' + (on ? ' is-on' : ''),
+              'aria-pressed': String(on),
+              'data-val': val,
+              text: lbl,
+              onClick: () => {
+                const sc = typeof document !== 'undefined' ? document.querySelector('.shell-body') : null;
+                const savedTop = sc ? sc.scrollTop : 0;
+                lp[g.key] = val;
+                if (g.key === 'bench' && val === 'solo_bivoc') lp.activePhase = 'crawl';
+                saveLaunchpadState(lp);
+                rowBtns.forEach(b => {
+                  const active = b.getAttribute('data-val') === val;
+                  b.classList.toggle('is-on', active);
+                  b.setAttribute('aria-pressed', String(active));
+                });
+                if (g.key === 'bench' && val === 'solo_bivoc' && pillRowsByKey.has('activePhase')) {
+                  pillRowsByKey.get('activePhase').forEach(b => {
+                    const active = b.getAttribute('data-val') === 'crawl';
+                    b.classList.toggle('is-on', active);
+                    b.setAttribute('aria-pressed', String(active));
+                  });
+                }
+                notify();
+                if (sc) requestAnimationFrame(() => { sc.scrollTop = savedTop; });
+              }
+            });
+            rowBtns.push(btn);
+            return btn;
+          }));
+          pillRowsByKey.set(g.key, rowBtns);
           stage.appendChild(el('div', { class: 'block-gap-end' }, [
             el('strong', { class: 'gui-shelf-title', text: g.label }),
-            el('div', { class: 'vms-subfacet-pills' }, g.opts.map(([val, lbl]) => {
-              const on = lp[g.key] === val;
-              return el('button', {
-                type: 'button',
-                class: 'vms-subfacet-pill' + (on ? ' is-on' : ''),
-                'aria-pressed': String(on),
-                text: lbl,
-                onClick: () => {
-                  lp[g.key] = val;
-                  if (g.key === 'bench' && val === 'solo_bivoc') lp.activePhase = 'crawl';
-                  saveLaunchpadState(lp);
-                  repaint();
-                  notify();
-                }
-              });
-            }))
+            row
           ]));
         }
       }

@@ -264,7 +264,7 @@ export function renderPorchSealAndCircadianStrip(container, { onOpenConnect = nu
       el('span', { class: 'muted v3050-seal-hint', text: 'Church leaders never ask for gift cards or wire transfers by text.' })
     ]),
     (isSundayMorning || cf.connectCard === 'splice')
-      ? el('div', { class: 'stack-row' }, [
+      ? el('div', { class: 'stack-row r3-connect-strip' }, [
           shielded ? el('span', { class: 'badge badge-amber', text: 'Rest Shield Active · Shifts Paused' }) : null,
           isSundayMorning && typeof onOpenSunday === 'function'
             ? el('button', { type: 'button', class: 'chip-btn chip-compact is-active', text: '⛪ Right Now: This Sunday →', onClick: onOpenSunday })
@@ -344,22 +344,33 @@ export function renderTogetherCleanFitBlocks(container, { activeSub = 'tables', 
       ]));
     } else if (cf.events === 'splice') {
       const evs = getSimpleEvents();
-      host.appendChild(el('div', { class: 'card', id: 'v3050-events-card' }, [
-        el('div', { class: 'wp-hero-top' }, [
-          el('strong', { text: '📅 Upcoming Church Events & 1-Tap RSVP' }),
-          el('span', { class: 'badge badge-emerald', text: 'No Login Required' })
+      host.appendChild(el('div', { class: 'card r3-events-card', id: 'v3050-events-card' }, [
+        el('div', { class: 'r3-events-head' }, [
+          el('span', { class: 'r3-section-eyebrow', text: 'UPCOMING CHURCH EVENTS' }),
+          el('span', { class: 'muted r3-events-sub', text: '1-tap RSVP · no login needed' })
         ]),
-        el('div', { class: 'data-list block-gap-xs' }, evs.slice(0, 6).map(ev => el('div', { class: 'data-row' }, [
-          el('div', {}, [
-            el('strong', { text: ev.title }),
-            el('p', { class: 'muted', text: (ev.whenLabel || 'Upcoming') + (ev.rsvpCount ? (' · ' + ev.rsvpCount + ' coming') : '') })
-          ]),
-          el('div', { class: 'stack-row' }, [
-            ev.isSample ? el('span', { class: 'badge badge-amber', text: 'Sample Preview' }) : null,
+        el('div', { class: 'data-list block-gap-xs' }, evs.slice(0, 6).map(ev => {
+          const whenRaw = String(ev.whenLabel || 'Upcoming');
+          const dayMatch = whenRaw.match(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*/i);
+          const timeMatch = whenRaw.match(/\b\d{1,2}(?::\d{2})?\s*(?:AM|PM)\b/i);
+          const dayTag = dayMatch ? dayMatch[1].toUpperCase() : 'SOON';
+          const timeTag = timeMatch ? timeMatch[0].toUpperCase() : '';
+          return el('div', { class: 'r3-event-item' }, [
+            el('div', { class: 'r3-event-top' }, [
+              el('div', { class: 'r3-event-datebox' }, [
+                el('span', { class: 'r3-event-day', text: dayTag }),
+                timeTag ? el('span', { class: 'r3-event-time', text: timeTag }) : null
+              ].filter(Boolean)),
+              el('div', { class: 'r3-event-copy' }, [
+                el('strong', { class: 'r3-event-title', text: ev.title }),
+                el('p', { class: 'muted r3-event-meta', text: whenRaw + (ev.rsvpCount ? (' · ' + ev.rsvpCount + ' coming') : '') }),
+                ev.isSample ? el('span', { class: 'r3-sample-note', text: 'Sample preview' }) : null
+              ].filter(Boolean))
+            ]),
             el('button', {
               type: 'button',
               id: ev.id === evs[0]?.id ? 'v3050-event-rsvp-btn' : undefined,
-              class: ev.rsvped ? 'btn btn-emerald btn-sm' : 'btn btn-harbor btn-sm',
+              class: ev.rsvped ? 'btn btn-emerald btn-sm r3-event-cta' : 'btn btn-amber btn-sm r3-event-cta',
               text: ev.rsvped ? 'Going ✓' : 'Count Me In',
               onClick: () => {
                 toggleSimpleEventRsvp(ev.id, 1);
@@ -367,8 +378,8 @@ export function renderTogetherCleanFitBlocks(container, { activeSub = 'tables', 
                 if (typeof onChanged === 'function') onChanged();
               }
             })
-          ].filter(Boolean))
-        ])))
+          ]);
+        }))
       ]));
     }
   }

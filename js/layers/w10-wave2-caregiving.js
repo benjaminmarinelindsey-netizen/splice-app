@@ -349,21 +349,125 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = TWELVE_PR
       el('p', { class: 'muted', text: 'Encrypted strictly to ordained pastoral leadership \u2014 never visible to lay Care Teams, small-group leaders, or tech admins. We take life and child safety seriously and follow state protection laws; for immediate danger call 911 or 988.' })
     ]));
 
-    const topicGroups = [...new Set(TWELVE_PRIVATE_STRUGGLE_LANES.map(t => t.group || 'Pastoral Care'))];
-    const topicSel = el('select', { class: 'select', 'aria-label': 'What are you walking through?' },
-      topicGroups.map(grp => el('optgroup', { label: grp },
-        TWELVE_PRIVATE_STRUGGLE_LANES.filter(t => (t.group || 'Pastoral Care') === grp).map(t => el('option', { value: t.id, text: t.label, selected: t.id === selectedTopic }))
-      ))
-    );
-    const methodToggle = el("div", { class: "seg-toggle block-gap-sm", role: "group", "aria-label": "How would you like to connect?" }, [
-      el("button", { type: "button", class: "seg-btn", "aria-pressed": String(connectMethod === "encrypted_pass"), text: "\u{1F512} Anonymous Note (4-Word Pass)", onClick: () => { connectMethod = "encrypted_pass"; paint(); } }),
-      el("button", { type: "button", class: "seg-btn", "aria-pressed": String(connectMethod === "direct_callback"), text: "\u{1F4DE} Direct Pastor Call / Coffee", onClick: () => { connectMethod = "direct_callback"; paint(); } })
-    ]);
-    const topicHint = el("p", { class: "muted", text: (TWELVE_PRIVATE_STRUGGLE_LANES.find(x => x.id === selectedTopic) || TWELVE_PRIVATE_STRUGGLE_LANES[0]).note });
-    topicSel.addEventListener("change", () => {
-      selectedTopic = topicSel.value;
-      topicHint.textContent = (TWELVE_PRIVATE_STRUGGLE_LANES.find(x => x.id === selectedTopic) || TWELVE_PRIVATE_STRUGGLE_LANES[0]).note;
+    const paintPreserveScroll = () => {
+      const sc = typeof document !== 'undefined' ? document.querySelector('.shell-body') : null;
+      const top = sc ? sc.scrollTop : 0;
+      paint();
+      if (sc) requestAnimationFrame(() => { sc.scrollTop = top; });
+    };
+
+    const makeMonoSvg = (kind) => {
+      if (typeof document === 'undefined' || !document.createElementNS) return el('span', { class: 'r3-topic-ico', 'aria-hidden': 'true' });
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '16');
+      svg.setAttribute('height', '16');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '1.8');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('class', 'r3-topic-ico');
+      const paths = {
+        health: ['M12 21s-7-4.4-9-8.5C1.4 9.2 3.3 6 6.5 6c1.9 0 3.3 1 4.5 2.4C12.2 7 13.6 6 15.5 6 18.7 6 20.6 9.2 21 12.5 19 16.6 12 21 12 21z'],
+        home: ['M3 10.5 12 3l9 7.5', 'M5 9.5V20h14V9.5'],
+        faith: ['M12 3v18', 'M7 8h10'],
+        shield: ['M12 3 4 6.5v5.5c0 4.6 3.4 8.2 8 9 4.6-.8 8-4.4 8-9V6.5L12 3z'],
+        chat: ['M21 12a8.5 8.5 0 0 1-8.5 8.5c-1.4 0-2.8-.3-4-.9L3 21l1.4-4.8A8.4 8.4 0 0 1 3.5 12 8.5 8.5 0 1 1 21 12z']
+      }[kind] || ['M12 5v14', 'M5 12h14'];
+      paths.forEach(d => {
+        const p = document.createElementNS(ns, 'path');
+        p.setAttribute('d', d);
+        svg.appendChild(p);
+      });
+      return svg;
+    };
+
+    const TOPIC_META = {
+      chronic_caregiver: { anchor: 'Serious Diagnosis or Caregiving', sub: 'Hospital, dementia, or caregiver fatigue', tone: 'sage', ico: 'health' },
+      infertility_loss_grief: { anchor: 'Grief & Heavy Loss', sub: 'Bereavement, miscarriage, or infertility', tone: 'sage', ico: 'health' },
+      neuro_special_needs: { anchor: 'Special-Needs Family Exhaustion', sub: 'Autism, ADHD, or sensory fatigue', tone: 'sage', ico: 'health' },
+      marriage_domestic_safety: { anchor: 'Marriage Strain or Home Safety', sub: 'Individual safety-first listening', tone: 'harbor', ico: 'home' },
+      solo_parent_divorce: { anchor: 'Parenting, Divorce or Solo-Parenting', sub: 'Family transition and steady backup', tone: 'harbor', ico: 'home' },
+      parenting_identity_faith: { anchor: 'Parenting Through Tough Questions', sub: 'Walking with a child through identity or faith', tone: 'harbor', ico: 'home' },
+      estrangement_loneliness: { anchor: 'Anxiety, Burnout or Loneliness', sub: 'Exhaustion, estrangement, or feeling isolated', tone: 'sand', ico: 'faith' },
+      church_hurt_doubt: { anchor: 'Faith Questions or Church Hurt', sub: 'Honest doubt or past spiritual wounds', tone: 'sand', ico: 'faith' },
+      veteran_first_responder: { anchor: 'Military, Veteran or First Responder', sub: 'Heavy watches, service memories, or transition', tone: 'sand', ico: 'shield' },
+      betting_debt_shame: { anchor: 'Financial Strain or Hidden Debt', sub: 'Money pressure or online betting', tone: 'slate', ico: 'shield' },
+      compulsion_recovery: { anchor: 'Substance or Digital Compulsion', sub: 'Private recovery and clergy confidentiality', tone: 'slate', ico: 'shield' },
+      identity_dysphoria: { anchor: 'Personal Identity or Gender Questions', sub: 'Unhurried listening with conviction and grace', tone: 'slate', ico: 'faith' },
+      unsure_just_talk: { anchor: 'Not sure how to label it — I just need to talk', sub: 'Start anywhere; your pastor will listen without rushing you', tone: 'sage', ico: 'chat' }
+    };
+
+    const allLanes = [
+      ...TWELVE_PRIVATE_STRUGGLE_LANES,
+      { id: 'unsure_just_talk', group: 'Open Conversation', label: 'Not sure how to label it — I just need to talk', note: 'Start anywhere — zero pressure to pick the "right" category.' }
+    ];
+    const topicGroups = [...new Set(allLanes.map(t => t.group || 'Pastoral Care'))];
+    const topicHint = el('p', { class: 'muted block-gap-xs', text: (allLanes.find(x => x.id === selectedTopic) || allLanes[0]).note });
+    const filterIn = el('input', {
+      type: 'search',
+      class: 'input r3-topic-filter',
+      'aria-label': 'Filter topics by keyword',
+      placeholder: 'Or type a word (grief, marriage, veteran, doubt)...'
     });
+    const topicCardsHost = el('div', { class: 'r3-topic-picker' });
+    const topicCardBtns = [];
+
+    const renderTopicCards = (q = '') => {
+      clear(topicCardsHost);
+      topicCardBtns.length = 0;
+      const needle = String(q || '').trim().toLowerCase();
+      topicGroups.forEach(grp => {
+        const items = allLanes.filter(t => (t.group || 'Pastoral Care') === grp).filter(t => {
+          if (!needle || t.id === 'unsure_just_talk') return true;
+          const m = TOPIC_META[t.id] || {};
+          return (t.label + ' ' + t.note + ' ' + (m.anchor || '') + ' ' + (m.sub || '') + ' ' + grp).toLowerCase().includes(needle);
+        });
+        if (!items.length) return;
+        topicCardsHost.appendChild(el('div', { class: 'r3-topic-eyebrow', text: grp.toUpperCase() }));
+        items.forEach(t => {
+          const m = TOPIC_META[t.id] || { anchor: t.label, sub: t.note, tone: 'sage', ico: 'chat' };
+          const active = t.id === selectedTopic;
+          const checkEl = el('span', { class: 'r3-topic-check', 'aria-hidden': 'true', text: active ? '✓' : '' });
+          const btn = el('button', {
+            type: 'button',
+            class: 'r3-topic-card r3-tone-' + m.tone + (active ? ' is-selected' : ''),
+            'aria-pressed': String(active),
+            'data-topic-id': t.id,
+            onClick: () => {
+              selectedTopic = t.id;
+              topicHint.textContent = t.note;
+              topicCardBtns.forEach(entry => {
+                const isSel = entry.id === t.id;
+                entry.btn.classList.toggle('is-selected', isSel);
+                entry.btn.setAttribute('aria-pressed', String(isSel));
+                entry.checkEl.textContent = isSel ? '✓' : '';
+              });
+            }
+          }, [
+            makeMonoSvg(m.ico),
+            el('div', { class: 'r3-topic-copy' }, [
+              el('strong', { class: 'r3-topic-anchor', text: m.anchor }),
+              el('span', { class: 'r3-topic-sub', text: m.sub })
+            ]),
+            checkEl
+          ]);
+          topicCardBtns.push({ id: t.id, btn, checkEl });
+          topicCardsHost.appendChild(btn);
+        });
+      });
+    };
+    filterIn.addEventListener('input', () => renderTopicCards(filterIn.value));
+    renderTopicCards('');
+    const topicSel = el('div', { class: 'r3-topic-wrap' }, [filterIn, topicCardsHost]);
+
+    const methodToggle = el("div", { class: "seg-toggle block-gap-sm", role: "group", "aria-label": "How would you like to connect?" }, [
+      el("button", { type: "button", class: "seg-btn", "aria-pressed": String(connectMethod === "encrypted_pass"), text: "\u{1F512} Anonymous Note (4-Word Pass)", onClick: () => { connectMethod = "encrypted_pass"; paintPreserveScroll(); } }),
+      el("button", { type: "button", class: "seg-btn", "aria-pressed": String(connectMethod === "direct_callback"), text: "\u{1F4DE} Direct Pastor Call / Coffee", onClick: () => { connectMethod = "direct_callback"; paintPreserveScroll(); } })
+    ]);
 
     const listenerRow = el('div', { class: 'seg-toggle', role: 'group', 'aria-label': 'Preferred pastoral listener' }, [
       { id: 'any_pastor', label: 'Any Ordained Pastor' },
@@ -371,7 +475,7 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = TWELVE_PR
       { id: 'male_pastor', label: 'Prefer Male Pastor' }
     ].map(opt => el('button', {
       type: 'button', class: 'seg-btn', 'aria-pressed': String(listenerPref === opt.id), text: opt.label,
-      onClick: () => { listenerPref = opt.id; paint(); }
+      onClick: () => { listenerPref = opt.id; paintPreserveScroll(); }
     })));
 
     const aliasIn = el('input', { class: 'input', maxlength: '36', placeholder: 'First name or nickname only (no phone or email needed)' });
@@ -391,10 +495,10 @@ export async function openPrivatePastorSanctuarySheet({ initialTopic = TWELVE_PR
         replyWindow: "Within 24 hours",
         cancelNote: "Zero phone number, email, or member login required."
       }),
-      el('div', { class: 'stack-row' }, [
+      el('div', { class: 'r3-primary-cta-wrap' }, [
         el('button', {
           type: 'button',
-          class: 'btn btn-harbor',
+          class: 'btn btn-emerald r3-primary-send-btn',
           text: '\u{1F512} Encrypt & Send Private Note \u2192',
           onClick: async () => {
             if (!msgIn.value.trim()) { showToast("Write a short note or coffee request first."); return; }

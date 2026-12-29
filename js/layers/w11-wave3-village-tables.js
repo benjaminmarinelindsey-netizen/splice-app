@@ -112,7 +112,7 @@ export function renderSoloParentAndVillageSkillsCard(container) {
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
           el('span', { class: 'greeting-kicker', text: 'Two-Adult Open Room \u00B7 Everyday Village Rhythm' }),
-          el('h2', { text: 'Homework Tables, 60-Min Home Blitz & Skill-Raise Saturdays' }),
+          el('h2', { text: 'Homework Tables, 1-Hour Home Tune-Up & Skill Workshops' }),
           el('p', { class: 'muted', text: 'Built so solo parents, shift-working households, and young adults have steady second-adult backup every week.' })
         ]),
         checkSafety.ok ? el("span", { class: "badge badge-emerald", text: "\u2713 Two-Adult Supervised" }) : null
@@ -140,13 +140,13 @@ export function renderSoloParentAndVillageSkillsCard(container) {
         }),
         el('div', { class: 'data-row wp-check-row' }, [
           el('div', {}, [
-            el('strong', { text: '\u{1F527} Quarterly 60-Minute House & Car Helper Crew (2 Screened Helpers)' }),
+            el('strong', { text: '\u{1F527} 1-Hour Home & Car Tune-Up (2 Screened Helpers)' }),
             el('p', { class: 'muted', text: 'Knocks out 5 nagging 10-minute chores in one Saturday hour: HVAC/air filters, wiper blades, high smoke-detector batteries, sticking latches & outdoor spigots.' })
           ]),
           el('button', {
             type: 'button',
             class: 'btn btn-harbor btn-sm',
-            text: 'Request 60-Min Blitz \u2192',
+            text: 'Request a 1-Hour Helper Visit \u2192',
             onClick: () => {
               pushCareQueueItem({ label: "Saturday 60-Min House & Car Pit-Crew Blitz (2-Person Pair)", tier: "Trades & Fix-It Pair", category: "help" });
               showToast("Queued Saturday 60-Minute Pit-Crew Blitz with a 2-person screened pair \u2713");
@@ -155,12 +155,12 @@ export function renderSoloParentAndVillageSkillsCard(container) {
         ]),
         el('div', { class: 'data-row wp-check-row' }, [
           el('div', {}, [
-            el('strong', { text: '\u{1F9F0} Skill-Raise Saturdays (+2 Learn-With-Me Spots) & First-Rung Apprenticeships' }),
-            el('p', { class: 'muted', text: 'Learn basic auto maintenance, carpentry, household budgeting, or explore paid trade apprenticeships & pastor-vetted as-is commuter car intros (' + (tenant.stateCode || 'MN') + ' DMV bill-of-sale checklist).' })
+            el('strong', { text: '\u{1F9F0} Hands-On Skill Workshops & Trade Apprenticeships' }),
+            el('p', { class: 'muted', text: 'Learn basic auto maintenance, carpentry, and household budgeting, or explore paid trade apprenticeships and pastor-vetted starter car intros (' + (tenant.stateCode ? tenant.stateCode + ' ' : '') + 'DMV bill-of-sale checklist).' })
           ]),
           el('div', { class: 'stack-row' }, [
-            el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: '+ Join +2 Learn Spot', onClick: () => { pushCareQueueItem({ label: 'Skill-Raise Saturday (+2 Learn-With-Me Spot)', tier: 'Trades Mentor', category: 'help' }); showToast('Saved a Learn-With-Me Saturday apprentice spot \u2713'); } }),
-            el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Trade / Starter-Car Intro', onClick: () => openStarterCarAndTradeSheet() })
+            el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Sign Up for a Saturday Workshop', onClick: () => { pushCareQueueItem({ label: 'Hands-On Saturday Skill Workshop', tier: 'Trades Mentor', category: 'help' }); showToast('Saved your spot for the next Saturday workshop \u2713'); } }),
+            el('button', { type: 'button', class: 'btn btn-neutral btn-sm', text: 'Explore Trades or a Starter Car', onClick: () => openStarterCarAndTradeSheet() })
           ])
         ])
       ])

@@ -7205,7 +7205,313 @@ body.embed-mode { padding-block-end: calc(36px + env(safe-area-inset-bottom)) !i
 .shell-body .card {
   border-color: rgba(255, 255, 255, 0.13);
 }
-.shell-body .card .card {
+.shell-body > .card > .card {
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 3px solid rgba(110, 211, 168, 0.55);
+}
+
+/* === ROUND 3 MOBILE POLISH === */
+/* Bottom clearance above floating Top/Switch/Safety/988 bar */
+#layerContent {
+  padding-bottom: 132px !important;
+}
+
+/* Sample Church banner pinned top-right X */
+.r3-demo-banner {
+  position: relative;
+}
+.r3-demo-head-copy {
+  padding-right: 36px;
+}
+.r3-demo-close-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Flush-left Connect Card strip (no empty outer container) */
+.v3050-porch-strip:has(.r3-connect-strip),
+.card:has(.r3-connect-strip) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 4px 0 10px !important;
+}
+.r3-connect-strip {
+  justify-content: flex-start !important;
+  width: 100%;
+}
+
+/* Wizard key question cards & higher-contrast dropdowns */
+.shell-body .field {
   background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.11);
   border-left: 3px solid rgba(110, 211, 168, 0.65);
+  border-radius: 12px;
+  padding: 12px 13px;
+  margin-bottom: 12px;
+}
+.shell-body .field > label {
+  display: block;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #f4f7f5;
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+.shell-body .select,
+.shell-body select.select {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+/* Private Note primary Send CTA & quiet status indicators */
+.r3-primary-cta-wrap {
+  width: 100%;
+  margin-top: 12px;
+}
+.r3-primary-send-btn {
+  width: 100% !important;
+  justify-content: center;
+  padding: 14px 16px !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  font-size: 1rem !important;
+}
+.r3-wake-status,
+.r3-quiet-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(154, 212, 192, 0.85);
+}
+
+/* Compact 2-column 6-phase horizon bar (no vertical stack or stray blue line) */
+#v3042-horizon-slider {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  border-left: none !important;
+  padding-left: 0 !important;
+}
+#v3042-horizon-slider .chip-btn {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  font-size: 0.82rem;
+  padding: 8px 10px;
+}
+
+/* Small Wishes & Borrows separated item cards inside sheet */
+.shell-body .data-list > .data-row {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 12px;
+  padding: 13px 14px;
+  margin-bottom: 10px;
+}
+
+/* Upcoming Church Events hero layout */
+.r3-events-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.r3-section-eyebrow {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(154, 212, 192, 0.88);
+}
+.r3-events-sub {
+  font-size: 0.8rem;
+}
+.r3-event-item {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.r3-event-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.r3-event-datebox {
+  flex: 0 0 auto;
+  min-width: 64px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(110, 211, 168, 0.12);
+  border: 1px solid rgba(110, 211, 168, 0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.r3-event-day {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #8ee6be;
+}
+.r3-event-time {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #e6f2ec;
+  margin-top: 2px;
+}
+.r3-event-title {
+  display: block;
+  font-size: 1.05rem;
+  line-height: 1.28;
+  color: #ffffff;
+}
+.r3-event-meta {
+  font-size: 0.85rem;
+  margin: 4px 0 0;
+}
+.r3-sample-note {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: rgba(245, 198, 110, 0.85);
+}
+.r3-event-cta {
+  width: 100%;
+  justify-content: center;
+}
+
+/* === ROUND 3B TOPIC PICKER & STEPPER POLISH === */
+.r3-topic-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.r3-topic-filter {
+  font-size: 0.9rem;
+}
+.r3-topic-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.r3-topic-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(210, 224, 218, 0.62);
+  margin-top: 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.r3-topic-eyebrow:first-child {
+  margin-top: 2px;
+}
+.r3-topic-card {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left-width: 3px;
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  cursor: pointer;
+}
+.r3-tone-sage { border-left-color: rgba(110, 211, 168, 0.68); }
+.r3-tone-harbor { border-left-color: rgba(114, 174, 224, 0.68); }
+.r3-tone-sand { border-left-color: rgba(228, 190, 122, 0.68); }
+.r3-tone-slate { border-left-color: rgba(168, 180, 196, 0.55); }
+.r3-topic-card.is-selected {
+  background: rgba(110, 211, 168, 0.12);
+  border-color: rgba(110, 211, 168, 0.55);
+}
+.r3-topic-ico {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: rgba(196, 212, 206, 0.78);
+}
+.r3-topic-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.r3-topic-anchor {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #f6faf8;
+  line-height: 1.25;
+}
+.r3-topic-sub {
+  font-size: 0.8rem;
+  color: rgba(215, 226, 221, 0.72);
+  line-height: 1.3;
+}
+.r3-topic-check {
+  flex: 0 0 auto;
+  font-weight: 800;
+  color: #7ee2b8;
+  min-width: 14px;
+  text-align: right;
+}
+
+/* My House clean 2-column 5-step grid & Hiring Pool prompt */
+.r3-stepper-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.r3-stepper-pills .chip-btn {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+}
+.r3-stepper-pills .chip-btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.r3-hiring-nudge {
+  background: rgba(110, 211, 168, 0.06);
+  border-color: rgba(110, 211, 168, 0.28);
+}
+
+/* Flattened Crisis lens panel (no nested box-inside-box) */
+.r3-flat-lens-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 0;
+}
+.v3043-track-chip {
+  cursor: pointer;
 }
