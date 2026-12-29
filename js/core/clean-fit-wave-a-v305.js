@@ -260,7 +260,7 @@ export function renderPorchSealAndCircadianStrip(container, { onOpenConnect = nu
 
   const strip = el('div', { class: 'v3050-porch-trust-strip', id: 'v3050-porch-trust-strip' }, [
     el('div', { class: 'v3050-seal-row' }, [
-      el('span', { class: 'badge badge-emerald', id: 'v3050-pastor-seal', text: '🛡️ Official Seal: ' + seal }),
+      el('span', { hidden: true,  class: 'badge badge-emerald', id: 'v3050-pastor-seal', text: '🛡️ Official Seal: ' + seal }),
       el('span', { class: 'muted v3050-seal-hint', text: 'Church leaders never ask for gift cards or wire transfers by text.' })
     ]),
     (isSundayMorning || cf.connectCard === 'splice')
