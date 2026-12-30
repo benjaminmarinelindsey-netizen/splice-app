@@ -338,7 +338,7 @@ export function renderGuiTileShelf(container, { shelfTitle = 'Tools & Workflows'
   section.appendChild(grid);
   if (overflowCount > 0) {
     section.appendChild(el("details", { class: "v285-drawer gui-more-tiles-drawer block-gap-xs" }, [
-      el("summary", { class: "v285-drawer-summary", text: "More in " + shelfTitle + " (" + overflowCount + ")" }),
+      el("summary", { class: "v285-drawer-summary", text: "Show " + overflowCount + " More Tools" }),
       overflowGrid
     ]));
   }

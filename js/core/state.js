@@ -264,13 +264,14 @@ export const LAYERS = {
       {
         id: 'active',
         icon: '🚨',
-        label: 'Needs Attention Now',
+        label: 'Needs Attention',
+        legacyLabel: 'Needs Attention Now',
         purpose: 'Show up when families need their church most—catch every request within hours, connect newcomers with 90-day friends, and sustain care past Month 1.'
       },
       {
         id: 'carefund',
         icon: '💛',
-        label: 'Care Fund & Safety',
+        label: 'Relief & Safety',
         purpose: 'Keep families housed and lights on through direct bill relief while unlocking local utility and veteran grants that stretch church generosity 5x further.'
       },
       {
@@ -282,7 +283,7 @@ export const LAYERS = {
       {
         id: 'fieldops',
         icon: '📘',
-        label: 'Teams & Coverage',
+        label: 'Teams & Sundays',
         purpose: 'Engage the whole congregation across 12-home neighborhood teams and pace-protected weekend shifts so your reliable 20% never burn out.'
       }
     ]

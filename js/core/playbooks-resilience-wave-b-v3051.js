@@ -823,6 +823,7 @@ export function advanceWarmSlipStatus(code, nextStatus) {
 }
 
 export function renderMacroResilienceAndWarmSlipSheet(container) {
+  /* R5-W3B-RESILIENCE */
   if (!container) return;
   const host = el('div', { class: 'data-list', id: 'v3051-resilience-hub-sheet' });
 
@@ -832,7 +833,7 @@ export function renderMacroResilienceAndWarmSlipSheet(container) {
     const active = MACRO_RESILIENCE_MODES.find(m => m.id === saved.activeMode) || MACRO_RESILIENCE_MODES[0];
     const slips = getWarmSlips();
 
-    const modeTabs = el('div', { class: 'stack-row', id: 'v3051-resilience-mode-bar' },
+    const modeTabs = el('div', { class: 'r5-grid-2col block-gap-xs', id: 'v3051-resilience-mode-bar' },
       MACRO_RESILIENCE_MODES.map(m => el('button', {
         type: 'button',
         'data-resilience-mode': m.id,
@@ -845,62 +846,65 @@ export function renderMacroResilienceAndWarmSlipSheet(container) {
       }))
     );
 
-    const partnerIn = el('input', { class: 'input', id: 'v3051-slip-partner', placeholder: 'Partner source (e.g., North Memorial Chaplain or County Veteran Office)' });
+    const partnerIn = el('input', { class: 'input', id: 'v3051-slip-partner', placeholder: 'e.g., North Memorial Chaplain' });
+    const checklistItems = String(active.summary || '').split(/,\s+|\s+and\s+/i).map(s => s.trim()).filter(Boolean);
 
     host.append(
       el('div', { class: 'card', id: 'v3051-active-resilience-card' }, [
-        el('span', { class: saved.staged ? 'badge badge-amber' : 'badge badge-emerald', text: saved.staged ? 'Resilience Hub Staged · Ready on Porch' : 'Peacetime Readiness · 6 Realistic Scenarios' }),
-        el('h3', { class: 'block-gap-xs', text: '1. Macro Resilience & External Crisis Hub' }),
+        el('span', { class: 'r5-quiet-caption', text: saved.staged ? 'Plan Staged \u00b7 Ready on Church Porch' : 'Peacetime Readiness \u00b7 6 Realistic Scenarios' }),
+        el('h3', { class: 'block-gap-xs', text: '1. Extended Outage & Community Crisis Plans' }),
         modeTabs,
         el('div', { class: 'notice-bar notice-emerald block-gap-sm' }, [
-          el('strong', { text: active.label + ': ' }),
-          el('span', { text: active.summary })
+          el('strong', { text: active.label }),
+          checklistItems.length > 1
+            ? el('ul', { class: 'block-gap-xs' }, checklistItems.map(item => el('li', { text: item.charAt(0).toUpperCase() + item.slice(1) })))
+            : el('p', { text: active.summary })
         ]),
         el('div', { class: 'stack-row block-gap-xs' }, [
           el('button', {
             type: 'button',
             id: 'v3051-toggle-resilience-btn',
-            class: saved.staged ? 'btn btn-neutral btn-sm' : 'btn btn-amber btn-sm',
-            text: saved.staged ? 'Return to Standard Peacetime Porch' : ('Stage ' + active.label + ' Plan →'),
+            class: saved.staged ? 'btn btn-neutral btn-sm r5-btn-full' : 'btn btn-emerald btn-sm r5-action-primary r5-btn-full',
+            text: saved.staged ? 'Return to Standard Peacetime Mode' : ('Stage ' + active.label + ' Plan \u2192'),
             onClick: () => {
               const nextStaged = !saved.staged;
               writeJson(RESILIENCE_KEY, { activeMode: active.id, staged: nextStaged });
-              showToast(nextStaged ? 'Staged macro resilience plan for Care Team review ✓' : 'Returned to standard peacetime mode ✓');
+              showToast(nextStaged ? 'Outage plan staged for Care Team review \u2713' : 'Returned to peacetime mode \u2713');
               draw();
             }
           })
         ])
       ]),
       el('div', { class: 'card', id: 'v3051-warm-slips-card' }, [
-        el('span', { class: 'badge badge-harbor', text: 'No Medical Diagnoses Stored · Closed-Loop Timestamps Only' }),
-        el('h3', { class: 'block-gap-xs', text: '2. Hospital Chaplain, Clinic & Veteran Rep Warm-Welcome Slips' }),
-        el('p', { class: 'muted', text: 'Mint a 6-character code a hospital chaplain or veteran rep can hand an opting-in household for 14 days of meals or follow-up rides.' }),
-        el('div', { class: 'stack-row block-gap-xs' }, [
+        el('span', { class: 'r5-quiet-caption', text: 'Family opt-in only \u00b7 Zero medical diagnoses stored' }),
+        el('h3', { class: 'block-gap-xs', text: '2. Hospital, Clinic & Veteran Care Referrals' }),
+        el('p', { class: 'muted', text: 'Create a 6-character code a hospital chaplain or veteran rep can hand an opting-in family for 14 days of meals or rides (includes 48-hr check-in).' }),
+        el('div', { class: 'data-list block-gap-xs' }, [
           partnerIn,
           el('button', {
             type: 'button',
             id: 'v3051-mint-slip-btn',
-            class: 'btn btn-emerald btn-sm',
-            text: '+ Mint Warm-Welcome Slip',
+            class: 'btn btn-emerald btn-sm r5-action-primary r5-btn-full',
+            text: '+ Create Care Referral Code',
             onClick: () => {
               const slip = mintWarmWelcomeSlip({ partnerLabel: partnerIn.value.trim() || 'Hospital Chaplain' });
-              showToast('Minted ' + slip.code + ' ✓');
+              showToast('Referral code ' + slip.code + ' created \u2713');
               draw();
             }
           })
         ]),
         el('div', { class: 'data-list block-gap-xs' }, slips.slice(0, 5).map(sl => el('div', { class: 'data-row' }, [
           el('div', {}, [
-            el('strong', { text: sl.code + ' · ' + sl.partnerLabel }),
-            el('p', { class: 'muted', text: sl.needLane + ' · Status: ' + sl.status.toUpperCase() })
+            el('strong', { text: sl.code + ' \u00b7 ' + sl.partnerLabel }),
+            el('p', { class: 'muted', text: sl.needLane + ' \u00b7 Status: ' + sl.status.toUpperCase() })
           ]),
           el('div', { class: 'stack-row' }, [
             sl.status === 'issued'
-              ? el('button', { type: 'button', class: 'btn btn-harbor btn-sm', 'data-slip-schedule': sl.code, text: 'Mark Scheduled', onClick: () => { advanceWarmSlipStatus(sl.code, 'scheduled'); draw(); } })
+              ? el('button', { type: 'button', class: 'btn btn-harbor btn-sm', 'data-slip-schedule': sl.code, text: '48-Hr Connected?', onClick: () => { advanceWarmSlipStatus(sl.code, 'scheduled'); showToast('Marked connected \u2713'); draw(); } })
               : null,
             sl.status !== 'completed'
-              ? el('button', { type: 'button', class: 'btn btn-emerald btn-sm', 'data-slip-complete': sl.code, text: 'Mark 14-Day Complete ✓', onClick: () => { advanceWarmSlipStatus(sl.code, 'completed'); draw(); } })
-              : el('span', { class: 'badge badge-emerald', text: 'Closed-Loop Complete ✓' })
+              ? el('button', { type: 'button', class: 'btn btn-emerald btn-sm', 'data-slip-complete': sl.code, text: 'Complete 14-Day \u2713', onClick: () => { advanceWarmSlipStatus(sl.code, 'completed'); showToast('Referral completed \u2713'); draw(); } })
+              : el('span', { class: 'badge badge-emerald', text: 'Completed \u2713' })
           ].filter(Boolean))
         ])))
       ])

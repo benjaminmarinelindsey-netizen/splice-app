@@ -1086,38 +1086,34 @@ export function mountFloatingQuickNavPill({ onOpenCrisisDoor, onOpenSafetyCard, 
     document.documentElement.dataset.thumbHand = 'left';
   }
 
+  const topBtn = el('button', {
+    type: 'button',
+    id: 'fqnTopBtn',
+    class: 'fqn-btn fqn-btn-top',
+    'aria-label': 'Scroll back to top',
+    text: '\u2191 Top',
+    hidden: true,
+    onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' })
+  });
+
   const pill = el('div', {
     id: 'floatingQuickNavPill',
-    class: 'floating-quick-nav',
-    hidden: true
+    class: 'floating-quick-nav r5-fqn-compact'
   }, [
+    topBtn,
     el('button', {
       type: 'button',
-      class: 'fqn-btn',
-      'aria-label': 'Scroll back to top',
-      text: '↑ Top',
-      onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' })
-    }),
-    el('button', {
-      type: 'button',
-      class: 'fqn-btn',
-      'aria-label': 'Switch screen or tab',
-      text: '☰ Switch',
-      onClick: () => openQuickSpaceAndTabSwitcherSheet({ onSelectSubView })
-    }),
-    el("button", {
-      type: "button",
-      class: "fqn-btn fqn-btn-safety",
-      id: "fqnSafetyCardBtn",
-      "aria-label": "1-Tap Emergency Safety and AED Card",
-      text: "\u{1FA7A} Safety",
-      onClick: () => { if (typeof onOpenSafetyCard === "function") onOpenSafetyCard(); }
+      class: 'fqn-btn fqn-btn-safety',
+      id: 'fqnSafetyCardBtn',
+      'aria-label': '1-Tap Emergency Safety and AED Card',
+      text: '\u{1FA7A} Safety',
+      onClick: () => { if (typeof onOpenSafetyCard === 'function') onOpenSafetyCard(); }
     }),
     el('button', {
       type: 'button',
       class: 'fqn-btn fqn-btn-urgent',
       'aria-label': 'Urgent Crisis and 988 Lifelines',
-      text: '🚨 988',
+      text: '\u{1F6A8} 988',
       onClick: () => {
         if (typeof onOpenCrisisDoor === 'function') onOpenCrisisDoor();
       }
@@ -1129,10 +1125,15 @@ export function mountFloatingQuickNavPill({ onOpenCrisisDoor, onOpenSafetyCard, 
   const syncVisibility = () => {
     const shellOpen = document.body.classList?.contains?.('shell-open');
     const kbOpen = document.documentElement.classList?.contains?.('keyboard-open');
-    pill.hidden = Boolean(shellOpen || kbOpen || (window.scrollY || 0) < 150);
+    pill.hidden = Boolean(shellOpen || kbOpen);
+    topBtn.hidden = (window.scrollY || 0) < 600;
   };
+  syncVisibility();
   window.addEventListener('scroll', syncVisibility, { passive: true });
   document.addEventListener('splice:shell-closed', syncVisibility);
+  document.addEventListener('splice:open-quick-switcher', () => {
+    openQuickSpaceAndTabSwitcherSheet({ onSelectSubView });
+  });
 }
 
 function openQuickSpaceAndTabSwitcherSheet() {

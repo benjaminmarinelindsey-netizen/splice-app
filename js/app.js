@@ -1305,6 +1305,16 @@ function renderAvatarMenu() {
   const hats = getAuthorizedHats();
   const nextScale = state.fontScale === 100 ? 120 : (state.fontScale === 120 ? 140 : 100);
 
+  menu.appendChild(el('button', {
+    type: 'button',
+    class: 'btn btn-neutral btn-sm r5-menu-switch-btn',
+    text: '\u2630 Switch Space or Tab',
+    onClick: () => {
+      closeMenus();
+      document.dispatchEvent(new CustomEvent('splice:open-quick-switcher'));
+    }
+  }));
+
   menu.appendChild(el('div', { class: 'me-quick-grid', role: 'group', 'aria-label': 'Quick display and role controls' }, [
     el('button', {
       type: 'button',
@@ -2074,12 +2084,39 @@ function renderPilotLensRibbon() {
     el('span', { text: state.pilotLensCollapsed ? '👁 Switch Role & Size ▾' : 'Done Switching ▴' })
   ].filter(Boolean));
 
+  let isLensMini = false;
+  try { isLensMini = localStorage.getItem('splice_r5_lens_mini') === '1'; } catch {}
+  const restoreMiniBtn = el('button', {
+    type: 'button',
+    class: 'r5-lens-mini-pill',
+    'aria-label': 'Expand Demo Lens bar',
+    text: '\u{1F441} Demo',
+    onClick: () => {
+      try { localStorage.setItem('splice_r5_lens_mini', '0'); } catch {}
+      ribbon.classList.remove('is-r5-mini');
+    }
+  });
+  const hideMiniBtn = el('button', {
+    type: 'button',
+    class: 'r5-lens-hide-btn',
+    title: 'Minimize Demo Lens to corner badge',
+    'aria-label': 'Minimize Demo Lens to corner badge',
+    text: '\u2212',
+    onClick: () => {
+      try { localStorage.setItem('splice_r5_lens_mini', '1'); } catch {}
+      if (!state.pilotLensCollapsed) togglePilotLensCollapsed();
+      ribbon.classList.add('is-r5-mini');
+    }
+  });
+  ribbon.classList.toggle('is-r5-mini', Boolean(isLensMini && state.pilotLensCollapsed));
+  ribbon.appendChild(restoreMiniBtn);
+
   const summaryRow = el('div', { class: 'lens-cmd-bar' }, [
     el('span', {
       class: 'lens-cmd-summary',
-      text: (cfg.practiceMode ? 'Demo Lens · ' : 'Preview · ') + activeRoleObj.label + ' · ' + lensScaleObj.shortLabel
+      text: (cfg.practiceMode ? 'Demo Lens \u00b7 ' : 'Preview \u00b7 ') + activeRoleObj.label + ' \u00b7 ' + lensScaleObj.shortLabel
     }),
-    switchBtn
+    el('div', { class: 'stack-row' }, [switchBtn, hideMiniBtn])
   ]);
   ribbon.appendChild(summaryRow);
 

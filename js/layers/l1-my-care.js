@@ -1415,7 +1415,7 @@ export function renderAlertsAndBoundariesView(container) {
     el('h2', { text: 'How Often We Message You & Quiet Hours' }),
     el('p', {
       class: 'muted',
-      text: `Routine messages pause automatically overnight (${p.timezone || 'America/Chicago'}), cap at two gentle nudges per week, and never carry fundraising pitches. Muting one category below leaves storm safety alerts intact.`
+      text: `Routine messages default to 8:00 AM\u20139:00 PM local time (${p.timezone || 'America/Chicago'}), always identify your church, cap at two gentle nudges per week, and honor Reply STOP anytime. Every opt-in/opt-out change is timestamped below.`
     }),
     el('div', { class: 'data-list block-gap-sm' }, [
       el('div', { class: 'field' }, [el('label', { text: 'How Often We Message You' }), freqSel]),
@@ -1423,10 +1423,19 @@ export function renderAlertsAndBoundariesView(container) {
         el('label', { text: 'Text Message Categories (Adjust or Opt Out Anytime — Reply STOP to Any Text)' }),
         el('div', { class: 'check-grid' }, tcpaCategories.map(cat => {
           const cb = el('input', { type: 'checkbox', checked: p.smsConsentCategories[cat.key] !== false });
+          /* R5-W2A-TCPA */
           cb.addEventListener('change', () => {
             p.smsConsentCategories[cat.key] = cb.checked;
+            p.smsConsentLog = Array.isArray(p.smsConsentLog) ? p.smsConsentLog.slice(-24) : [];
+            p.smsConsentLog.push({
+              category: cat.key,
+              allowed: Boolean(cb.checked),
+              at: new Date().toISOString(),
+              tz: p.timezone || 'America/Chicago'
+            });
             saveProfileSilent();
-            showToast(`${cat.label}: ${cb.checked ? 'Active' : 'Muted'}.`);
+            const syncMsg = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'Saved on device \u00b7 Will sync \u2713' : 'Saved \u2713';
+            showToast(`${cat.label}: ${cb.checked ? 'Active' : 'Muted'} \u2014 ${syncMsg}`);
           });
           return el('label', { class: 'check-tile' }, [cb, el('span', { text: cat.label })]);
         }))

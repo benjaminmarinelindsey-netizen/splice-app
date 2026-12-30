@@ -334,7 +334,7 @@ export function renderFiduciaryQboAplosAndResourceMultiplierDrawer(container, { 
           items: [
             { label: "1. Objective Hardship Criteria & Two-Signer Separation", detail: "Document written financial hardship criteria and enforce Initiator != Approver != Bank Reconciler before releasing funds." },
             { label: "2. IRC \u00A7 4958 Insider Recusal & Zero-Earmark Verification", detail: "Confirm no donor earmarked this gift for a named individual and recipient is not an officer, pastor, board member, or relative." },
-            { label: "3. Direct-to-Vendor Payee & 2026 $2,000 Form 1099-NEC/MISC Threshold", detail: "Pay landlords, utilities, or clinics directly rather than cash; track cumulative $2,000+ totals ($600 Box 10 Attorney; Box 6 Medical includes corporations)." },
+            { label: "3. Direct-to-Vendor Payee & 2026 $2,000 Form 1099-NEC/MISC Threshold", detail: "Pay landlords, utilities, or clinics directly rather than cash; track cumulative $2,000+ totals (Box 6 Medical/Counseling includes corporations; Attorney Box 10 carries its own statutory threshold)." },
             { label: "4. Treasurer Audit Binder Retention", detail: "File signed sheet alongside vendor invoice reference and W-9 while keeping pastoral notes completely separate." }
           ]
         })

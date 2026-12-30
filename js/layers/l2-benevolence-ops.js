@@ -731,7 +731,7 @@ function openRecordBenevolenceSheet(onSaved) {
         el('label', { class: 'check-tile' }, [empCb, el('span', { text: 'Recipient is a paid church employee/staff member (IRC § 102(c) W-2 Tax Block)' })]),
         el('label', { class: 'check-tile' }, [officerCb, el('span', { text: 'Recipient is a church officer, elder, or board member (IRC § 4958 Excess-Benefit Block)' })]),
         el('label', { class: 'check-tile' }, [dualCb, el('span', { text: 'Two unrelated Care Team/Elder leaders verified need and approved direct payment.' })]),
-        el('label', { class: 'check-tile' }, [w9Cb, el('span', { text: 'Form W-9 on file (Required at $600 for Box 10 Attorney & strict states; collect upfront for Box 6 Medical/Counseling; heads-up at $1,500 toward $2,000/$2,100 federal)' })]),
+        el('label', { class: 'check-tile' }, [w9Cb, el('span', { text: 'Form W-9 on file (Collect upfront for Box 6 Medical/Counseling toward $2,000/$2,100 federal; also required for Box 10 Attorney proceeds & strict states)' })]),
         el('label', { class: 'check-tile' }, [startRebuildCb, el('span', { text: 'Also open a 30/60/90-Day "Bridge, Not Crutch" Rebuild Plan for follow-up support.' })])
       ])
     ],
@@ -794,7 +794,7 @@ export function renderBenevolenceVault(container) {
         el("div", { class: "data-list" }, [
           el("div", {
             class: "notice-bar notice-harbor",
-            text: "Statutory Baseline (Verified Dec 2026 \u00B7 Confirm mid-year updates with your CPA): Federal 1099-NEC & 1099-MISC reporting lock is $2,000/yr (" + activeJ.code + " threshold: $" + (activeJ.tax1099?.stateThreshold || 2000).toLocaleString() + "). Box 10 Attorney ($600) & Box 6 Medical/Counseling (includes corporations) require W-9s; 1099-K card payments, property-manager rent, and <=$50 itemized Accountable Plan receipts stay exempt."
+            text: "Statutory Baseline (Verified Dec 2026 \u00B7 Confirm mid-year updates with your CPA): Federal 1099-NEC & 1099-MISC reporting lock is $2,000/yr (" + activeJ.code + " threshold: $" + (activeJ.tax1099?.stateThreshold || 2000).toLocaleString() + "). Box 6 Medical/Counseling ($2,000/$2,100 federal, includes corporations) & Box 10 Attorney proceeds require W-9s; 1099-K card payments, property-manager rent, and <=$50 itemized Accountable Plan receipts stay exempt."
           }),
           el("div", { class: "card" }, [
             el("strong", { text: "Customizable Church Precautions (Within Statutory Safety Floor)" }),
@@ -839,7 +839,7 @@ export function renderBenevolenceVault(container) {
     const rebuildPlans = idbGet(REBUILD_PLANS_KEY, DEFAULT_REBUILD_PLANS.map(p => ({ ...p })));
     const vendorTotals = getCombined2026VendorTotals();
 
-    // Flag Box 6 Medical/Counseling (includes corporations) & Box 10 Attorney at $600 YTD
+    // Flag Box 6 Medical/Counseling ($2,000/$2,100 federal, includes corporations) & Box 10 Attorney W-9s
     const box6Or10Vendors = new Map();
     for (const e of entries) {
       if ((e.vendorType === 'medical_provider' || e.vendorType === 'attorney_gross') && e.paymentMethod !== 'card_1099k') {
@@ -1384,9 +1384,23 @@ export function openChurchSafetyCompanionCard() {
       { label: "2. Severe Weather / Shelter-in-Place", detail: "Shelter Area: " + cont.weatherShelterArea + ". Guide kids rooms with Two-Adult rosters to interior shelter and verify headcount." },
       { label: "3. Distressed Visitor (2-Person Calm Response)", detail: "Radio " + cont.safetyRadioChannel + ". Never respond solo; offer a quiet lobby seat and water; dial 911 immediately if any threat or weapon appears." },
       { label: "4. Missing Child (Code Calm)", detail: "Station 1 volunteer at every exterior door immediately, check classrooms/restrooms first, alert parents & call 911 within 3 minutes if unlocated." },
-      { label: "5. " + activeJ.code + " Direct Statutory Reporting Lines", detail: "Child: " + activeJ.childHotline + " \u00B7 Vulnerable Adult: " + activeJ.adultHotline + " \u00B7 911 / 988 (logging in Splice never replaces direct reporting)." }
+      /* R5-W3-SAFETY-STORM */
+      { label: "5. " + activeJ.code + " Direct Statutory Reporting Lines", detail: "Child: " + activeJ.childHotline + " \u00B7 Vulnerable Adult: " + activeJ.adultHotline + " \u00B7 911 / 988 (logging in Splice never replaces direct reporting)." },
+      { label: "6. Extended Outage & Storm Response", detail: "If power or cell service fails, tap Storm & Outage Hub below for pre-staged outage checklists, radio schedules, and FEMA volunteer hour logging." }
     ]
   });
+  if (typeof document !== "undefined") {
+    const footer = document.querySelector("#shellRoot .shell-footer");
+    if (footer && !footer.querySelector("#r5SafetyStormHubBtn")) {
+      footer.prepend(el("button", {
+        type: "button",
+        id: "r5SafetyStormHubBtn",
+        class: "btn btn-amber btn-sm",
+        text: "\u26C8\uFE0F Storm & Outage Hub",
+        onClick: () => document.dispatchEvent(new CustomEvent("splice:open-storm-outage-hub"))
+      }));
+    }
+  }
 }
 
 export function renderLeadershipContinuityCard(container) {

@@ -283,14 +283,11 @@ export function quickExitSafe() {
 }
 
 function armShellCloseGuard() {
+  /* R5-W1B-EMBED-GUARD */
   if (activeState.closeGuard) {
     activeState.closeGuard.dismissSilently();
     activeState.closeGuard = null;
   }
-  activeState.closeGuard = pushCloseGuard(() => {
-    activeState.closeGuard = null;
-    if (typeof activeState.onBackStep === 'function' && activeState.onBackStep()) {
-      armShellCloseGuard();
   if (typeof window !== 'undefined' && window.visualViewport) {
     const syncKbInset = () => {
       try {
@@ -312,6 +309,14 @@ function armShellCloseGuard() {
       });
     }
   }
+  let isEmbeddedFrame = false;
+  try { isEmbeddedFrame = typeof window !== 'undefined' && window.self !== window.top; } catch { isEmbeddedFrame = true; }
+  if (isEmbeddedFrame) return;
+
+  activeState.closeGuard = pushCloseGuard(() => {
+    activeState.closeGuard = null;
+    if (typeof activeState.onBackStep === 'function' && activeState.onBackStep()) {
+      armShellCloseGuard();
       return;
     }
     closeShell(false);
@@ -443,6 +448,13 @@ function wireSheetDragPhysics(panel, dragSurfaces) {
       const next = panel.dataset.detent === 'peek' ? 'full' : 'peek';
       panel.dataset.detent = next;
       triggerTactileHaptic('light');
+      return;
+    }
+
+    /* R5-W1B-SWIPE-80 */
+    if (currentDy >= 80) {
+      triggerTactileHaptic('light');
+      closeShell(false);
       return;
     }
 
@@ -627,6 +639,13 @@ function mountShell({
     if (allowBackdropClose && e.target === root) closeShell(false);
   };
 
+  /* R5-W3-KIOSK-AUTOCOMPLETE */
+  try {
+    const qs = typeof window !== 'undefined' ? String(window.location?.search || '') : '';
+    if (/[?&](kiosk=1|mode=kiosk)/i.test(qs)) {
+      bodyEl.querySelectorAll('input, textarea').forEach(inp => inp.setAttribute('autocomplete', 'off'));
+    }
+  } catch {}
   root.appendChild(panel);
   root.hidden = false;
   document.body.classList.add('shell-open');

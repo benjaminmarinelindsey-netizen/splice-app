@@ -523,12 +523,10 @@ function openSwapOrNoteSheet(shift, allShifts, onUpdated) {
 
 // ===== 3. MAIN EXPORT: 12-HOME CARE SQUADS + WEEKEND & TEAM COVERAGE =====
 export function renderShiftShuffler(container) {
+  /* R5-W3B-COVERAGE */
   if (isHouseholdShieldedFromShifts()) {
-    container.appendChild(el('div', { class: 'notice-bar notice-amber block-gap-sm', id: 'v3061-shift-shield-banner', text: 'Rest Shield Active: Households currently in Shelter Mode, Quiet Week, or an active Meal & Care Train are automatically protected from new shift drafts.' }));
+    container.appendChild(el('div', { class: 'notice-bar notice-amber block-gap-sm', id: 'v3061-shift-shield-banner', text: 'Rest Shield Active: Households currently in Shelter Mode, Quiet Week, or an active Meal & Care Train are automatically protected from new coverage requests.' }));
   }
-  renderLiveSquadBalancerStrip(container);
-  renderNeighborhoodSquadsSection(container);
-  renderHomeboundAndEncouragementCard(container);
 
   const card = el('div', { id: 'l2-shuffler', class: 'card card-harbor card-spaced' });
   container.appendChild(card);
@@ -536,83 +534,110 @@ export function renderShiftShuffler(container) {
   const draw = () => {
     clear(card);
     const shifts = getShifts();
-    const openCount = shifts.filter(s => s.status !== 'Covered' || s.currentAdults < s.minAdults).length;
+    const isCovered = s => s.status === 'Covered' && s.currentAdults >= s.minAdults;
+    const openShifts = shifts.filter(s => !isCovered(s));
+    const coveredShifts = shifts.filter(s => isCovered(s));
+    const openCount = openShifts.length;
 
-    card.appendChild(el('div', { class: 'card-head' }, [
-      el('div', {}, [
-        el('h2', { text: 'Weekend & Team Coverage' }),
-        el('p', {
-          class: 'muted',
-          text: 'Policy-guarded swaps, screened Short-Notice Backup callouts, and practical handoff notes (enforces active unexpired clearances, Two-Adult floors & offline conflict safety).'
-        })
-      ]),
-      el('span', {
-        class: openCount ? 'badge badge-amber' : 'badge badge-emerald',
-        text: openCount ? `${openCount} Need Coverage` : 'All Teams Covered ✓'
-      })
-    ]));
-
-    card.appendChild(el('div', { class: 'data-list block-gap-sm' }, shifts.map(s => {
+    const renderRow = s => {
       const floorMet = s.currentAdults >= s.minAdults;
-      const isFullyCovered = s.status === 'Covered' && floorMet;
+      const isFullyCovered = isCovered(s);
+      const needed = Math.max(1, (s.minAdults || 2) - (s.currentAdults || 0));
       const statusCls = isFullyCovered
         ? 'badge badge-emerald'
         : (s.status === 'Swap Requested' ? 'badge badge-amber' : 'badge badge-rose');
+      const statusText = floorMet ? s.status : `Needs ${needed} More (${s.currentAdults}/${s.minAdults})`;
+
+      const primaryBtn = el('button', {
+        type: 'button',
+        class: isFullyCovered ? 'btn btn-neutral btn-sm' : 'btn btn-emerald btn-sm r5-action-primary r5-btn-full',
+        text: isFullyCovered ? 'Swap / Note' : 'Fill Spot \u2192',
+        onClick: () => openSwapOrNoteSheet(s, shifts, draw)
+      });
+
+      const secondaryBtns = [];
+      if (!isFullyCovered) {
+        secondaryBtns.push(el('button', {
+          type: 'button',
+          class: 'btn btn-harbor btn-sm',
+          text: 'Short-Notice Backup',
+          onClick: () => openShortNoticeBackupSheet(s, shifts, draw)
+        }));
+      }
+      if (isFullyCovered) {
+        secondaryBtns.push(el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: 'Need a Sub',
+          onClick: () => {
+            s.status = 'Swap Requested';
+            saveShifts(shifts);
+            showToast(`Opened peer swap for ${s.ministry} \u2014 verified backups notified within quiet hours.`);
+            draw();
+          }
+        }));
+      } else if (s.status === 'Swap Requested') {
+        secondaryBtns.push(el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: 'Cancel Swap',
+          onClick: () => {
+            s.status = 'Covered';
+            s.backupCalloutActive = false;
+            saveShifts(shifts);
+            showToast(`Restored ${s.assignedTo} on ${s.ministry}.`);
+            draw();
+          }
+        }));
+      }
+
+      const actionsWrap = isFullyCovered
+        ? el('div', { class: 'r5-btn-pair block-gap-xs' }, [primaryBtn, ...secondaryBtns])
+        : el('div', { class: 'data-list block-gap-xs' }, [
+            primaryBtn,
+            secondaryBtns.length ? el('div', { class: secondaryBtns.length > 1 ? 'r5-btn-pair' : 'stack-row' }, secondaryBtns) : null
+          ].filter(Boolean));
 
       return el('div', { class: 'data-row' }, [
         el('div', {}, [
           el('div', { class: 'stack-row' }, [
-            el('strong', { text: `${s.ministry} — ${s.slot}` }),
-            el('span', { class: statusCls, text: floorMet ? s.status : `Below Floor (${s.currentAdults}/${s.minAdults})` }),
+            el('strong', { text: `${s.ministry.replace(/Two-Adult Floor/gi, '2-Adult Rule')} \u2014 ${s.slot}` }),
+            el('span', { class: statusCls, text: statusText }),
             s.requiresClearance ? el('span', { class: 'badge badge-harbor', text: 'Church-Verified Only' }) : null,
             s.backupCalloutActive ? el('span', { class: 'badge badge-amber', text: 'Backup Callout Live' }) : null
           ].filter(Boolean)),
-          el('p', { class: 'muted', text: `Assigned: ${s.assignedTo} · Note: ${s.handoffNote || 'None'}` })
+          el('p', { class: 'muted', text: `Assigned: ${s.assignedTo} \u00b7 Note: ${s.handoffNote || 'None'}` })
         ]),
-        el('div', { class: 'stack-row' }, [
-          el('button', {
-            type: 'button',
-            class: isFullyCovered ? 'btn btn-neutral btn-sm' : 'btn btn-amber btn-sm',
-            text: isFullyCovered ? 'Swap / Note' : 'Fill Spot →',
-            onClick: () => openSwapOrNoteSheet(s, shifts, draw)
-          }),
-          !isFullyCovered
-            ? el('button', {
-                type: 'button',
-                class: 'btn btn-harbor btn-sm',
-                text: 'Short-Notice Backup',
-                onClick: () => openShortNoticeBackupSheet(s, shifts, draw)
-              })
-            : null,
-          isFullyCovered
-            ? el('button', {
-                type: 'button',
-                class: 'btn btn-neutral btn-sm',
-                text: 'Need a Sub',
-                onClick: () => {
-                  s.status = 'Swap Requested';
-                  saveShifts(shifts);
-                  showToast(`Opened peer swap for ${s.ministry} — cleared backups notified within quiet hours.`);
-                  draw();
-                }
-              })
-            : (s.status === 'Swap Requested'
-                ? el('button', {
-                    type: 'button',
-                    class: 'btn btn-neutral btn-sm',
-                    text: 'Cancel Swap',
-                    onClick: () => {
-                      s.status = 'Covered';
-                      s.backupCalloutActive = false;
-                      saveShifts(shifts);
-                      showToast(`Restored ${s.assignedTo} on ${s.ministry}.`);
-                      draw();
-                    }
-                  })
-                : null)
-        ].filter(Boolean))
+        actionsWrap
       ]);
-    })));
+    };
+
+    card.appendChild(el('div', { class: 'card-head' }, [
+      el('div', {}, [
+        el('h2', { text: 'Sunday & Team Coverage' }),
+        el('p', {
+          class: 'muted',
+          text: 'Quick swaps, verified backups, and handoff notes \u2014 background checks and 2-adult rules stay enforced automatically.'
+        })
+      ]),
+      el('span', {
+        class: openCount ? 'badge badge-amber' : 'badge badge-emerald',
+        text: openCount ? `${openCount} Need Coverage` : 'All Teams Covered \u2713'
+      })
+    ]));
+
+    if (openShifts.length) {
+      card.appendChild(el('div', { class: 'data-list block-gap-sm' }, openShifts.map(renderRow)));
+    } else {
+      card.appendChild(el('div', { class: 'notice-bar notice-emerald block-gap-sm', text: 'All Sunday and weekly team spots are covered right now.' }));
+    }
+
+    if (coveredShifts.length) {
+      card.appendChild(el('details', { class: 'v285-drawer block-gap-sm', open: openShifts.length === 0 ? '' : undefined }, [
+        el('summary', { class: 'v285-drawer-summary', text: `Covered Spots (${coveredShifts.length})` }),
+        el('div', { class: 'data-list block-gap-xs' }, coveredShifts.map(renderRow))
+      ]));
+    }
   };
 
   draw();

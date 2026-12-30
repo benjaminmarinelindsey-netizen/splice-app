@@ -294,24 +294,21 @@ export function buildLowDataFiveLineCard({ title = 'Meal Drop Needed', when = 'T
 
 // === 8. CARE DESK SHEET 1: CARE PULSE, STRESS-TEST, CIVIC WATCH, 365-DAY AUTOPILOT & 20-YR BINDER ===
 export function renderCarePulseAndStressTestSheet(container) {
+  /* R5-W3B-RECAP */
   if (!container) return;
   const host = el('div', { class: 'data-list', id: 'v3060-care-pulse-sheet' });
   let activeScenario = 'winter_freeze';
-  let civicStatus = null;
 
   const draw = () => {
     clear(host);
     const pulse = computePrivacySafeCarePulse();
     const sim = runReadinessStressTest(activeScenario);
-    const autopilot = readJson(AUTOPILOT_KEY, { active: true, nextStep: 'Day-16 Second-Wind Check-In queued', stages: ['4-Hr Auto-Widen', 'Day-16 Second-Wind', 'Day-30 Pastoral Note', 'Day-90 Check-In', 'Day-365 Anniversary'] });
-    const regShares = splitSecretRegionalShares(pulse.visibleLanes.reduce((a, b) => a + b.count, 0));
-    const browserAi = detectBrowserBuiltInAi();
 
-    const scenBtns = el('div', { class: 'stack-row block-gap-xs', id: 'v3060-sim-bar' }, [
-      { k: 'winter_freeze', l: '❄️ 5-Day Winter Freeze' },
-      { k: 'triple_icu', l: '🏥 3 Simultaneous ICU' },
-      { k: 'august_dip', l: '☀️ August Vacation Dip' },
-      { k: 'employer_layoff', l: '🏭 Local Layoff Wave' }
+    const scenBtns = el('div', { class: 'r5-grid-2col block-gap-xs', id: 'v3060-sim-bar' }, [
+      { k: 'winter_freeze', l: '\u2744\uFE0F 5-Day Winter Freeze' },
+      { k: 'triple_icu', l: '\u{1F3E5} 3 Simultaneous ICU' },
+      { k: 'august_dip', l: '\u2600\uFE0F August Vacation Dip' },
+      { k: 'employer_layoff', l: '\u{1F3ED} Local Layoff Wave' }
     ].map(sc => el('button', {
       type: 'button',
       'data-sim-scenario': sc.k,
@@ -320,98 +317,78 @@ export function renderCarePulseAndStressTestSheet(container) {
       onClick: () => { activeScenario = sc.k; draw(); }
     })));
 
+    const simReadout = sim.stressPct === 0
+      ? `Ready \u2014 healthy volunteer margin through Day ${sim.avgBreakDay}. ${sim.recommendation}`
+      : `${sim.stressPct}% strain risk around Day ${sim.avgBreakDay}. ${sim.recommendation}`;
+
     host.append(
       el('div', { class: 'card', id: 'v3060-pulse-card' }, [
         el('div', { class: 'wp-hero-top' }, [
           el('div', {}, [
-            el('span', { class: 'badge badge-emerald', text: 'Anonymous Counts Only (Min 5 Per Bucket)' }),
-            el('h3', { class: 'block-gap-xs', text: '1. Care Recap & Monthly Board Summary' })
+            el('span', { class: 'r5-quiet-caption', text: 'Anonymous counts only \u00b7 Zero names published' }),
+            el('h3', { class: 'block-gap-xs', text: '1. Monthly Care Recap & Board Summary' })
           ]),
-          el('span', { class: 'badge badge-harbor', text: `Median Claim: ${pulse.medianClaimMinutes} min` })
+          el('span', { class: 'badge badge-harbor', text: `Avg Claim: ${pulse.medianClaimMinutes} min` })
         ]),
-        el('div', { class: 'data-list block-gap-xs' }, pulse.visibleLanes.map(l => el('div', { class: 'data-row' }, [
-          el('strong', { text: l.label }),
-          el('span', { class: 'badge badge-harbor', text: l.count + (l.trend ? (' · ' + l.trend) : '') })
-        ]))),
         pulse.burnoutAlert
           ? el('div', { class: 'notice-bar notice-amber block-gap-xs' }, [
               el('strong', { text: `Helper Load Alert (${pulse.topHelperSharePct}% carried by top helpers): ` }),
               el('span', { text: 'Invite 5 rested volunteers this Sunday before your core helpers burn out.' })
             ])
           : null,
+        el('div', { class: 'r5-stat-grid block-gap-xs' }, pulse.visibleLanes.map(l => el('div', { class: 'r5-stat-cell' }, [
+          el('span', { class: 'r5-stat-num', text: String(l.count) + (l.trend ? (' \u00b7 ' + l.trend) : '') }),
+          el('span', { class: 'r5-stat-label', text: l.label })
+        ]))),
         el('p', { class: 'muted block-gap-xs', text: pulse.seasonalForecast }),
         el('div', { class: 'notice-bar notice-emerald block-gap-xs', id: 'v3060-monthly-receipt' }, [
-          el('strong', { text: 'Care Recap: ' }),
+          el('strong', { text: 'Board & Bulletin Summary: ' }),
           el('span', { text: pulse.receipt })
         ]),
         el('div', { class: 'stack-row block-gap-xs' }, [
           el('button', {
             type: 'button',
             id: 'v3060-copy-receipt-btn',
-            class: 'btn btn-emerald btn-sm',
-            text: 'Copy Receipt for Board & Bulletin',
-            onClick: async () => { try { await navigator.clipboard.writeText(pulse.receipt); } catch {} showToast('Monthly Care Receipt copied ✓'); }
-          }),
-          el('span', { class: 'muted', text: `Citywide Pastor Network Summary Ready (Anonymous Counts Only)` })
+            class: 'btn btn-emerald btn-sm r5-action-primary r5-btn-full',
+            text: 'Copy Board & Bulletin Summary',
+            onClick: async () => { try { await navigator.clipboard.writeText(pulse.receipt); } catch {} showToast('Board & Bulletin Summary copied \u2713'); }
+          })
         ])
       ].filter(Boolean)),
 
       el('div', { class: 'card', id: 'v3060-stress-test-card' }, [
         el('h3', { text: '2. Volunteer Capacity Check' }),
+        el('p', { class: 'muted block-gap-xs', text: 'Test how your current helper depth handles a busy week or storm.' }),
         scenBtns,
         el('div', { class: 'notice-bar block-gap-xs', id: 'v3060-sim-result' }, [
           el('strong', { text: `${sim.scenario}: ` }),
-          el('span', { text: `${sim.stressPct}% overload likelihood (avg pinch point Day ${sim.avgBreakDay}). ${sim.recommendation}` })
+          el('span', { text: simReadout })
         ])
       ]),
 
       el('div', { class: 'card', id: 'v3060-civic-autopilot-card' }, [
-        el('h3', { text: '3. 48-Hr Proactive Civic Watch & 365-Day Care Autopilot' }),
-        el('p', { class: 'muted', text: `Autopilot Ladder: ${autopilot.stages.join(' → ')} · Browser Built-In Helper: ${browserAi.available ? browserAi.capabilities.join(', ') : 'Edge Fallback Ready'}` }),
-        civicStatus
-          ? el('div', { class: 'notice-bar notice-amber block-gap-xs', id: 'v3060-civic-banner' }, [el('strong', { text: civicStatus })])
-          : null,
+        el('h3', { text: '3. Offline Church Backup Binder' }),
+        el('p', { class: 'muted', text: 'Save a permanent, self-contained copy of your church care setup and guides for offline safekeeping.' }),
         el('div', { class: 'stack-row block-gap-xs' }, [
           el('button', {
             type: 'button',
-            id: 'v3060-civic-check-btn',
-            class: 'btn btn-harbor btn-sm',
-            text: '⛈️ Check 48-Hr Weather & Hazard Alerts',
-            onClick: async () => {
-              try {
-                const resp = await fetch('/api/civic/watch', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ stateCode: (getTenant()?.state || getChurchDNA()?.state || 'MN').slice(0, 2).toUpperCase() })
-                });
-                const j = await resp.json();
-                civicStatus = j.headline || 'No active severe advisories right now — Peacetime Readiness green.';
-              } catch {
-                civicStatus = 'Offline check: Pre-stage Storm or Water mode manually if local weather shifts.';
-              }
-              showToast('Updated 48-Hr Civic Watch ✓');
-              draw();
-            }
-          }),
-          el('button', {
-            type: 'button',
             id: 'v3060-export-binder-btn',
-            class: 'btn btn-emerald btn-sm',
-            text: '📦 Export 20-Year Offline Church Binder (.html)',
+            class: 'btn btn-neutral btn-sm r5-action-secondary r5-btn-full',
+            text: '\u{1F4E6} Download Offline Church Binder',
             onClick: () => {
               const html = buildTwentyYearOfflineBinderHtml();
               try {
                 const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = 'splice-20-year-offline-binder.html';
+                a.download = 'splice-offline-church-binder.html';
                 a.click();
               } catch { /* ignore */ }
-              showToast('20-Year Offline Church Binder exported ✓');
+              showToast('Offline Church Binder downloaded \u2713');
             }
           })
         ])
-      ].filter(Boolean))
+      ])
     );
   };
 
@@ -421,9 +398,18 @@ export function renderCarePulseAndStressTestSheet(container) {
 
 // === 9. CARE DESK SHEET 2: SIGNED SCREENING PASS, SISTER-CHURCH OVERFLOW & MASKED VOICE ===
 export function renderTrustAndSisterChurchSheet(container) {
+  /* R5-W3B-TRUST */
   if (!container) return;
   const host = el('div', { class: 'data-list', id: 'v3060-trust-network-sheet' });
   let verifiedResult = null;
+  let piiWarning = '';
+
+  const looksLikePii = txt => {
+    const s = String(txt || '');
+    return /\b\d{3}[-.\s]?\d{3}[-.\s]?\d{4}\b/.test(s) ||
+      /[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(s) ||
+      /\b\d{1,5}\s+[A-Za-z0-9.\s]{2,24}\s+(st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|ct|court|way|cir|trl|pl)\b/i.test(s);
+  };
 
   const draw = () => {
     clear(host);
@@ -431,120 +417,149 @@ export function renderTrustAndSisterChurchSheet(container) {
     const sister = readJson(SISTER_HANDSHAKE_KEY, { backupKey: '', overflowLog: [] });
     const voice = readJson(VOICE_CALL_KEY, { active: false, blocked: false, endsAt: 0 });
 
-    const helperIn = el('input', { class: 'input', id: 'v3060-pass-helper', maxlength: '32', placeholder: 'First Name + Last Initial (e.g., Jordan K.)' });
-    const overflowIn = el('input', { class: 'input', id: 'v3060-overflow-favor', maxlength: '90', placeholder: 'Single anonymous overflow favor (e.g., 4 freezer meals dropped at our church kitchen)' });
+    const helperIn = el('input', { class: 'input', id: 'v3060-pass-helper', maxlength: '32', placeholder: 'e.g., Jordan K.' });
+    const overflowIn = el('input', { class: 'input', id: 'v3060-overflow-favor', maxlength: '90', placeholder: 'e.g., 4 freezer meals dropped at church kitchen' });
 
     host.append(
       el('div', { class: 'card', id: 'v3060-screening-pass-card' }, [
-        el('span', { class: 'badge badge-emerald', text: 'Zero SSN or Birthdate · Offline Verifiable Digital Signature' }),
-        el('h3', { class: 'block-gap-xs', text: '1. Signed Portable Volunteer Screening Pass' }),
-        el('div', { class: 'stack-row block-gap-xs' }, [
+        el('span', { class: 'r5-quiet-caption', text: 'Church-issued attestation only \u00b7 Zero SSN, birthdate, or CRA report data stored' }),
+        el('h3', { class: 'block-gap-xs', text: '1. Verified Volunteer Pass' }),
+        el('p', { class: 'muted block-gap-xs', text: 'Confirms a volunteer completed your local screening for joint events. Partner churches remain responsible for their own screening and insurance policies.' }),
+        el('div', { class: 'data-list block-gap-xs' }, [
           helperIn,
+          el('div', { class: savedPass ? 'r5-btn-pair' : 'stack-row' }, [
+            el('button', {
+              type: 'button',
+              id: 'v3060-issue-pass-btn',
+              class: 'btn btn-emerald btn-sm r5-action-primary',
+              text: 'Issue Volunteer Pass \u2713',
+              onClick: async () => {
+                await issueSignedScreeningPass({ helperInitials: helperIn.value.trim() || 'Jordan K.' });
+                verifiedResult = null;
+                showToast('Verified Volunteer Pass issued \u2713');
+                draw();
+              }
+            }),
+            savedPass
+              ? el('button', {
+                  type: 'button',
+                  id: 'v3060-verify-pass-btn',
+                  class: 'btn btn-neutral btn-sm r5-action-secondary',
+                  text: 'Check Pass Offline',
+                  onClick: async () => {
+                    verifiedResult = await verifySignedScreeningPass(savedPass);
+                    showToast(verifiedResult ? 'Pass verified authentic \u2713' : 'Pass invalid.');
+                    draw();
+                  }
+                })
+              : null
+          ].filter(Boolean))
+        ]),
+        savedPass
+          ? el('p', { class: 'muted block-gap-xs', id: 'v3060-pass-status', text: `${savedPass.payload.helper} \u00b7 ${savedPass.payload.tier} \u00b7 Valid through ${savedPass.payload.expires}${verifiedResult === true ? ' \u00b7 VERIFIED \u2713' : ''}` })
+          : null
+      ].filter(Boolean)),
+
+      el('div', { class: 'card', id: 'v3060-sister-church-card' }, [
+        el('span', { class: 'r5-quiet-caption', text: 'Zero member lists or personal contact details shared' }),
+        el('h3', { text: '2. Partner Church Backup' }),
+        el('p', { class: 'muted', text: 'Share 1 anonymous favor with a nearby partner church when your team is stretched thin.' }),
+        el('div', { class: 'stack-row block-gap-xs' }, [
           el('button', {
             type: 'button',
-            id: 'v3060-issue-pass-btn',
-            class: 'btn btn-emerald btn-sm',
-            text: 'Issue Signed Pass ✓',
-            onClick: async () => {
-              await issueSignedScreeningPass({ helperInitials: helperIn.value.trim() || 'Jordan K.' });
-              verifiedResult = null;
-              showToast('Cryptographically signed Screening Pass issued ✓');
+            id: 'v3060-gen-sister-key',
+            class: 'btn btn-neutral btn-sm r5-action-secondary',
+            text: sister.backupKey ? ('Partner Code: ' + sister.backupKey + ' (Rotate)') : 'Create One-Time Partner Code',
+            onClick: () => {
+              const key = 'PARTNER-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+              writeJson(SISTER_HANDSHAKE_KEY, { ...sister, backupKey: key });
+              showToast('One-time partner code created \u2713');
               draw();
             }
           }),
-          savedPass
+          sister.backupKey
             ? el('button', {
                 type: 'button',
-                id: 'v3060-verify-pass-btn',
-                class: 'btn btn-harbor btn-sm',
-                text: 'Verify Signature Offline',
-                onClick: async () => {
-                  verifiedResult = await verifySignedScreeningPass(savedPass);
-                  showToast(verifiedResult ? 'Signature verified authentic ✓' : 'Signature invalid.');
+                class: 'btn btn-neutral btn-sm r5-action-utility',
+                text: 'Disconnect',
+                onClick: () => {
+                  writeJson(SISTER_HANDSHAKE_KEY, { ...sister, backupKey: '' });
+                  showToast('Partner link disconnected \u2713');
                   draw();
                 }
               })
             : null
         ].filter(Boolean)),
-        savedPass
-          ? el('p', { class: 'muted block-gap-xs', id: 'v3060-pass-status', text: `${savedPass.payload.helper} · ${savedPass.payload.tier} · Expires ${savedPass.payload.expires}${verifiedResult === true ? ' · VERIFIED AUTHENTIC ✓' : ''}` })
-          : null
-      ].filter(Boolean)),
-
-      el('div', { class: 'card', id: 'v3060-sister-church-card' }, [
-        el('h3', { text: '2. Sister-Church Overflow Handshake (Zero Shared Directories)' }),
-        el('p', { class: 'muted', text: 'Exchange a revocable key with a neighboring pastor to share one anonymized overflow favor during a local surge.' }),
-        el('div', { class: 'stack-row block-gap-xs' }, [
-          el('button', {
-            type: 'button',
-            id: 'v3060-gen-sister-key',
-            class: 'btn btn-harbor btn-sm',
-            text: sister.backupKey ? ('Key: ' + sister.backupKey + ' (Rotate)') : 'Generate Revocable Backup Key',
-            onClick: () => {
-              const key = 'SISTER-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-              writeJson(SISTER_HANDSHAKE_KEY, { ...sister, backupKey: key });
-              showToast('Generated revocable sister-church key ✓');
-              draw();
-            }
-          })
-        ]),
-        el('div', { class: 'stack-row block-gap-xs' }, [
+        piiWarning
+          ? el('div', { class: 'notice-bar notice-amber block-gap-xs', text: piiWarning })
+          : null,
+        el('div', { class: 'data-list block-gap-xs' }, [
           overflowIn,
           el('button', {
             type: 'button',
             id: 'v3060-send-overflow-btn',
-            class: 'btn btn-emerald btn-sm',
-            text: 'Push Anonymous Overflow Favor',
+            class: 'btn btn-emerald btn-sm r5-action-primary r5-btn-full',
+            text: 'Send Anonymous Favor',
             onClick: () => {
               const txt = overflowIn.value.trim();
-              if (!txt) { showToast('Describe the anonymous overflow favor first.'); return; }
+              if (!txt) { showToast('Describe the anonymous favor first.'); return; }
+              if (looksLikePii(txt)) {
+                piiWarning = 'Privacy guard: Remove street addresses, phone numbers, or emails before sending to a partner church.';
+                draw();
+                return;
+              }
+              piiWarning = '';
               const next = { ...sister, overflowLog: [{ id: 'ov_' + Date.now(), text: txt }, ...(sister.overflowLog || [])].slice(0, 5) };
               writeJson(SISTER_HANDSHAKE_KEY, next);
-              showToast('Overflow favor staged for sister church (zero member details shared) ✓');
+              showToast('Anonymous favor sent to partner church \u2713');
               draw();
             }
           })
         ])
       ]),
 
+      /* R5-W3C-VOICE */
       el('div', { class: 'card', id: 'v3060-masked-voice-card' }, [
-        el('span', { class: 'badge badge-amber', text: 'Mutual Active-Window Only · 10-Min Auto-Cutoff · Zero Phone Numbers' }),
-        el('h3', { class: 'block-gap-xs', text: '3. Masked Browser Voice Check-In & Low-Data WhatsApp Card' }),
-        el('div', { class: 'stack-row block-gap-xs' }, [
-          el('button', {
-            type: 'button',
-            id: 'v3060-start-masked-voice',
-            class: voice.active ? 'btn btn-emerald btn-sm' : 'btn btn-harbor btn-sm',
-            text: voice.active ? '📞 Masked Voice Active (10-Min Cap)' : '📞 Start Masked Voice Check-In',
-            onClick: () => {
-              writeJson(VOICE_CALL_KEY, { active: true, blocked: false, endsAt: Date.now() + 600000 });
-              showToast('Masked browser voice session ready (auto-ends in 10 min) ✓');
-              draw();
-            }
-          }),
-          voice.active ? el('button', {
-            type: 'button',
-            id: 'v3060-end-block-voice',
-            class: 'btn btn-rose btn-sm',
-            text: 'End & Block Session ×',
-            onClick: () => {
-              writeJson(VOICE_CALL_KEY, { active: false, blocked: true, endsAt: 0 });
-              showToast('Session ended & blocked cleanly ✓');
-              draw();
-            }
-          }) : null,
+        el('span', { class: 'r5-quiet-caption', text: '10-minute auto-cutoff \u00b7 Zero personal cell numbers shared' }),
+        el('h3', { class: 'block-gap-xs', text: '3. Private Check-In Call & Quick Text Card' }),
+        el('p', { class: 'muted block-gap-xs', text: 'Call a household through your browser without sharing personal phone numbers, or copy a 5-line check-in card for SMS or WhatsApp.' }),
+        el('div', { class: 'data-list block-gap-xs' }, [
+          el('div', { class: voice.active ? 'r5-btn-pair' : 'stack-row' }, [
+            el('button', {
+              type: 'button',
+              id: 'v3060-start-masked-voice',
+              class: voice.active ? 'btn btn-emerald btn-sm r5-action-primary' : 'btn btn-emerald btn-sm r5-action-primary r5-btn-full',
+              text: voice.active ? '\u{1F4DE} Private Call Active (10-Min Cap)' : '\u{1F4DE} Start Private Check-In Call',
+              onClick: () => {
+                writeJson(VOICE_CALL_KEY, { active: true, blocked: false, endsAt: Date.now() + 600000 });
+                showToast('Private check-in call ready (auto-ends in 10 min) \u2713');
+                draw();
+              }
+            }),
+            voice.active ? el('button', {
+              type: 'button',
+              id: 'v3060-end-block-voice',
+              class: 'btn btn-rose btn-sm',
+              text: 'End & Block \u00d7',
+              onClick: () => {
+                writeJson(VOICE_CALL_KEY, { active: false, blocked: true, endsAt: 0 });
+                showToast('Call ended & blocked cleanly \u2713');
+                draw();
+              }
+            }) : null
+          ].filter(Boolean)),
           el('button', {
             type: 'button',
             id: 'v3060-copy-5line-btn',
-            class: 'btn btn-neutral btn-sm',
-            text: '💬 Copy 5-Line Low-Data WhatsApp Card',
+            class: 'btn btn-neutral btn-sm r5-action-secondary r5-btn-full',
+            text: '\u{1F4AC} Copy Quick Text / WhatsApp Card',
             onClick: async () => {
               const card = buildLowDataFiveLineCard();
               try { await navigator.clipboard.writeText(card); } catch {}
-              showToast('5-Line Low-Data WhatsApp card copied ✓');
+              showToast('Quick Text / WhatsApp check-in card copied \u2713');
             }
           })
-        ].filter(Boolean))
+        ])
       ])
     );
   };

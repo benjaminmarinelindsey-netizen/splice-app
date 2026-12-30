@@ -2577,10 +2577,10 @@ function renderHome(container, tenant) {
     shelfTitle: 'Around Your Church',
     compact: true,
     tiles: [
-      { id: 'l1-home-prayer', icon: '\uD83D\uDE4F', title: 'Prayer Wall', hint: 'Prayers & good news together', badge: 'Live', badgeClass: 'badge-emerald', info: 'Lift up a prayer request or celebrate answered prayer with your church family.', onOpen: () => openCoreDoor('prayer') },
+      { id: 'l1-home-prayer', icon: '\uD83D\uDE4F', title: 'Prayer Wall', hint: 'Share prayers with your church', badge: 'Live', badgeClass: 'badge-emerald', info: 'Lift up a prayer request or celebrate answered prayer with your church family.', onOpen: () => openCoreDoor('prayer') },
       { id: 'l1-this-week', icon: '\uD83D\uDCC5', title: 'This Week', hint: activeUpcoming.length ? `${activeUpcoming.length} items on your calendar` : 'Your schedule for the week', badge: state.quietWeek ? 'Quiet Week' : (activeUpcoming.length ? `${activeUpcoming.length} Active` : ''), badgeClass: 'badge-emerald', info: 'Check your claimed stops and upcoming church gatherings.', onOpen: openThisWeekMicroSheet },
-      { id: 'l1-home-bless', icon: '\uD83D\uDC9B', title: 'Check In & Bless', hint: 'Soft-knock, thanks & dinner drop', info: 'Send a no-pressure check-in, thank a helper, or share a heavy-week meal.', onOpen: openCheckInAndBlessSheet },
-      { id: 'l1-home-tools', icon: '\uD83E\uDDF0', title: 'Quick Tools', hint: 'Bedside board, verify text & setup', info: 'Open Hospital Bedside Mode, verify a church text, or update your 1-minute setup.', onOpen: openQuickHomeToolsSheet }
+      { id: 'l1-home-bless', icon: '\uD83D\uDC9B', title: 'Check In & Bless', hint: 'Send a warm check-in', info: 'Send a no-pressure check-in, thank a helper, or share a heavy-week meal.', onOpen: openCheckInAndBlessSheet },
+      { id: 'l1-home-tools', icon: '\uD83E\uDDF0', title: 'Quick Tools', hint: 'Everyday helper tools', info: 'Open Hospital Bedside Mode, verify a church text, or update your 1-minute setup.', onOpen: openQuickHomeToolsSheet }
     ]
   });
 }
@@ -2622,10 +2622,10 @@ function renderServe(container) {
         shelfTitle: "Pick Your Lane (20-Minute Neighbor Favors)",
         layout: "2x2",
         tiles: [
-          { id: "l1-pitchin-smart-meals", icon: "\u{1F372}", title: "Meals & Drops", hint: "Porch dinners & grocery drops", badge: mealCnt + " Open", badgeClass: "badge-emerald", renderSheet: b => renderPitchInSignatureZone(b, { openNeeds: openOnly.filter(n => n.category === "meals"), onDownloadIcs: downloadIcsFile, onChanged: () => notify() }) },
-          { id: "l1-pitchin-smart-rides", icon: "\u{1F697}", title: "Rides & Errands", hint: "Clinic rides & pharmacy pickups", badge: rideCnt + " Open", badgeClass: "badge-harbor", renderSheet: b => renderPitchInSignatureZone(b, { openNeeds: openOnly.filter(n => n.category === "rides" || n.requiresDriving), onDownloadIcs: downloadIcsFile, onChanged: () => notify() }) },
-          { id: "l1-pitchin-smart-yard", icon: "\u{1F6E0}\uFE0F", title: "15-Min Quick & Yard", hint: "Porch steps, bulbs & quick hands", badge: yardCnt + " Open", badgeClass: "badge-amber", renderSheet: b => renderPitchInSignatureZone(b, { openNeeds: openOnly.filter(n => n.category === "yard" || n.category === "fixes" || n.quick15), onDownloadIcs: downloadIcsFile, onChanged: () => notify() }) },
-          { id: "l1-pitchin-smart-tools", icon: "\u{1F9F0}", title: "Tools & Skills", hint: "Gear shed & neighbor trades", badge: svcCnt + " Ready", badgeClass: "badge-harbor", onOpen: () => { closeShell(true); l1Local.serveSub = "gear"; notify(); } }
+          { id: "l1-pitchin-smart-meals", icon: "\u{1F372}", title: "Meals & Drops", hint: "Drop off a warm meal", badge: mealCnt + " Open", badgeClass: "badge-emerald", renderSheet: b => renderPitchInSignatureZone(b, { openNeeds: openOnly.filter(n => n.category === "meals"), onDownloadIcs: downloadIcsFile, onChanged: () => notify() }) },
+          { id: "l1-pitchin-smart-rides", icon: "\u{1F697}", title: "Rides & Errands", hint: "Offer a local ride", badge: rideCnt + " Open", badgeClass: "badge-harbor", renderSheet: b => renderPitchInSignatureZone(b, { openNeeds: openOnly.filter(n => n.category === "rides" || n.requiresDriving), onDownloadIcs: downloadIcsFile, onChanged: () => notify() }) },
+          { id: "l1-pitchin-smart-yard", icon: "\u{1F6E0}\uFE0F", title: "15-Min Quick & Yard", hint: "Lend a quick hand", badge: yardCnt + " Open", badgeClass: "badge-amber", renderSheet: b => renderPitchInSignatureZone(b, { openNeeds: openOnly.filter(n => n.category === "yard" || n.category === "fixes" || n.quick15), onDownloadIcs: downloadIcsFile, onChanged: () => notify() }) },
+          { id: "l1-pitchin-smart-tools", icon: "\u{1F9F0}", title: "Tools & Skills", hint: "Borrow tools from neighbors", badge: svcCnt + " Ready", badgeClass: "badge-harbor", onOpen: () => { closeShell(true); l1Local.serveSub = "gear"; notify(); } }
         ]
       });
     }
@@ -3383,25 +3383,55 @@ function renderMyCare(container) {
       })
     ]),
     el('div', { class: 'data-row block-gap-md' }, [
+      /* R5-W2A-PEACE-CODE */
       el('div', {}, [
         el('strong', { text: 'Out-of-Town Family Peace-of-Mind Code' }),
         el('p', {
           class: 'muted',
           text: p.outOfTownFamilyEnabled
-            ? `Active · Code ${p.familyStatusCode} (Shows green "Covered ✓" checkmarks only — zero private notes)`
-            : 'Let adult children or distant relatives see reassuring green checkmarks that Mom or Dad is cared for.'
+            ? `Active \u00b7 Code ${p.familyStatusCode} (Shows aggregate "Cared for this week \u2713" checkmarks only \u2014 zero timestamps, addresses, or helper names)`
+            : 'Share an 8-character code so adult children see aggregate "Cared for this week \u2713" checkmarks only \u2014 zero timestamps, addresses, or helper names.'
         })
       ]),
-      el('button', {
-        type: 'button',
-        class: p.outOfTownFamilyEnabled ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
-        text: p.outOfTownFamilyEnabled ? 'Active ✓' : 'Turn On',
-        onClick: () => {
-          p.outOfTownFamilyEnabled = !p.outOfTownFamilyEnabled;
-          saveProfile();
-          showToast(p.outOfTownFamilyEnabled ? `Family status code ${p.familyStatusCode} enabled.` : 'Out-of-town family code paused.');
-        }
-      })
+      el('div', { class: 'stack-row' }, [
+        el('button', {
+          type: 'button',
+          class: p.outOfTownFamilyEnabled ? 'btn btn-emerald btn-sm' : 'btn btn-neutral btn-sm',
+          text: p.outOfTownFamilyEnabled ? 'Active \u2713' : 'Turn On',
+          onClick: () => {
+            const genCode = () => {
+              const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+              const bytes = new Uint8Array(8);
+              if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes);
+              else for (let i = 0; i < 8; i++) bytes[i] = Math.floor(Math.random() * 256);
+              const raw = Array.from(bytes, b => chars[b % chars.length]).join('');
+              return raw.slice(0, 4) + '-' + raw.slice(4);
+            };
+            p.outOfTownFamilyEnabled = !p.outOfTownFamilyEnabled;
+            if (p.outOfTownFamilyEnabled && (!p.familyStatusCode || String(p.familyStatusCode).replace(/[^A-Z0-9]/gi, '').length < 8)) {
+              p.familyStatusCode = genCode();
+            }
+            saveProfile();
+            const syncMsg = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'Saved on device \u00b7 Will sync \u2713' : 'Saved \u2713';
+            showToast(p.outOfTownFamilyEnabled ? `Family code ${p.familyStatusCode} active \u2014 ${syncMsg}` : `Family code paused \u2014 ${syncMsg}`);
+          }
+        }),
+        p.outOfTownFamilyEnabled ? el('button', {
+          type: 'button',
+          class: 'btn btn-neutral btn-sm',
+          text: 'Rotate Code',
+          onClick: () => {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const bytes = new Uint8Array(8);
+            if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes);
+            else for (let i = 0; i < 8; i++) bytes[i] = Math.floor(Math.random() * 256);
+            const raw = Array.from(bytes, b => chars[b % chars.length]).join('');
+            p.familyStatusCode = raw.slice(0, 4) + '-' + raw.slice(4);
+            saveProfile();
+            showToast(`Old code revoked \u00b7 New code ${p.familyStatusCode} \u2713`);
+          }
+        }) : null
+      ].filter(Boolean))
     ])
   ]));
 

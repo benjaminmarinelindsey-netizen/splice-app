@@ -600,8 +600,11 @@ export function appendSneakernetRelayPacket(existingPackets = [], incomingPacket
 }
 
 export function renderFemaSneakernetAndInsuranceCard(container) {
+  /* R5-W3C-FEMA-6FIELD */
   if (!container) return;
   const host = el('div', { class: 'data-list block-gap-sm', id: 'v3062-fema-sneakernet-zone' });
+
+  const csvCell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
 
   const draw = () => {
     clear(host);
@@ -609,60 +612,109 @@ export function renderFemaSneakernetAndInsuranceCard(container) {
     const slug = encodeURIComponent(String(tenant?.id || 'church').toLowerCase());
     const femaRows = readScopedJson(FEMA_LOG_KEY, []);
     const packets = readScopedJson(SNEAKERNET_KEY, []);
+    const todayIso = new Date().toISOString().slice(0, 10);
 
-    const volIn = el('input', { class: 'input', id: 'v3062-fema-vol', placeholder: 'Volunteer Name & Role (Active Work Only — No Standby)' });
-    const siteIn = el('input', { class: 'input', id: 'v3062-fema-site', placeholder: 'Service Site Location & Eligible Work Description' });
-    const hrsIn = el('input', { class: 'input', id: 'v3062-fema-hrs', type: 'number', min: '0.5', step: '0.5', placeholder: 'Active Hours' });
+    const volIn = el('input', { class: 'input', id: 'v3062-fema-vol', autocomplete: 'off', placeholder: 'Volunteer Name (e.g., Jordan K.)' });
+    const roleIn = el('input', { class: 'input', id: 'v3062-fema-role', autocomplete: 'off', placeholder: 'Role / Function (e.g., Shelter Meal Prep)' });
+    const dateIn = el('input', { class: 'input', id: 'v3062-fema-date', type: 'date', value: todayIso, 'aria-label': 'Shift date' });
+    const timeIn = el('input', { class: 'input', id: 'v3062-fema-time', autocomplete: 'off', placeholder: 'Start–End (e.g., 8:00 AM–11:30 AM)' });
+    const hrsIn = el('input', { class: 'input', id: 'v3062-fema-hrs', type: 'number', min: '0.5', step: '0.5', placeholder: 'Active Hours (no standby)' });
+    const siteIn = el('input', { class: 'input', id: 'v3062-fema-site', autocomplete: 'off', placeholder: 'Service Site & Eligible Work Performed' });
+    const verifierIn = el('input', { class: 'input', id: 'v3062-fema-verifier', autocomplete: 'off', placeholder: 'Verified By (Supervisor / Care Lead)' });
+
+    const exportFemaCsv = () => {
+      if (!femaRows.length) { showToast('Log at least one active shift before exporting.'); return; }
+      const header = ['Date', 'Volunteer Name', 'Role / Function', 'Start-End Time', 'Active Hours (No Standby)', 'Service Site & Eligible Work', 'Verified By'];
+      const lines = [
+        header.map(csvCell).join(','),
+        ...femaRows.map(r => [
+          r.date || todayIso,
+          r.volunteer || '',
+          r.role || 'Volunteer',
+          r.timeWindow || '',
+          r.activeHours || 0,
+          r.siteAndWork || '',
+          r.verifiedBy || (r.supervisorVerified ? 'Care Lead Verified' : '')
+        ].map(csvCell).join(','))
+      ];
+      try {
+        const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'splice-fema-pappg-v5-volunteer-log.csv';
+        a.click();
+      } catch { /* ignore */ }
+      showToast('Exported FEMA PAPPG v5.0 CSV log \u2713');
+    };
 
     host.append(
       el('div', { class: 'card', id: 'v3062-fema-card' }, [
-        el('span', { class: 'badge badge-amber', text: 'FEMA PAPPG v5.0 Format · Active Work Hours Only (No Standby)' }),
-        el('h3', { class: 'block-gap-xs', text: '📋 Disaster Volunteer Cost-Share Log & Lobby TV Signage' }),
-        el('p', { class: 'muted', text: 'Recording hours does not guarantee a FEMA Public Assistance cost-share offset (determined solely by emergency-management officials). Export locally for your county Emergency Manager.' }),
-        el('div', { class: 'stack-row block-gap-xs' }, [volIn, siteIn, hrsIn]),
-        el('div', { class: 'stack-row block-gap-xs' }, [
-          el('button', {
-            type: 'button',
-            id: 'v3062-fema-add-btn',
-            class: 'btn btn-emerald btn-sm',
-            text: '+ Log Active Shift',
-            onClick: () => {
-              const row = {
-                date: new Date().toISOString().slice(0, 10),
-                volunteer: volIn.value.trim() || 'Volunteer Lead',
-                siteAndWork: siteIn.value.trim() || 'Debris clearing / shelter meal prep',
-                activeHours: Math.max(0.5, Number(hrsIn.value) || 2),
-                supervisorVerified: true
-              };
-              writeScopedJson(FEMA_LOG_KEY, [row, ...femaRows].slice(0, 100));
-              showToast('Logged active disaster shift ✓');
-              draw();
-            }
-          }),
-          el('a', { class: 'btn btn-harbor btn-sm', id: 'v3062-kiosk-tv-link', href: `/kiosk/${slug}`, target: '_blank', rel: 'noopener noreferrer', text: '📺 Open Lobby TV Signage (/kiosk/) ↗' }),
-          el('button', {
-            type: 'button',
-            id: 'v3062-sneakernet-bundle-btn',
-            class: 'btn btn-neutral btn-sm',
-            text: `📡 Bundle Blackout Relay Packet (${packets.length})`,
-            onClick: () => {
-              const next = appendSneakernetRelayPacket(packets, { householdCode: 'NORTH-' + (packets.length + 1), seq: packets.length + 1, urgent: true, status: 'Needs insulin ice pack / generator check', ts: Date.now() });
-              writeScopedJson(SNEAKERNET_KEY, next);
-              showToast('Bundled signed Sneakernet Blackout Relay packet (urgent priority locked) ✓');
-              draw();
-            }
-          }),
-          el('button', {
-            type: 'button',
-            id: 'v3062-insurance-summary-btn',
-            class: 'btn btn-neutral btn-sm',
-            text: '🛡️ Copy Annual Insurance Risk Summary',
-            onClick: async () => {
-              const summary = `${tenant?.name || 'Our Church'} — Annual Risk & Readiness Summary (${new Date().getFullYear()}): Two-adult visitation policy active, volunteer background screening radar active, Care Fund two-channel vendor callback verification enforced, and annual volunteer capacity tabletop check completed. Zero personal member records disclosed.`;
-              try { await navigator.clipboard.writeText(summary); } catch {}
-              showToast('Annual Insurance & Risk-Readiness Summary copied ✓');
-            }
-          })
+        el('span', { class: 'r5-quiet-caption', text: 'FEMA PAPPG v5.0 Format \u00b7 Active Work Hours Only (No Standby)' }),
+        el('h3', { class: 'block-gap-xs', text: '\u{1F4CB} Disaster Volunteer Hours Log (FEMA PAPPG v5.0)' }),
+        el('div', { class: 'data-list block-gap-xs' }, [
+          el('div', { class: 'r5-btn-pair' }, [volIn, roleIn]),
+          el('div', { class: 'r5-btn-pair' }, [dateIn, timeIn]),
+          el('div', { class: 'r5-btn-pair' }, [hrsIn, verifierIn]),
+          siteIn
+        ]),
+        el('p', { class: 'muted block-gap-xs', text: 'Recording hours does not guarantee a FEMA Public Assistance cost-share offset (determined solely by emergency-management officials). Export locally for your county Emergency Manager.' }),
+        el('div', { class: 'data-list block-gap-xs' }, [
+          el('div', { class: 'r5-btn-pair' }, [
+            el('button', {
+              type: 'button',
+              id: 'v3062-fema-add-btn',
+              class: 'btn btn-emerald btn-sm r5-action-primary',
+              text: '+ Log Active Shift',
+              onClick: () => {
+                const row = {
+                  date: dateIn.value || todayIso,
+                  volunteer: volIn.value.trim() || 'Volunteer Lead',
+                  role: roleIn.value.trim() || 'Disaster Relief Volunteer',
+                  timeWindow: timeIn.value.trim() || 'Active Shift',
+                  siteAndWork: siteIn.value.trim() || 'Debris clearing / shelter meal prep',
+                  activeHours: Math.max(0.5, Number(hrsIn.value) || 2),
+                  verifiedBy: verifierIn.value.trim() || 'Care Lead',
+                  supervisorVerified: true
+                };
+                writeScopedJson(FEMA_LOG_KEY, [row, ...femaRows].slice(0, 100));
+                showToast('Logged active disaster shift \u2713');
+                draw();
+              }
+            }),
+            el('button', {
+              type: 'button',
+              id: 'v3062-fema-export-csv-btn',
+              class: 'btn btn-neutral btn-sm r5-action-secondary',
+              text: '\u{1F4E5} Export FEMA Log (CSV)',
+              onClick: exportFemaCsv
+            })
+          ]),
+          el('div', { class: 'r5-btn-pair' }, [
+            el('button', {
+              type: 'button',
+              id: 'v3062-sneakernet-bundle-btn',
+              class: 'btn btn-neutral btn-sm r5-action-secondary',
+              text: `\u{1F4E1} Blackout Relay Packet (${packets.length})`,
+              onClick: () => {
+                const next = appendSneakernetRelayPacket(packets, { householdCode: 'NORTH-' + (packets.length + 1), seq: packets.length + 1, urgent: true, status: 'Needs insulin ice pack / generator check', ts: Date.now() });
+                writeScopedJson(SNEAKERNET_KEY, next);
+                showToast('Bundled offline Blackout Relay packet \u2713');
+                draw();
+              }
+            }),
+            el('button', {
+              type: 'button',
+              id: 'v3062-insurance-summary-btn',
+              class: 'btn btn-neutral btn-sm r5-action-secondary',
+              text: '\u{1F6E1}\uFE0F Insurance Risk Summary',
+              onClick: async () => {
+                const summary = `${tenant?.name || 'Our Church'} \u2014 Annual Risk & Readiness Summary (${new Date().getFullYear()}): Two-adult visitation policy active, volunteer background screening radar active, Care Fund two-channel vendor callback verification enforced, and annual volunteer capacity tabletop check completed. Zero personal member records disclosed.`;
+                try { await navigator.clipboard.writeText(summary); } catch {}
+                showToast('Annual Insurance Risk Summary copied \u2713');
+              }
+            })
+          ]),
+          el('a', { class: 'btn btn-neutral btn-sm r5-action-secondary r5-btn-full', id: 'v3062-kiosk-tv-link', href: `/kiosk/${slug}`, target: '_blank', rel: 'noopener noreferrer', text: '\u{1F4FA} Open Lobby TV Display \u2197' })
         ]),
         femaRows.length ? el('p', { class: 'muted block-gap-xs', text: `Logged active shifts ready for CSV export: ${femaRows.length} (${femaRows.reduce((a, b) => a + b.activeHours, 0)} active hrs)` }) : null
       ].filter(Boolean))

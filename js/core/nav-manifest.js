@@ -1,3 +1,4 @@
+/* R5-W4-NAV-SYNC */
 import { resolveUnifiedRoute } from './state.js';
 /**
  * Splice™ v20.1 — Single Source of Truth Navigation & 3-Ring Manifest (nav-manifest.js)
@@ -136,7 +137,7 @@ export const NESTED_RAIL_SECTIONS = {
     {
       tabId: 'active',
       icon: '🚨',
-      label: 'Needs Attention Now',
+      label: 'Needs Attention',
       anchors: [
         { id: 'l2-queue', label: 'Open Care Requests & Backups', matchText: 'Queue' },
         { id: 'l2-guest-bridge', label: 'Newcomer & First-90-Days Welcome', matchText: 'Welcome' },
@@ -157,7 +158,7 @@ export const NESTED_RAIL_SECTIONS = {
     {
       tabId: 'carefund',
       icon: '💛',
-      label: 'Care Fund & Safety Vault',
+      label: 'Relief & Safety',
       anchors: [
         { id: 'l2-vault', label: 'Direct Vendor Relief & Counseling Aid', matchText: 'Vault' },
         { id: 'l2-screening', label: 'Volunteer Screening & Renewal Radar', matchText: 'Screening' },

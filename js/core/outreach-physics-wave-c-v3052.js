@@ -93,12 +93,14 @@ export function recordSpaceVisitForReduction() {
 
 // === 3. SPLIT-CUSTODY, ROTATIONAL SHIFT, SNOWBIRD CADENCES & PEACETIME CARE PACT ===
 export function getHouseholdCadenceState() {
+  /* R5-W2A-CARE-PACT */
   return {
     custodyMode: 'standard', // 'standard' | 'week_a_kids' | 'week_b_kids'
     shiftPattern: 'standard_week', // 'standard_week' | '4on_4off' | '24_48' | 'nights'
     dualAnchorMode: 'single_home', // 'single_home' | 'snowbird' | 'college'
     secondChurchName: '',
     peacetimeCarePact: false,
+    peacetimeHoldConfirmRequired: true,
     ...(readJson(CADENCE_KEY, {}) || {})
   };
 }
@@ -112,18 +114,36 @@ export function saveHouseholdCadenceState(patch) {
 export function renderHouseholdCadenceAndPactCard(container) {
   if (!container) return;
   const host = el('div', { class: 'card card-spaced', id: 'v3052-cadence-pact-card' });
+  const savedSuffix = () => (typeof navigator !== 'undefined' && navigator.onLine === false)
+    ? 'Saved on device \u00b7 Will sync \u2713'
+    : 'Saved \u2713';
 
   const draw = () => {
     clear(host);
     const st = getHouseholdCadenceState();
     const buddy = readJson(BUDDY_STOPS_KEY, { count: 0, graduated: false });
 
+    const pactBtn = el('button', {
+      type: 'button',
+      id: 'v3052-peacetime-pact-btn',
+      class: st.peacetimeCarePact ? 'btn btn-emerald btn-sm r5-action-primary' : 'btn btn-emerald btn-sm',
+      text: st.peacetimeCarePact ? '\u2713 Peacetime Care Pact Active (Tap to Pause)' : 'Turn On Peacetime Care Pact',
+      onClick: () => {
+        const nextVal = !st.peacetimeCarePact;
+        saveHouseholdCadenceState({ peacetimeCarePact: nextVal, peacetimeHoldConfirmRequired: true });
+        showToast(nextVal ? ('Peacetime Care Pact active \u2014 ' + savedSuffix()) : ('Peacetime Care Pact paused \u2014 ' + savedSuffix()), {
+          onUndo: () => { saveHouseholdCadenceState({ peacetimeCarePact: !nextVal }); draw(); }
+        });
+        draw();
+      }
+    });
+
     const custodySel = el('select', { class: 'select', id: 'v3052-custody-select' }, [
       el('option', { value: 'standard', text: 'Standard Weekly Schedule', selected: st.custodyMode === 'standard' ? '' : undefined }),
       el('option', { value: 'week_a_kids', text: 'Split-Custody: Week A Kids Home (Kid-Friendly Favors) / Week B Solo', selected: st.custodyMode === 'week_a_kids' ? '' : undefined }),
       el('option', { value: 'week_b_kids', text: 'Split-Custody: Week B Kids Home / Week A Solo Evenings', selected: st.custodyMode === 'week_b_kids' ? '' : undefined })
     ]);
-    custodySel.addEventListener('change', () => { saveHouseholdCadenceState({ custodyMode: custodySel.value }); showToast('Saved household schedule rhythm ✓'); draw(); });
+    custodySel.addEventListener('change', () => { saveHouseholdCadenceState({ custodyMode: custodySel.value }); showToast('Household rhythm \u2014 ' + savedSuffix()); draw(); });
 
     const shiftSel = el('select', { class: 'select', id: 'v3052-shift-select' }, [
       el('option', { value: 'standard_week', text: 'Daytime / Standard Workweek', selected: st.shiftPattern === 'standard_week' ? '' : undefined }),
@@ -131,46 +151,36 @@ export function renderHouseholdCadenceAndPactCard(container) {
       el('option', { value: '24_48', text: '24/48 Fire / EMS Shift Rotation', selected: st.shiftPattern === '24_48' ? '' : undefined }),
       el('option', { value: 'nights', text: 'Night Shift (Protect Daytime Sleep)', selected: st.shiftPattern === 'nights' ? '' : undefined })
     ]);
-    shiftSel.addEventListener('change', () => { saveHouseholdCadenceState({ shiftPattern: shiftSel.value }); showToast('Saved shift rotation ✓'); draw(); });
+    shiftSel.addEventListener('change', () => { saveHouseholdCadenceState({ shiftPattern: shiftSel.value }); showToast('Shift pattern \u2014 ' + savedSuffix()); draw(); });
 
     const anchorSel = el('select', { class: 'select', id: 'v3052-dual-anchor-select' }, [
       el('option', { value: 'single_home', text: 'One Home Congregation Year-Round', selected: st.dualAnchorMode === 'single_home' ? '' : undefined }),
       el('option', { value: 'snowbird', text: 'Snowbird Dual-Anchor (Home Prayer Wall + Winter Serving)', selected: st.dualAnchorMode === 'snowbird' ? '' : undefined }),
       el('option', { value: 'college', text: 'College / Deployed Dual-Anchor (Home Prayer + Campus Serving)', selected: st.dualAnchorMode === 'college' ? '' : undefined })
     ]);
-    anchorSel.addEventListener('change', () => { saveHouseholdCadenceState({ dualAnchorMode: anchorSel.value }); showToast('Updated seasonal church anchor ✓'); draw(); });
-
-    const pactBtn = el('button', {
-      type: 'button',
-      id: 'v3052-peacetime-pact-btn',
-      class: st.peacetimeCarePact ? 'btn btn-emerald btn-sm' : 'btn btn-harbor btn-sm',
-      text: st.peacetimeCarePact ? '✓ Peacetime Care Pact Active' : 'Turn On Peacetime Care Pact',
-      onClick: () => {
-        const nextVal = !st.peacetimeCarePact;
-        saveHouseholdCadenceState({ peacetimeCarePact: nextVal });
-        showToast(nextVal ? 'Peacetime Care Pact saved — friends can start a quiet cooler drop without waiting for you to ask ✓' : 'Peacetime Care Pact paused.', {
-          onUndo: () => { saveHouseholdCadenceState({ peacetimeCarePact: !nextVal }); draw(); }
-        });
-        draw();
-      }
-    });
+    anchorSel.addEventListener('change', () => { saveHouseholdCadenceState({ dualAnchorMode: anchorSel.value }); showToast('Seasonal schedule \u2014 ' + savedSuffix()); draw(); });
 
     host.append(
       el('div', { class: 'wp-hero-top' }, [
         el('div', {}, [
-          el('h3', { class: 'block-gap-xs', text: '🗓️ Household Schedule & Auto Care Pact' })
+          el('h3', { class: 'block-gap-xs', text: '\u{1F5D3}\uFE0F Auto Care Pact & Household Schedule' })
         ])
-      ]),
-      el('div', { class: 'data-list block-gap-xs' }, [
-        el('div', { class: 'field' }, [el('label', { text: 'Household / Custody Rhythm' }), custodySel]),
-        el('div', { class: 'field' }, [el('label', { text: 'Work Shift Pattern' }), shiftSel]),
-        el('div', { class: 'field' }, [el('label', { text: 'Seasonal / Travel Schedule' }), anchorSel])
       ]),
       el('div', { class: 'notice-bar notice-emerald block-gap-sm' }, [
         el('strong', { text: 'Peacetime Care Pact: ' }),
-        el('span', { text: 'If we land in the hospital, welcome a baby, or lose a loved one, do not wait for us to ask—start a 7-day porch cooler drop using our saved allergy notes (revocable anytime).' })
+        el('span', { text: "Start a 7-day porch cooler drop using our saved allergy notes (pause or turn off anytime) if we have a hospital stay, welcome a baby, or lose a loved one. Don't wait for us to ask\u2014here's what we need." })
       ]),
-      el('div', { class: 'stack-row block-gap-xs' }, [pactBtn])
+      el('p', {
+        class: 'muted block-gap-xs',
+        text: 'Safeguard: Before any neighbor sees a drop, a Care Lead confirms and sends your home a 1-tap "Pause / Not This Time" hold card.'
+      }),
+      el('div', { class: 'stack-row block-gap-sm' }, [pactBtn]),
+      el('div', { class: 'data-list block-gap-sm' }, [
+        el('strong', { class: 'muted', text: 'Optional Household Schedule Details' }),
+        el('div', { class: 'field' }, [el('label', { text: 'Household / Custody Rhythm' }), custodySel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Work Shift Pattern' }), shiftSel]),
+        el('div', { class: 'field' }, [el('label', { text: 'Seasonal / Travel Schedule' }), anchorSel])
+      ])
     );
   };
 

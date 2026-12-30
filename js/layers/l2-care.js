@@ -144,7 +144,7 @@ import { renderCareDeskInboxZeroCard } from './w1-signature-cards.js';
  * Splice™ v20.2 — Layer 2 Care Team Desk (Step 2C-2)
  * Delivers:
  *  - L2 Soft-Cooldown (>2 asks / 30d) & 8-Hour Unclaimed Safety-Net Triage Queue
- *  - 10-Second Crisis Asset Matcher (Snowblowers, Motel Partners, Warm Rooms, ASL/Medical Interpreters, 211)
+ *  - 10-Second Crisis Asset Matcher (Storm Gear, Motel Partners, Warm Rooms, ASL/Medical Interpreters, 211)
  *  - 4-Stage Care-to-Strength Relational Arc (Stabilize -> Steady Circle -> Shared Table -> Equipped to Bless)
  *  - First 90 Days Newcomer Sponsors on the 3-Step Visitor Welcome Track
  *  - Good News & Answered Prayers Proxy-Safety Review Queue
@@ -352,7 +352,7 @@ export function openTenSecCrisisAssetMatchSheet(prefillNeed = '') {
     {
       id: 'winter_power',
       title: lc.crisisTitle,
-      readyCount: `${assets.snowblowers || 4} ${lc.crisisGearLabel} · ${assets.shortTermHospitalityRooms || 2} ${lc.crisisRoomLabel}`,
+      readyCount: `${assets.crisisGear || 4} ${lc.crisisGearLabel} · ${assets.shortTermHospitalityRooms || 2} ${lc.crisisRoomLabel}`,
       guardrail: 'Outage warm rooms are strictly for known, vetted neighbors (≤72 hours). Route domestic safety or strangers to Commercial Motel Voucher.',
       pingLabel: lc.crisisPingLabel
     },
@@ -1614,17 +1614,33 @@ export function renderLayer2(container, tabId) {
         { isDemoSeed: true, icon: "💡", title: "County Utility Grant Match · REF-2401", meta: "Warm agency handoff active · Backstop armed", pill: "5x Aid", pillClass: "badge-emerald", onClick: () => openMountedComponentSheet({ title: "5x Public Aid & Veteran Bridge", skipAutoTabs: true, renderFn: b => { renderFiduciaryQboAplosAndResourceMultiplierDrawer(b); const d = b.querySelector("details"); if (d) d.open = true; } }) }
       ]
     });
+    /* R5-W3A-CAREFUND */
     renderGuiTileShelf(container, {
-      shelfTitle: "Direct Bill Relief, Public Grants & Volunteer Safety",
+      shelfTitle: "Relief, Grants & Volunteer Safety",
       tiles: [
-        { id: "l2-tile-vendor-verify", icon: "🧾", title: "Verify Utility or Rent", hint: "Pay a verified bill in 20 minutes", skipAutoTabs: true, info: "Send a single-use link to a landlord or utility clerk so bills verify directly with zero cash or Social Security numbers.", renderSheet: b => renderWave4CareFundStewardshipCard(b) },
-        { id: "l2-community-resources", icon: "\u{1F3D8}\uFE0F", title: "Community Resources", hint: "Local food, utility & 211 status", wideView: true, skipAutoTabs: true, info: "Check and update live local food pantry, utility/LIHEAP, and 211 housing status synced directly to Member Playbooks.", renderSheet: b => renderCareFundAndAid(b, "resources") },
-        { id: "l2-tile-5x-multiplier", icon: "\u{1F4A1}", title: "5x Public Aid Bridge", hint: "3-step utility, senior & veteran grants", skipAutoTabs: true, info: "Connect families with heating grants, 12-month utility discounts, senior equipment closets, and veteran benefits before Care Fund dollars run dry.", renderSheet: b => renderPublicAidMultiplierChecklistCard(b) },
-        { id: "l2-vault", aliasIds: ["l2-vouchers", "l2-partners"], icon: "🎟️", title: "Vouchers & Treasurer", hint: "Grocery vouchers and accounting export", wideView: true, skipAutoTabs: true, info: "Issue restricted grocery or fuel vouchers, manage 30/60/90-day bridge plans, and export clean accounting ledgers.", renderSheet: b => renderCareFundAndAid(b, 'vouchers') },
-        { id: "l2-screening", icon: "🛡️", title: "Background Renewals", hint: "30-day volunteer screening reminders", skipAutoTabs: true, info: "Track volunteer background renewal dates across kids, respite, and driving teams.", renderSheet: b => renderScreeningExpiryRadar(b) },
-        { id: "l2-safety-team", icon: "🦺", title: "Sunday Lobby Safety", hint: "Weekend safety lead and check-in", skipAutoTabs: true, info: "Coordinate Sunday lobby safety presence and printable insurance readiness records.", renderSheet: b => renderSafetyAndContinuity(b) }
+        { id: "l2-tile-vendor-verify", icon: "\u{1F9FE}", title: "Verify Utility or Rent", hint: "Pay a verified bill in 20 minutes", skipAutoTabs: true, info: "Send a single-use link to a landlord or utility clerk so bills verify directly with zero cash or Social Security numbers.", renderSheet: b => renderWave4CareFundStewardshipCard(b) },
+        { id: "l2-community-resources", icon: "\u{1F3D8}\uFE0F", title: "Community Resources", hint: "Live local 211 aid status", wideView: true, skipAutoTabs: true, info: "Check and update live local food pantry, utility/LIHEAP, and 211 housing status synced directly to Member Playbooks.", renderSheet: b => renderCareFundAndAid(b, "resources") },
+        { id: "l2-tile-5x-multiplier", icon: "\u{1F4A1}", title: "5x Public Aid Bridge", hint: "Unlock local public aid grants", skipAutoTabs: true, info: "Connect families with heating grants, 12-month utility discounts, senior equipment closets, and veteran benefits before Care Fund dollars run dry.", renderSheet: b => renderPublicAidMultiplierChecklistCard(b) },
+        { id: "l2-screening", aliasIds: ["l2-safety-team"], icon: "\u{1F6E1}\uFE0F", title: "Screening Radar", hint: "Upcoming background renewal dates", skipAutoTabs: true, info: "Track volunteer background renewal dates across kids, respite, and driving teams.", renderSheet: b => renderScreeningExpiryRadar(b) },
+        { id: "l2-vault", aliasIds: ["l2-vouchers", "l2-partners"], icon: "\u{1F39F}\uFE0F", title: "Vouchers & Treasurer", hint: "Grocery vouchers and accounting export", wideView: true, skipAutoTabs: true, info: "Issue restricted grocery or fuel vouchers, manage 30/60/90-day bridge plans, and export clean accounting ledgers.", renderSheet: b => renderCareFundAndAid(b, 'vouchers') },
+        { id: "l2-tile-verified-pass", icon: "\u{1FAAA}", title: "Verified Volunteer Pass", hint: "Local screening attestation for joint events", wideView: true, skipAutoTabs: true, info: "Issue a church-signed screening attestation pass for a verified volunteer (stores zero SSN, birthdate, or CRA report data).", renderSheet: b => renderTrustAndSisterChurchSheet(b) }
       ]
     });
+
+    const readinessDrawer = el("details", { class: "card v285-drawer block-gap-md", id: "l2-reports-readiness-drawer" }, [
+      el("summary", { class: "v285-drawer-summary", text: "Monthly Reports & Crisis Readiness (3)" })
+    ]);
+    const readinessBody = el("div", { class: "block-gap-sm" });
+    renderGuiTileShelf(readinessBody, {
+      shelfTitle: "Monthly Reports & Crisis Readiness",
+      tiles: [
+        { id: "l2-tile-early-warning-bi", icon: "\u{1F4CA}", tone: "harbor", shape: "square", badge: "Monthly", badgeClass: "badge-harbor", title: "Monthly Care Recap & Capacity Check", hint: "Monthly summary for your board", wideView: true, skipAutoTabs: true, info: "Review anonymous Care Recap counts, copy your board summary, run a volunteer capacity check, or download an offline church binder.", renderSheet: b => renderCarePulseAndStressTestSheet(b) },
+        { id: "l2-tile-macro-resilience", icon: "\u{1F6DF}", tone: "amber", shape: "shield", badge: "6 Plans", badgeClass: "badge-amber", title: "Storm & Extended Outage Hub", hint: "Stage extended outage readiness", wideView: true, skipAutoTabs: true, info: "Stage 5-to-21-day power outage or community crisis plans and log active disaster volunteer hours (FEMA PAPPG v5.0).", renderSheet: b => renderMacroResilienceAndWarmSlipSheet(b) },
+        { id: "l2-tile-frontier-presence", icon: "\u26C8\uFE0F", title: "Emergency Porch & Offline Sync", hint: "Launch a storm porch in sixty seconds", skipAutoTabs: true, info: "Activate a 60-second Emergency Pop-Up Porch, check local hazard alerts, and sync offline care packets.", onOpen: () => openFrontierPresenceHubSheet() }
+      ]
+    });
+    readinessDrawer.appendChild(readinessBody);
+    container.appendChild(readinessDrawer);
     return;
   }
 
@@ -1650,30 +1666,23 @@ export function renderLayer2(container, tabId) {
   }
 
   if (tabId === "fieldops") {
+    /* R5-W3A-FIELDOPS */
     renderGuiTileShelf(container, {
-      shelfTitle: "1. Weekly Teams, Huddle & Screening",
+      shelfTitle: "1. Sunday & Weekly Team Coverage",
       tiles: [
-        { id: "l2-shuffler", icon: "🗓️", title: "Weekend Team Shifts", hint: "Balance shifts within monthly caps", wideView: true, skipAutoTabs: true, info: "Schedule greeting, meal, and ride teams while respecting every volunteer’s monthly limit and Quiet Week.", renderSheet: b => renderShiftShuffler(b) },
-        { id: "l2-tile-audio-huddle", icon: "🎧", title: "12-Min Audio Huddle", hint: "Hands-free brief and huddle timer", skipAutoTabs: true, info: "Listen to a 3-minute audio brief and run a focused 12-minute weekly Care Team huddle.", renderSheet: b => renderHandsFreeAudioBriefAndHuddleBar(b) },
-        { id: "l2-huddle", icon: "📋", title: "Sunday Lobby & Text Opt-Outs", hint: "Day-of boards and verbal text opt-outs", wideView: true, skipAutoTabs: true, info: "Launch 10-minute huddle QR packs, day-of outreach boards, school supply bridges, or immediate verbal text opt-outs.", renderSheet: b => renderFieldOpsWorkspace(b, 'huddle') },
-        { id: "l2-fieldops-screening", icon: "🛡️", title: "Screening Radar", hint: "Upcoming background renewal dates", skipAutoTabs: true, info: "Review upcoming volunteer screening renewals across kids, respite, and driving roles.", renderSheet: b => renderScreeningExpiryRadar(b) }
+        { id: "l2-shuffler", icon: "\u{1F5D3}\uFE0F", title: "Sunday & Team Coverage", hint: "Balance Sunday team coverage", wideView: true, skipAutoTabs: true, info: "Manage Sunday swaps, verified backups, and handoff notes while enforcing background checks and 2-adult rules automatically.", renderSheet: b => renderShiftShuffler(b) },
+        { id: "l2-tile-audio-huddle", icon: "\u{1F3A7}", title: "10-Min Team Huddle", hint: "Hands-free brief and huddle timer", skipAutoTabs: true, info: "Listen to a 3-minute audio brief and run a focused 10-minute weekly Care Team huddle.", renderSheet: b => renderHandsFreeAudioBriefAndHuddleBar(b) },
+        { id: "l2-huddle", icon: "\u{1F4CB}", title: "Sunday Lobby & TV Display", hint: "Run Sunday lobby tools", wideView: true, skipAutoTabs: true, info: "Launch 10-minute huddle QR packs, lobby TV display, day-of outreach boards, or immediate verbal text opt-outs.", renderSheet: b => renderFieldOpsWorkspace(b, 'huddle') },
+        { id: "l2-safety-team", icon: "\u{1F9BA}", title: "Sunday Lobby Safety", hint: "Weekend safety lead and insurance records", skipAutoTabs: true, info: "Coordinate Sunday lobby safety presence and printable annual insurance readiness summaries.", renderSheet: b => renderSafetyAndContinuity(b) }
       ]
     });
     renderGuiTileShelf(container, {
-      shelfTitle: "2. Hospital, Guest & Neighbor Bridges",
+      shelfTitle: "2. Guest, Partner & Print Bridges",
       tiles: [
-        { id: "l2-tile-visit-threshold-nfc", icon: "👀", tone: "emerald", shape: "circle", badge: "Outreach & NFC", badgeClass: "badge-emerald", title: "Guest Peek, Funeral QR & NFC Kit", hint: "Share guest links or moderate funeral memories", wideView: true, skipAutoTabs: true, info: "Share your zero-tracking /visit/ peek link for skeptical spouses, moderate funeral or camp memory keepsakes, and copy $0.18 NFC sticker deep links.", renderSheet: b => renderVisitThresholdAndNfcSheet(b) },
-        { id: "l2-tile-trust-network", icon: "🤝", tone: "emerald", shape: "shield", badge: "Trust Network", badgeClass: "badge-emerald", title: "Signed Passes, Sister-Church & Voice", hint: "Issue signed passes or request overflow help", wideView: true, skipAutoTabs: true, info: "Issue cryptographically signed portable volunteer passes, push an anonymized overflow favor to a sister church, or launch a 10-minute masked browser voice check-in.", renderSheet: b => renderTrustAndSisterChurchSheet(b) },
-        { id: "l2-tile-paper-landline", icon: "🖨️", title: "Print Kits & Landlines", hint: "Printable care cards for paper households", skipAutoTabs: true, info: "Print Avery 5160 labels, Avery 5371 pocket cards, 6-card tabletop pew sheets, and coordinate TCPA-safe landline households with Reply DONE email verbs.", onOpen: () => openPaperAndLandlineKitSheet() },
-        { id: "l2-manual", icon: "📘", title: "Care Field Manual", hint: "10 plain-English 1-page guides", skipAutoTabs: true, info: "Printable 1-page Care Team guides for hospital visits, grief support, allergy safety, and healthy boundaries.", renderSheet: b => renderFieldManualSection(b) }
-      ]
-    });
-    renderGuiTileShelf(container, {
-      shelfTitle: "3. Storms, Capacity Checks & Board Binder",
-      tiles: [
-        { id: "l2-tile-early-warning-bi", icon: "📊", tone: "harbor", shape: "square", badge: "Care Recap", badgeClass: "badge-harbor", title: "Care Recap, Capacity Check & 20-Yr Binder", hint: "Check load balance or export offline binder", wideView: true, skipAutoTabs: true, info: "Review anonymous Care Recap counts, copy your board summary, run a volunteer capacity check, check local weather alerts, and export a permanent offline church binder.", renderSheet: b => renderCarePulseAndStressTestSheet(b) },
-        { id: "l2-tile-macro-resilience", icon: "🛟", tone: "amber", shape: "shield", badge: "6 Scenarios", badgeClass: "badge-amber", title: "Long-Outage Plans & Chaplain Slips", hint: "Stage outage plans or mint chaplain slips", wideView: true, skipAutoTabs: true, info: "Pre-stage 5-to-21-day power outage, economic co-op, quarantine, water advisory, wildfire smoke, or evacuation harbor plans and mint 6-character chaplain or veteran welcome slips.", renderSheet: b => renderMacroResilienceAndWarmSlipSheet(b) },
-        { id: "l2-tile-frontier-presence", icon: "⛈️", title: "Emergency Porch & Offline Sync", hint: "Launch a storm porch in sixty seconds", skipAutoTabs: true, info: "Activate a 60-second Emergency Pop-Up Porch, copy live edge OpenGraph cards, generate air-gapped offline sync frames, and test on-device browser translation.", onOpen: () => openFrontierPresenceHubSheet() }
+        { id: "l2-tile-visit-threshold-nfc", icon: "\u{1F440}", tone: "emerald", shape: "circle", badge: "Welcome", badgeClass: "badge-emerald", title: "Guest & Event Links (QR / NFC)", hint: "Share Sunday welcome links", wideView: true, skipAutoTabs: true, info: "Share your zero-tracking visitor peek link for Sunday guests and VBS, and copy NFC sticker deep links.", renderSheet: b => renderVisitThresholdAndNfcSheet(b) },
+        { id: "l2-tile-trust-network", icon: "\u{1F91D}", tone: "emerald", shape: "shield", badge: "Backup", badgeClass: "badge-emerald", title: "Partner Church Backup", hint: "Share 1 anonymous favor during a surge", wideView: true, skipAutoTabs: true, info: "Link with a nearby partner church to share 1 anonymous favor when your team is stretched thin — zero member lists shared.", renderSheet: b => renderTrustAndSisterChurchSheet(b) },
+        { id: "l2-tile-paper-landline", icon: "\u{1F5A8}\uFE0F", title: "Print Kits & Landlines", hint: "Printable care cards for paper households", skipAutoTabs: true, info: "Print Avery 5160 labels, pocket cards, tabletop pew sheets, and coordinate landline households.", onOpen: () => openPaperAndLandlineKitSheet() },
+        { id: "l2-manual", icon: "\u{1F4D8}", title: "Care Field Manual", hint: "10 plain-English 1-page guides", skipAutoTabs: true, info: "Printable 1-page Care Team guides for hospital visits, grief support, allergy safety, and healthy boundaries.", renderSheet: b => renderFieldManualSection(b) }
       ]
     });
     return;
@@ -1702,7 +1711,7 @@ export function renderLayer2(container, tabId) {
     shelfTitle: "Daily Care Team Tools",
     tiles: [
       { id: "l2-queue", icon: "📋", title: "Open Care Requests", hint: "Assign or cover today’s neighbor needs", wideView: true, skipAutoTabs: true, info: "Review open care requests, check 8-hour unclaimed backups, and match nearby helpers.", renderSheet: b => renderActiveQueue(b, 'queue') },
-      { id: "l2-desk-community-resources", icon: "\u{1F3D8}\uFE0F", title: "Community Resources", hint: "Local food, utility & 211 status", wideView: true, skipAutoTabs: true, info: "Live local food shelves, utility grants, and housing partners synced across Care Desk and Member Playbooks.", renderSheet: b => renderCareFundAndAid(b, "resources") },
+      { id: "l2-desk-community-resources", icon: "\u{1F3D8}\uFE0F", title: "Community Resources", hint: "Live local 211 aid status", wideView: true, skipAutoTabs: true, info: "Live local food shelves, utility grants, and housing partners synced across Care Desk and Member Playbooks.", renderSheet: b => renderCareFundAndAid(b, "resources") },
       { id: "l2-guest-bridge", aliasIds: ["l2-goodnews-review"], icon: "👋", title: "Newcomers & Good News", hint: "Welcome 90-day guests and praise notes", wideView: true, skipAutoTabs: true, info: "Pair first-90-day visitors with a table sponsor and approve Good News notes for privacy.", renderSheet: b => renderActiveQueue(b, 'newcomers') },
       { id: "l2-valley", aliasIds: ["l2-safety-flags"], icon: "🤝", title: "Peer Intros & Check-Outs", hint: "Warm peer intros and safety flags", wideView: true, skipAutoTabs: true, info: "Review walked-this-road peer introductions, helper continuity cues, and sealed safety flags.", renderSheet: b => renderActiveQueue(b, 'followups') },
       { id: "l2-tile-standalone-lookup", icon: "🏠", title: "Household Area Directory", hint: "Quick lookup for neighborhood areas", info: "Look up household areas and small groups directly from Care Team Desk.", onOpen: () => openStandaloneCareOsSheet() },
@@ -1732,7 +1741,7 @@ function renderDay1StarterAndMemberEyesBar(container) {
   // State 1 (Demo Mode Only): 45-Sec 3-Beat Live Scenario Strip + Board Deep Links (Upgrade #8)
   if (cfg.practiceMode) {
     const origin = getOrigin();
-    const slugParam = encodeURIComponent(tenant?.id || "meadowbrook");
+    const slugParam = encodeURIComponent(tenant?.id || "church");
     const runScenarioBeat = key => {
       const scenarios = {
         surgery: {
@@ -1760,7 +1769,7 @@ function renderDay1StarterAndMemberEyesBar(container) {
           title: "3-Week Quiet Stepping Back (Zero Attendance Police)",
           steps: [
             { label: "1. Personal Rhythm Baseline Check", detail: "Honors 2-of-5 Sundays, shift work, and split custody ? notices 4+ weeks below their own normal rhythm." },
-            { label: "2. Group Friend Sends No-Pressure Coffee Note", detail: "Best messenger sends a warm check-in with zero guilt or pressure to reply." },
+            { label: "2. Group Friend Sends No-Pressure Coffee Note", detail: "Best messenger sends a warm, unhurried check-in with no pressure to reply." },
             { label: "3. Caught in Weeks, Not 9 Months Later", detail: "If hurting, 1 tap routes a private pastoral coffee request; if traveling, space is honored." }
           ],
           queueItem: { id: "demo_scen_drift", label: "[Scenario] Warm Friend Check-In Queued (Rhythm Shift)", category: "care", tier: "Shepherd\u2019s Watch", status: "open" }
@@ -1945,29 +1954,31 @@ function renderDay1StarterAndMemberEyesBar(container) {
         markStepDone("test_ask", "Copied 2-Phone Dry-Run link \u2014 share with 1 Care Lead across the table \u2713");
       }
     },
+    /* R5-W3A-LAUNCHPAD */
     {
       id: "sunday_qr",
-      title: "Share Sunday link, Chair-Back QR, or ?embed=1 App Tab",
-      doneSummary: "Sunday Invite / App Embed Ready \u2713",
+      title: "Share Sunday link, Chair-Back QR, or Church App Tab",
+      doneSummary: "Sunday Invite / Church App Tab Ready \u2713",
       hint: "1 min \u00B7 Works standalone via QR or inside Subsplash / Church Center / Tithe.ly",
       actionLabel: "Copy Link",
-      secondaryLabel: "Copy App Tab (?embed=1)",
+      secondaryLabel: "Copy Church App Link",
       tertiaryLabel: "Print QR \u2192",
-      run: async () => { const url = buildInviteUrl(); try { await navigator.clipboard?.writeText(url); } catch {} markStepDone("sunday_qr", "Sunday invite link copied (" + url + ") \u2713"); },
-      runSecondary: async () => { const url = buildEmbedUrl(); try { await navigator.clipboard?.writeText(url); } catch {} markStepDone("sunday_qr", "Copied ?embed=1 Care Tab link (" + url + ") \u2713"); },
+      run: async () => { const url = buildInviteUrl(); try { await navigator.clipboard?.writeText(url); } catch {} markStepDone("sunday_qr", "Sunday invite link copied \u2713"); },
+      runSecondary: async () => { const url = buildEmbedUrl(); try { await navigator.clipboard?.writeText(url); } catch {} markStepDone("sunday_qr", "Copied Church App Tab link \u2713"); },
       runTertiary: () => { saved.sunday_qr = true; persist(); openPaperAndLandlineKitSheet(); showToast("Opened printable Chair-Back QR & Pew Sheet kit \u2713"); }
     }
   ];
 
   const doneCount = steps.filter(st => saved[st.id]).length;
   const allDone = doneCount === steps.length;
-  const box = el("details", { class: "card card-spaced launchpad-3state-card" + (allDone ? " is-graduated" : ""), id: "l2-day1-starter-bar", open: !allDone && !saved._collapsed ? "" : undefined });
+  const box = el("details", { class: "card card-spaced launchpad-3state-card" + (allDone ? " is-graduated" : ""), id: "l2-day1-starter-bar", open: saved._expanded === true && !allDone ? "" : undefined });
+  box.addEventListener("toggle", () => { saved._expanded = box.open; persist(); });
   const summary = el("summary", { class: "wp-hero-top launchpad-3state-summary" }, [
     el("div", { class: "stack-row" }, [
-      el("span", { class: "badge badge-emerald", text: allDone ? "Ready for Sunday \u2713" : ("Launchpad (" + doneCount + "/3)") }),
-      el("strong", { text: allDone ? (churchLabel + " Launchpad Complete") : "3-Step Church Launchpad" })
+      el("span", { class: "badge badge-emerald", text: allDone ? "Ready for Sunday \u2713" : ("Setup (" + doneCount + "/3)") }),
+      el("strong", { text: allDone ? (churchLabel + " Launchpad Complete") : "3-Step Church Setup" })
     ]),
-    el("span", { class: "muted", text: allDone ? "Reopen \u25BE" : "Toggle \u25BE" })
+    el("span", { class: "muted", text: allDone ? "Reopen \u25BE" : "Open \u25BE" })
   ]);
   const list = el("div", { class: "data-list block-gap-sm" });
   steps.forEach((step, idx) => {
@@ -1976,7 +1987,7 @@ function renderDay1StarterAndMemberEyesBar(container) {
       type: "button", class: "lp-check-circle" + (isDone ? " is-done" : ""),
       "aria-label": (isDone ? "Mark incomplete: " : "Mark complete: ") + step.title,
       text: isDone ? "\u2713" : String(idx + 1),
-      onClick: () => { saved[step.id] = !isDone; if (!saved[step.id]) saved._collapsed = false; persist(); showToast(saved[step.id] ? ("Completed: " + step.title + " \u2713") : "Step reopened"); setTab("active"); }
+      onClick: () => { saved[step.id] = !isDone; persist(); showToast(saved[step.id] ? ("Completed: " + step.title + " \u2713") : "Step reopened"); setTab("active"); }
     });
     if (isDone) {
       list.appendChild(el("div", { class: "data-row lp-row-collapsed" }, [
@@ -1985,18 +1996,32 @@ function renderDay1StarterAndMemberEyesBar(container) {
       ]));
       return;
     }
-    const rowBtns = [el("button", { type: "button", class: "btn btn-emerald btn-sm", text: step.actionLabel, onClick: step.run })];
-    if (step.secondaryLabel && step.runSecondary) rowBtns.push(el("button", { type: "button", class: "btn btn-neutral btn-sm", text: step.secondaryLabel, onClick: step.runSecondary }));
-    if (step.tertiaryLabel && step.runTertiary) rowBtns.push(el("button", { type: "button", class: "btn btn-neutral btn-sm", text: step.tertiaryLabel, onClick: step.runTertiary }));
+    const rowBtns = [el("button", { type: "button", class: "btn btn-emerald btn-sm r5-action-primary", text: step.actionLabel, onClick: step.run })];
+    if (step.secondaryLabel && step.runSecondary) rowBtns.push(el("button", { type: "button", class: "btn btn-neutral btn-sm r5-action-secondary", text: step.secondaryLabel, onClick: step.runSecondary }));
+    if (step.tertiaryLabel && step.runTertiary) rowBtns.push(el("button", { type: "button", class: "btn btn-neutral btn-sm r5-action-secondary", text: step.tertiaryLabel, onClick: step.runTertiary }));
     list.appendChild(el("div", { class: "data-row lp-row-active" }, [
       el("div", { class: "lp-step-lead" }, [toggleBtn, el("div", {}, [el("strong", { text: step.title }), el("p", { class: "muted", text: step.hint })])]),
       el("div", { class: "stack-row" }, rowBtns)
     ]));
   });
-  const actions = el("div", { class: "action-row block-gap-sm" }, [
-    el("button", { type: "button", class: "btn btn-harbor btn-sm", text: "\u{1F441}\uFE0F Preview as First-Time Member", onClick: () => { document.documentElement.dataset.largeSimple = "true"; document.documentElement.dataset.memberEyesPreview = "true"; setSpace("porch"); showToast("First-Time Member Preview ON \u2014 tap Desk anytime to return \u2713"); } }),
-    el("button", { type: "button", class: "btn btn-neutral btn-sm", text: "Collapse Launchpad", onClick: () => { saved._collapsed = true; persist(); box.open = false; } })
+  const actions = el("div", { class: "r5-lp-utilities" }, [
+    el("button", { type: "button", class: "btn btn-neutral btn-sm r5-action-utility", text: "\u{1F441}\uFE0F Preview as First-Time Member", onClick: () => { document.documentElement.dataset.largeSimple = "true"; document.documentElement.dataset.memberEyesPreview = "true"; setSpace("porch"); showToast("First-Time Member Preview ON \u2014 tap Desk anytime to return \u2713"); } }),
+    el("button", { type: "button", class: "btn btn-neutral btn-sm r5-action-utility", text: "Collapse Setup", onClick: () => { saved._expanded = false; persist(); box.open = false; } })
   ]);
   box.append(summary, list, actions);
   container.appendChild(box);
+}
+
+
+/* R5-W3-STORM-LISTENER */
+if (typeof document !== "undefined" && !window.__spliceR5StormHubBound) {
+  window.__spliceR5StormHubBound = true;
+  document.addEventListener("splice:open-storm-outage-hub", () => {
+    openMountedComponentSheet({
+      title: "Storm & Extended Outage Hub",
+      wideView: true,
+      skipAutoTabs: true,
+      renderFn: b => renderMacroResilienceAndWarmSlipSheet(b)
+    });
+  });
 }
